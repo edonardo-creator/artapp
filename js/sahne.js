@@ -11,7 +11,7 @@ import { malzemeRenkten, malzemeDokusu, dokuYerlesimi } from './malzemeler.js';
 import { taclar, tacKutulari } from './tac.js';
 import { kulpAgi } from './kulpmodel.js';
 import { kabartmaHaritasi } from './kapakkabartma.js';
-import { kulpSatiri } from './kulplar.js';
+import { kulpSatiri, kulpBilgisi, kulpParcaliMi } from './kulplar.js';
 
 const KUTU = new THREE.BoxGeometry(1, 1, 1);
 const KENAR = new THREE.EdgesGeometry(KUTU);
@@ -605,19 +605,24 @@ function kabartmaDokusu(h) {
   return d;
 }
 // ag: kapağın kutu ağı (kutuEkle çıktısı). Ön yüz (+z) kabartmalı malzemeyle, öbür yüzler olduğu gibi çizilir.
+// Ön yüz kutunun +z yüzüdür; yana bakan kapakta (bakis) +x ya da −x yüzü. Kutunun yüz sırası: +x, −x, +y, −y, +z, −z.
 function kabartmaUygula(ag, par) {
-  const h = kabartmaHaritasi(par.kabartma.kod, par.sx, par.sy, { alt: par.kabartma.alt, ayna: par.mentese === 'sag' });
+  const yuz = par.bakis || 'z', gen = yuz === 'z' ? par.sx : par.sz;
+  const h = kabartmaHaritasi(par.kabartma.kod, gen, par.sy, { alt: par.kabartma.alt, ayna: par.mentese === 'sag' });
   if (!h) return;
-  const d = kabartmaDokusu(h), taban = ag.material, a = taban.uuid + '|' + h.anahtar;
+  const d = kabartmaDokusu(h), taban = ag.material, a = taban.uuid + '|' + h.anahtar + '|' + yuz;
   let mk = kabMat.get(a);
   if (!mk) {
-    mk = taban.clone(); mk.normalMap = d.n; mk.userData = { ...taban.userData, kab: h }; // fotoğraf dökümü kabartmayı buradan tanır
+    mk = taban.clone(); mk.normalMap = d.n; mk.userData = { ...taban.userData, kab: h, kabYuz: yuz }; // fotoğraf dökümü kabartmayı buradan tanır
     if (kabMat.size > 400) { for (const e of kabMat.values()) e.dispose(); kabMat.clear(); }
     kabMat.set(a, mk);
   }
-  ag.material = [taban, taban, taban, taban, mk, taban];
+  const no = yuz === 'x+' ? 0 : yuz === 'x-' ? 1 : 4;
+  ag.material = [0, 1, 2, 3, 4, 5].map(i => i === no ? mk : taban);
   const ortu = new THREE.Mesh(ORTU, d.ortu);
-  ortu.scale.set(par.sx, par.sy, 1); ortu.position.set(ag.position.x, ag.position.y, ag.position.z + par.sz / 2 + 0.12);
+  ortu.scale.set(gen, par.sy, 1);
+  if (yuz === 'z') ortu.position.set(ag.position.x, ag.position.y, ag.position.z + par.sz / 2 + 0.12);
+  else { const s = yuz === 'x+' ? 1 : -1; ortu.rotation.y = s * Math.PI / 2; ortu.position.set(ag.position.x + s * (par.sx / 2 + 0.12), ag.position.y, ag.position.z); }
   ortu.raycast = () => {}; ortu.userData.ortu = true; ortu.renderOrder = 1;
   ag.parent.add(ortu);
 }
@@ -650,7 +655,10 @@ function kulpEkle(grup, kod, yer, dx, dy, dz, secili, yedek) {
   const yatik = yer.dikey && !s.noktasal, kati = doluMod();
   for (const p of s.parcalar) {
     const ag = new THREE.Mesh(p.geo, mat(p.renk || secili || s.renk || yedek, KULP_TUR[p.tur] || 'kulp'));
-    ag.position.set((yatik ? yer.cv : yer.cu) + dx, (yatik ? yer.cu : yer.cv) + dy, yer.z + dz);
+    if (yer.bakis) { // yana bakan kapağın kulpu: ağın "dışarı" ekseni +x ya da −x'e döner; yer.z ön yüzün x'i, cu ve cv y ile z'dir
+      ag.position.set(yer.z + dx, (yatik ? yer.cu : yer.cv) + dy, (yatik ? yer.cv : yer.cu) + dz);
+      ag.rotation.y = yer.bakis === 'x+' ? Math.PI / 2 : -Math.PI / 2;
+    } else ag.position.set((yatik ? yer.cv : yer.cu) + dx, (yatik ? yer.cu : yer.cv) + dy, yer.z + dz);
     if (yatik) ag.rotation.z = Math.PI / 2;
     ag.castShadow = ag.receiveShadow = kati;
     ag.userData.dilim = 0.5; // fotoğraf dökümü kulpu yarım santimlik dilimlerle okur
@@ -881,7 +889,10 @@ export function ciz(p, ops = {}) {
       if (ops.acilis && par.mentese && !ops.kapakAcik) {
         // Açılış üçgeni: tepe noktası menteşe tarafında
         const z = par.z + par.sz + 2, ym = par.y + par.sy / 2;
-        if (par.mentese === 'ust') { // kalkar kapak: tepe üst kenarın ortasında
+        if (par.bakis) { // yana bakan kapak (L köşenin ikinci kolu): üçgen yan yüzde, tepe menteşe ucunda
+          const xf = par.bakis === 'x+' ? par.x + par.sx + 2 : par.x - 2, zh = par.ac ? par.ac.z : par.z, zo = Math.abs(par.z - zh) > Math.abs(par.z + par.sz - zh) ? par.z : par.z + par.sz;
+          acilis.push(xf, par.y, zo, xf, ym, zh, xf, ym, zh, xf, par.y + par.sy, zo);
+        } else if (par.mentese === 'ust') { // kalkar kapak: tepe üst kenarın ortasında
           const xm = par.x + par.sx / 2, yu = par.y + par.sy;
           acilis.push(par.x, par.y, z, xm, yu, z, xm, yu, z, par.x + par.sx, par.y, z);
         } else {
@@ -891,8 +902,12 @@ export function ciz(p, ops = {}) {
       }
       if (par.tur === 'kulp' && par.mat === 'kulp' && !par.sekil) { // gerçek biçimli kulp: kutuların yerine modelin ağı çizilir
         if (par.kulpEk) continue; // çok parçalı kulpun yardımcı kutuları
+        // yana bakan kulp (L köşenin ikinci kolu): katalog kulpu seçiliyse onun biçimi ve boyuyla, ortası kutunun ortasında
+        const yanKod = par.bakis && par.sx === 26 && !par.kulpKod ? (m.kulp && m.kulp !== 'cubuk' && m.kulp !== 'boy' && kulpParcaliMi(m.kulp) ? m.kulp : m.kulp === 'boy' ? 'boy' : 'cubuk') : '';
         const yer = par.kulpYer || (par.sz === 26 && !par.kulpKod ? { dikey: par.sy > par.sx, L: Math.max(par.sx, par.sy), z: par.z,
-          cu: par.sy > par.sx ? par.y + par.sy / 2 : par.x + par.sx / 2, cv: par.sy > par.sx ? par.x + par.sx / 2 : par.y + par.sy / 2 } : null);
+          cu: par.sy > par.sx ? par.y + par.sy / 2 : par.x + par.sx / 2, cv: par.sy > par.sx ? par.x + par.sx / 2 : par.y + par.sy / 2 }
+          : yanKod ? { dikey: par.sy > par.sz, L: yanKod === 'cubuk' || yanKod === 'boy' ? Math.max(par.sy, par.sz) : Math.min(kulpBilgisi(yanKod).boy || 160, Math.max(par.sy, par.sz) + 120), z: par.bakis === 'x+' ? par.x : par.x + par.sx, bakis: par.bakis,
+            cu: par.sy > par.sz ? par.y + par.sy / 2 : par.z + par.sz / 2, cv: par.sy > par.sz ? par.z + par.sz / 2 : par.y + par.sy / 2 } : null);
         if (yer) {
           let ana = g, dx = ops.kapakAcik && par.kay ? par.kay : 0, dy = 0, dz = ops.kapakAcik && par.cek ? par.cek : 0;
           if (ops.kapakAcik && par.ac) { // kapağıyla birlikte açılır
@@ -907,7 +922,7 @@ export function ciz(p, ops = {}) {
             }
             ana = eksen; dx = ust ? 0 : -a.x; dy = ust ? -a.y : 0; dz = -a.z;
           }
-          if (kulpEkle(ana, par.kulpKod || (m.kulp === 'boy' ? 'boy' : 'cubuk'), yer, dx, dy, dz, proje.renk?.kulp || '', renkBul(par, m))) continue;
+          if (kulpEkle(ana, par.kulpKod || yanKod || (m.kulp === 'boy' ? 'boy' : 'cubuk'), yer, dx, dy, dz, proje.renk?.kulp || '', renkBul(par, m))) continue;
         }
       }
       if (par.kab && doluMod()) continue; // kabartmalı kapağın süsleme kutuları: oyma kabartmayla çizilir
@@ -1797,7 +1812,7 @@ export function fotoSahne({ W = 1200, H: Histenen = 0, aksam = false, spot = tru
       return;
     }
     if (o.userData.ortu) return; // kabartma gölgesi örtüsü: fotoğrafta gölgeyi motor kabartmadan kendi hesaplar
-    const mt = Array.isArray(o.material) ? o.material[4] : o.material; // kabartmalı kapakta ön yüzün malzemesi
+    const mt = Array.isArray(o.material) ? o.material.find(x => x.userData.kab) || o.material[0] : o.material; // kabartmalı kapakta ön yüzün malzemesi
     if (!mt || !mt.color || mt.opacity === 0) return;
     const plakali = mt.userData.tur === 'tezgah' && String(mt.userData.desen).startsWith('plaka:');
     const gmd = mt.userData.md || null, gkod = gmd ? fotoDokuKod(gmd) : 0; // gerçek malzeme: doku varsa kutunun rengi ton çarpanıdır
@@ -1819,7 +1834,10 @@ export function fotoSahne({ W = 1200, H: Histenen = 0, aksam = false, spot = tru
       b3.setFromObject(o);
       ekle(b3.min.x * 100, b3.min.y * 100, b3.min.z * 100, b3.max.x * 100, b3.max.y * 100, b3.max.z * 100, k.r, k.g, k.b, kod);
       if (kb && out.length > n0) { // kabartmalı kapak: ince eksen kapağın kalınlığıdır; yerel x (sağ) ve z (ön) eksenlerinin dünyadaki yönü işaretlenir
-        const xInce = b3.max.x - b3.min.x < b3.max.z - b3.min.z, ayna = (xInce ? e[2] : e[0]) < 0, onEksi = (xInce ? e[8] : e[10]) < 0;
+        // ön yüzün yönü (F) ve bakanın sağı (S) kutunun yerel ekseninde: +z yüzünde F = +z, S = +x; +x yüzünde F = +x, S = −z; −x yüzünde F = −x, S = +z
+        const yz = mt.userData.kabYuz || 'z', F = yz === 'z' ? [0, 0, 1] : yz === 'x+' ? [1, 0, 0] : [-1, 0, 0], S = yz === 'z' ? [1, 0, 0] : yz === 'x+' ? [0, 0, -1] : [0, 0, 1];
+        const dun = v => [e[0] * v[0] + e[4] * v[1] + e[8] * v[2], e[1] * v[0] + e[5] * v[1] + e[9] * v[2], e[2] * v[0] + e[6] * v[1] + e[10] * v[2]];
+        const Fw = dun(F), Sw = dun(S), xInce = Math.abs(Fw[0]) > Math.abs(Fw[2]), ayna = (xInce ? Sw[2] : Sw[0]) < 0, onEksi = (xInce ? Fw[0] : Fw[2]) < 0;
         if (!kabNo.has(kb.anahtar)) { kabNo.set(kb.anahtar, kab.length); kab.push({ w: kb.W, h: kb.H, e: kb.egim, t: kb.ton }); }
         kbi[n0 / 10] = kabNo.get(kb.anahtar) + 1 + (ayna ? 65536 : 0) + (onEksi ? 131072 : 0);
       }

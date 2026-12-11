@@ -14,7 +14,9 @@ const RENK = i => i.cap >= 20 ? '#1a8a4a' : i.der ? '#d9741a' : '#1f7ae0'; // yu
 // Parçanın çizimi: X (boy) sağa, Y (en) yukarı; delikler gerçek çapında (çok küçükse görünür kalacak kadar büyütülür)
 export function parcaSvg(P) {
   const pay = Math.max(P.boy, P.en) * 0.07 + 22, W = P.boy + 2 * pay, H = P.en + 2 * pay, yy = y => P.en - y, ince = Math.max(P.boy, P.en) / 380;
-  let s = `<svg viewBox="${-pay} ${-pay} ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif"><rect x="0" y="0" width="${P.boy}" height="${P.en}" fill="#fff" stroke="#1b2530" stroke-width="${ince * 1.6}"/>`;
+  let s = `<svg viewBox="${-pay} ${-pay} ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif">` + (P.dis // L raf: dış hat L, dış ölçü kesik çizgiyle
+    ? `<rect x="0" y="0" width="${P.boy}" height="${P.en}" fill="none" stroke="#9aa3ad" stroke-width="${ince}" stroke-dasharray="${ince * 6} ${ince * 4}"/><polygon points="${P.dis.map(([x, y]) => x + ',' + yy(y)).join(' ')}" fill="#fff" stroke="#1b2530" stroke-width="${ince * 1.6}"/>`
+    : `<rect x="0" y="0" width="${P.boy}" height="${P.en}" fill="#fff" stroke="#1b2530" stroke-width="${ince * 1.6}"/>`);
   for (const i of P.islem) {
     if (i.t === 'kertme') s += `<rect x="${i.x0}" y="${yy(i.y1)}" width="${i.x1 - i.x0}" height="${i.y1 - i.y0}" fill="#f3b9b9" stroke="#c0392b" stroke-width="${ince}" stroke-dasharray="${ince * 5} ${ince * 3}"/>`;
     else if (i.t === 'kanal') s += `<rect x="${i.x0}" y="${yy(i.y1)}" width="${i.x1 - i.x0}" height="${i.y1 - i.y0}" fill="#bcd6f5" stroke="#1653a0" stroke-width="${ince}"/>`;
@@ -150,6 +152,7 @@ export function cncPaketi(p) {
     '  A. Adeko cizimi uzerinden: modul-kod-listesi.csv dosyasindaki kodlari Adeko\'da cc yazip sirayla girin, dolaplari duvar basindan olcuye yerlestirin.',
     '     Adeko projeyi Adeko CAM\'e kendisi gonderir; delikler ve baglantilar Adeko\'nun kendi kurallariyla gelir. Kodlar oneridir: uymayani Adeko listesinden secin.',
     '  B. Kesim listesi olarak: cam-parca-listesi.csv dosyasini Adeko CAM\'de "Kesim listesi" ice aktarimiyla alin. Parcalar dikdortgen gelir, delik tasimaz.',
+    '     L raf (L kose dolabi) DXF\'te L dis hatlidir; kesim listesiyle alinirsa dikdortgen gelir, L kesimi elle ayarlanir.',
     '     Sutunlar eB Creator\'daki CAM listesiyle aynidir; uyusmayan sutun olursa bildirin.',
     '  C. DXF olarak: delikli parcalar icin. Adeko CAM\'de DXF ice aktarin; her levha klasorunu kendi malzemesi ve kalinligi ile alin.',
     '     Prosedurde yukaridaki katmanlara operasyon ve takim atayin (ornek: DELIK_D5_Z12 = 5 mm matkap, KONTUR = dis kesim freze); proseduru saklayin.',

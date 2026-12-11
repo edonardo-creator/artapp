@@ -29,7 +29,7 @@ export function camEtiketleri(ad, malzeme = '') {
   if (/^Çekmece arkası/.test(n)) return ['CEKMECE_KUTU_ARKA']; // metal yanlı kutu çekmecenin arkası
   if (malzeme === 'Arkalık') return ['ARKALIK'];
   if (malzeme === 'Baza') return ['BAZA_'];
-  if (n === 'Raf') return ['HAREKETLI_RAF'];
+  if (n === 'Raf' || n === 'L raf') return ['HAREKETLI_RAF'];
   if (/raf|tabla/i.test(n)) return ['SABIT_RAF']; // ara raf, ara tabla, şapkalık rafı
   if (malzeme === 'Kapak' && /^(Kapak|Çekmece önü|Makine önü)/.test(n)) return ['KAPAK'];
   return ['PANEL'];

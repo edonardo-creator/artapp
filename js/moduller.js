@@ -21,9 +21,10 @@ export const STANDART_VARSAYILAN = { govde: 18, arkalik: 8, kapak: 18, baza: 150
 // yüksekliği sabit 860 mm idi: baza değiştirilmişse gövde 860 − baza olur.
 export const STANDART_ONCEKI = { ...STANDART_VARSAYILAN, baza: 100, altGovde: 760, altDerin: 560, tezgah: 40, tezgahTasma: 40, bosluk: 2, ustYuk: 700, ustDerin: 320, ustHat: 2200, tac: 50 };
 const ONCEKI_ALT_YUK = 860;
-export const OLCU_SURUM = 3; // yeni projenin ayar.olcu değeri. 2: yeni ölçü kuralları (2026-11-22). 3: ayrıca köşe gövdesi kuralı (2026-11-23)
+export const OLCU_SURUM = 4; // yeni projenin ayar.olcu değeri. 2: yeni ölçü kuralları (2026-11-22). 3: ayrıca köşe gövdesi kuralı (2026-11-23). 4: ayrıca L köşe kuralı (2026-12-12)
 const YENI_KURAL_SURUM = 2;   // bu sürümden itibaren std içinde eksik alan başlangıç ölçüsünden okunur ve yeni ölçü kuralları geçerlidir
 const KOSE_KURAL_SURUM = 3;   // bu sürümden itibaren L köşe ve kavisli gövdede arkalık kanallıdır, raf hareketli raf ölçüsündedir
+const LKOSE_KURAL_SURUM = 4;  // bu sürümden itibaren L köşe kapakları kendi yan paneline menteşelidir, kulp köşe tarafındadır, raf tek parça L'dir
 export const STANDART_SINIR = { // [en az, en çok]
   govde: [12, 25], arkalik: [3, 18], kapak: [16, 25], baza: [60, 200], tezgah: [12, 80], tezgahTasma: [20, 80], bosluk: [1, 5], ustKot: [1200, 1800], ustHat: [1900, 2700],
   altGovde: [400, 1000], altDerin: [300, 800], ustYuk: [300, 1200], ustDerin: [200, 600], tac: [20, 200],
@@ -56,6 +57,10 @@ export let YENI_KURAL = false;
 // (atölye standardında arkalık kanallıysa) ve raf hareketli raf ölçüsünde kesilir (yanlardan 1 mm dar, önden 20 mm kısa, arkalığa dayalı).
 // Yalnızca ayar.olcu >= 3 olan projelerde etkindir; önceki projelerde köşe gövdesi çakma arkalıklı ve tabla ölçüsünde raflı kalır.
 export let KOSE_KURAL = false;
+// L köşe kuralı (2026-12-12; kullanıcının atölyesine göre): L köşe dolabının iki kapağı ayrı ayrı menteşelidir (her kapak kendi yan paneline,
+// köşenin karşısındaki uca), kulp köşe tarafındadır; raf tek parça L biçimli kesilir (CNC dış hattı L, listede ve kesim planında dış ölçü).
+// Yalnızca ayar.olcu >= 4 olan projelerde etkindir; önceki projelerde kapaklara menteşe yazılmaz, kulp dış uçtadır, raf iki parçadır.
+export let LKOSE_KURAL = false;
 // Ray türüne göre çekmece kutusu (yalnızca yeni ölçü kurallarında). Kaynak: atölyenin Adeko kütüphanesindeki ray ayarları
 // (DEFAULT_HELPERS/CEKMECE BLUM TANDEM …, CEKMECE BLUM TANDEMBOX …/DRAWER_DEFAULT: DRAWER_TOTAL_GAP_WID, DRAWER_PANELS_WID_DIFF, DRAWER_PANELS_HEI_DIFF_BOTTOM);
 // teleskopik rayda eB Creator'ın örnek CAM listesindeki ölçü (her yanda 13 mm) korunur: arşivdeki teleskopik kaydı gizli rayın kopyasıdır (toplam 10 mm), teleskopik raya uymaz.
@@ -95,7 +100,7 @@ export function modulKapakStili(m) {
 // surum: projenin ayar.olcu değeri. 2'den küçükse (eski proje) eksik alanlar önceki ölçülerden okunur; 3'ten küçükse köşe gövdesi önceki kurgudadır.
 export function standartAyarla(s = {}, surum = 0) {
   const eski = !(surum >= YENI_KURAL_SURUM);
-  YENI_KURAL = !eski; KOSE_KURAL = surum >= KOSE_KURAL_SURUM;
+  YENI_KURAL = !eski; KOSE_KURAL = surum >= KOSE_KURAL_SURUM; LKOSE_KURAL = surum >= LKOSE_KURAL_SURUM;
   const al = ad => {
     const v = Number(s?.[ad]), [a, b] = STANDART_SINIR[ad];
     if (Number.isFinite(v) && v >= a && v <= b) return v;
@@ -570,21 +575,41 @@ export function parcalar(m) {
         k(ad, g, y, kd, kd - g, T, d - kd - T, 'govde');
       };
       tabla('Alt tabla', y0); tabla('Üst tabla', y0 + hh - T);
-      // Raf iki parçadır. Köşe gövdesi kuralında düz gövdedeki hareketli raf gibi: yan panelden 1 mm dar, önden 20 mm kısa, arkalığa dayalı
+      // Raf iki kutudur. Köşe gövdesi kuralında düz gövdedeki hareketli raf gibi: yan panelden 1 mm dar, önden 20 mm kısa, arkalığa dayalı.
+      // L köşe kuralında iki kutu tek parçadır (lRaf: 'A' ana kol, 'B' ikinci kol; lRafNo aynı): kesim listesi ve işleme föyü onları
+      // tek L parça olarak yazar, 3B çizim iki kutuyu yan yana çizer.
+      let lNo = 0;
       const lRaf = y => {
         if (!KOSE_KURAL) { tabla('Raf', y); return; }
-        const ic = kanalli ? IC : ARK, on = kd - 20;
+        const ic = kanalli ? IC : ARK, on = kd - 20, no = ++lNo;
         k('Raf', ic, y, ic, w - T - 1 - ic, T, on - ic, 'govde');
+        if (LKOSE_KURAL) Object.assign(P[P.length - 1], { lRaf: 'A', lRafNo: no });
         k('Raf', ic, y, on, on - ic, T, d - T - 1 - on, 'govde');
+        if (LKOSE_KURAL) Object.assign(P[P.length - 1], { lRaf: 'B', lRafNo: no });
       };
       for (let i = 1; i <= (m.raf || 0); i++) lRaf(y0 + T + (hh - 2 * T) * i / (m.raf + 1));
-      const ky = y0 + B, kh = hh - 2 * B;
+      const ky = y0 + B, kh = hh - 2 * B, aBas = P.length;
       onPanel('Kapak', kd + KAPAK_K, ky, w - kd - KAPAK_K - B, kh, kd);
+      const bBas = P.length;
       yanPanel('Kapak', kd, ky, kd, d - kd - B, kh);
+      const bSon = P.length;
+      for (let j = bBas; j < bSon; j++) P[j].bakis = 'x+'; // yana bakan kapak: 3B çizimde kabartması ve açılış işareti yan yüzdedir
+      // L köşe kuralında her kapak kendi yan paneline (köşenin karşısındaki uca) menteşelenir; kulp köşe tarafındadır. A kapağı sağ ucundan
+      // menteşelidir; B kapağının yönü o kolun işleme okumasındaki (çeyrek tur döndürülmüş) yöndür: menteşe ucu (z = d) solda kalır.
+      // B kapağı düşey eksende −1,75 radyan döner: köşedeki ucu dışarı (+x) açılır. Önceki projelerde menteşe yazılmaz, kulp dış uçtadır.
+      const acA = LKOSE_KURAL ? { x: w - B, z: kd, yon: 'sag' } : null, acB = LKOSE_KURAL ? { x: kd, z: d - B, yon: 'don', aci: -1.75 } : null;
+      if (LKOSE_KURAL) {
+        for (let j = aBas; j < bBas; j++) P[j].ac = acA;
+        for (let j = bBas; j < bSon; j++) P[j].ac = acB;
+        P[aBas].mentese = 'sag'; P[bBas].mentese = 'sol';
+      }
       if (kulpVar) {
         const boy = Math.min(160, kh - 60), kyy = ust ? ky + 40 : ky + kh - 40 - boy;
-        k('Kulp', w - 45, kyy, kd + KAPAK_K, 12, boy, 26, 'kulp', 'kulp');
-        k('Kulp', kd + KAPAK_K, kyy, d - 57, 26, boy, 12, 'kulp', 'kulp');
+        k('Kulp', LKOSE_KURAL ? kd + KAPAK_K + 44 : w - 45, kyy, kd + KAPAK_K, 12, boy, 26, 'kulp', 'kulp'); // yeni kuralda kulbun ortası kapağın köşe kenarından 50 mm
+        if (acA) P[P.length - 1].ac = acA;
+        k('Kulp', kd + KAPAK_K, kyy, LKOSE_KURAL ? kd + KAPAK_K + 44 : d - 57, 26, boy, 12, 'kulp', 'kulp'); // B kapağının görünen yüzü A kapağının önünden başlar
+        P[P.length - 1].bakis = 'x+'; // yana bakan kulp: 3B çizimde gerçek biçimi yana döndürülür
+        if (acB) P[P.length - 1].ac = acB;
       }
       if (m.korYon === 'sag') aynala(0);
       break;
@@ -1133,13 +1158,19 @@ export function parcalar(m) {
   }
 
   // bas'tan sonraki parçaları x ekseninde aynalar
+  // Menteşe yönü, yana bakış ve açılış ekseni de aynalanır (aynı eksen nesnesini paylaşan parçalarda bir kez)
   function aynala(bas) {
+    const eksenler = new Set();
     for (let i = bas; i < P.length; i++) {
       const p = P[i];
       if (p.sekil === 'ceyrek') { p.x = w - p.x; p.ayna = true; }
       else if (p.sekil === 'sil') p.x = w - p.x;
       else p.x = w - p.x - p.sx;
+      if (p.mentese === 'sol' || p.mentese === 'sag') p.mentese = p.mentese === 'sol' ? 'sag' : 'sol';
+      if (p.bakis) p.bakis = p.bakis === 'x+' ? 'x-' : 'x+';
+      if (p.ac) eksenler.add(p.ac);
     }
+    for (const a of eksenler) { a.x = w - a.x; if (a.yon === 'sol' || a.yon === 'sag') a.yon = a.yon === 'sol' ? 'sag' : 'sol'; if (a.aci != null) a.aci = -a.aci; }
   }
 
   // Cihaz gövde rengi: modüle özel seçim yoksa tipin varsayılanı
