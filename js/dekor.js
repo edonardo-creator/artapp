@@ -396,6 +396,49 @@ const kesisir = (a, b, pay = 0) => a.x0 < b.x1 + pay && a.x1 > b.x0 - pay && a.z
 // aralık listesinden [b0, b1] çıkarılır
 const cikar = (liste, b0, b1) => liste.flatMap(([a0, a1]) => b1 <= a0 || b0 >= a1 ? [[a0, a1]] : [[a0, Math.min(a1, b0)], [Math.max(a0, b1), a1]].filter(q => q[1] - q[0] > 1));
 
+// ---- Açılım ve kullanım alanları ----------------------------------------------------------------------
+// Dolabın, cihazın, pencerenin, kapının ve masanın önünde boş kalması gereken alanlar (oda koordinatı, mm): kapağın dönme yarıçapı
+// (110°'ye açılan kapağın yana taşan ucu dahil), çekmecenin çekilme boyu, cihaz kapağı ve dolabın önünde çalışan kişinin yeri
+// (en az KULLANIM_PAYI). y0–y1 alanın yükseklik aralığıdır: üst dolap kapağı ve pencere kanadı yalnızca boyu onlara yetişen eşyayı engeller.
+// Yerdeki dekor (büyük saksı, halı) bu alanlara konmaz (kullanıcının 2026-12-12 isteği: "dekorlar modül önüne koyulmaz").
+export const KULLANIM_PAYI = 900;
+// Tezgah üstü kullanım alanları (mm): ocağın iki yanı, evye–ocak arası hazırlık yeri, buzdolabı ve fırın kulesinin yanındaki koyma yeri
+export const OCAK_YANI = 200, HAZIRLIK_TAM = 1500, HAZIRLIK_YAN = 600, KOYMA_YERI = 350;
+const CIHAZ_KAPAGI = { alt_bulasik: 650, alt_firin: 550, alt_solo: 550, boy_firin: 550, boy_camasir: 600 };
+export function acilimAlanlari(p) {
+  const { oda } = p, out = [];
+  const ekle = (m, tur, lx0, lx1, lz0, lz1, y0, y1) => { if (lx1 > lx0 && lz1 > lz0) out.push({ ...yerelKutu(m, oda, lx0, lx1, lz0, lz1), y0, y1, tur, id: m.id }); };
+  for (const m of p.moduller || []) {
+    const t = TANIM[m.tip];
+    if (!t) continue;
+    if (m.tip === 'kapi') { ekle(m, 'kapi', -100, m.w + 100, -950, m.d + 950, 0, m.h); continue; } // geçiş ve kanat
+    if (m.tip === 'pencere') { ekle(m, 'pencere', 0, m.w, m.d, m.d + Math.min(m.w / 2, 700) + 50, m.y, m.y + m.h); continue; } // içe açılan kanat
+    if (m.tip === 'masa') { ekle(m, 'masa', -700, m.w + 700, -700, m.d + 700, 0, 2000); continue; } // sandalyeler çekilir
+    if (!['alt', 'ust', 'boy'].includes(t.sinif)) continue;
+    let kanat = 0, cekmece = false;
+    for (const q of parcalar(m)) {
+      if (q.tur !== 'kapak' || q.sus) continue;
+      if (q.ac && q.ac.yon === 'ust') kanat = Math.max(kanat, q.sy * 0.5); // kalkar kapak öne az çıkar
+      else if (q.ac) kanat = Math.max(kanat, q.bakis ? q.sz : q.sx);
+      if (q.cek != null) cekmece = true;
+    }
+    if (m.tip === 'buzdolabi') kanat = Math.max(kanat, m.w - 20);
+    const ust = t.sinif === 'ust', y0 = ust ? m.y : 0, y1 = ust ? m.y + m.h : Math.max(m.y + m.h, 2000);
+    const der = Math.max(kanat, cekmece ? m.d - 40 : 0, CIHAZ_KAPAGI[m.tip] || 0, ust ? 0 : KULLANIM_PAYI);
+    if (!der) continue;
+    if (m.tip.endsWith('_lkose')) { // A kolunun önü (duvar boyunca) ve B kolunun önü (komşu duvar boyunca)
+      const kd = Math.min(m.kol || 560, m.w - 150, m.d - 150);
+      if (m.korYon === 'sag') { ekle(m, 'dolap', 0, m.w - kd, kd, kd + der, y0, y1); ekle(m, 'dolap', m.w - kd - der, m.w - kd, kd, m.d, y0, y1); }
+      else { ekle(m, 'dolap', kd, m.w, kd, kd + der, y0, y1); ekle(m, 'dolap', kd, kd + der, kd, m.d, y0, y1); }
+      continue;
+    }
+    ekle(m, 'dolap', 0, m.w, m.d, m.d + der, y0, y1);
+    if (kanat > 1) ekle(m, 'kanat', -kanat * 0.35, m.w + kanat * 0.35, m.d + kanat * 0.3, m.d + kanat, y0, y1);
+    if (!DUVAR_LISTE.includes(m.duvar) && t.sinif === 'alt' && t.tezgah) ekle(m, 'oturma', 0, m.w, -650, 0, 0, 2000); // adanın arka yüzü: oturanların yeri
+  }
+  return out;
+}
+
 // Odanın dekoru. Dönen: [{ s: biçim (0 kutu, 1 elipsoit, 2 / 3 / 4 ekseni y / x / z olan silindir), b: [x0, y0, z0, x1, y1, z1] mm,
 //   k: koninin daralması, r: renk, m: fotoğraf motoru malzeme kodu, d: dayandığı duvar ('' ise serbest) }]
 export function dekorUret(p) {
@@ -404,6 +447,7 @@ export function dekorUret(p) {
   const { oda } = p, r = rastgele(A.tohum * 7919 + Math.round(oda.w) + Math.round(oda.d) * 3);
   const kutular = p.moduller.filter(m => TANIM[m.tip] && hacimli(m)).map(m => ({ m, ...kutu(m, oda) }));
   const bosMu = (b, y0, y1, pay = 0) => b.x0 >= 0 && b.z0 >= 0 && b.x1 <= oda.w && b.z1 <= oda.d && !kutular.some(k => kesisir(b, k, pay) && k.y0 < y1 && k.y1 > y0);
+  const alanlar = acilimAlanlari(p), alanda = (b, y0, y1, pay = 0, haric = null) => alanlar.some(a => !(haric && haric(a)) && kesisir(b, a, pay) && a.y0 < y1 && a.y1 > y0);
   const tz = tezgahlar(p).map(b => {
     const dv = b.z0 < 1 ? 'arka' : b.x0 < 1 ? 'sol' : b.x1 > oda.w - 1 ? 'sag' : b.z1 > oda.d - 1 ? 'on' : '';
     return { ...b, dv, ust: b.y + TEZGAH_K };
@@ -417,12 +461,12 @@ export function dekorUret(p) {
       : xBoy ? cerceve(b.x0, b.z0, [1, 0], [0, 1]) : cerceve(b.x0, b.z0, [0, 1], [1, 0]);
     const L = xBoy ? b.x1 - b.x0 : b.z1 - b.z0, D = xBoy ? b.z1 - b.z0 : b.x1 - b.x0, a0 = xBoy ? b.x0 : b.z0;
     let bos = [[90, L - 90]];
-    const evyeler = [];
+    const evyeler = [], ocaklar = [];
     for (const k of kutular) { // evye ve ocak boş bırakılır; başka tezgahla kesişen köşe iki kez donatılmaz; üstte yer kaplayanlar (boy dolap yanı) hariç
       const t = k.m.tip, lo = (xBoy ? k.x0 : k.z0) - a0, hi = (xBoy ? k.x1 : k.z1) - a0;
       if (!kesisir(k, b)) continue;
       if (t === 'alt_evye') { bos = cikar(bos, lo - 60, hi + 60); evyeler.push([lo, hi]); }
-      else if (t === 'alt_ocak' || ((t === 'alt_firin' || t === 'alt_solo') && k.m.ocakTip !== 'yok')) bos = cikar(bos, lo - 150, hi + 150);
+      else if (t === 'alt_ocak' || ((t === 'alt_firin' || t === 'alt_solo') && k.m.ocakTip !== 'yok')) { bos = cikar(bos, lo - OCAK_YANI, hi + OCAK_YANI); ocaklar.push([lo, hi]); } // ocağın iki yanı: tencere ve tava koyma yeri
       else if (k.y0 < b.ust + 380 && k.y1 > b.ust + 5) bos = cikar(bos, lo - 40, hi + 40); // tezgahın hemen üstünde bir şey var (alçak üst dolap, mikrodalga)
     }
     for (const o of tz) if (o !== b && kesisir(o, b)) bos = cikar(bos, (xBoy ? o.x0 : o.z0) - a0 - 60, (xBoy ? o.x1 : o.z1) - a0 + 60);
@@ -441,6 +485,18 @@ export function dekorUret(p) {
       const sag = bos.find(q => q[0] >= hi && q[1] - q[0] > 230), sol = [...bos].reverse().find(q => q[1] <= lo && q[1] - q[0] > 230);
       if (sag) { ESYA.sabunluk(C, F, sag[0] + 110, b.ust, arkaC - 30, r); bos = cikar(bos, sag[0], sag[0] + 240); }
       else if (sol) { ESYA.sabunluk(C, F, sol[1] - 110, b.ust, arkaC - 30, r); bos = cikar(bos, sol[1] - 240, sol[1]); }
+    }
+    // Kullanım (sabunluktan sonra; o evyenin hemen yanında kalır): evye ile ocak arası hazırlık yeridir; aralık HAZIRLIK_TAM'a kadar ise tamamı,
+    // daha uzunsa ikisinin yanında HAZIRLIK_YAN kadarı boş kalır. Buzdolabının ve fırın kulesinin yanında tezgahta KOYMA_YERI kadar boş kalır.
+    for (const [e0, e1] of evyeler) for (const [o0, o1] of ocaklar) {
+      const g0 = Math.min(e1, o1), g1 = Math.max(e0, o0);
+      if (g1 <= g0) continue;
+      if (g1 - g0 <= HAZIRLIK_TAM) bos = cikar(bos, g0, g1); else { bos = cikar(bos, g0, g0 + HAZIRLIK_YAN); bos = cikar(bos, g1 - HAZIRLIK_YAN, g1); }
+    }
+    for (const k of kutular) {
+      if (!['buzdolabi', 'boy_firin', 'boy_ankastre'].includes(k.m.tip) || kesisir(k, b) || !kesisir(k, b, 40)) continue;
+      const lo = (xBoy ? k.x0 : k.z0) - a0, hi = (xBoy ? k.x1 : k.z1) - a0;
+      if (lo >= L - 40) bos = cikar(bos, L - KOYMA_YERI, L); else if (hi <= 40) bos = cikar(bos, 0, KOYMA_YERI);
     }
     const aralik = [0, 1250, 760, 470][A.yogunluk];
     let havuz = r.kar([...(A.tezgah ? ['suIsitici', 'kahveMakinesi', 'meyveKasesi', 'kesmeTahtalari', 'kavanozlar', 'siseler', 'kasiklik', 'baharatlik', 'kagitHavlu', 'tostMakinesi', 'fincanTepsisi'] : []), ...(A.bitki ? ['saksi'] : [])]);
@@ -507,7 +563,7 @@ export function dekorUret(p) {
   // --- Halı ---
   if (A.hali) {
     const C = Cizer(liste), masa = kutular.find(q => q.m.tip === 'masa');
-    const yer = q => bosMu(q, 0, 40, 0) || !kutular.some(k => k.y0 < 20 && kesisir(q, k, 0) && !['masa', 'sandalye', 'tabure'].includes(k.m.tip));
+    const yer = q => (bosMu(q, 0, 40, 0) || !kutular.some(k => k.y0 < 20 && kesisir(q, k, 0) && !['masa', 'sandalye', 'tabure'].includes(k.m.tip))) && !alanda(q, 0, 40, 0, a => a.tur === 'masa' || a.tur === 'oturma' || a.tur === 'kapi'); // masanın halısı dolap ve cihaz önüne taşmaz (ince halı kapı kanadının altında kalabilir)
     let kondu = false;
     if (masa) for (const pay of [650, 450, 250]) {
       const q = { x0: Math.max(60, masa.x0 - pay), z0: Math.max(60, masa.z0 - pay), x1: Math.min(oda.w - 60, masa.x1 + pay), z1: Math.min(oda.d - 60, masa.z1 + pay) };
@@ -516,8 +572,8 @@ export function dekorUret(p) {
     if (!kondu) { // en geniş boş zemin dikdörtgeni (10 cm'lik ızgarada): dolaplar, tabureler ve kapı önleri dolu sayılır
       const H = 100, nx = Math.floor(oda.w / H), nz = Math.floor(oda.d / H), dolu = new Uint8Array(nx * nz);
       const isaretle = (x0, z0, x1, z1) => { for (let j = Math.max(0, Math.floor(z0 / H)); j < Math.min(nz, Math.ceil(z1 / H)); j++) for (let i = Math.max(0, Math.floor(x0 / H)); i < Math.min(nx, Math.ceil(x1 / H)); i++) dolu[j * nx + i] = 1; };
-      for (const k of kutular) if (k.y0 < 30 && !['pencere', 'nis', 'kiris'].includes(k.m.tip)) { const pay = k.m.tip === 'kapi' ? 900 : 120; isaretle(k.x0 - pay, k.z0 - pay, k.x1 + pay, k.z1 + pay); }
-      for (const b of tz) if (b.dv) { const c = 1000; isaretle(b.x0 - (b.dv === 'sag' ? c : 0), b.z0 - (b.dv === 'on' ? c : 0), b.x1 + (b.dv === 'sol' ? c : 0), b.z1 + (b.dv === 'arka' ? c : 0)); } // tezgah önündeki çalışma şeridi boş kalır
+      for (const k of kutular) if (k.y0 < 30 && !['pencere', 'nis', 'kiris'].includes(k.m.tip)) isaretle(k.x0 - 120, k.z0 - 120, k.x1 + 120, k.z1 + 120);
+      for (const a of alanlar) if (a.y0 < 40) isaretle(a.x0, a.z0, a.x1, a.z1); // açılım ve kullanım alanları (dolap ve cihaz önü, kapı, masa çevresi)
       isaretle(0, 0, oda.w, 150); isaretle(0, oda.d - 150, oda.w, oda.d); isaretle(0, 0, 150, oda.d); isaretle(oda.w - 150, 0, oda.w, oda.d); // duvar dipleri
       let iyi = null;
       const yuk = new Int32Array(nx);
@@ -534,7 +590,7 @@ export function dekorUret(p) {
       }
       if (iyi) { hali(C, iyi.i * H + 60, iyi.j * H + 60, (iyi.i + iyi.w) * H - 60, (iyi.j + iyi.d) * H - 60, r); kondu = true; }
     }
-    if (!kondu) for (const b of [...tz].filter(q => q.dv).sort((x, y) => Math.max(y.x1 - y.x0, y.z1 - y.z0) - Math.max(x.x1 - x.x0, x.z1 - x.z0))) {
+    if (false) for (const b of [...tz].filter(q => q.dv).sort((x, y) => Math.max(y.x1 - y.x0, y.z1 - y.z0) - Math.max(x.x1 - x.x0, x.z1 - x.z0))) {
       const xBoy = b.dv === 'arka' || b.dv === 'on', L = xBoy ? b.x1 - b.x0 : b.z1 - b.z0;
       for (const [en, kisalt] of [[820, 360], [700, 500], [600, 700], [600, 1100]]) {
         const boy = Math.min(2800, L - kisalt), o = (L - boy) / 2, on = 110;
@@ -576,19 +632,25 @@ export function dekorUret(p) {
 
   // --- Yerde büyük saksı ---
   if (A.bitki) {
-    const C = Cizer(liste), E = 560, pay = 210, kapilar = kutular.filter(k => k.m.tip === 'kapi');
+    const C = Cizer(liste), E = 560, pay = 210, BOY = 1900;
+    const hali = liste.filter(q => q.m === M.kumas && q.b[4] <= 12 && q.b[1] < 1), haliYeri = hali.length ? hali.reduce((a, q) => ({ x0: Math.min(a.x0, q.b[0]), z0: Math.min(a.z0, q.b[2]), x1: Math.max(a.x1, q.b[3]), z1: Math.max(a.z1, q.b[5]) }), { x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9 }) : null; // saksı halının üstüne konmaz
     const noktalar = r.kar([[pay, pay], [oda.w - E - pay, pay], [pay, oda.d - E - pay], [oda.w - E - pay, oda.d - E - pay]]);
     for (const k of kutular) if (TANIM[k.m.tip].sinif === 'boy' || cihazMi(k.m)) { // boy dolabın ve buzdolabının yanı
       if (k.z0 < 5) noktalar.push([k.x1 + 60, pay], [k.x0 - E - 60, pay]);
       if (k.x0 < 5) noktalar.push([pay, k.z1 + 60], [pay, k.z0 - E - 60]);
       if (k.x1 > oda.w - 5) noktalar.push([oda.w - E - pay, k.z1 + 60], [oda.w - E - pay, k.z0 - E - 60]);
     }
+    const dip = []; // duvar dibi boyunca 300 mm arayla yedek yerler
+    for (let a = pay; a + E + pay <= oda.w; a += 300) dip.push([a, pay], [a, oda.d - E - pay]);
+    for (let a = pay; a + E + pay <= oda.d; a += 300) dip.push([pay, a], [oda.w - E - pay, a]);
+    noktalar.push(...r.kar(dip));
     let adet = A.yogunluk === 3 ? 2 : 1;
     const konan = [];
     for (const [x, z] of noktalar) {
       const q = { x0: x, z0: z, x1: x + E, z1: z + E };
-      if (!bosMu(q, 0, 1700, 40) || konan.some(o => kesisir(q, o, 600))) continue;
-      if (kapilar.some(k => kesisir(q, { x0: k.x0 - 950, x1: k.x1 + 950, z0: k.z0 - 950, z1: k.z1 + 950 }))) continue; // kapının açılma alanı
+      if (!bosMu(q, 0, BOY, 40) || konan.some(o => kesisir(q, o, 600))) continue;
+      if (alanda(q, 0, BOY, 120)) continue; // dolap, cihaz, pencere, kapı ve masanın açılım ve kullanım alanı
+      if (haliYeri && kesisir(q, haliYeri, 150)) continue;
       yerSaksisi(C, cerceve(x + E / 2, z + E / 2, [1, 0], [0, 1]), 0, 0, r);
       konan.push(q);
       if (--adet <= 0) break;
