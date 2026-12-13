@@ -1,5 +1,5 @@
 // Gerçek malzeme kataloğu: levha ve kapak dekorları, tezgahlar, zemin ve duvar kaplamaları; gerçek doku resimleriyle.
-// Veri ve resimler proje kökündeki malzeme-uret.mjs ile üretilir (kaynak: kurulu Adeko 22 malzeme kitaplığı).
+// Veri ve resimler proje kökündeki malzeme-uret.mjs ile üretilir (kaynak: bu bilgisayarda kurulu çizim programının malzeme kitaplığı).
 //
 // Malzemenin kimliği renktir: her malzemenin, başka hiçbir malzemede ve uygulamanın kendi renklerinde bulunmayan bir imza rengi
 // vardır (ortalama renginden gözle ayırt edilemeyecek kadar kaydırılmış). Bir yüzeyin rengi (proje.renk.kapak, modülün kapakRenk

@@ -3,7 +3,7 @@
 // proje, modül, parça, ölçüler); orada da atölyenin CAM programındaki etiket örneğinden kurulmuştu.
 // Etiketin numarası kesim planındaki parça numarasıdır; dolap, poz ve CAM adı CAM parça listesiyle aynı kaynaktan gelir.
 import { kesimPlani } from './kesimplan.js';
-import { camParcalari, camParcaBilgisi, camEtiketi, camMalzemeAdi } from './adeko.js';
+import { camParcalari, camParcaBilgisi, camEtiketi, camMalzemeAdi } from './camliste.js';
 import { projeAyarla } from './moduller.js';
 
 export const ETIKET_MM = 70;
@@ -80,7 +80,7 @@ export function etiketSvg(e, bilgi = {}, logo = '') {
   const satir = [['Proje', [bilgi.proje, bilgi.musteri].filter(Boolean).join(' · ') || 'Proje', true], ['Modül', modul, true], ['Parça', e.ad, true],
     ['Ölçü', `${e.boy} × ${e.en} × ${e.kalinlik} mm`, true], ['Malzeme', e.malzemeAdi, false], ['Bant', BANT_YAZISI(e.bant), false]];
   satir.forEach(([ad, deger, kalinYazi], i) => { const y = 44.4 + i * 4.55; s += yazi(ad, 3, y, 2.5, { renk: gri }) + yazi(deger, 16, y, 3.1, { kalin: kalinYazi, en: 51 }); });
-  // CAM adı: CAM parça listesindeki parça adı $ poz numarası, yanında dolabın Adeko kodu
+  // CAM adı: CAM parça listesindeki parça adı $ poz numarası, yanında dolabın modül kodu
   s += yazi(`${e.cam}${e.poz ? '$' + e.poz : ''}${e.kod ? ' · ' + e.kod : ''}`, 67, 68.4, 2.3, { hiza: 'end', renk: gri, en: 30 });
   return s + '</svg>';
 }

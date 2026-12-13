@@ -26,7 +26,7 @@ const PROFIL = {
 };
 const DIS = { alt: 0.22, ust: 0.5, cik: 0.7, en: 22, adim: 44 }; // dişli taçta diş sırası (r3)
 const TACSIZ = new Set(['davlumbaz', 'davlumbaz_ada', 'ust_kavis', 'ust_kavis_acik', 'ust_ayna']); // üstüne taç dönmeyen üst modüller
-export const TAC_ALT_EN = 80; // düz MDF taçın alt (yatay) parçasının eni: atölyenin Adeko tarifindeki değer (TACDUZ: CORNICE_BOTTOM_HEI 80)
+export const TAC_ALT_EN = 80; // düz MDF taçın alt (yatay) parçasının eni: atölyenin kütüphane tarifindeki değer (TACDUZ: CORNICE_BOTTOM_HEI 80)
 export const TAC_EN_UZUN = 2780; // tek parça taçın en uzun boyu (levha boyu − kenar payı); uzunu ekli yapılır
 
 // Projenin taç seçimi. Yükseklik için projenin standartları etkin olmalı (projeAyarla).
@@ -138,7 +138,7 @@ export function tacKutulari(tc) {
 }
 
 // Kesim listesi için düz MDF taç parçaları: [{ ad, boy, en, renk, ilk, alt }]. Uzun koşu levha boyuna göre bölünür (ekli yapılır).
-// Atölyenin Adeko tarifindeki gibi taç iki parçadır: dik duran ön parça (taç yüksekliğinde) ve dolabın üstüne yatan alt parça (TAC_ALT_EN).
+// Atölyenin kütüphane tarifindeki gibi taç iki parçadır: dik duran ön parça (taç yüksekliğinde) ve dolabın üstüne yatan alt parça (TAC_ALT_EN).
 export function tacParcalari(tc) {
   const out = [];
   if (tc.ayar.hazir) return out;

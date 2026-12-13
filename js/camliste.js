@@ -1,9 +1,10 @@
-// Adeko ile çalışma: CAM parça adları, CAM parça listesi ve modül kod listesi.
+// CAM listeleri: CAM parça adları, CAM parça listesi ve modül kod listesi (CAM: bilgisayar destekli üretim programı; buradaki "cam" levha camı değildir).
 // Kurallar kullanıcının kendi uygulaması eB Creator'dan alınmıştır (adkTag, adkCSV, ADA, adkModCSV); orada da atölyenin
-// CAM programı işlerindeki etiketlerden ve Adeko çizim kütüphanesindeki modül kodlarından çıkarılmıştı.
-//   CAM parça listesi   Adeko CAM'in "Kesim listesi" içe aktarımı için (eB Creator'da "deneme" olarak duruyordu; sütunlar orada da doğrulanmadı)
-//   Modül kod listesi   Adeko çiziminde her dolap için "cc" yazıp kodu girerek aynı mutfağı kurmak için
-// Modül kodları Adeko kütüphanesinin kodlarıdır (üçüncü taraf adları): uygulama başkalarına verilecekse kullanıcının kararıyla çıkarılır.
+// CAM programı işlerindeki etiketlerden ve çizim kütüphanesindeki modül kodlarından çıkarılmıştı.
+//   CAM parça listesi   CAM programının "Kesim listesi" içe aktarımı için (eB Creator'da "deneme" olarak duruyordu; sütunlar orada da doğrulanmadı)
+//   Modül kod listesi   kodla dolap kuran çizim programında her dolabın kodunu girerek aynı mutfağı kurmak için
+// Modül kodları atölyenin çizim kütüphanesinin kodlarıdır (üçüncü taraf adları): uygulama başkalarına verilecekse kullanıcının kararıyla çıkarılır.
+// Bu dosyada ve uygulamanın hiçbir yerinde üçüncü taraf program adı yazılmaz (kullanıcı kararı, 2026-12-13).
 import { TANIM, projeAyarla } from './moduller.js';
 import { modulNumaralari, modulKesimi, kesimListesi } from './kesim.js';
 import { odaGorunumleri } from './odalar.js';
@@ -36,7 +37,7 @@ export function camEtiketleri(ad, malzeme = '') {
 }
 export const camEtiketi = (ad, malzeme, sira = 0) => { const l = camEtiketleri(ad, malzeme); return l[sira % l.length]; };
 
-// Dolabın Adeko modül kodu: modüle elle yazılmışsa (m.adk) o, yoksa türüne ve ölçüsüne göre öneri (ölçüler cm).
+// Dolabın modül kodu: modüle elle yazılmışsa (m.adk) o, yoksa türüne ve ölçüsüne göre öneri (ölçüler cm).
 export function modulKodu(m) {
   if (m.adk && String(m.adk).trim()) return String(m.adk).trim().slice(0, 40);
   const w = Math.round(m.w / 10), d = Math.round(m.d / 10), n = m.kapak >= 2 ? 2 : 1, c = Number(m.cekmece) || 0;
@@ -140,9 +141,9 @@ export function camListesi(p) {
 }
 export const camListesiCsv = p => csv(camListesi(p));
 
-// Modül kod listesi: Adeko çiziminde duvar duvar, soldan sağa girilecek kodlar (ölçüler cm).
+// Modül kod listesi: çizim programında duvar duvar, soldan sağa girilecek kodlar (ölçüler cm).
 export function modulKodListesi(p) {
-  const satirlar = [['Oda', 'Duvar', 'Sıra', 'Satır', 'Duvar başından (cm)', 'Yerden (cm)', 'Modül kodu (cc)', 'Modül', 'No', 'Genişlik', 'Yükseklik', 'Derinlik', 'Köşe tarafı', 'Not']];
+  const satirlar = [['Oda', 'Duvar', 'Sıra', 'Satır', 'Duvar başından (cm)', 'Yerden (cm)', 'Modül kodu', 'Modül', 'No', 'Genişlik', 'Yükseklik', 'Derinlik', 'Köşe tarafı', 'Not']];
   const cm = v => Math.round(v) / 10;
   for (const g of odaGorunumleri(p)) {
     projeAyarla(g.proje.ayar);

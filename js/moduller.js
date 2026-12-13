@@ -9,7 +9,7 @@ import { aksesuarModeli, aksesuarParcalari } from './aksesuarmodel.js';
 
 // Atölye standartları. Projeye göre değişebilir: standartAyarla() ile güncellenir ve bu dosyayı
 // içe aktaran her yer yeni değeri görür (canlı bağlama). Varsayılanlar STANDART_VARSAYILAN'da.
-// Arkalık bağlantısı: arkalikKanal 1 ise arkalık yanların ve tablaların kanalına girer (atölyenin Adeko kütüphanesindeki düzen:
+// Arkalık bağlantısı: arkalikKanal 1 ise arkalık yanların ve tablaların kanalına girer (atölyenin CAM kütüphanesindeki düzen:
 // kanal arka kenardan 11,5 mm içeride, 8 mm derin; genişlik arkalık kalınlığı + 0,5 mm), 0 ise gövdenin arkasına çakılır.
 // Başlangıç ölçüleri atölyenin kendi standardıdır (2026-11-22; kaynak: "benim projem" içindeki atolye-standartlari.json, kullanıcı onaylı):
 // baza 150, alt dolap gövdesi 720 yüksek ve 580 derin, tezgah 30 kalın ve 630 geniş (580 + 50 taşma), üst dolap 720 yüksek ve 330 derin (gövde),
@@ -61,7 +61,7 @@ export let KOSE_KURAL = false;
 // köşenin karşısındaki uca), kulp köşe tarafındadır; raf tek parça L biçimli kesilir (CNC dış hattı L, listede ve kesim planında dış ölçü).
 // Yalnızca ayar.olcu >= 4 olan projelerde etkindir; önceki projelerde kapaklara menteşe yazılmaz, kulp dış uçtadır, raf iki parçadır.
 export let LKOSE_KURAL = false;
-// Ray türüne göre çekmece kutusu (yalnızca yeni ölçü kurallarında). Kaynak: atölyenin Adeko kütüphanesindeki ray ayarları
+// Ray türüne göre çekmece kutusu (yalnızca yeni ölçü kurallarında). Kaynak: atölyenin CAM kütüphanesindeki ray ayarları
 // (DEFAULT_HELPERS/CEKMECE BLUM TANDEM …, CEKMECE BLUM TANDEMBOX …/DRAWER_DEFAULT: DRAWER_TOTAL_GAP_WID, DRAWER_PANELS_WID_DIFF, DRAWER_PANELS_HEI_DIFF_BOTTOM);
 // teleskopik rayda eB Creator'ın örnek CAM listesindeki ölçü (her yanda 13 mm) korunur: arşivdeki teleskopik kaydı gizli rayın kopyasıdır (toplam 10 mm), teleskopik raya uymaz.
 //   bosluk: gövde iç genişliği − kutu genişliği (tabanın eni); alt: ön ve arka parçanın yandan alçaklığı;

@@ -3,7 +3,7 @@ import { TANIM, projeAyarla, ARK, ARK_KANAL, KANAL_ARKA, KANAL_DERIN, KOSE_KURAL
 import { modulIslemleri, islemOzeti, parcaDxf, delikKatmani, kanalKatmani, zipYap, ISLEME_KURAL, ISLEME_ALAN, islemeKurali } from './isleme.js';
 import { modulNumaralari, modulKesimi, kesimListesi, BANT_YAZI } from './kesim.js';
 import { uretimAyari } from './uretim.js';
-import { camEtiketi, levhaTuru, camListesiCsv, modulKodListesiCsv } from './adeko.js';
+import { camEtiketi, levhaTuru, camListesiCsv, modulKodListesiCsv, modulKodu } from './camliste.js';
 import { odaGorunumleri } from './odalar.js';
 
 const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -54,7 +54,7 @@ export function islemeSayfa(p) {
   const ayarHtml = `<section class="sayfa yazdirma isleme"><header><h1>İşleme kuralları<small>Delik, yuva ve kertme ölçüleri. Değiştirdiğiniz ölçü bu projeye kaydedilir; föy, kesim listesi ve CNC paketi ona göre yeniden hesaplanır.</small></h1></header>
     <div class="kagitAyar">${Object.entries(ISLEME_ALAN).map(([k, [alt, ust, ad, birim]]) => `<label class="alan${R[k] !== ISLEME_KURAL[k] ? ' degisik' : ''}"><span>${ad}</span><input type="number" data-isleme="${k}" value="${R[k]}" min="${alt}" max="${ust}" step="0.5" inputmode="decimal"><em>${birim}</em></label>`).join('')}</div>
     <div class="dugmeler"><button type="button" data-isleme-is="varsayilan" title="Bu ölçüler bu cihazda açılan bütün projelerin başlangıç ölçüsü olur">Bu ölçüleri varsayılan yap</button><button type="button" data-isleme-is="sifirla" title="Bu projedeki ve bu cihazdaki değişiklikler silinir">Uygulamanın ölçülerine dön</button></div>
-    <p class="aciklama">Menteşe sayısı ve kulp delik aralıkları eB Creator'daki kurallardan gelir: kapak boyu 95 cm'ye kadar 2, 150'ye kadar 3, 200'e kadar 4, üstünde 5 menteşe; kulp delik aralığı kulp kataloğunda yazan ölçüdür. Öbür ölçüler Adeko kütüphanenizdeki CAM ayarlarından alındı (kavela Ø8, vida Ø3, raf pimi Ø5 × 10, menteşe yuvası Ø35 × 15 ve kenardan 23 mm, kulp Ø5; arşiv 2020–2022 tarihli). Bugünkü ölçünüz farklıysa buradan yazabilirsiniz.</p></section>`;
+    <p class="aciklama">Menteşe sayısı ve kulp delik aralıkları eB Creator'daki kurallardan gelir: kapak boyu 95 cm'ye kadar 2, 150'ye kadar 3, 200'e kadar 4, üstünde 5 menteşe; kulp delik aralığı kulp kataloğunda yazan ölçüdür. Öbür ölçüler atölyenizin CAM kütüphanesindeki ayarlardan alındı (kavela Ø8, vida Ø3, raf pimi Ø5 × 10, menteşe yuvası Ø35 × 15 ve kenardan 23 mm, kulp Ø5; arşiv 2020–2022 tarihli). Bugünkü ölçünüz farklıysa buradan yazabilirsiniz.</p></section>`;
   for (const g of odaGorunumleri(p)) {
     projeAyarla(g.proje.ayar);
     for (const { m, nolar } of gruplar(g.proje)) {
@@ -75,18 +75,49 @@ export function islemeSayfa(p) {
       Raf pimi: Ø${tr(R.pimCap)}, ${R.pimDerin} mm derin; rafın ön ve arka kenarından ${R.pimKenar} mm içeride; raf hizasında ve ${R.pimAdim} mm aşağı–yukarısında.
       Menteşe yuvası: Ø${R.yuvaCap}, ${R.yuvaDerin} mm derin; kapak kenarından merkeze ${tr(R.yuvaKenar)} mm; alttan ve üstten ${R.yuvaUc} mm. Yuvanın ${tr(R.yuvaVida)} mm içerisinde ${R.yuvaVidaAralik} mm aralıklı iki vida işareti (Ø${tr(R.isaretCap)}, ${R.isaretDerin} mm). Menteşe tabanı: yan panelde ön kenardan ${R.tabanOn} mm içeride, yuva hizasının ${R.tabanAralik / 2} mm altında ve üstünde Ø${tr(R.tabanCap)}, ${R.tabanDerin} mm derin işaret.
       Kulp: Ø${tr(R.kulpCap)} boydan boya. Gola: yan panelin ön kenarında ${R.golaDerin} × ${R.golaL} mm L kertme, ara profilde ${R.golaDerin} × ${R.golaC} mm C kertme. ${ARK_KANAL ? `Arkalık kanallıdır: yan panellerin iç yüzünde, alt tablanın üst ve üst tablanın alt yüzünde arka kenardan ${tr(KANAL_ARKA)} mm içeride, ${tr(ARK + 0.5)} mm geniş, ${tr(KANAL_DERIN)} mm derin kanal; arkalık kanalın dibine kadar girer. Kayıtlı (üst tablasız) dolapta arkalık üst kenara kadar çıkar ve arka kayıta arkadan tutturulur. ${KOSE_KURAL ? 'L köşe dolabında iki kolun arkalık kanalı da çizilir; köşede iki arkalık birbirine dayanır (orada kanal yoktur). Kavisli dolapta yan panelin kanalı föydedir, kavisli tablaların kanalı elde açılır.' : 'Bu projede L köşe ve kavisli dolapta arkalık çakmadır (23 Kasım 2026 öncesinin kurgusu).'} Bağlantı ve kanal ölçüleri “Atölye standartları”ndan değiştirilir.` : 'Arkalık çakmadır (kanal açılmaz); kanallı yapmak için “Atölye standartları”ndan arkalık bağlantısını değiştirin.'} Çekmece rayının delikleri ray türüne göre değiştiği için yalnızca kasa altı hizası işaretlenir.
-      Menteşe sayısı ve kulp delik aralığı eB Creator'daki kurallardır; öbür ölçüler Adeko kütüphanenizdeki CAM ayarlarından alınmıştır ve “İşleme kuralları” bölümünden değiştirilir.</p></section>`;
+      Menteşe sayısı ve kulp delik aralığı eB Creator'daki kurallardır; öbür ölçüler atölyenizin CAM kütüphanesindeki ayarlardan alınmıştır ve “İşleme kuralları” bölümünden değiştirilir.</p></section>`;
 }
 
 // CNC paketi: kesilecek her levha parçası için bir DXF (işlemesi olmayan parça yalnız dış hat) ve parça listesi.
 // Klasörler levha türüne göredir (malzeme, kalınlık, renk): bir klasördeki bütün parçalar aynı levhadan kesilir; yerleştirmeyi CAM programı yapar.
-// Hedef: kullanıcının Adeko CAM'i (Poyraz Vigor 2136). Dosya adında parçanın CAM programındaki adı yazar (SOL_PANEL, KAPAK…; adeko.js).
-// Yanında Adeko CAM "Kesim listesi" içe aktarımı için CAM parça listesi ve Adeko çizimi için modül kod listesi vardır.
+// Hedef: kullanıcının CAM programı (Poyraz Vigor 2136). Dosya adında parçanın CAM programındaki adı yazar (SOL_PANEL, KAPAK…; camliste.js).
+// Yanında CAM programının "Kesim listesi" içe aktarımı için CAM parça listesi ve çizim programı için modül kod listesi vardır.
 // Dönen: { ad, veri: Uint8Array (ZIP), parca: sayı, klasor: sayı }
 const TR_HARF = { ç: 'c', Ç: 'C', ğ: 'g', Ğ: 'G', ı: 'i', İ: 'I', ö: 'o', Ö: 'O', ş: 's', Ş: 'S', ü: 'u', Ü: 'U' };
 const duz = s => String(s).replace(/[çÇğĞıİöÖşŞüÜ]/g, c => TR_HARF[c]).replace(/[^\x20-\x7e]/g, '-'); // Türkçe harfsiz düz yazı (OKU.txt)
 const dosyaAdi = s => duz(s).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'parca';
 const csv = l => l.map(v => /[;"\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(';');
+// CNC'ye giden levha parçaları, tek tek (adet kadar) ve işlemeleriyle. Kesim listesindeki her satır işlemeli parçasıyla ad ve ölçüden eşleşir;
+// eşleşmeyen satır (arkalık, baza, çekmece parçası) düz dikdörtgendir. CNC paketi (DXF) ve makine dosyası (makinekodu.js) buradan üretilir.
+// Dönen: [{ oda, no (modül no; dolaba bağlı değilse 0), modul, kod (modül kodu), poz (CAM listesindeki poz numarası), s (kesim satırı),
+//   P (işlemeli parça), sira (bu dolapta aynı adlı kaçıncı parça: yan → sol, sağ), grup (dolaba bağlı olmayanda 'baza', 'üst bitiş', 'ada'), kalan }]
+const bosParca = s => ({ ad: s.ad, malzeme: s.malzeme, boy: s.boy, en: s.en, kalinlik: s.kalinlik, islem: [], yuz: '', kose: '', alin: 0, alinKavela: 0 });
+export function cncParcalari(p) {
+  const kural = islemeKurali(p), out = [];
+  let poz = 0;
+  for (const g of odaGorunumleri(p)) {
+    projeAyarla(g.proje.ayar);
+    const { no, sirali } = modulNumaralari(g.proje);
+    for (const m of sirali) {
+      const havuz = new Map(), sira = new Map(), anahtar = s => [s.malzeme, s.ad, s.boy, s.en, s.kalinlik].join('|');
+      for (const P of modulIslemleri(m, kural)) (havuz.get(anahtar(P)) || havuz.set(anahtar(P), []).get(anahtar(P))).push(P);
+      const satirlar = modulKesimi(m, g.proje).parcalar.filter(s => s.malzeme !== 'Cam'), ortak = { oda: g.ad || '', no: no[m.id], modul: TANIM[m.tip].ad, kod: modulKodu(m) };
+      if (satirlar.length) poz++; // poz: CAM parça listesindeki gibi her dolap bir poz
+      for (const s of satirlar) for (let i = 0; i < s.adet; i++) { const n = sira.get(s.ad) || 0; sira.set(s.ad, n + 1); out.push({ ...ortak, poz, s, P: havuz.get(anahtar(s))?.shift() || bosParca(s), sira: n }); }
+      for (const kalan of havuz.values()) for (const P of kalan) out.push({ ...ortak, poz, s: { malzeme: P.malzeme, renk: '', bant: 0 }, P, sira: 0, kalan: true });
+    }
+    // dolaba bağlı olmayan levha parçaları (baza koşuları bir poz, taç bir poz, ada bitiş paneli ve bar dikmesi ayrı poz)
+    const grupPoz = {};
+    for (const s of kesimListesi(g.proje).satirlar) {
+      if (s.moduller.length || ['Tezgah', 'Cam'].includes(s.malzeme)) continue;
+      const grup = /^Taç/.test(s.ad) ? 'üst bitiş' : s.malzeme === 'Baza' ? 'baza' : 'ada', n = grup === 'ada' ? ++poz : (grupPoz[grup] ||= ++poz);
+      for (let i = 0; i < s.adet; i++) out.push({ oda: g.ad || '', no: 0, modul: '', kod: '', poz: n, s, P: bosParca(s), sira: 0, grup });
+    }
+  }
+  projeAyarla(p.ayar);
+  return out;
+}
+
 export function cncPaketi(p) {
   const kural = islemeKurali(p), ur = uretimAyari(p), dosyalar = [], adlar = new Map(), katman = new Map(), klasorler = new Map();
   const liste = ['Klasör (levha);Oda;Modül no;Modül;Parça;CAM etiketi;Malzeme;Renk;Boy (X);En (Y);Kalınlık;Kenar bandı;İşlenen yüz;Başlangıç köşesi;İşlemler;Dosya'];
@@ -102,39 +133,22 @@ export function cncPaketi(p) {
     dosyalar.push({ ad, veri: parcaDxf(P) });
     liste.push(csv([klasor, oda || '', no || '', modul, P.ad, no ? `${etiket}$${no}` : etiket, tur, renk, P.boy, P.en, P.kalinlik, BANT_YAZI(s), P.yuz || '', P.kose || '', islemOzeti(P), ad]));
   };
-  const bos = s => ({ ad: s.ad, malzeme: s.malzeme, boy: s.boy, en: s.en, kalinlik: s.kalinlik, islem: [], yuz: '', kose: '', alin: 0, alinKavela: 0 });
-  for (const g of odaGorunumleri(p)) {
-    projeAyarla(g.proje.ayar);
-    const { no, sirali } = modulNumaralari(g.proje);
-    for (const m of sirali) {
-      // işlemeli parçalar, kesim listesindeki satırlarla ad ve ölçüden eşleşir; eşleşmeyen satır (arkalık, baza, çekmece parçası) düz dikdörtgendir
-      const havuz = new Map(), sira = new Map(), anahtar = s => [s.malzeme, s.ad, s.boy, s.en, s.kalinlik].join('|');
-      for (const P of modulIslemleri(m, kural)) (havuz.get(anahtar(P)) || havuz.set(anahtar(P), []).get(anahtar(P))).push(P);
-      for (const s of modulKesimi(m, g.proje).parcalar) {
-        if (s.malzeme === 'Cam') continue;
-        for (let i = 0; i < s.adet; i++) { const n = sira.get(s.ad) || 0; sira.set(s.ad, n + 1); ekle(g.ad, no[m.id], TANIM[m.tip].ad, s, havuz.get(anahtar(s))?.shift() || bos(s), n); } // n: bu dolapta aynı adlı kaçıncı parça (yan → sol, sağ)
-      }
-      for (const kalan of havuz.values()) for (const P of kalan) ekle(g.ad, no[m.id], TANIM[m.tip].ad, { malzeme: P.malzeme, renk: '', bant: 0 }, P);
-    }
-    // dolaba bağlı olmayan levha parçaları (ada bitiş paneli, bar dikmesi, düz MDF taç)
-    for (const s of kesimListesi(g.proje).satirlar) if (!s.moduller.length && !['Tezgah', 'Cam'].includes(s.malzeme)) for (let i = 0; i < s.adet; i++) ekle(g.ad, 0, '', s, bos(s));
-  }
-  projeAyarla(p.ayar);
+  for (const e of cncParcalari(p)) ekle(e.oda, e.no, e.modul, e.s, e.P, e.sira);
   const parca = dosyalar.length, sirala = [...katman].sort((a, b) => (a[0] === 'KONTUR' ? -1 : b[0] === 'KONTUR' ? 1 : 0) || a[0].localeCompare(b[0]));
   const katmanSatiri = ([k, e]) => '  ' + k.padEnd(22) + String(e.adet).padStart(5) + '   ' + (k === 'KONTUR' ? 'dis hat: parcayi levhadan kesen takim' : k === 'KERTME' ? 'kesilip atilacak bolge (gola profili), boydan boya' : k === 'ISARET' ? 'isaret cizgisi (cekmece rayi hizasi): islem atanmaz' : k.startsWith('KANAL_') ? `arkalik kanali: kapali cizgi kanalin bolgesidir, ${R_(e.der)} mm derin (freze)` : `delik: cap ${R_(e.cap)} mm, ${e.der ? R_(e.der) + ' mm derin' : 'boydan boya'}`);
   dosyalar.push({ ad: 'parca-listesi.csv', veri: '\ufeff' + liste.join('\r\n') + '\r\n' });
   dosyalar.push({ ad: 'cam-parca-listesi.csv', veri: camListesiCsv(p) }, { ad: 'modul-kod-listesi.csv', veri: modulKodListesiCsv(p) });
   dosyalar.push({ ad: 'OKU.txt', veri: [
     `ARTAPP CNC paketi - ${duz(p.ad)}`,
-    'Hazirlandigi yer: Adeko CAM (adekoCAM) ve yerlestirmeli (nesting) CNC. Katman adini okuyan baska CAM programlarinda da kullanilir.',
+    'Hazirlandigi yer: DXF ice aktaran CAM programlari ve yerlestirmeli (nesting) CNC. Katman adini okuyan CAM programlarinda kullanilir.',
     '',
     'ICINDEKILER',
     `  ${parca} parca, ${klasorler.size} klasor. Her DXF tek bir parcadir; ayni parcadan uc tane gerekiyorsa uc dosya vardir.`,
     '  Klasorler levha turune goredir (malzeme, kalinlik, renk). Bir klasordeki butun parcalar ayni levhadan kesilir:',
     ...[...klasorler].map(([k, n]) => '    ' + k.padEnd(40) + String(n).padStart(4) + ' parca'),
     '  parca-listesi.csv: butun parcalar, kenar bandi ve islemleriyle (Excel ile acilir).',
-    '  cam-parca-listesi.csv: Adeko CAM "Kesim listesi" ice aktarimi icin parca listesi (olculer mm, kenar bantlari ve desen yonuyle).',
-    '  modul-kod-listesi.csv: Adeko ciziminde cc komutuyla girilecek modul kodlari, duvar duvar ve soldan saga.',
+    '  cam-parca-listesi.csv: CAM programinin "Kesim listesi" ice aktarimi icin parca listesi (olculer mm, kenar bantlari ve desen yonuyle).',
+    '  modul-kod-listesi.csv: kodla dolap kuran cizim programinda girilecek modul kodlari, duvar duvar ve soldan saga.',
     '  Dosya adinda parcanin CAM programindaki adi yazar (SOL_PANEL, SAG_PANEL, ALT_PANEL, UST_PANEL, HAREKETLI_RAF, SABIT_RAF, PN, YNK, KAPAK...).',
     '  Cam, tezgah ve hazir alinan donanim pakette yoktur. Kavisli parcalar sablonla kesilir, pakette yoktur.',
     '',
@@ -148,15 +162,15 @@ export function cncPaketi(p) {
     'BU PAKETTEKI KATMANLAR (katman, adet, anlami)',
     ...sirala.map(katmanSatiri),
     '',
-    'ADEKO ILE UC YOL (zip dosyasini once bir klasore acin)',
-    '  A. Adeko cizimi uzerinden: modul-kod-listesi.csv dosyasindaki kodlari Adeko\'da cc yazip sirayla girin, dolaplari duvar basindan olcuye yerlestirin.',
-    '     Adeko projeyi Adeko CAM\'e kendisi gonderir; delikler ve baglantilar Adeko\'nun kendi kurallariyla gelir. Kodlar oneridir: uymayani Adeko listesinden secin.',
-    '  B. Kesim listesi olarak: cam-parca-listesi.csv dosyasini Adeko CAM\'de "Kesim listesi" ice aktarimiyla alin. Parcalar dikdortgen gelir, delik tasimaz.',
+    'CAM PROGRAMIYLA UC YOL (zip dosyasini once bir klasore acin)',
+    '  A. Cizim programi uzerinden: modul-kod-listesi.csv dosyasindaki kodlari cizim programinda sirayla girin, dolaplari duvar basindan olcuye yerlestirin.',
+    '     Cizim programi projeyi CAM programina kendisi gonderir; delikler ve baglantilar o programin kendi kurallariyla gelir. Kodlar oneridir: uymayani programin listesinden secin.',
+    '  B. Kesim listesi olarak: cam-parca-listesi.csv dosyasini CAM programinda "Kesim listesi" ice aktarimiyla alin. Parcalar dikdortgen gelir, delik tasimaz.',
     '     L raf (L kose dolabi) DXF\'te L dis hatlidir; kesim listesiyle alinirsa dikdortgen gelir, L kesimi elle ayarlanir.',
     '     Sutunlar eB Creator\'daki CAM listesiyle aynidir; uyusmayan sutun olursa bildirin.',
-    '  C. DXF olarak: delikli parcalar icin. Adeko CAM\'de DXF ice aktarin; her levha klasorunu kendi malzemesi ve kalinligi ile alin.',
+    '  C. DXF olarak: delikli parcalar icin. CAM programinda DXF ice aktarin; her levha klasorunu kendi malzemesi ve kalinligi ile alin.',
     '     Prosedurde yukaridaki katmanlara operasyon ve takim atayin (ornek: DELIK_D5_Z12 = 5 mm matkap, KONTUR = dis kesim freze); proseduru saklayin.',
-    '  Kesim plani, takim yolu ve makine kodu (NC) her yolda Adeko CAM\'de, makinenizin post islemcisiyle uretilir.',
+    '  Kesim plani, takim yolu ve makine kodu (NC) her yolda CAM programinda, makinenizin post islemcisiyle uretilir.',
     '  Ilk kullanimda tek bir dolapla deneyin.',
     '',
     `Bu projedeki olculer: ${kural.kavelaCap ? `kavela ${R_(kural.kavelaCap)} x ${R_(kural.kavelaDerin)} mm, ` : ''}vida deligi ${R_(kural.vidaCap)} mm, raf pimi ${R_(kural.pimCap)} x ${R_(kural.pimDerin)} mm, mentese yuvasi ${R_(kural.yuvaCap)} x ${R_(kural.yuvaDerin)} mm (kenardan ${R_(kural.yuvaKenar)} mm), kulp deligi ${R_(kural.kulpCap)} mm. ${ARK_KANAL ? `Arkalik kanalli: kanal arka kenardan ${R_(KANAL_ARKA)} mm iceride, ${R_(ARK + 0.5)} mm genis, ${R_(KANAL_DERIN)} mm derin.` : 'Arkalik cakma.'}`,

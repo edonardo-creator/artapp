@@ -5,10 +5,14 @@ import { kesimListesi } from './kesim.js';
 import { odaGorunumleri } from './odalar.js';
 import { projeAyarla } from './moduller.js';
 import { uretimAyari, ozelTur } from './uretim.js';
+import { renkAdi } from './renkler.js';
 
-export const PLAN_VARSAYILAN = { boy: 2800, en: 2100, testere: 4, kenar: 10, yon: 'kapak' };
+// Başlangıç payları kullanıcının yerleştirmeli CNC'sine göredir (2026-12-12, makinenin örnek program dosyası): parçalar arasında freze çapı
+// kadar (6 mm; komşu parçalar tek kesimi paylaşır), levha kenarından parçaya 10 mm (4 mm temizleme + 6 mm freze). Önceki testere payı 4 mm idi.
+export const PLAN_VARSAYILAN = { boy: 2800, en: 2100, testere: 6, kenar: 10, yon: 'kapak' };
 export const PLAN_SINIR = { boy: [1000, 4200], en: [600, 2200], testere: [0, 10], kenar: [0, 30] }; // [en az, en çok] mm
 export const YONLER = { kapak: 'Kapaklar döndürülmez (desen yönü korunur)', hepsi: 'Hiçbir parça döndürülmez', serbest: 'Bütün parçalar döndürülebilir' };
+export const CNC_PAY = { freze: 6, kenar: 10 }; // CNC makine dosyasının yerleşimi: parça arası freze çapı, kenardan en az 10 mm (makinekodu.js)
 export const PLAN_MALZEME = ['Gövde', 'Kapak', 'Arkalık', 'Baza']; // levhadan kesilenler; tezgah ve cam plana girmez
 const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -119,9 +123,23 @@ export function kesimPlani(p, ekler = []) {
       doluluk: y.levhalar.length ? Math.round(alan / (y.levhalar.length * levhaAlan) * 100) : 0 };
   });
   // parça numarası: kesim sırasıyla (malzeme, levha, yerleşim); parça etiketleri aynı numarayı taşır
-  let no = 0;
-  for (const g of gruplar) for (const l of g.levhalar) for (const c of l.konan) c.no = ++no;
+  // levhanın CNC programının adı: proje, sıra ve levha türü (makinekodu.js aynı adla yazar)
+  let no = 0, sira = 0;
+  for (const g of gruplar) for (const l of g.levhalar) { l.program = programAdi(p, g, ++sira); for (const c of l.konan) c.no = ++no; }
   return { ayar, gruplar, levha: gruplar.reduce((t, g) => t + g.levhalar.length, 0) };
+}
+
+// CNC programının adı: büyük harf, Türkçe harfsiz, yalnız harf, rakam ve tire (örnek: ORNEK-MUTFAK-L03-GOVDE-ANTRASIT-18)
+const TRH = { ç: 'c', Ç: 'C', ğ: 'g', Ğ: 'G', ı: 'i', İ: 'I', ö: 'o', Ö: 'O', ş: 's', Ş: 'S', ü: 'u', Ü: 'U' };
+const duzAd = (s, n) => {
+  const t = String(s ?? '').replace(/[çÇğĞıİöÖşŞüÜ]/g, c => TRH[c]).toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (t.length <= n) return t;
+  const i = t.slice(0, n + 1).lastIndexOf('-'); // kelime ortasından kesilmez
+  return (i > 0 ? t.slice(0, i) : t.slice(0, n)).replace(/-+$/, '');
+};
+export function programAdi(p, g, sira) {
+  const renk = renkAdi(g.renk) || String(g.renk || '').replace('#', '');
+  return [duzAd(p.ad, 16) || 'PROJE', 'L' + String(sira).padStart(2, '0'), duzAd([g.malzeme, renk, g.kalinlik].join(' '), 28)].filter(Boolean).join('-');
 }
 
 // Bir levhanın çizimi (ölçüler mm; boy yatay)
@@ -152,6 +170,7 @@ const renkKutu = r => r ? `<i class="renkKutu" style="background:${kac(r)}"></i>
 // ekler: birlikte planlanan projeler; kitaplik: seçilebilecek projeler [{ id, ad, secili }] (ekranda işaret kutuları olarak görünür)
 export function kesimPlaniSayfa(p, ekler = [], kitaplik = []) {
   const plan = kesimPlani(p, ekler), a = plan.ayar, tarih = new Date().toLocaleDateString('tr-TR');
+  const cncAyni = !ekler.length && a.testere === CNC_PAY.freze && a.kenar >= CNC_PAY.kenar; // CNC makine dosyası bu planla aynı yerleşimi kullanır
   const baslik = alt => `<header><h1>${kac(p.ad)}</h1><span>${alt}</span><span>${tarih}</span></header>`;
   const sayi = (ad, etiket, birim = 'mm') => `<label class="alan"><span>${etiket}</span><input type="number" data-plan="${ad}" value="${a[ad]}" min="${PLAN_SINIR[ad][0]}" max="${PLAN_SINIR[ad][1]}" step="1" inputmode="numeric"><em>${birim}</em></label>`;
   const ayarHtml = `<form class="kagitAyar yazdirma" onsubmit="return false">
@@ -168,10 +187,11 @@ export function kesimPlaniSayfa(p, ekler = [], kitaplik = []) {
     ${sigmayan.length ? `<h2 class="araBaslik">Levhaya sığmayan parçalar</h2><ul class="duzListe">${sigmayan.map(s => `<li>${kac(s)}</li>`).join('')}</ul><p class="aciklama">Bu parçalar plana girmedi: ekli yapılır ya da daha büyük levha seçilir.</p>` : ''}
     <p class="aciklama"><b>Plan nasıl okunur.</b> Levha ${a.boy} × ${a.en} mm; dört kenardan ${a.kenar} mm temizleme payı, parçalar arasında ${a.testere} mm testere payı bırakılır. Parçaların üstündeki ölçü bitmiş ölçüdür (boy × en, mm).
       Yerleşim giyotin kesime uygundur: her kesim parçayı bir kenardan öbürüne böler. Levhanın boyu yataydır; döndürülmeyen parçalarda parçanın boyu levhanın boyu yönündedir (desen yönü).
-      Ölçünün önündeki kalın sayı parça numarasıdır; “Parça etiketleri” aynı numarayı taşır. Doluluk, parça alanının levha alanına oranıdır. Tezgah, cam ve kavisli parçalar plana girmez. Plan bir öneridir; kesimden önce ölçüleri kesim listesiyle karşılaştırın.</p></section>`;
+      Ölçünün önündeki kalın sayı parça numarasıdır; “Parça etiketleri” aynı numarayı taşır.
+      ${cncAyni ? 'CNC makine dosyası (“Dışa aktar › CNC makine dosyası”) bu planın aynısıdır: her levha sayfasının altında o levhanın program adı yazar.' : `CNC makine dosyası parçaları ${CNC_PAY.freze} mm freze payıyla ve kenardan en az ${CNC_PAY.kenar} mm bırakarak ayrıca yerleştirir; bu plan onunla aynı değildir (aynı olması için testere payını ${CNC_PAY.freze}, kenar payını en az ${CNC_PAY.kenar} mm yapın${ekler.length ? ', başka projeyle birlikte planlamayın' : ''}).`} Doluluk, parça alanının levha alanına oranıdır. Tezgah, cam ve kavisli parçalar plana girmez. Plan bir öneridir; kesimden önce ölçüleri kesim listesiyle karşılaştırın.</p></section>`;
   for (const g of plan.gruplar) g.levhalar.forEach((l, i) => {
     h += `<section class="sayfa levhaSayfa">${baslik(`${renkKutu(g.renk)}${kac(g.ad)} ${g.kalinlik} mm — levha ${i + 1} / ${g.levhalar.length}`)}
-      ${levhaSvg(l, a)}<p class="aciklama">${l.konan.length} parça · doluluk %${l.doluluk} · levha ${a.boy} × ${a.en} mm</p></section>`;
+      ${levhaSvg(l, a)}<p class="aciklama">${l.konan.length} parça · doluluk %${l.doluluk} · levha ${a.boy} × ${a.en} mm${cncAyni ? ` · CNC programı <b>${kac(l.program)}</b>` : ''}</p></section>`;
   });
   return h;
 }

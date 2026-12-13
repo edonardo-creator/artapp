@@ -51,7 +51,8 @@ import { kulpResmi } from './kulpresim.js';
 import { AKSESUAR_RENK } from './aksesuarmodel.js';
 import { montajSayfa } from './montaj.js';
 import { islemeSayfa, cncPaketi } from './islemefoy.js';
-import { camListesiCsv, modulKodListesiCsv, modulKodu } from './adeko.js';
+import { makinePaketi } from './makinekodu.js';
+import { camListesiCsv, modulKodListesiCsv, modulKodu } from './camliste.js';
 import { islemeKurali, islemeVarsayilanKoy, ISLEME_KURAL } from './isleme.js';
 // bu cihazın işleme ölçüleri (yeni projelerin başlangıç ölçüsü)
 try { islemeVarsayilanKoy(JSON.parse(localStorage.getItem('kurgu.isleme.v1') || '{}')); } catch { /* depolama kapalı ya da bozuk kayıt: uygulamanın ölçüleri */ }
@@ -1852,7 +1853,7 @@ function ozellikCiz(uy) {
   }
   if (m.tip === 'not_yazi') h += `<div class="blok"><h3>Yazı</h3>${metin('not', 'Not', m.not, 'Çizimde, teknik çizimde ve DXF’te görünür')}</div>`;
   if (!['yapi', 'dekor', 'tesisat'].includes(t.sinif)) h += `<div class="blok"><h3>Not</h3>${metin('not', 'Modül notu', m.not, 'Listede ve ayrıntı kartında görünür')}</div>`;
-  if (['alt', 'ust', 'boy'].includes(t.sinif)) { const oneri = modulKodu({ ...m, adk: '' }); h += `<div class="blok"><h3>Adeko</h3>${metin('adk', 'Modül kodu (cc)', m.adk, oneri ? 'Otomatik: ' + oneri : 'Öneri yok: Adeko listesinden yazın')}</div>`; }
+  if (['alt', 'ust', 'boy'].includes(t.sinif)) { const oneri = modulKodu({ ...m, adk: '' }); h += `<div class="blok"><h3>Çizim kütüphanesi</h3>${metin('adk', 'Modül kodu', m.adk, oneri ? 'Otomatik: ' + oneri : 'Öneri yok: kütüphane listesinden yazın')}</div>`; }
   const parcaSayisi = parcalar(m).filter(p => p.tur === 'govde' || p.tur === 'kapak').length;
   h += `<p class="parca">${t.sinif === 'yapi' ? 'Oda öğesi: dolaplar bununla çakışamaz.' : t.sinif === 'dekor' ? 'Dekor öğesi: yalnızca sunum içindir.'
     : t.sinif === 'tesisat' ? 'Tesisat noktası: teknik çizimde ölçüleriyle görünür.' : parcaSayisi + ' parça'}</p>
@@ -2193,6 +2194,17 @@ function olaylar() {
   $('#islemeAc').onclick = () => kagitAc('isleme');
   $('#aktarCam').onclick = () => { const v = camListesiCsv(P); projeAyarla(P.ayar); indir(new Blob([v], { type: 'text/csv;charset=utf-8' }), dosyaAdi('csv').replace(/\.csv$/, '-cam-parca-listesi.csv')); $('#aktar').close(); bildir('CAM parça listesi indirildi.'); };
   $('#aktarKod').onclick = () => { const v = modulKodListesiCsv(P); projeAyarla(P.ayar); indir(new Blob([v], { type: 'text/csv;charset=utf-8' }), dosyaAdi('csv').replace(/\.csv$/, '-modul-kod-listesi.csv')); $('#aktar').close(); bildir('Modül kod listesi indirildi.'); };
+  $('#aktarMakine').onclick = async () => {
+    const d = $('#aktarMakine');
+    if (d.disabled) return;
+    d.disabled = true; bildir('CNC makine dosyası hazırlanıyor…', 20000);
+    try {
+      const k = await makinePaketi(P, { firma: firmaOku() });
+      indir(new Blob([k.veri], { type: 'application/zip' }), k.ad); $('#aktar').close();
+      bildir(`CNC makine dosyası indirildi: ${k.levha} levha programı, ${k.parca} parça${k.atlanan ? ` · makinede yapılmayan ${k.atlanan} işlem (OKU.txt)` : ''}${k.sigmayan ? ` · ${k.sigmayan} parça levhaya sığmadı` : ''}${k.hata ? ` · ${k.hata} parçanın dış hattı kesilemedi` : ''}.`, 9000);
+    } catch (h) { console.error(h); bildir('CNC makine dosyası hazırlanamadı: ' + (h?.message || h), 9000); }
+    finally { projeAyarla(P.ayar); d.disabled = false; }
+  };
   $('#aktarCnc').onclick = () => { const k = cncPaketi(P); projeAyarla(P.ayar); indir(new Blob([k.veri], { type: 'application/zip' }), k.ad); $('#aktar').close(); bildir(`CNC paketi indirildi: ${k.parca} parça, ${k.klasor} levha türü.`); };
   $('#dekor').addEventListener('change', e => { degistir(() => { P.ayar.dekor = { ...dekorAyari(P), acik: e.target.checked }; }); if (e.target.checked && gorunum.mod !== 'gercek') bildir('Dekor yalnızca “Gerçekçi” ve “Foto” görünümünde çizilir.'); });
   $('#dekorAc').onclick = dekorPencereAc;

@@ -1,7 +1,7 @@
 // Parça işleme: her levha parçasının delikleri, menteşe yuvaları, kulp delikleri, gola kertmeleri ve ray hizaları.
 // Ölçüler parçanın kendi yüzünde verilir: X parçanın boyu, Y eni boyunca; başlangıç köşesi ve işlenen yüz parçada yazar.
 // Koordinatlar işlenen yüze karşıdan bakışa göredir (sol ve sağ yan birbirinin aynasıdır); CNC dosyası aynı veriyi kullanır.
-// Varsayılan kurallar atölyenin Adeko kütüphanesindeki Part2CAM ayarlarından alınmıştır (MODULER arşivi, 2020–2022;
+// Varsayılan kurallar atölyenin CAM kütüphanesindeki ayarlardan alınmıştır (MODULER arşivi, 2020–2022;
 // DEFAULT_HELPERS/(DEFAULT) içindeki CONNECTORS, DOWEL, SCREW, HINGE, ASHELF_AND_DIVIDER, HANDLE ayarları). Hepsi ISLEME_KURAL içindedir:
 //   gövde birleşimi: kavela + vida. Yan panelin iç yüzünde Ø8, 14 mm derin kavela deliği (ön ve arka kenardan 50 mm) ve Ø3 boydan boya vida deliği
 //     (ön ve arka kenardan 82 mm; vida 4 × 50). 200 mm'den kısa birleşimde (kayıt) ortada tek kavela, uçlardan 15 mm içeride iki vida; 79 mm'den kısada işlem yok.
@@ -12,13 +12,13 @@
 //   menteşe tabanı: yan panelde ön kenardan 37 mm içeride, yuva hizasının 16 mm altında ve üstünde Ø3, 1 mm derin iki işaret deliği
 //   kulp: Ø5 boydan boya; delik aralığı kulp kataloğundaki (eB Creator'dan gelen) değerdir; temel modellerde 16 cm çubuk 128, 32 cm çubuk 288 mm
 //   menteşe sayısı: eB Creator'daki kural (kapak boyu 95 cm'ye kadar 2, 150'ye kadar 3, 200'e kadar 4, üstünde 5)
-//   gola: yan panelin ön üst köşesinde 26 × 58 mm L kertme; ara profilde 26 × 73 mm C kertme (Adeko'dan alınmadı: arşivde kertme ölçüsü yok, yalnızca iç köşe yarıçapı 15 mm)
-//   çekmece rayı (Adeko DRAWER_DEFAULT, RAIL_HOLES): yan panelin iç yüzünde Ø3, 2 mm derin iki işaret deliği; ön kenardan 37 mm ve 293 mm (37 + 256),
+//   gola: yan panelin ön üst köşesinde 26 × 58 mm L kertme; ara profilde 26 × 73 mm C kertme (kütüphaneden alınmadı: arşivde kertme ölçüsü yok, yalnızca iç köşe yarıçapı 15 mm)
+//   çekmece rayı (arşivdeki DRAWER_DEFAULT, RAIL_HOLES): yan panelin iç yüzünde Ø3, 2 mm derin iki işaret deliği; ön kenardan 37 mm ve 293 mm (37 + 256),
 //     çekmece önünün alt kenarından 60 mm yukarıda. Arşivde bütün ray boylarında aynı koordinat yazılıdır (hazır ayar); rayYuk 0 yapılırsa delinmez.
-//   raf bağlantısı: pim (başlangıç) ya da rafix (Adeko RAFIX_DEFAULT; arşivde raf işlemi "RAFIX" seçilidir). Rafixte rafın alt yüzünde, yan kenardan 9,5 mm içeride
+//   raf bağlantısı: pim (başlangıç) ya da rafix (arşivdeki RAFIX_DEFAULT; arşivde raf işlemi "RAFIX" seçilidir). Rafixte rafın alt yüzünde, yan kenardan 9,5 mm içeride
 //     Ø20, 14 mm derin yuva; yan panelde raf kalınlığının ortasında Ø5, 14 mm derin cıvata deliği; ikisi de rafın ön ve arka kenarından 50 mm içeride (ayar kademesi yok).
 //   baza ayağı delikleri: arşivde kapalıdır (ARE_PLINTH_LEG_HOLES_AVAILABLE nil); ARTAPP'te de yoktur.
-//   arkalık kanalı (Adeko GROOVES ve BACK_PANEL ayarları): yan panellerin iç yüzünde, alt tablanın üst ve üst tablanın alt yüzünde;
+//   arkalık kanalı (arşivdeki GROOVES ve BACK_PANEL ayarları): yan panellerin iç yüzünde, alt tablanın üst ve üst tablanın alt yüzünde;
 //     arka kenardan 11,5 mm içeride, arkalık kalınlığı + 0,5 mm geniş (8 mm arkalıkta 8,5), 8 mm derin. Ölçüler atölye standartlarındadır (moduller.js);
 //     kanal, çizimde arkalığın levhaya girdiği yerden hesaplanır. Arkalık çakma seçilirse kanal açılmaz.
 //     L köşe dolabında iki kol ayrı ayrı işlenir (B kolu çeyrek tur döndürülüp düz gövde gibi okunur): iki arkalığın kanalları,
@@ -33,7 +33,8 @@ export const ISLEME_KURAL = { vidaCap: 3, vidaKenar: 82, vidaOrta: 6000, kavelaC
   yuvaCap: 35, yuvaDerin: 15, yuvaKenar: 23, yuvaUc: 100, yuvaVida: 9.5, yuvaVidaAralik: 45, isaretCap: 3, isaretDerin: 1,
   tabanCap: 3, tabanDerin: 1, tabanOn: 37, tabanAralik: 32, kulpCap: 5, golaDerin: 26, golaL: 58, golaC: 73,
   rayCap: 3, rayDerin: 2, rayOn: 37, rayAralik: 256, rayYuk: 60,
-  rafBag: 0, rafixCap: 20, rafixDerin: 14, rafixKenar: 9.5, rafixCivata: 5, rafixCivataDerin: 14 };
+  rafBag: 0, rafixCap: 20, rafixDerin: 14, rafixKenar: 9.5, rafixCivata: 5, rafixCivataDerin: 14,
+  cncCep: 0 }; // CNC makine dosyası: makinede matkabı olmayan delik (Ø8, Ø20, Ø35) 1 ise 6 mm frezeyle oyulur, 0 ise dosyaya girmez (listede yazar)
 // Kurallar projede değiştirilebilir (ayar.isleme); [en küçük, en büyük, ad, birim]. Cihazın varsayılanı islemeVarsayilanKoy ile verilir.
 export const ISLEME_ALAN = {
   vidaCap: [2, 10, 'Vida deliği çapı', 'mm'], vidaKenar: [20, 150, 'Vida: ön ve arka kenardan', 'mm'],
@@ -44,6 +45,7 @@ export const ISLEME_ALAN = {
   golaDerin: [10, 60, 'Gola kertme derinliği', 'mm'], golaL: [20, 120, 'Gola L kertme yüksekliği', 'mm'], golaC: [20, 150, 'Gola C kertme yüksekliği', 'mm'],
   rayYuk: [0, 200, 'Ray deliği: çekmece önünün altından (0: delik yok)', 'mm'], rayOn: [10, 100, 'Ray deliği: ön kenardan', 'mm'], rayAralik: [0, 480, 'Ray deliği: ikinci delik aralığı (0: tek delik)', 'mm'],
   rafBag: [0, 1, 'Raf bağlantısı (0: pim, 1: rafix)', ''],
+  cncCep: [0, 1, 'CNC makine dosyası: matkabı olmayan delik (Ø8, Ø20, Ø35) frezeyle oyulsun (0: hayır, 1: evet)', ''],
 };
 let cihazVarsayilani = {};
 const gecerli = kaynak => { const o = {}; for (const [k, [alt, ust]] of Object.entries(ISLEME_ALAN)) { const v = Number(kaynak?.[k]); if (kaynak?.[k] !== '' && kaynak?.[k] != null && Number.isFinite(v)) o[k] = Math.min(ust, Math.max(alt, v)); } return o; };
@@ -163,7 +165,7 @@ function govdeIslemleri(m, R, ps, lk) {
     const [xa, ya] = yerel(P, a), [xb, yb] = yerel(P, b);
     P.islem.push({ t: 'kanal', x0: Math.max(0, Math.min(xa, xb)), y0: Math.min(ya, yb), x1: Math.min(P.boy, Math.max(xa, xb)), y1: Math.max(ya, yb), der: yuv(der), ac: 'arkalık kanalı' });
   }
-  // Birleşim noktaları (Adeko'daki sabit ölçülü düzen): kısa birleşimde ortada tek kavela ve uçlarda iki vida, çok kısada işlem yok
+  // Birleşim noktaları (kütüphanedeki sabit ölçülü düzen): kısa birleşimde ortada tek kavela ve uçlarda iki vida, çok kısada işlem yok
   const noktalar = (z0, z1) => {
     const L = z1 - z0;
     if (L < R.islemsiz) return { kavela: [], vida: [] };
@@ -240,7 +242,7 @@ function govdeIslemleri(m, R, ps, lk) {
     }
   }
   // 5) Çekmece rayı hizası: kasanın alt kenarı (ray türüne göre delikler ayrıca işaretlenir)
-  // Ray vidası işaretleri (Adeko'daki düzen): ön kenardan rayOn ve rayOn + rayAralik, çekmece önünün alt kenarından rayYuk yukarıda
+  // Ray vidası işaretleri (kütüphanedeki düzen): ön kenardan rayOn ve rayOn + rayAralik, çekmece önünün alt kenarından rayYuk yukarıda
   const onler = ps.filter(q => q.ad === 'Çekmece önü');
   for (const c of ps.filter(q => q.ad === 'Çekmece kasası')) for (const S of yanlar.filter(S => S.u === 'y' && Math.min(Math.abs(S.q.x + S.q.sx - c.x), Math.abs(c.x + c.sx - S.q.x)) < 45)) {
     const x = yuv(c.y - S.q.y);
@@ -277,8 +279,8 @@ export const kanalKatmani = i => `KANAL_Z${String(i.der).replace('.', '_')}`;
 //   KERTME  kesilip atılacak bölge: kapalı çoklu çizgi, kalınlık alanı levha kalınlığı
 //   KANAL_… arkalık kanalı: kanalın bölgesi kapalı çoklu çizgi; derinlik katman adında ve kalınlık alanında
 //   ISARET  işaret çizgisi (kesilmez)
-// Adeko CAM parçayı "kapalı çoklu çizgi + kalınlık" olarak tanımlar ve geometrinin derinliğini DXF'in kalınlık alanında tutar
-// (Adeko yardım belgesi: "Feeding With Data", setThickness); katmanlara takım prosedürde atanır. Katman adını okuyan programlar da aynı dosyayı kullanır.
+// CAM programları parçayı "kapalı çoklu çizgi + kalınlık" olarak tanımlar ve geometrinin derinliğini DXF'in kalınlık alanında tutar
+// (DXF grup 39); katmanlara takım prosedürde atanır. Katman adını okuyan programlar da aynı dosyayı kullanır.
 export function parcaDxf(P) {
   const katmanlar = new Map([['KONTUR', 7]]), e = [], say = n => Math.round(n * 1000) / 1000;
   const katman = (ad, renk) => { if (!katmanlar.has(ad)) katmanlar.set(ad, renk); return ad; };

@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '12.12.2026 09:35';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '13.12.2026 13:11';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
@@ -106,7 +106,7 @@
           <button id="aksAc" role="menuitem" title="İç donanım ve aksesuar kataloğu: projeye eklenenler teklifte yer alır"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Aksesuar kataloğu</button>
           <button id="fotoAc" role="menuitem" title="Ekrandaki bakışı ışın izlemeyle fotoğraf gibi çizer: dolaylı ışık, yansıma, yumuşak gölge (yarım dakika ile birkaç dakika sürer)"><svg class="ik" aria-hidden="true"><use href="#i-parla"/></svg>Fotoğrafik görüntü</button>
           <button id="renderAc" role="menuitem" title="Ekrandaki bakışı yumuşak gölgeli, pürüzsüz kenarlı yüksek kalite resim olarak kaydeder (birkaç saniye sürer)"><svg class="ik" aria-hidden="true"><use href="#i-parla"/></svg>Yüksek kalite görüntü</button>
-          <button id="aktarAc" role="menuitem" title="AutoCAD (DXF) ve SketchUp'a aktar"><svg class="ik" aria-hidden="true"><use href="#i-aktar"/></svg>Dışa aktar (DXF, SketchUp)</button>
+          <button id="aktarAc" role="menuitem" title="CNC makine dosyası, CAM programı, AutoCAD (DXF) ve SketchUp'a aktar"><svg class="ik" aria-hidden="true"><use href="#i-aktar"/></svg>Dışa aktar (CNC, DXF, SketchUp)</button>
           <hr>
           <button id="ac" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-yukle"/></svg>Dosyadan aç</button>
           <button id="indir" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-kaydet"/></svg>Dosyaya kaydet</button>
@@ -399,9 +399,10 @@
     <form method="dialog">
       <h2>Dışa aktar</h2>
       <div class="aktar-sec">
-        <button type="button" id="aktarCnc"><b>CNC — parça DXF'leri (ZIP)</b><small>Kesilecek her levha parçası ayrı bir DXF, levha türüne göre klasörlerde: dış hat, delikler (çap ve derinlik katman adında), menteşe yuvaları, gola kertmeleri; yanında parça listesi. Adeko CAM'de içe aktarılır, katmanlara takım atanır; yerleştirmeyi ve makine kodunu CAM üretir.</small></button>
-        <button type="button" id="aktarCam"><b>Adeko CAM — parça listesi (CSV)</b><small>Bütün levha parçaları, CAM programındaki adlarıyla (SOL_PANEL, KAPAK…), ölçü, malzeme, kenar bandı ve desen yönüyle. Adeko CAM'de “Kesim listesi” içe aktarımıyla alınır.</small></button>
-        <button type="button" id="aktarKod"><b>Adeko — modül kod listesi (CSV)</b><small>Her dolabın Adeko modül kodu (A1K 60, U2K 80…), duvar duvar ve soldan sağa. Adeko çiziminde “cc” yazıp kodu girerek aynı mutfak kurulur; Adeko CAM'e oradan gönderilir.</small></button>
+        <button type="button" id="aktarMakine"><b>CNC makine dosyası — Poyraz Vigor (ZIP)</b><small>Makineye doğrudan gönderilen programlar: her levha için bir .pcni (makinenin kendi program biçiminde), parçaların yerleşimi kesim planının aynısı; delikler, arkalık kanalları, dış hat kesimi, parça etiketlerinin resimleri ve levha listesi. İlk kullanımda programı makinenin ekranında kontrol edin ve bir hurda levhada deneyin (pakette OKU.txt).</small></button>
+        <button type="button" id="aktarCnc"><b>CNC — parça DXF'leri (ZIP)</b><small>Kesilecek her levha parçası ayrı bir DXF, levha türüne göre klasörlerde: dış hat, delikler (çap ve derinlik katman adında), menteşe yuvaları, gola kertmeleri; yanında parça listesi. CAM programında içe aktarılır, katmanlara takım atanır; yerleştirmeyi ve makine kodunu CAM üretir.</small></button>
+        <button type="button" id="aktarCam"><b>CAM — parça listesi (CSV)</b><small>Bütün levha parçaları, CAM programındaki adlarıyla (SOL_PANEL, KAPAK…), ölçü, malzeme, kenar bandı ve desen yönüyle. CAM programında “Kesim listesi” içe aktarımıyla alınır.</small></button>
+        <button type="button" id="aktarKod"><b>Modül kod listesi (CSV)</b><small>Her dolabın çizim kütüphanesindeki modül kodu (A1K 60, U2K 80…), duvar duvar ve soldan sağa. Kodla dolap kuran mutfak çizim programında bu kodlar girilerek aynı mutfak kurulur; CAM programına oradan gönderilir.</small></button>
         <button type="button" id="aktarDxf"><b>AutoCAD — DXF</b><small>Ölçülü plan ve duvar görünüşleri, katmanlara ayrılmış. AutoCAD ve çoğu CAD programında açılır.</small></button>
         <button type="button" id="aktarSu"><b>SketchUp — Ruby betiği</b><small>3B modelin tamamı. SketchUp'ta Pencere &gt; Ruby Konsolu'na <code>load "dosya yolu"</code> yazarak çalıştırılır.</small></button>
       </div>
