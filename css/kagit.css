@@ -30,6 +30,7 @@
 .kagitAyar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 4px 0 12px; padding: 10px 12px; background: #f3f5f7; border: 1px solid var(--cizgi); border-radius: 6px; }
 .kagitAyar .alan { display: flex; align-items: center; gap: 6px; margin: 0; }
 .kagitAyar .alan input[type=number] { width: 84px; }
+.kagitAyar .alan select[data-isleme] { width: auto; flex: none; }
 .kagitAyar .alan.genis { flex: 1 1 280px; }
 .kagitAyar .alan.genis input, .kagitAyar .alan.genis select { flex: 1; min-width: 0; }
 /* Modül teknik resmi (tasarım tahtası): dört görünüş ikişer yan yana, altta parça listesi ve hırdavat */
@@ -150,7 +151,7 @@
 .sayfa table.an-tablo td.an-cubuk { width: 55%; padding: 5px 8px; }
 .an-cubuk i { display: block; height: 12px; min-width: 1px; background: #1f7ae0; border-radius: 3px; transition: width .3s; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 /* İşleme föyü */
-.kagitAyar .alan.degisik input { font-weight: 700; border-color: var(--vurgu); }
+.kagitAyar .alan.degisik input, .kagitAyar .alan.degisik select { font-weight: 700; border-color: var(--vurgu); }
 .sayfa.isleme .dugmeler { display: flex; gap: 8px; margin: 4px 0 8px; }
 .if-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
 .if-izgara figure { margin: 0; border: 1px solid var(--cizgi); border-radius: 6px; padding: 8px 10px; break-inside: avoid; }
@@ -248,7 +249,7 @@
 /* Telefon: tablolar daralır, sığmayan tablo sayfanın içinde yana kayar (sayfanın kendisi kaymaz) */
 @media screen and (max-width: 700px) {
   .sayfa { padding: 12px 10px; margin: 8px 0; overflow-x: auto; }
-  .sayfa header { flex-wrap: wrap; gap: 2px 12px; }
+  .sayfa header { flex-wrap: wrap; gap: 2px 12px; height: auto; }
   .sayfa table { font-size: 12px; }
   .sayfa th, .sayfa td { padding: 5px; }
   .sayfa table.kesim th, .sayfa table.kesim td { white-space: nowrap; }

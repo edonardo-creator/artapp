@@ -3,10 +3,11 @@
 // Koordinatlar işlenen yüze karşıdan bakışa göredir (sol ve sağ yan birbirinin aynasıdır); CNC dosyası aynı veriyi kullanır.
 // Varsayılan kurallar atölyenin CAM kütüphanesindeki ayarlardan alınmıştır (MODULER arşivi, 2020–2022;
 // DEFAULT_HELPERS/(DEFAULT) içindeki CONNECTORS, DOWEL, SCREW, HINGE, ASHELF_AND_DIVIDER, HANDLE ayarları). Hepsi ISLEME_KURAL içindedir:
-//   gövde birleşimi: kavela + vida. Yan panelin iç yüzünde Ø8, 14 mm derin kavela deliği (ön ve arka kenardan 50 mm) ve Ø3 boydan boya vida deliği
-//     (ön ve arka kenardan 82 mm; vida 4 × 50). 200 mm'den kısa birleşimde (kayıt) ortada tek kavela, uçlardan 15 mm içeride iki vida; 79 mm'den kısada işlem yok.
+//   gövde birleşimi: vida; kavela tercihtir ("kavela" kuralı 1 ise kavela + vida, başlangıçta yalnız vida: atölyenin makine programlarındaki gibi).
+//     Yan panelin iç yüzünde Ø3 boydan boya vida deliği (ön ve arka kenardan 82 mm; vida 4 × 50) ve tercih edilirse Ø8, 14 mm derin kavela deliği (kenardan 50 mm).
+//     200 mm'den kısa birleşimde (kayıt) uçlardan 15 mm içeride iki vida, ortada tek kavela; 79 mm'den kısada işlem yok.
 //     Yatay parçanın alnındaki kavela deliği (Ø8, 18 mm) yatay delmedir; yerleştirmeli CNC'de delinmez, föyde adet olarak yazar.
-//   raf pimi: Ø5, 10 mm derin; rafın ön ve arka kenarından 50 mm içeride; raf hizasında ve 32 mm aşağı–yukarısında (üç kademe)
+//   raf pimi: Ø5, 14 mm derin (atölyenin makinede çalışan programlarındaki derinlik, CNC.pcni; kütüphanede 10 yazar); rafın ön ve arka kenarından 50 mm içeride; raf hizasında ve 32 mm aşağı–yukarısında (üç kademe)
 //   menteşe yuvası: Ø35, 15 mm derin; kapağın kenarından merkeze 23 mm; alttan ve üstten 100 mm, aradakiler eşit aralıklı.
 //     Yuvanın 9,5 mm içerisinde, 45 mm aralıklı iki vida işareti (Ø3, 1 mm)
 //   menteşe tabanı: yan panelde ön kenardan 37 mm içeride, yuva hizasının 16 mm altında ve üstünde Ø3, 1 mm derin iki işaret deliği
@@ -28,24 +29,27 @@ import { TANIM, parcalar, T, ARK } from './moduller.js';
 import { yatayBoyEkseni } from './ortak.js';
 import { kulpBilgisi } from './kulplar.js';
 
-export const ISLEME_KURAL = { vidaCap: 3, vidaKenar: 82, vidaOrta: 6000, kavelaCap: 8, kavelaDerin: 14, kavelaAlin: 18, kavelaKenar: 50, kucukParca: 200, kucukVidaKenar: 15, islemsiz: 79,
-  pimCap: 5, pimDerin: 10, pimKenar: 50, pimAdim: 32,
+export const ISLEME_KURAL = { vidaCap: 3, vidaKenar: 82, vidaOrta: 6000, kavela: 0, kavelaCap: 8, kavelaDerin: 14, kavelaAlin: 18, kavelaKenar: 50, kucukParca: 200, kucukVidaKenar: 15, islemsiz: 79,
+  pimCap: 5, pimDerin: 14, pimKenar: 50, pimAdim: 32,
   yuvaCap: 35, yuvaDerin: 15, yuvaKenar: 23, yuvaUc: 100, yuvaVida: 9.5, yuvaVidaAralik: 45, isaretCap: 3, isaretDerin: 1,
   tabanCap: 3, tabanDerin: 1, tabanOn: 37, tabanAralik: 32, kulpCap: 5, golaDerin: 26, golaL: 58, golaC: 73,
   rayCap: 3, rayDerin: 2, rayOn: 37, rayAralik: 256, rayYuk: 60,
   rafBag: 0, rafixCap: 20, rafixDerin: 14, rafixKenar: 9.5, rafixCivata: 5, rafixCivataDerin: 14,
-  cncCep: 0 }; // CNC makine dosyası: makinede matkabı olmayan delik (Ø8, Ø20, Ø35) 1 ise 6 mm frezeyle oyulur, 0 ise dosyaya girmez (listede yazar)
-// Kurallar projede değiştirilebilir (ayar.isleme); [en küçük, en büyük, ad, birim]. Cihazın varsayılanı islemeVarsayilanKoy ile verilir.
+  cncCep: 0, // CNC makine dosyası: makinede matkabı olmayan delik (Ø8, Ø20) 1 ise 6 mm frezeyle oyulur, 0 ise dosyaya girmez (listede yazar)
+  cncMentese: 0 }; // menteşe yuvası (Ø35) CNC çıktılarına (DXF paketi, makine dosyası) girsin mi. 0: girmez; yeri işleme föyünde yazar, elde ya da menteşe makinesinde açılır
+// Kurallar projede değiştirilebilir (ayar.isleme); [en küçük, en büyük, ad, birim, seçenekler (0 ve 1'in adı: açılır liste)]. Cihazın varsayılanı islemeVarsayilanKoy ile verilir.
 export const ISLEME_ALAN = {
+  kavela: [0, 1, 'Gövde birleşimi', '', ['Yalnız vida', 'Kavela + vida']],
   vidaCap: [2, 10, 'Vida deliği çapı', 'mm'], vidaKenar: [20, 150, 'Vida: ön ve arka kenardan', 'mm'],
-  kavelaCap: [0, 12, 'Kavela çapı (0: kavela yok)', 'mm'], kavelaDerin: [5, 16, 'Kavela derinliği (yan panelde)', 'mm'], kavelaKenar: [20, 150, 'Kavela: ön ve arka kenardan', 'mm'],
+  kavelaCap: [4, 12, 'Kavela çapı', 'mm'], kavelaDerin: [5, 16, 'Kavela derinliği (yan panelde)', 'mm'], kavelaKenar: [20, 150, 'Kavela: ön ve arka kenardan', 'mm'],
   pimCap: [3, 10, 'Raf pimi çapı', 'mm'], pimDerin: [5, 16, 'Raf pimi derinliği', 'mm'], pimKenar: [20, 150, 'Raf pimi: kenardan', 'mm'], pimAdim: [0, 64, 'Raf pimi kademe aralığı', 'mm'],
   yuvaCap: [20, 40, 'Menteşe yuvası çapı', 'mm'], yuvaDerin: [8, 16, 'Menteşe yuvası derinliği', 'mm'], yuvaKenar: [15, 30, 'Yuva merkezi: kapak kenarından', 'mm'], yuvaUc: [50, 250, 'Yuva: alttan ve üstten', 'mm'],
   tabanOn: [20, 80, 'Menteşe tabanı: ön kenardan', 'mm'], tabanAralik: [0, 64, 'Menteşe tabanı delik aralığı', 'mm'], kulpCap: [3, 8, 'Kulp deliği çapı', 'mm'],
   golaDerin: [10, 60, 'Gola kertme derinliği', 'mm'], golaL: [20, 120, 'Gola L kertme yüksekliği', 'mm'], golaC: [20, 150, 'Gola C kertme yüksekliği', 'mm'],
   rayYuk: [0, 200, 'Ray deliği: çekmece önünün altından (0: delik yok)', 'mm'], rayOn: [10, 100, 'Ray deliği: ön kenardan', 'mm'], rayAralik: [0, 480, 'Ray deliği: ikinci delik aralığı (0: tek delik)', 'mm'],
-  rafBag: [0, 1, 'Raf bağlantısı (0: pim, 1: rafix)', ''],
-  cncCep: [0, 1, 'CNC makine dosyası: matkabı olmayan delik (Ø8, Ø20, Ø35) frezeyle oyulsun (0: hayır, 1: evet)', ''],
+  rafBag: [0, 1, 'Raf bağlantısı', '', ['Raf pimi', 'Rafix']],
+  cncCep: [0, 1, 'CNC makine dosyası: matkabı olmayan delik (Ø8, Ø20) frezeyle oyulsun', '', ['Hayır', 'Evet']],
+  cncMentese: [0, 1, 'CNC: menteşe yuvası açılsın', '', ['Hayır', 'Evet']],
 };
 let cihazVarsayilani = {};
 const gecerli = kaynak => { const o = {}; for (const [k, [alt, ust]] of Object.entries(ISLEME_ALAN)) { const v = Number(kaynak?.[k]); if (kaynak?.[k] !== '' && kaynak?.[k] != null && Number.isFinite(v)) o[k] = Math.min(ust, Math.max(alt, v)); } return o; };
@@ -54,6 +58,8 @@ export function islemeVarsayilanKoy(o) { cihazVarsayilani = gecerli(o); }
 export const islemeKurali = p => ({ ...ISLEME_KURAL, ...cihazVarsayilani, ...gecerli(p?.ayar?.isleme) });
 // Kapak boyuna göre menteşe sayısı: eB Creator'daki kural (95 cm'ye kadar 2, 150'ye kadar 3, 200'e kadar 4, üstünde 5)
 export const menteseSayisi = boy => boy <= 950 ? 2 : boy <= 1500 ? 3 : boy <= 2000 ? 4 : 5;
+export const kavelaVar = R => R.kavela >= 0.5 && R.kavelaCap > 0; // gövde kavelayla da toplanıyor mu (tercih)
+export const menteseYuvasi = i => i.t === 'delik' && i.ac === 'menteşe yuvası';
 const yuv = n => Math.round(n * 10) / 10;
 const KULP_ARALIK = [96, 128, 160, 192, 224, 256, 288, 320, 480, 640];
 
@@ -196,7 +202,7 @@ function govdeIslemleri(m, R, ps, lk) {
     const [xa, ya] = yerel(P, a), [xb, yb] = yerel(P, b);
     P.islem.push({ t: 'kanal', x0: Math.max(0, Math.min(xa, xb)), y0: Math.min(ya, yb), x1: Math.min(P.boy, Math.max(xa, xb)), y1: Math.max(ya, yb), der: yuv(der), ac: 'arkalık kanalı' });
   }
-  // Birleşim noktaları (kütüphanedeki sabit ölçülü düzen): kısa birleşimde ortada tek kavela ve uçlarda iki vida, çok kısada işlem yok
+  // Birleşim noktaları (kütüphanedeki sabit ölçülü düzen): kısa birleşimde uçlarda iki vida ve ortada tek kavela, çok kısada işlem yok
   const noktalar = (z0, z1) => {
     const L = z1 - z0;
     if (L < R.islemsiz) return { kavela: [], vida: [] };
@@ -223,8 +229,8 @@ function govdeIslemleri(m, R, ps, lk) {
     } else {
       const n = noktalar(z0, z1), y = H.q.y + H.q.sy / 2, ad = H.ad.toLocaleLowerCase('tr');
       for (const z of n.vida) delik(S, { x: 0, y, z }, R.vidaCap, 0, 'vida: ' + ad, yz);
-      if (R.kavelaCap) for (const z of n.kavela) delik(S, { x: 0, y, z }, R.kavelaCap, R.kavelaDerin, 'kavela: ' + ad, yz);
-      H.alin = (H.alin || 0) + n.vida.length; if (R.kavelaCap) H.alinKavela = (H.alinKavela || 0) + n.kavela.length;
+      if (kavelaVar(R)) for (const z of n.kavela) delik(S, { x: 0, y, z }, R.kavelaCap, R.kavelaDerin, 'kavela: ' + ad, yz);
+      H.alin = (H.alin || 0) + n.vida.length; if (kavelaVar(R)) H.alinKavela = (H.alinKavela || 0) + n.kavela.length;
     }
   }
   // dikme (ara bölme) uçları: üstündeki ve altındaki yatay parçadan vidalanır

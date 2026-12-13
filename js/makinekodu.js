@@ -7,8 +7,11 @@
 //   [PARAMETRI01] levha ölçüsü (LX, LY, LZ) ve etiketler (sayı, 70 × 70 mm, her parçanın ortası tamsayı, PNG eki; "N580 L=PRIMO" sabit) · [UTENSILI01] boş
 //   [CONTORNATURA01] takım listesi (yorum satırı), delikler, freze yolları. Satır sonu LF, yalnız ASCII; dosya "\n\n%" ile biter (son satır sonu yok).
 // Delik: "X Y PRF=derinlik T=takım QVF=2 QVR=4500 PNEXT=1 L=G99"; aynı takımın son deliğinde PNEXT=0. Boydan boya delikte derinlik levha kalınlığıdır.
-//   Ø3: T=5 (DelikGrubu_3mm_Dik). Ø5: T=7 (DelikGrubu_5mm_Dik). Örnekler Ø5'te takım grubunu yazar (09.12'de T=7,8,9; 07.10'da T=1,9,10); grubun anlamı
-//   belgede olmadığı için ARTAPP tek takım (7) yazar: her satır tek deliktir.
+//   Ø3: T=5 (DelikGrubu_3mm_Dik). Ø5 (DelikGrubu_5mm_Dik): 32 mm aralıklı üç delik (raf pimi kademeleri) tek satırda takım grubuyla delinir:
+//     T=7,8,9: üç delik levhanın Y yönünde; yazılan nokta en üstteki (Y, Y-32, Y-64). T=1,9,10: levhanın X yönünde; yazılan nokta en soldaki (X, X+32, X+64).
+//   Grubun yönü örneklerdeki raf aralığından çıkarıldı: yalnız bu okumada orta matkap raf altına denk gelir (09.12: 355,5 731,5 1107,5 1483,5 mm;
+//     raf hesabı 355,9 732,3 1108,7 1485,1. 07.10: 461,5 240,5; raf hesabı 461,8 241,2). Üçlü olmayan Ø5 delik (kulp) grubun ilk matkabıyla, T=7 ile tek delinir
+//     (örneklerde tek Ø5 delik yok).
 // Freze (6MMFREZE, Ø6, 18000 devir): delikten sonra "QUP=10.000 L=POFF" ve takım değişimi "PAN=1 ST1="6MMFREZE" L=PATC".
 //   Her yol "TP=1 X Y QVR=18000 G40 PRF=-10.000 QVD=2 QVF=2 L=PON PLOO=yol boyu" ile açılır, "QUP=10.000 L=PUP" ile kapanır.
 //   PRF=-10: freze yüzeyin 10 mm üstünden başlar; ZI oradan aşağı artımlıdır (ZI = 10 + derinlik; boydan boya ZI = 10 + levha kalınlığı).
@@ -22,20 +25,20 @@
 //   Parçalar bitince kullanılan alanın sağından levha boyunca son kesim (artık levha ayrılır): X sabit, Y 0'dan LY'ye, dalma F3.
 // Yerleşim kesim planındandır (kesimplan.js): parçalar levhanın sol üst köşesinden (X en küçük, Y en büyük) dizilir; kenardan en az 10 mm
 //   (4 mm temizleme + 6 mm freze), parçalar arasında freze çapı (6 mm): komşu parçalar tek kesimi paylaşır (örneklerdeki gibi).
-// Makinede matkabı bilinmeyen delikler (Ø8 kavela, Ø20 rafix yuvası, Ø35 menteşe yuvası) "cncCep" işleme kuralı 1 ise frezeyle oyulur,
+// Menteşe yuvası (Ø35) "cncMentese" işleme kuralı 1 değilse açılmaz. Makinede matkabı bilinmeyen öbür delikler (Ø8 kavela, Ø20 rafix yuvası) "cncCep" işleme kuralı 1 ise frezeyle oyulur,
 //   0 ise (başlangıç) dosyaya girmez ve listede yazar. Kenar (alın) delikleri, ray hizası çizgisi ve kapak oyma desenleri dosyaya girmez.
 import { kesimPlani, planAyari, CNC_PAY } from './kesimplan.js';
 import { cncParcalari } from './islemefoy.js';
 import { etiketSvg, parcaEtiketleri, ETIKET_MM } from './etiket.js';
 import { camParcaBilgisi, camEtiketi, camMalzemeAdi } from './camliste.js';
-import { zipYap, islemeKurali, islemOzeti } from './isleme.js';
+import { zipYap, islemeKurali, islemOzeti, menteseYuvasi } from './isleme.js';
 import { projeAyarla } from './moduller.js';
 import { uretimAyari } from './uretim.js';
 
 export const MAKINE = {
   ad: 'Poyraz Vigor 2136 (CNI)',
   freze: { kod: '6MMFREZE', ad: 'Freze_6mm', cap: 6, devir: 18000 },
-  matkaplar: [{ cap: 3, t: '5', ad: 'DelikGrubu_3mm_Dik' }, { cap: 5, t: '7', ad: 'DelikGrubu_5mm_Dik' }],
+  matkaplar: [{ cap: 3, t: '5', ad: 'DelikGrubu_3mm_Dik' }, { cap: 5, t: '7', ad: 'DelikGrubu_5mm_Dik', adim: 32, gruplar: [{ t: '7,8,9', yon: [0, -1] }, { t: '1,9,10', yon: [1, 0] }] }],
   delikDevir: 4500, yaklasma: 10, kalkma: 10, dalma: 2, kesme: 8, sonDalma: 3,
   deri: 1, kucuk: { kisa: 200, alan: 100000 }, // kısa kenarı 200 mm'den az ya da alanı 0,1 m²'den küçük parça iki geçişte
   kenar: CNC_PAY.kenar, etiketPx: 560, // etiket resmi: 70 mm, 560 piksel (8 nokta/mm)
@@ -131,13 +134,31 @@ function yakinSira(l, nokta) {
   return out;
 }
 
+// Takım grubuyla tek vuruşta açılan delikler: aynı parçada, aynı derinlikte, grubun yönünde grup aralığıyla dizili delikler tek satır olur; kalanlar tek tek.
+// Giriş: [{ mt, nokta, der, pi }]; dönen: [{ t (takım), mt, nokta (ilk matkabın yeri), der, son (en yakın komşu sırası için) }]
+function vuruslar(delikler) {
+  const kalan = new Set(delikler), out = [], yakin = (d, e, x, y) => e.mt === d.mt && e.pi === d.pi && Math.abs(e.der - d.der) < 0.05 && Math.abs(e.nokta[0] - x) < 0.1 && Math.abs(e.nokta[1] - y) < 0.1;
+  for (const mt of new Set(delikler.map(d => d.mt))) for (const g of mt.gruplar || []) {
+    const [dx, dy] = g.yon, n = g.t.split(',').length, yer = d => d.nokta[0] * dx + d.nokta[1] * dy;
+    for (const d of delikler.filter(d => d.mt === mt).sort((a, b) => yer(a) - yer(b))) {
+      if (!kalan.has(d)) continue;
+      const dizi = [d];
+      for (let k = 1; k < n; k++) { const e = [...kalan].find(e => yakin(d, e, d.nokta[0] + dx * mt.adim * k, d.nokta[1] + dy * mt.adim * k)); if (!e) break; dizi.push(e); }
+      if (dizi.length < n) continue;
+      dizi.forEach(e => kalan.delete(e)); out.push({ t: g.t, mt, nokta: d.nokta, der: d.der });
+    }
+  }
+  for (const d of kalan) out.push({ t: d.mt.t, mt: d.mt, nokta: d.nokta, der: d.der });
+  return out;
+}
+
 // Bir levhanın programı.
 // lv: { lx, ly, lz, parcalar: [{ x, y, w, h, don, P }] } — x, y parçanın makinedeki sol alt köşesi (Y yukarı), w × h levhadaki ölçüsü;
 //   don: parçanın boyu levhanın Y yönündedir (çeyrek tur, aynalama yok). P: işlemeli parça (isleme.js; işlenen yüz yukarı bakar).
-// o: { tarih: 'gg/aa/yyyy ss:dd', cep: 0 | 1 (matkabı olmayan delik frezeyle oyulsun) }
+// o: { tarih: 'gg/aa/yyyy ss:dd', cep: 0 | 1 (matkabı olmayan delik frezeyle oyulsun), mentese: true | false (menteşe yuvası açılsın; verilmezse cep'e uyar) }
 // Dönen: { metin, etiketler: [[x, y]], sayim, atlanan: [{ parca: sıra, ad, neden }], hata: [] }
 export function levhaProgrami(lv, o = {}) {
-  const M = MAKINE, r = M.freze.cap / 2, Zt = M.yaklasma + lv.lz, sayim = { delik: 0, cep: 0, kanal: 0, kontur: 0, gecis2: 0 }, atlanan = [], hata = [];
+  const M = MAKINE, r = M.freze.cap / 2, Zt = M.yaklasma + lv.lz, sayim = { delik: 0, grup: 0, cep: 0, kanal: 0, kontur: 0, gecis2: 0 }, atlanan = [], hata = [];
   const delikler = [], kanallar = [], cepler = [], konturlar = [], etiketler = [];
   lv.parcalar.forEach((c, pi) => {
     const P = c.P, T = c.don ? (x, y) => [c.x + c.w - y, c.y + x] : (x, y) => [c.x + x, c.y + y];
@@ -154,9 +175,11 @@ export function levhaProgrami(lv, o = {}) {
         const adi = `Ø${String(i.cap).replace('.', ',')} ${String(i.ac || 'delik').split(':')[0]}`;
         if (i.x < -0.5 || i.y < -0.5 || i.x > P.boy + 0.5 || i.y > P.en + 0.5 || (P.dis && !icinde(hat, i.x, i.y))) { atlanan.push({ parca: pi, ad: adi, neden: 'parçanın dışında' }); continue; }
         if (kertmede(i.x, i.y)) { atlanan.push({ parca: pi, ad: adi, neden: 'kertmenin (gola oyuğu) içinde kalıyor' }); continue; }
+        const yuva = menteseYuvasi(i);
+        if (yuva && o.mentese === false) { atlanan.push({ parca: pi, ad: adi, neden: 'CNC\'de açılmıyor (işleme kuralı); yeri işleme föyünde, elde ya da menteşe makinesinde açılır' }); continue; }
         const der = !i.der || i.der >= lv.lz ? lv.lz : i.der, nokta = T(i.x, i.y), mt = M.matkaplar.find(m => Math.abs(m.cap - i.cap) < 0.05);
-        if (mt) { const es = delikler.find(d => d.mt === mt && Math.abs(d.nokta[0] - nokta[0]) < 0.05 && Math.abs(d.nokta[1] - nokta[1]) < 0.05); if (es) es.der = Math.max(es.der, der); else { delikler.push({ mt, nokta, der }); sayim.delik++; } } // aynı yerdeki ikinci delik: bir kez, derini
-        else if (o.cep && i.cap > M.freze.cap - 0.05) { cepler.push({ nokta, R: i.cap / 2, der }); sayim.cep++; }
+        if (mt) { const es = delikler.find(d => d.mt === mt && d.pi === pi && Math.abs(d.nokta[0] - nokta[0]) < 0.05 && Math.abs(d.nokta[1] - nokta[1]) < 0.05); if (es) es.der = Math.max(es.der, der); else { delikler.push({ mt, nokta, der, pi }); sayim.delik++; } } // aynı yerdeki ikinci delik: bir kez, derini
+        else if ((o.cep || (yuva && o.mentese)) && i.cap > M.freze.cap - 0.05) { cepler.push({ nokta, R: i.cap / 2, der }); sayim.cep++; }
         else atlanan.push({ parca: pi, ad: adi, neden: i.cap > M.freze.cap ? 'makinede bu çapta matkap yok; frezeyle oyma kapalı' : 'makinede bu çapta matkap yok' });
       } else if (i.t === 'kanal') {
         const yatay = i.x1 - i.x0 >= i.y1 - i.y0, L = yatay ? P.boy : P.en, a0 = yatay ? i.x0 : i.y0, a1 = yatay ? i.x1 : i.y1, b0 = yatay ? i.y0 : i.x0, b1 = yatay ? i.y1 : i.x1;
@@ -183,11 +206,12 @@ export function levhaProgrami(lv, o = {}) {
   const ac = (p, ploo) => { yaz(`TP=1 X${s3(p[0])} Y${s3(p[1])} QVR=${M.freze.devir} G40 PRF=${s3(-M.yaklasma)} QVD=2 QVF=2 L=PON PLOO=${Math.round(ploo)}`); yer = [s3(p[0]), s3(p[1])]; };
   const kapa = () => yaz(`QUP=${s3(M.kalkma)} L=PUP`);
   yaz('XO0 YO0 G0');
-  // 1) delikler: takım takım (Ø3, sonra Ø5), en yakın komşu sırasıyla
-  const takimlar = M.matkaplar.filter(m => delikler.some(d => d.mt === m));
-  for (const m of takimlar) {
-    const l = yakinSira(delikler.filter(d => d.mt === m), d => d.nokta);
-    l.forEach((d, i) => yaz(`X${s3(d.nokta[0])} Y${s3(d.nokta[1])} PRF=${s3(d.der)} T=${m.t} QVF=2 QVR=${M.delikDevir} PNEXT=${i < l.length - 1 ? 1 : 0} L=G99`));
+  // 1) delikler: takım takım (Ø3, sonra Ø5 grupları, sonra tek Ø5), en yakın komşu sırasıyla
+  const vurus = vuruslar(delikler), takimlar = M.matkaplar.flatMap(m => [...(m.gruplar || []).map(g => ({ t: g.t, m, grup: true })), { t: m.t, m }]).filter(k => vurus.some(v => v.t === k.t));
+  for (const k of takimlar) {
+    const l = yakinSira(vurus.filter(v => v.t === k.t), v => v.nokta);
+    if (k.grup) sayim.grup += l.length;
+    l.forEach((d, i) => yaz(`X${s3(d.nokta[0])} Y${s3(d.nokta[1])} PRF=${s3(d.der)} T=${k.t} QVF=2 QVR=${M.delikDevir} PNEXT=${i < l.length - 1 ? 1 : 0} L=G99`));
   }
   if (takimlar.length) yaz(`QUP=${s3(M.kalkma)} L=POFF`);
   yaz(`PAN=1 ST1="${M.freze.kod}" L=PATC`);
@@ -229,7 +253,7 @@ export function levhaProgrami(lv, o = {}) {
 
   const iki = i => String(i).padStart(2, '0'), dort = n => String(Math.max(0, n)).padStart(4, '0');
   const etk = etiketler.map(([x, y], i) => `N${40 + 10 * i} PLABELX(${iki(i)})=${dort(x)} PLABELY(${iki(i)})=${dort(y)} PLABELR(${iki(i)})=2 PLABEL_PNG(${iki(i)})=${iki(i)}`);
-  const yorum = [...takimlar.flatMap(m => m.t.split(',').map(t => `;TAKIM CAGIRMA ADI=${t}, TAKIM ADI=${m.ad}, CAP=${m.cap.toFixed(2)}`)),
+  const yorum = [...new Set(takimlar.flatMap(({ t, m }) => t.split(',').map(k => `;TAKIM CAGIRMA ADI=${k}, TAKIM ADI=${m.ad}, CAP=${m.cap.toFixed(2)}`))),
     `;TAKIM CAGIRMA ADI=${M.freze.kod}, TAKIM ADI=${M.freze.ad}, CAP=${M.freze.cap.toFixed(2)}`];
   const metin = ['[COMMENTO]', `ARTAPP ${o.tarih || tarihYaz(new Date())}`, '%', ...CENTRO, '[PARAMETRI01]',
     `N10 KA=0 G71 HC=1 LX=${sayi(lv.lx)} LY=${sayi(lv.ly)} LZ=${sayi(lv.lz)} PNULL=1 PRS=1 PUOS=1`, ...ETIKET_A,
@@ -263,7 +287,7 @@ export function makineProgramlari(p, o = {}) {
         modul: e?.modul || (e?.grup === 'baza' ? 'Baza' : e?.grup === 'üst bitiş' ? 'Taç' : e?.grup ? 'Ada' : ''), malzemeAdi: b.malzeme, bant: b.bant, desen: !b.doner };
       return { x: c.x, y: a.en - c.y - c.h, w: c.w, h: c.h, don: c.don, P, e, no: c.no, etiket };
     });
-    const prg = levhaProgrami({ lx: a.boy, ly: a.en, lz: g.kalinlik, parcalar }, { tarih, cep: kural.cncCep >= 0.5 });
+    const prg = levhaProgrami({ lx: a.boy, ly: a.en, lz: g.kalinlik, parcalar }, { tarih, cep: kural.cncCep >= 0.5, mentese: kural.cncMentese >= 0.5 });
     programlar.push({ ad: l.program, grup: g, levha: i + 1, levhaSayisi: g.levhalar.length, parcalar, ...prg });
   });
   projeAyarla(p.ayar);
@@ -335,7 +359,9 @@ export async function makinePaketi(p, o = {}) {
     '',
     'MAKİNE AYARLARI (örnek dosyalardaki değerler)',
     `  Levha ${is.ayar.boy} × ${is.ayar.en} mm (kalınlık levha türüne göre). Parçalar sol üst köşeden dizilir; kenardan ${is.ayar.kenar} mm, aralarında ${MAKINE.freze.cap} mm.`,
-    `  Delik: 3 mm matkap T=5, 5 mm matkap T=7; devir ${MAKINE.delikDevir}. Boydan boya deliğin derinliği levha kalınlığıdır.`,
+    `  Delik: 3 mm matkap T=5; devir ${MAKINE.delikDevir}. Boydan boya deliğin derinliği levha kalınlığıdır.`,
+    '  Raf pimi (32 mm aralıklı üç 5 mm delik) örnekteki gibi tek vuruşta: T=7,8,9 (üçü levhanın eni yönünde) ya da T=1,9,10 (üçü levhanın boyu yönünde).',
+    '  Üçlü olmayan 5 mm delik (kulp) T=7 ile tek tek delinir. Örnek dosyalarda tek 5 mm delik yoktur: ilk levhada özellikle kulp deliğini ölçün.',
     `  Freze: ${MAKINE.freze.kod} (${MAKINE.freze.cap} mm), ${MAKINE.freze.devir} devir; yüzeyin ${MAKINE.yaklasma} mm üstünden iner (PRF=-${MAKINE.yaklasma}); F2 dalma, F8 kesme.`,
     '  Dış hat parçanın çevresinden, saat yönünde kesilir; en uzun kenarın ortasından 45 derece rampayla girilir.',
     `  Kısa kenarı ${MAKINE.kucuk.kisa} mm'den az ya da alanı 0,1 m²'den küçük parça iki geçişte kesilir (önce ${MAKINE.deri} mm deri bırakılır); bunlar önce kesilir.`,
@@ -346,8 +372,8 @@ export async function makinePaketi(p, o = {}) {
     '',
     'MAKİNEDE YAPILMAYANLAR (elle ya da başka makinede)',
     ...(ozet.length ? ozet.map(x => `  ${String(x.n).padStart(4)} × ${x.ad} — ${x.neden}`) : ['  yok']),
-    is.cep ? '  (Matkabı olmayan delikler frezeyle oyuluyor: İşleme kuralları › "CNC makine dosyası: … frezeyle oyulsun" = 1.)'
-      : '  Matkabı olmayan delikleri (8 mm kavela, 20 mm rafix, 35 mm menteşe yuvası) frezeyle oydurmak için: İşleme föyü › İşleme kuralları › "CNC makine dosyası: … frezeyle oyulsun" = 1.',
+    is.cep ? '  (Matkabı olmayan delikler frezeyle oyuluyor: İşleme kuralları › "CNC makine dosyası: … frezeyle oyulsun": Evet.)'
+      : '  Matkabı olmayan delikleri (kavela ya da rafix seçildiyse: 8 ve 20 mm) frezeyle oydurmak için: İşleme föyü › İşleme kuralları › "CNC makine dosyası: … frezeyle oyulsun" için "Evet" seçin.',
     '  Ray hizası işaret çizgisi ve kapak oyma desenleri makine dosyasına girmez. Cam, tezgah ve şablonla kesilen kavisli parçalar pakette yoktur.',
     ...(is.sigmayan.length ? ['', 'LEVHAYA SIĞMAYAN PARÇALAR', ...is.sigmayan.map(({ grup, s }) => `  ${camMalzemeAdi(grup)}  ${s.ad} ${s.boy} × ${s.en}${s.adet > 1 ? ` (${s.adet} adet)` : ''}`)] : []),
     ...(hatalar.length ? ['', 'KESİLEMEYEN DIŞ HATLAR', ...hatalar.map(h => '  ' + h)] : []),
