@@ -40,6 +40,10 @@ function islemDokumu(P) {
   return [...g].map(([a, l]) => `<li>${a}: <span>${l.join(' ')}</span></li>`).join('') + (P.alin ? `<li><i class="if-nokta" style="background:#8a929b"></i>Alın (kenar) vidası: ${P.alin} adet, yan panellerdeki vida deliklerinin karşısına</li>` : '') + (P.alinKavela ? `<li><i class="if-nokta" style="background:#8a929b"></i>Alın (kenar) kavelası Ø8 × 18: ${P.alinKavela} adet, yan panellerdeki kavela deliklerinin karşısına (yatay delme)</li>` : '');
 }
 
+// İki yüzü de işlenen dikmenin öbür yüzü: ayrı kart (parça aynı parçadır, çevrilip delinir)
+const arkaParca = P => ({ ...P, ...P.arka, arka: null, dis: null, alin: 0, alinKavela: 0 });
+const arkaKart = P => { const A = arkaParca(P); return `<figure><figcaption><b>${kac(P.ad)} (aynı parçanın öbür yüzü)</b> ${P.boy} × ${P.en} × ${P.kalinlik}${P.adet > 1 ? ` · <b>${P.adet} adet</b>` : ''}<span>İşlenen: ${A.yuz} · başlangıç: ${A.kose}</span></figcaption>${parcaSvg(A)}<ul>${islemDokumu(A)}</ul></figure>`; };
+
 // Modül grupları: aynı ölçü ve donanımdaki dolaplar bir kez
 function gruplar(q) {
   const { no, sirali } = modulNumaralari(q), g = new Map();
@@ -60,11 +64,11 @@ export function islemeSayfa(p) {
     for (const { m, nolar } of gruplar(g.proje)) {
       // aynı ölçüde ve aynı işlemli parçalar tek kartta, adediyle
       const tekil = new Map();
-      for (const P of modulIslemleri(m, R).filter(P => P.islem.length || P.alin || P.alinKavela)) { const a = JSON.stringify(P), e = tekil.get(a); if (e) e.adet++; else tekil.set(a, { ...P, adet: 1 }); }
+      for (const P of modulIslemleri(m, R).filter(P => P.islem.length || P.arka || P.alin || P.alinKavela)) { const a = JSON.stringify(P), e = tekil.get(a); if (e) e.adet++; else tekil.set(a, { ...P, adet: 1 }); }
       const paneller = [...tekil.values()];
       if (!paneller.length) continue;
       h += `<section class="sayfa isleme"><header><h1>${kac(p.ad)}<small>${g.ad ? kac(g.ad) + ' · ' : ''}İşleme föyü</small></h1><span>No ${nolar.join(', ')} · ${kac(TANIM[m.tip].ad)}${nolar.length > 1 ? ` × ${nolar.length}` : ''}</span><span>${m.w} × ${m.h} × ${m.d} mm · ${tarih}</span></header>
-        <div class="if-izgara">${paneller.map(P => `<figure><figcaption><b>${kac(P.ad)}</b> ${P.boy} × ${P.en} × ${P.kalinlik} · ${P.malzeme}${P.adet > 1 ? ` · <b>${P.adet} adet</b>` : ''}<span>${P.yuz ? `İşlenen: ${P.yuz}` : ''}${P.kose ? ` · başlangıç: ${P.kose}` : ''}</span></figcaption>${P.islem.length ? parcaSvg(P) : ''}<ul>${islemDokumu(P)}</ul></figure>`).join('')}</div></section>`;
+        <div class="if-izgara">${paneller.map(P => `<figure><figcaption><b>${kac(P.ad)}</b> ${P.boy} × ${P.en} × ${P.kalinlik} · ${P.malzeme}${P.adet > 1 ? ` · <b>${P.adet} adet</b>` : ''}<span>${P.yuz ? `İşlenen: ${P.yuz}` : ''}${P.kose ? ` · başlangıç: ${P.kose}` : ''}</span></figcaption>${P.islem.length ? parcaSvg(P) : ''}<ul>${islemDokumu(P)}</ul></figure>${P.arka ? arkaKart(P) : ''}`).join('')}</div></section>`;
     }
   }
   projeAyarla(p.ayar);
@@ -119,7 +123,7 @@ export function cncParcalari(p) {
 }
 
 export function cncPaketi(p) {
-  const kural = islemeKurali(p), ur = uretimAyari(p), dosyalar = [], adlar = new Map(), katman = new Map(), klasorler = new Map();
+  const kural = islemeKurali(p), ur = uretimAyari(p), dosyalar = [], ikinci = [], adlar = new Map(), katman = new Map(), klasorler = new Map();
   const liste = ['Klasör (levha);Oda;Modül no;Modül;Parça;CAM etiketi;Malzeme;Renk;Boy (X);En (Y);Kalınlık;Kenar bandı;İşlenen yüz;Başlangıç köşesi;İşlemler;Dosya'];
   const say = (k, cap, der) => { const e = katman.get(k) || katman.set(k, { adet: 0, cap, der }).get(k); e.adet++; };
   // s: kesim listesi satırı (renk, bant), P: işlemeli parça (yoksa yalnız dış hat)
@@ -131,10 +135,13 @@ export function cncPaketi(p) {
     say('KONTUR');
     for (const i of P.islem) i.t === 'delik' ? say(delikKatmani(i), i.cap, i.der) : i.t === 'kanal' ? say(kanalKatmani(i), 0, i.der) : say(i.t === 'kertme' ? 'KERTME' : 'ISARET');
     dosyalar.push({ ad, veri: parcaDxf(P) });
+    if (P.arka) { const A = arkaParca(P); ikinci.push({ ad: 'IKINCI-YUZ/' + ad.split('/').pop().replace(/\.dxf$/, '-ikinci-yuz.dxf'), veri: parcaDxf(A) }); for (const i of A.islem) if (i.t === 'delik') say(delikKatmani(i), i.cap, i.der); }
     liste.push(csv([klasor, oda || '', no || '', modul, P.ad, no ? `${etiket}$${no}` : etiket, tur, renk, P.boy, P.en, P.kalinlik, BANT_YAZI(s), P.yuz || '', P.kose || '', islemOzeti(P), ad]));
   };
   for (const e of cncParcalari(p)) ekle(e.oda, e.no, e.modul, e.s, e.P, e.sira);
-  const parca = dosyalar.length, sirala = [...katman].sort((a, b) => (a[0] === 'KONTUR' ? -1 : b[0] === 'KONTUR' ? 1 : 0) || a[0].localeCompare(b[0]));
+  const parca = dosyalar.length;
+  dosyalar.push(...ikinci);
+  const sirala = [...katman].sort((a, b) => (a[0] === 'KONTUR' ? -1 : b[0] === 'KONTUR' ? 1 : 0) || a[0].localeCompare(b[0]));
   const katmanSatiri = ([k, e]) => '  ' + k.padEnd(22) + String(e.adet).padStart(5) + '   ' + (k === 'KONTUR' ? 'dis hat: parcayi levhadan kesen takim' : k === 'KERTME' ? 'kesilip atilacak bolge (gola profili), boydan boya' : k === 'ISARET' ? 'isaret cizgisi (cekmece rayi hizasi): islem atanmaz' : k.startsWith('KANAL_') ? `arkalik kanali: kapali cizgi kanalin bolgesidir, ${R_(e.der)} mm derin (freze)` : `delik: cap ${R_(e.cap)} mm, ${e.der ? R_(e.der) + ' mm derin' : 'boydan boya'}`);
   dosyalar.push({ ad: 'parca-listesi.csv', veri: '\ufeff' + liste.join('\r\n') + '\r\n' });
   dosyalar.push({ ad: 'cam-parca-listesi.csv', veri: camListesiCsv(p) }, { ad: 'modul-kod-listesi.csv', veri: modulKodListesiCsv(p) });
@@ -146,6 +153,7 @@ export function cncPaketi(p) {
     `  ${parca} parca, ${klasorler.size} klasor. Her DXF tek bir parcadir; ayni parcadan uc tane gerekiyorsa uc dosya vardir.`,
     '  Klasorler levha turune goredir (malzeme, kalinlik, renk). Bir klasordeki butun parcalar ayni levhadan kesilir:',
     ...[...klasorler].map(([k, n]) => '    ' + k.padEnd(40) + String(n).padStart(4) + ' parca'),
+    ...(ikinci.length ? [`  IKINCI-YUZ klasoru: iki yuzunden de delinen ${ikinci.length} dikmenin obur yuzu. Bunlar YENI PARCA DEGILDIR, levhadan kesilmez: parca`, '    kesilip ilk yuzu delindikten sonra cevrilir, obur yuzu bu cizimle delinir (ayni addaki parca).'] : []),
     '  parca-listesi.csv: butun parcalar, kenar bandi ve islemleriyle (Excel ile acilir).',
     '  cam-parca-listesi.csv: CAM programinin "Kesim listesi" ice aktarimi icin parca listesi (olculer mm, kenar bantlari ve desen yonuyle).',
     '  modul-kod-listesi.csv: kodla dolap kuran cizim programinda girilecek modul kodlari, duvar duvar ve soldan saga.',

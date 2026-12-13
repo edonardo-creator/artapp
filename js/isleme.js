@@ -59,6 +59,7 @@ const KULP_ARALIK = [96, 128, 160, 192, 224, 256, 288, 320, 480, 640];
 
 // Bir modülün levha parçaları ve işlemleri.
 // Dönen: [{ ad, malzeme: 'Gövde' | 'Kapak', boy, en, kalinlik, yuz: işlenen yüz, kose: X ve Y'nin başladığı köşe,
+//   arka: { yuz, kose, islem } (yalnızca iki yüzü de işlenen dikmede: öbür yüzün işlemleri, o yüze karşıdan bakarak ölçülmüş),
 //   islem: [{ t: 'delik', x, y, cap, der (0: boydan boya), ac } | { t: 'kertme', x0, y0, x1, y1, ac } | { t: 'kanal', x0, y0, x1, y1, der, ac } | { t: 'cizgi', x, ac }] }]
 export function modulIslemleri(m, kural) {
   const t = TANIM[m.tip];
@@ -94,7 +95,7 @@ export function modulIslemleri(m, kural) {
 function lRafParcasi(PA, b, PB, geri) {
   const a = PA.q, x0 = Math.min(a.x, b.x), x1 = Math.max(a.x + a.sx, b.x + b.sx), z0 = Math.min(a.z, b.z), z1 = Math.max(a.z + a.sz, b.z + b.sz);
   const q = { ...a, x: x0, z: z0, sx: x1 - x0, sz: z1 - z0 }, u = q.sx >= q.sz ? 'x' : 'z', v = u === 'x' ? 'z' : 'x';
-  const L = { ...PA, q, u, v, ters: false, ad: 'L raf', boy: Math.round(q['s' + u]), en: Math.round(q['s' + v]), yuz: 'alt yüz', kose: u === 'x' ? 'sol – arka köşe' : 'arka – sol köşe', islem: [] };
+  const L = { ...PA, q, u, v, ters: u !== 'x', ad: 'L raf', boy: Math.round(q['s' + u]), en: Math.round(q['s' + v]), yuz: 'alt yüz', kose: u === 'x' ? 'sol – arka köşe' : 'arka – sağ köşe', islem: [] };
   for (const h of PA.ham || []) { const [x, y] = yerel(L, h.n); L.islem.push({ t: 'delik', x, y, cap: h.cap, der: h.der, ac: h.ac }); }
   for (const h of PB?.ham || []) { const [x, y] = yerel(L, geri(h.n)); L.islem.push({ t: 'delik', x, y, cap: h.cap, der: h.der, ac: h.ac }); }
   // ikinci kol ana kolun önünde, bir ucundadır: o uç başta (sol köşe kuralı) ya da sonda (aynalanmış)
@@ -106,8 +107,36 @@ function lRafParcasi(PA, b, PB, geri) {
 }
 // modül koordinatındaki noktayı parçanın yüzündeki (x, y)'ye çevirir
 const yerel = (P, n) => { const x = n[P.u] - P.q[P.u]; let y = n[P.v] - P.q[P.v]; if (P.ters) y = P.q['s' + P.v] - y; return [yuv(x), yuv(y)]; };
+const sirala = l => l.sort((a, b) => (a.t > b.t ? 1 : a.t < b.t ? -1 : 0) || (a.x ?? a.x0) - (b.x ?? b.x0) || (a.y ?? a.y0 ?? 0) - (b.y ?? b.y0 ?? 0));
 const sade = P => ({ ad: P.ad, malzeme: P.malzeme, boy: P.boy, en: P.en, kalinlik: P.kalinlik, yuz: P.yuz, kose: P.kose, alin: P.alin || 0, alinKavela: P.alinKavela || 0, ...(P.dis ? { dis: P.dis } : null),
-  islem: P.islem.sort((a, b) => (a.t > b.t ? 1 : a.t < b.t ? -1 : 0) || (a.x ?? a.x0) - (b.x ?? b.x0) || (a.y ?? a.y0 ?? 0) - (b.y ?? b.y0 ?? 0)) });
+  ...(P.arka ? { arka: { ...P.arka, islem: sirala(P.arka.islem) } } : null), islem: sirala(P.islem) });
+// Düşey panelin bir yüzü (yon 1: sağa bakan yüz, -1: sola bakan yüz). Çizim o yüze karşıdan bakılarak yapılır: X parçanın boyu, Y eni, aynalama yok.
+const yuzDuzeni = (u, yon) => u === 'y' ? { ters: yon < 0, kose: yon > 0 ? 'alt – arka köşe' : 'alt – ön köşe' } : { ters: yon > 0, kose: yon > 0 ? 'arka – üst köşe' : 'arka – alt köşe' };
+// Dikmenin iki yüzündeki delikler. P.islem: esas yüz (P.icYon), P.karsi: öbür yüz (aynı koordinatta). Aynı yere iki yüzden gelen ve levhada buluşan
+// delik bir kez, boydan boya delinir (raf pimi, kavela); boydan boya delik yüz ayırmaz. Kalanı öbür yüzün ayrı işlemidir (P.arka).
+// Esas yüz, kör deliği çok olan yüzdür: makine parçayı bir yüzünden işler, öbür yüz için parça çevrilir.
+function ikiYuzAyir(P) {
+  const ayni = (a, b) => a.t === 'delik' && b.t === 'delik' && Math.abs(a.cap - b.cap) < 0.05 && Math.abs(a.x - b.x) < 0.3 && Math.abs(a.y - b.y) < 0.3;
+  const kalan = [];
+  for (const i of P.karsi) {
+    const es = i.t === 'delik' && P.islem.find(o => ayni(o, i));
+    if (es && (!es.der || !i.der || es.der + i.der > P.kalinlik - 1)) { if (es.der) { es.der = 0; es.ac += ' (iki yandan)'; } continue; }
+    if (i.t === 'delik' && !i.der) { P.islem.push(i); continue; }
+    kalan.push(i);
+  }
+  delete P.karsi;
+  if (!kalan.length) return;
+  const cevir = l => { for (const i of l) { if (i.y != null) i.y = yuv(P.en - i.y); if (i.y0 != null) [i.y0, i.y1] = [yuv(P.en - i.y1), yuv(P.en - i.y0)]; } return l; }; // öbür yüzden bakınca en yönü ters döner
+  const kor = l => l.filter(i => i.t === 'delik' && i.der).length, yer = l => l.filter(i => i.t === 'delik' && i.der > 5).length; // der > 5: işaret değil, gerçek delik
+  let esas = P.icYon, on = P.islem, arka = kalan;
+  if (yer(arka) > yer(on) || (yer(arka) === yer(on) && kor(arka) > kor(on))) { // öbür yüz esas olur: yüz ayırmayan işlemler onunla gider
+    const ortak = on.filter(i => !(i.t === 'cizgi' || (i.t === 'delik' && i.der)));
+    arka = on.filter(i => !ortak.includes(i)); on = cevir([...kalan, ...ortak]); esas = -esas;
+  } else cevir(arka);
+  const ad = y => y > 0 ? 'sağ yüz' : 'sol yüz';
+  P.islem = on; P.icYon = esas; P.yuz = ad(esas); Object.assign(P, yuzDuzeni(P.u, esas));
+  if (arka.length) P.arka = { yuz: ad(-esas), kose: yuzDuzeni(P.u, -esas).kose, islem: arka };
+}
 // Bir gövdenin (ya da L köşenin bir kolunun) işlemleri. lk: L köşe okuması (yalnızca bu kola bakan kapak ve kulp işlenir).
 function govdeIslemleri(m, R, ps, lk) {
   const paneller = [];
@@ -130,10 +159,10 @@ function govdeIslemleri(m, R, ps, lk) {
   for (const S of yanlar) {
     const solda = S.q.x + S.q.sx / 2 < merkezX;
     S.icYon = solda ? 1 : -1; // iç yüzün x yönü
-    S.ters = !solda; S.yuz = 'iç yüz'; S.kose = S.u === 'y' ? (solda ? 'alt – arka köşe' : 'alt – ön köşe') : 'sol alt köşe';
+    S.yuz = 'iç yüz'; Object.assign(S, yuzDuzeni(S.u, S.icYon));
   }
-  for (const H of yataylar) { H.yuz = 'alt yüz'; H.kose = H.u === 'x' ? 'sol – arka köşe' : 'arka – sol köşe'; }
-  for (const K of paneller.filter(P => P.malzeme === 'Kapak')) { K.yuz = 'arka yüz'; K.kose = 'alt – sol köşe (arkadan bakışta)'; K.ters = true; }
+  for (const H of yataylar) { H.yuz = 'alt yüz'; H.ters = H.u !== 'x'; H.kose = H.u === 'x' ? 'sol – arka köşe' : 'arka – sağ köşe'; }
+  for (const K of paneller.filter(P => P.malzeme === 'Kapak')) { K.yuz = 'arka yüz'; K.kose = 'alt – sağ köşe (arkadan bakışta)'; K.ters = false; } // kapağın boyu sağa yatırılınca aynalanmamış çizim: eni arkadan bakışta sağdan (modülün solundan) başlar
   // Arkalık kanalı: kanallı arkalığın (gövdenin arkasından içeride duran) girdiği yan panellere ve tablalara açılır.
   // Tablada kanal iç yüzdedir: alt tablada üst yüz, üst tablada alt yüz; işlenen yüz ve başlangıç köşesi buna göre seçilir.
   const kanallar = []; // [panel, modül koordinatında iki karşı köşe, derinlik]
@@ -158,7 +187,9 @@ function govdeIslemleri(m, R, ps, lk) {
   }
   // modül koordinatındaki noktayı parçanın yüzündeki (x, y)'ye çevirir
   const yerel = (P, n) => { const x = n[P.u] - P.q[P.u]; let y = n[P.v] - P.q[P.v]; if (P.ters) y = P.q['s' + P.v] - y; return [yuv(x), yuv(y)]; };
-  const delik = (P, n, cap, der, ac) => { const [x, y] = yerel(P, n); if (x < -0.5 || y < -0.5 || x > P.boy + 0.5 || y > P.en + 0.5) return; P.islem.push({ t: 'delik', x, y, cap, der, ac }); (P.ham || (P.ham = [])).push({ n: { ...n }, cap, der, ac }); }; // ham: modül koordinatı (L rafın iki kolu birleşirken)
+  // taraf: deliğin açıldığı yüz (1: parçanın sağa, -1: sola bakan yüzü). Dikmede esas yüzün karşısındaysa öbür yüzün listesine (karsi) yazılır
+  const liste = (P, taraf) => taraf && taraf !== P.icYon && P.ad === 'Dikme' && !lk ? (P.karsi || (P.karsi = [])) : P.islem;
+  const delik = (P, n, cap, der, ac, taraf = 0) => { const [x, y] = yerel(P, n); if (x < -0.5 || y < -0.5 || x > P.boy + 0.5 || y > P.en + 0.5) return; liste(P, taraf).push({ t: 'delik', x, y, cap, der, ac }); (P.ham || (P.ham = [])).push({ n: { ...n }, cap, der, ac }); }; // ham: modül koordinatı (L rafın iki kolu birleşirken)
   const dokunur = (a, b) => Math.abs(a - b) < 1.6;
   for (const [P, a, b, der] of kanallar) {
     (P.kanalHam || (P.kanalHam = [])).push([a, b, der]); // L köşede öbür kolun okumasına aktarmak için (modül koordinatında)
@@ -180,19 +211,19 @@ function govdeIslemleri(m, R, ps, lk) {
     if (H.q.y < S.q.y - 1 || H.q.y + H.q.sy > S.q.y + S.q.sy + 1) continue;
     const z0 = Math.max(H.q.z, S.q.z), z1 = Math.min(H.q.z + H.q.sz, S.q.z + S.q.sz), L = z1 - z0;
     if (L < 40) continue;
-    const raf = /raf/i.test(H.ad);
+    const raf = /raf/i.test(H.ad), yz = sag ? 1 : -1; // yz: yatay parçanın dayandığı yüz
     if (raf) {
       const zs = L < 2.8 * R.pimKenar ? [z0 + L / 2] : [z0 + R.pimKenar, z1 - R.pimKenar];
       if (R.rafBag >= 0.5) { // rafix: yan panelde cıvata deliği (raf kalınlığının ortası), rafın alt yüzünde yuva (yan kenardan içeride)
         for (const z of zs) {
-          delik(S, { x: 0, y: H.q.y + H.q.sy / 2, z }, R.rafixCivata, R.rafixCivataDerin, 'rafix cıvatası');
+          delik(S, { x: 0, y: H.q.y + H.q.sy / 2, z }, R.rafixCivata, R.rafixCivataDerin, 'rafix cıvatası', yz);
           delik(H, { x: sag ? H.q.x + R.rafixKenar : H.q.x + H.q.sx - R.rafixKenar, y: 0, z }, R.rafixCap, R.rafixDerin, 'rafix yuvası');
         }
-      } else for (const dy of [-R.pimAdim, 0, R.pimAdim]) for (const z of zs) delik(S, { x: 0, y: H.q.y - R.pimCap / 2 + dy, z }, R.pimCap, R.pimDerin, dy ? 'raf pimi (ayar)' : 'raf pimi');
+      } else for (const dy of [-R.pimAdim, 0, R.pimAdim]) for (const z of zs) delik(S, { x: 0, y: H.q.y - R.pimCap / 2 + dy, z }, R.pimCap, R.pimDerin, dy ? 'raf pimi (ayar)' : 'raf pimi', yz);
     } else {
       const n = noktalar(z0, z1), y = H.q.y + H.q.sy / 2, ad = H.ad.toLocaleLowerCase('tr');
-      for (const z of n.vida) delik(S, { x: 0, y, z }, R.vidaCap, 0, 'vida: ' + ad);
-      if (R.kavelaCap) for (const z of n.kavela) delik(S, { x: 0, y, z }, R.kavelaCap, R.kavelaDerin, 'kavela: ' + ad);
+      for (const z of n.vida) delik(S, { x: 0, y, z }, R.vidaCap, 0, 'vida: ' + ad, yz);
+      if (R.kavelaCap) for (const z of n.kavela) delik(S, { x: 0, y, z }, R.kavelaCap, R.kavelaDerin, 'kavela: ' + ad, yz);
       H.alin = (H.alin || 0) + n.vida.length; if (R.kavelaCap) H.alinKavela = (H.alinKavela || 0) + n.kavela.length;
     }
   }
@@ -203,19 +234,23 @@ function govdeIslemleri(m, R, ps, lk) {
     if (S.q.x < H.q.x - 1 || S.q.x + S.q.sx > H.q.x + H.q.sx + 1) continue;
     const z0 = Math.max(H.q.z, S.q.z), z1 = Math.min(H.q.z + H.q.sz, S.q.z + S.q.sz), L = z1 - z0;
     if (L < 40) continue;
-    for (const z of L < 140 ? [z0 + L / 2] : noktalar(z0, z1).vida) delik(H, { x: S.q.x + S.q.sx / 2, y: 0, z }, R.vidaCap, 0, 'vida: ' + S.ad.toLocaleLowerCase('tr'));
+    for (const z of L < 140 ? [z0 + L / 2] : noktalar(z0, z1).vida) {
+      const n = { x: S.q.x + S.q.sx / 2, y: 0, z }, [hx, hy] = yerel(H, n);
+      if (!H.islem.some(i => i.t === 'delik' && i.cap === R.vidaCap && Math.abs(i.x - hx) < 0.3 && Math.abs(i.y - hy) < 0.3)) delik(H, n, R.vidaCap, 0, 'vida: ' + S.ad.toLocaleLowerCase('tr'));
+    }
   }
   // 2) Menteşe yuvası (kapak) ve menteşe tabanı (yan panel)
   for (const K of paneller.filter(P => P.malzeme === 'Kapak' && (!lk || P.eks === 'z'))) {
     const yon = K.q.mentese;
     if (yon !== 'sol' && yon !== 'sag' || K.q.onBagli) continue;
     const n = menteseSayisi(K.q.sy), uc = Math.min(R.yuvaUc, K.q.sy * 0.2), kenarX = yon === 'sol' ? K.q.x : K.q.x + K.q.sx;
-    const yan = yanlar.map(S => [S, Math.abs(S.q.x + S.q.sx / 2 - kenarX)]).filter(e => e[1] < 60 && e[0].q.y <= K.q.y + 5 && e[0].q.y + e[0].q.sy >= K.q.y + K.q.sy - 5).sort((a, b) => a[1] - b[1])[0]?.[0];
+    const adaylar = yanlar.map(S => [S, Math.abs(S.q.x + S.q.sx / 2 - kenarX)]).filter(e => e[1] < 60).sort((a, b) => a[1] - b[1]), sigar = (S, pay) => S.q.y <= K.q.y + pay && S.q.y + S.q.sy >= K.q.y + K.q.sy - pay;
+    const yan = (adaylar.find(e => sigar(e[0], 5)) || adaylar.find(e => e[0].ad === 'Dikme' && sigar(e[0], T + 5)))?.[0]; // dikme kapaktan kısadır: tablaların arasında durur
     for (let i = 0; i < n; i++) {
       const y = K.q.y + uc + (K.q.sy - 2 * uc) * (n === 1 ? 0.5 : i / (n - 1));
       delik(K, { x: kenarX + (yon === 'sol' ? R.yuvaKenar : -R.yuvaKenar), y, z: 0 }, R.yuvaCap, R.yuvaDerin, 'menteşe yuvası');
       if (R.yuvaVida) for (const dy of [-R.yuvaVidaAralik / 2, R.yuvaVidaAralik / 2]) delik(K, { x: kenarX + (yon === 'sol' ? 1 : -1) * (R.yuvaKenar + R.yuvaVida), y: y + dy, z: 0 }, R.isaretCap, R.isaretDerin, 'menteşe vidası (işaret)');
-      if (yan) for (const dy of [-R.tabanAralik / 2, R.tabanAralik / 2]) delik(yan, { x: 0, y: y + dy, z: yan.q.z + yan.q.sz - R.tabanOn }, R.tabanCap, R.tabanDerin, 'menteşe tabanı');
+      if (yan) for (const dy of [-R.tabanAralik / 2, R.tabanAralik / 2]) delik(yan, { x: 0, y: y + dy, z: yan.q.z + yan.q.sz - R.tabanOn }, R.tabanCap, R.tabanDerin, 'menteşe tabanı', yon === 'sol' ? 1 : -1);
     }
   }
   // 3) Kulp delikleri
@@ -235,9 +270,17 @@ function govdeIslemleri(m, R, ps, lk) {
   }
   // 4) Gola kertmeleri: yan panelin ön kenarında
   if (kulpKod === 'gola') for (const g of ps.filter(q => q.ad === 'Gola kanalı')) {
-    for (const S of yanlar.filter(S => S.u === 'y' && S.q.y <= g.y && S.q.y + S.q.sy >= g.y + g.sy - 1)) {
-      const ust = S.q.y + S.q.sy, enUst = g.y + g.sy > ust - 40, h = enUst ? R.golaL : R.golaC, y1 = enUst ? ust : g.y + g.sy / 2 + h / 2;
-      const [x0, ya] = yerel(S, { x: 0, y: y1 - h, z: S.q.z + S.q.sz - R.golaDerin }), [x1, yb] = yerel(S, { x: 0, y: y1, z: S.q.z + S.q.sz });
+    const kaplar = S => S.u === 'y' && S.q.y <= g.y && S.q.y + S.q.sy >= g.y + g.sy - 1, yan = yanlar.find(S => S.ad !== 'Dikme' && kaplar(S));
+    for (const S of yanlar) {
+      const dikme = S.ad === 'Dikme' && !lk;
+      if (!lk && (S.q.x > g.x + g.sx + 5 || S.q.x + S.q.sx < g.x - 5)) continue; // yalnızca profilin geçtiği paneller
+      if (dikme ? !yan || S.u !== 'y' : !kaplar(S)) continue;
+      // dikme tablaların arasında durur, yan panelden kısadır: kertme yan paneldeki yükseklikten alınır, dikmenin boyunda kalan kadarı açılır
+      const ust = (dikme ? yan : S).q.y + (dikme ? yan : S).q.sy, enUst = g.y + g.sy > ust - 40, h = enUst ? R.golaL : R.golaC, yu = enUst ? ust : g.y + g.sy / 2 + h / 2;
+      const y0 = dikme ? Math.max(yu - h, S.q.y) : yu - h, y1 = dikme ? Math.min(yu, S.q.y + S.q.sy) : yu;
+      if (y1 - y0 < 3) continue;
+      const [x0, ya] = yerel(S, { x: 0, y: y0, z: S.q.z + S.q.sz - R.golaDerin }), [x1, yb] = yerel(S, { x: 0, y: y1, z: S.q.z + S.q.sz });
+      if (S.islem.some(i => i.t === 'kertme' && Math.abs(i.x0 - Math.max(0, Math.min(x0, x1))) < 0.6 && Math.abs(i.x1 - Math.min(S.boy, Math.max(x0, x1))) < 0.6)) continue; // yan yana iki bölmenin profili aynı kertmeye girer
       S.islem.push({ t: 'kertme', x0: Math.max(0, Math.min(x0, x1)), y0: Math.min(ya, yb), x1: Math.min(S.boy, Math.max(x0, x1)), y1: Math.max(ya, yb), ac: enUst ? 'gola L profili' : 'gola C profili' });
     }
   }
@@ -245,18 +288,20 @@ function govdeIslemleri(m, R, ps, lk) {
   // Ray vidası işaretleri (kütüphanedeki düzen): ön kenardan rayOn ve rayOn + rayAralik, çekmece önünün alt kenarından rayYuk yukarıda
   const onler = ps.filter(q => q.ad === 'Çekmece önü');
   for (const c of ps.filter(q => q.ad === 'Çekmece kasası')) for (const S of yanlar.filter(S => S.u === 'y' && Math.min(Math.abs(S.q.x + S.q.sx - c.x), Math.abs(c.x + c.sx - S.q.x)) < 45)) {
-    const x = yuv(c.y - S.q.y);
-    if (x > 0 && x < S.boy && !S.islem.some(i => i.t === 'cizgi' && Math.abs(i.x - x) < 1)) S.islem.push({ t: 'cizgi', x, ac: 'çekmece rayı hizası (kasa altı)' });
+    const x = yuv(c.y - S.q.y), yz = c.x + c.sx / 2 > S.q.x + S.q.sx / 2 ? 1 : -1, l = liste(S, yz);
+    if (x > 0 && x < S.boy && !l.some(i => i.t === 'cizgi' && Math.abs(i.x - x) < 1)) l.push({ t: 'cizgi', x, ac: 'çekmece rayı hizası (kasa altı)' });
     const on = onler.find(q => Math.abs(q.y + 20 - c.y) < 1.5 && q.x < c.x + 1 && q.x + q.sx > c.x + c.sx - 1);
     if (!on || !(R.rayYuk > 0)) continue;
     const zf = S.q.z + S.q.sz;
-    for (const z of R.rayAralik > 0 ? [zf - R.rayOn, zf - R.rayOn - R.rayAralik] : [zf - R.rayOn]) if (z > Math.max(c.z, S.q.z) + 5) delik(S, { x: 0, y: on.y + R.rayYuk, z }, R.rayCap, R.rayDerin, 'ray vidası (işaret)');
+    for (const z of R.rayAralik > 0 ? [zf - R.rayOn, zf - R.rayOn - R.rayAralik] : [zf - R.rayOn]) if (z > Math.max(c.z, S.q.z) + 5) delik(S, { x: 0, y: on.y + R.rayYuk, z }, R.rayCap, R.rayDerin, 'ray vidası (işaret)', yz);
   }
+  for (const S of yanlar) if (S.ad === 'Dikme' && !lk) { S.yuz = S.icYon > 0 ? 'sağ yüz' : 'sol yüz'; if (S.karsi) ikiYuzAyir(S); } // dikmede yüz adı dolaba önden bakarak söylenir
   return paneller;
 }
 
 // Parçanın işlemlerinin kısa özeti: "8 delik Ø5 · 2 yuva Ø35 · 1 kertme"
 export function islemOzeti(P) {
+  if (P.arka) return `${islemOzeti({ ...P, arka: null })} · ${P.arka.yuz}: ${islemOzeti({ islem: P.arka.islem })}`.replace(/^ · /, ''); // iki yüzü işlenen dikme
   const say = new Map();
   for (const i of P.islem) {
     const a = i.t === 'delik' ? (i.cap >= 20 ? `yuva Ø${i.cap}` : `delik Ø${String(i.cap).replace('.', ',')}`) : i.t === 'kertme' ? 'kertme' : i.t === 'kanal' ? 'kanal' : 'ray hizası';

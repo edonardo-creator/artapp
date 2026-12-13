@@ -50,6 +50,7 @@ import { kapakResmi, aksesuarResmi } from './katalogresim.js';
 import { kulpResmi } from './kulpresim.js';
 import { AKSESUAR_RENK } from './aksesuarmodel.js';
 import { montajSayfa } from './montaj.js';
+import { tahtaSvg, tahtaPanel, teknikOnizleme, tahtaSayfa, bol, sil as bolmeSil, birlestir, boyVer, ozellikVer, sinirSurukle, ozeleCevir, cevrilirMi, ozelMi, TAHTA_SINIF } from './tasarim.js';
 import { islemeSayfa, cncPaketi } from './islemefoy.js';
 import { makinePaketi } from './makinekodu.js';
 import { camListesiCsv, modulKodListesiCsv, modulKodu } from './camliste.js';
@@ -285,6 +286,7 @@ const seciliModul = () => P.moduller.find(m => m.id === secili) || null;
 
 // ---- Modül işlemleri ----------------------------------------------------------------
 
+const yerYokBildir = () => bildir(`${DUVARLAR[hedefDuvar]} üzerinde bu modüle uygun boş yer yok (pencere, kapı ve kolon gözetildi). Modül yine de kondu: taşıyın ya da ölçüsünü değiştirin.`, 7000);
 function modulEkle(tip) {
   let yerYok = false;
   degistir(() => {
@@ -310,7 +312,7 @@ function modulEkle(tip) {
     P.moduller.push(m);
     secili = m.id; secililer = new Set([m.id]); // yeni modül tek başına seçilir
   });
-  if (yerYok) bildir(`${DUVARLAR[hedefDuvar]} üzerinde bu modüle uygun boş yer yok (pencere, kapı ve kolon gözetildi). Modül yine de kondu: taşıyın ya da ölçüsünü değiştirin.`, 7000);
+  if (yerYok) yerYokBildir();
   document.body.classList.remove('sayfa-tam'); // telefonda panel tam boydaysa yarıya iner: eklenen modül görünsün
 }
 // ---- Tıklanan yere oturtma: katalogdan seçilen modül, çizimde tıklanan duvara ya da zemine konur (oturt.js) ----
@@ -731,37 +733,149 @@ const MODULLERIM = 'kurgu.modullerim.v1';
 function modullerimOku() {
   try { const k = JSON.parse(localStorage.getItem(MODULLERIM)); return Array.isArray(k) ? k.filter(e => TANIM[e.modul?.tip]) : []; } catch { return []; }
 }
-function modulKaydet() {
-  const m = seciliModul();
-  if (!m) return;
-  const ad = (prompt('Bu modül kütüphanenize hangi adla kaydedilsin?', `${TANIM[m.tip].ad} ${m.w}`) || '').trim();
-  if (!ad) return;
+// m: kaydedilecek modül (varsayılan seçili modül; tasarım tahtası kendi modülünü verir). Dönen: verilen ad ya da null
+function modulKaydet(m = seciliModul(), onerilen = '') {
+  if (!m) return null;
+  const ad = (prompt('Bu modül kütüphanenize hangi adla kaydedilsin?', onerilen || `${TANIM[m.tip].ad} ${m.w}`) || '').trim();
+  if (!ad) return null;
   const { id, duvar, x, z, rot, ...ozellik } = m; // konum saklanmaz, yalnızca modülün kendisi
   const k = modullerimOku();
   k.unshift({ id: yeniKimlik(), ad: ad.slice(0, 40), modul: ozellik });
-  try { localStorage.setItem(MODULLERIM, JSON.stringify(k)); } catch { alert('Kaydedilemedi: tarayıcı depolaması dolu ya da kapalı.'); return; }
+  try { localStorage.setItem(MODULLERIM, JSON.stringify(k)); } catch { alert('Kaydedilemedi: tarayıcı depolaması dolu ya da kapalı.'); return null; }
   esitAyarDegisti('modullerim');
   katalogCiz();
+  return ad;
 }
 function kayitliEkle(kayitId) {
   const e = modullerimOku().find(k => k.id === kayitId);
-  if (!e) return;
+  if (e) hazirModulEkle(e.modul);
+}
+// Ölçüleri ve ayarları hazır bir modülü (kayıtlı modül, tasarım tahtası) ekleme yerindeki ilk uygun boşluğa koyar
+function hazirModulEkle(ozellik) {
+  let yerYok = false;
   degistir(() => {
-    const m = { ...yeniModul(e.modul.tip), ...JSON.parse(JSON.stringify(e.modul)), id: yeniKimlik() };
+    const m = { ...yeniModul(ozellik.tip), ...JSON.parse(JSON.stringify(ozellik)), id: yeniKimlik() };
     m.duvar = TANIM[m.tip].sinif === 'dekor' ? 'ada' : hedefDuvar;
     if (m.duvar === 'ada') m.rot = TANIM[m.tip].sinif === 'dekor' ? 0 : 2;
     yonAyarla(m);
     const yer = bosaOturt(P, m, m.duvar);
-    if (yer) secenekUygula(m, yer); else Object.assign(m, bosYerBul(m, P.moduller, P.oda));
+    if (yer) secenekUygula(m, yer);
+    else { Object.assign(m, bosYerBul(m, P.moduller, P.oda)); yerYok = m.duvar !== 'ada' && ['alt', 'ust', 'boy'].includes(TANIM[m.tip].sinif); }
     P.moduller.push(m);
     secili = m.id; secililer = new Set([m.id]);
   });
+  if (yerYok) yerYokBildir();
   document.body.classList.remove('sayfa-tam');
 }
 function kayitliSil(kayitId) {
   const k = modullerimOku().filter(e => e.id !== kayitId);
   try { localStorage.setItem(MODULLERIM, JSON.stringify(k)); esitAyarDegisti('modullerim'); } catch { /* yok say */ }
   katalogCiz();
+}
+
+// ---- Modül tasarım tahtası (tasarim.js): özel modülün bölmeleri çizerek kurulur. Tahta modülün bir kopyasıyla çalışır;
+// "Çizime uygula" projedeki modülün yerine yazar (hazır dolap özel modüle çevrilir), "Çizime ekle" yeni modülü tıklanan yere koyar ----
+let tahta = null; // { m, hedef (projedeki modülün kimliği; yeni modülde null), secili (bölme yolu), notlar, gecmis (geri alma), ad, kirli }
+function tahtaAc(kaynak) {
+  projeAyarla(P.ayar);
+  if (kaynak && typeof kaynak === 'object') { // projedeki modül
+    const c = ozeleCevir(kaynak);
+    if (!c) return;
+    tahta = { m: c.modul, hedef: kaynak.id, cevrildi: !ozelMi(kaynak), secili: '0', notlar: c.notlar, gecmis: [], ad: '', kirli: false };
+  } else { // yeni modül: alt | ust | boy
+    const m = modulSablonu(TAHTA_SINIF[kaynak] || 'ozel_alt');
+    m.ozelSurum = 2;
+    tahta = { m, hedef: null, cevrildi: false, secili: '0', notlar: [], gecmis: [], ad: '', kirli: false };
+  }
+  tahtaGoster();
+}
+function tahtaGoster() {
+  if (!tahta) return;
+  tahtaCiz();
+  if (!$('#tahta').open) $('#tahta').showModal();
+}
+// yalnizCizim: sınır sürüklenirken yalnızca çizim yenilenir (panel ve teknik resim bırakınca)
+function tahtaCiz(yalnizCizim = false) {
+  const t = tahta;
+  projeAyarla(P.ayar);
+  $('#thCizim').innerHTML = tahtaSvg(t.m, t.secili, P.renk);
+  if (yalnizCizim) return;
+  $('#thPanel').innerHTML = tahtaPanel(t.m, t.secili, { yeni: !t.hedef, notlar: t.notlar });
+  $('#thTeknik').innerHTML = teknikOnizleme(t.m);
+  projeAyarla(P.ayar);
+  $('#thBaslik').textContent = t.hedef ? (t.cevrildi ? 'Hazır dolap özel modüle çevrildi: “Çizime uygula” deyince çizimdeki dolabın yerine geçer.' : 'Çizimdeki modül: değişiklikler “Çizime uygula” deyince yazılır.')
+    : 'Yeni modül: bitince “Çizime ekle” deyip çizimde koymak istediğiniz yere tıklayın.';
+  $('#thGeri').disabled = !t.gecmis.length;
+  $('#thUygula').textContent = t.hedef ? 'Çizime uygula' : 'Çizime ekle';
+}
+// Tahtadaki modülde bir işlem (geri alınabilir). fn null ya da false dönerse işlem yapılamamıştır; metin dönerse seçilecek bölmedir.
+function tahtaDegistir(fn, olmazsa = '') {
+  const once = JSON.stringify(tahta.m), sonuc = fn(tahta.m);
+  if (sonuc === null || sonuc === false) { tahta.m = JSON.parse(once); if (olmazsa) bildir(olmazsa, 6000); return; }
+  if (JSON.stringify(tahta.m) !== once) { tahta.gecmis.push(once); if (tahta.gecmis.length > 80) tahta.gecmis.shift(); tahta.kirli = true; }
+  if (typeof sonuc === 'string') tahta.secili = sonuc;
+  tahtaCiz();
+}
+function tahtaAlan(el) {
+  const a = el.dataset.th, m = tahta.m, v = el.type === 'checkbox' ? el.checked : el.value;
+  const sayiAl = () => Math.round(Number(String(v).replace(',', '.')));
+  if (a === 'sinif') return tahtaDegistir(m => { const o = modulSablonu(TAHTA_SINIF[v] || 'ozel_alt'); m.tip = o.tip; m.h = o.h; m.d = o.d; m.y = o.y; return true; });
+  if (a === 'w' || a === 'h' || a === 'd') return tahtaDegistir(m => { const n = sayiAl(); if (!(n >= 150 && n <= (a === 'w' ? 3000 : a === 'h' ? 3000 : 1200))) return false; m[a] = n; return true; }, 'Ölçü 150 mm ile ' + (a === 'd' ? '1200' : '3000') + ' mm arasında olmalı.');
+  if (a === 'onYuz.') return tahtaDegistir(m => ozellikVer(m, '', 'onYuz', v));
+  if (a === 'boy') return tahtaDegistir(m => boyVer(m, tahta.secili, v === '' ? 0 : sayiAl()));
+  if (a === 'levha') return tahtaDegistir(m => ozellikVer(m, tahta.secili, 'levhasiz', !v));
+  if (['tur', 'raf', 'adet', 'mentese', 'aski', 'onYuz'].includes(a)) return tahtaDegistir(m => ozellikVer(m, tahta.secili, a, v));
+}
+function tahtaIs(is) {
+  const t = tahta, yol = t.secili;
+  if (is.startsWith('bol.')) { const [, yon, n] = is.split('.'); return tahtaDegistir(m => bol(m, yol, yon, Number(n)), 'Bu bölme böyle bölünemiyor: bir sırada en çok 8, modülde en çok 48 bölme olur; iç içe en çok dört kat bölünür.'); }
+  if (is === 'sil') return tahtaDegistir(m => bolmeSil(m, yol));
+  if (is === 'birlestir') return tahtaDegistir(m => birlestir(m, yol));
+  if (is === 'ust') { t.secili = String(yol).split('.').slice(0, -1).join('.'); return tahtaCiz(); }
+  if (is === 'alt') { t.secili = yol === '' ? '0' : yol + '.0'; return tahtaCiz(); }
+}
+// Sınır sürükleme: işaretçinin çizimdeki yeri (mm) hesaplanır, sınırın iki yanındaki bölmenin ölçüsü 5 mm adımla yazılır
+let tahtaSurukle = null;
+function tahtaSinirBasla(e, el) {
+  const svg = el.ownerSVGElement, ctm = svg?.getScreenCTM();
+  if (!ctm) return;
+  e.preventDefault();
+  tahtaSurukle = { yol: el.dataset.sinir, yatay: el.classList.contains('y'), ters: ctm.inverse(), once: JSON.stringify(tahta.m), oynadi: false };
+  el.classList.add('surukle');
+}
+function tahtaSinirOynat(e) {
+  const s = tahtaSurukle;
+  if (!s) return;
+  const n = new DOMPoint(e.clientX, e.clientY).matrixTransform(s.ters), konum = Math.round((s.yatay ? tahta.m.h - n.y : n.x) / 5) * 5;
+  if (sinirSurukle(tahta.m, s.yol, konum)) { s.oynadi = true; tahtaCiz(true); $('#thCizim').querySelector(`[data-sinir="${s.yol}"]`)?.classList.add('surukle'); }
+}
+function tahtaSinirBirak() {
+  const s = tahtaSurukle;
+  if (!s) return;
+  tahtaSurukle = null;
+  if (s.oynadi && JSON.stringify(tahta.m) !== s.once) { tahta.gecmis.push(s.once); tahta.kirli = true; }
+  tahtaCiz();
+}
+function tahtaUygula() {
+  const t = tahta, m = JSON.parse(JSON.stringify(t.m));
+  if (t.hedef) {
+    const i = P.moduller.findIndex(o => o.id === t.hedef);
+    if (i < 0) { bildir('Modül çizimde bulunamadı; “Kütüphaneme kaydet” ile saklayabilirsiniz.', 6000); return; }
+    $('#tahta').close();
+    degistir(() => { const e = P.moduller[i]; P.moduller[i] = { ...m, id: e.id, duvar: e.duvar, x: e.x, z: e.z, rot: e.rot }; secili = e.id; secililer = new Set([e.id]); });
+    $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P));
+    tahta = null;
+    bildir('Modül çizime uygulandı. Geri almak için Ctrl + Z.', 5000);
+    return;
+  }
+  $('#tahta').close();
+  tahta = null;
+  yerlestirBasla({ anahtar: 'tahta:' + yeniKimlik(), ad: t.ad || TANIM[m.tip].ad, sablon: () => ({ ...JSON.parse(JSON.stringify(m)), id: yeniKimlik() }), otomatik: () => hazirModulEkle(m) });
+}
+function tahtaKapatSor() {
+  if (tahta?.kirli && !confirm('Tahtadaki değişiklikler çizime uygulanmadı. Kapatılsın mı?')) return false;
+  $('#tahta').close(); tahta = null;
+  return true;
 }
 
 function katalogCiz() {
@@ -789,7 +903,8 @@ function katalogCiz() {
   const kapali = kapaliGruplar();
   const gruplar = {};
   for (const k of KATALOG) (gruplar[k.grup] ||= []).push(k);
-  $('#katalog').innerHTML = benimHtml + sikHtml + Object.entries(gruplar).map(([g, liste]) =>
+  const tahtaHtml = `<button type="button" class="tahtaGiris" data-tasarla="alt" title="Bölmeleri çizerek yeni bir dolap kurun: üst üste ve yan yana bölün, kapak, çekmece, raf verin"><b>+ Yeni modül tasarla</b><small>Tasarım tahtası: bölmeleri çizerek kurun, teknik resmini alın</small></button>`;
+  $('#katalog').innerHTML = tahtaHtml + benimHtml + sikHtml + Object.entries(gruplar).map(([g, liste]) =>
     `<details data-grup="${g}"${kapali.includes(g) ? '' : ' open'}><summary>${g} <small>${liste.length}</small></summary>
       <div class="kartlar">${liste.map(kart).join('')}</div></details>`).join('');
 }
@@ -862,7 +977,7 @@ function fiyatOku() {
 }
 // Kağıt görünümleri (teknik çizim, kesim listesi, kesim planı, maliyet): aynı katmanda gösterilir
 let kagit = '';
-const KAGIT = { teknik: 'Teknik çizim', kesim: 'Kesim listesi', plan: 'Kesim planı', etiket: 'Parça etiketleri', maliyet: 'Hırdavat ve maliyet', teklif: 'Teklif dosyası', montaj: 'Montaj şablonu', isleme: 'İşleme föyü' };
+const KAGIT = { tahta: 'Modül teknik resmi', teknik: 'Teknik çizim', kesim: 'Kesim listesi', plan: 'Kesim planı', etiket: 'Parça etiketleri', maliyet: 'Hırdavat ve maliyet', teklif: 'Teklif dosyası', montaj: 'Montaj şablonu', isleme: 'İşleme föyü' };
 // Teklif dosyasının kapak görüntüsü: bu projenin son fotoğrafik görüntüsü varsa o, yoksa ekrandaki bakış (gerçekçi, seçimsiz, ölçüsüz)
 let teklifGorsel = '', fotoSon = null;
 const planEk = new Set(); // kesim planında birlikte planlanan projelerin kimlikleri
@@ -902,6 +1017,7 @@ function aksesuarSil(i) {
   if (kagit === 'teklif') kagitYenidenKur();
 }
 function kagitIcerik() {
+  if (kagit === 'tahta') { const h = tahta ? tahtaSayfa(tahta.m, P, tahta.ad) : ''; projeAyarla(P.ayar); return h; }
   if (kagit === 'teklif') { const f = fiyatOku(), t = teklifGiris(P, f) + teklifSayfa(P, f, firmaOku(), teklifGorsel); projeAyarla(P.ayar); return t; }
   // kesim planında birlikte planlanacak projeler (yalnızca bu oturumda; projeye yazılmaz)
   const kitap = kagit === 'plan' ? kitaplikOku().filter(e => e?.id !== P.id && e?.proje?.oda && Array.isArray(e.proje.moduller)) : [];
@@ -1547,7 +1663,7 @@ function paletKomutlari() {
   return [
     dugme('yeni', 'Yeni mutfak ya da oda', 'sihirbaz'), dugme('projelerAc', 'Projeler', 'kayıtlı projeleri aç'), dugme('kesimAc', 'Kesim listesi', 'parça ölçüleri, levha, kenar bandı'), dugme('planAc', 'Kesim planı', 'levhaya yerleşim, levha sayısı, fire'), dugme('etiketAc', 'Parça etiketleri', '70 × 70 mm, her parçaya bir etiket'),
     dugme('maliyetAc', 'Hırdavat ve maliyet', 'hırdavat, fiyat, kâr, KDV'), dugme('teklifAc', 'Teklif dosyası', 'müşteri teklifi, metre fiyatı, PDF'), dugme('aksAc', 'Aksesuar kataloğu', 'kiler, çöp kovası, sepet, köşe mekanizması'), dugme('tezgahAc', 'Tezgah kataloğu', 'mermer, taş, kuvars, plaka'), dugme('montajAc', 'Montaj şablonu', 'patlatılmış görünüş, parça ve hırdavat listesi'), dugme('islemeAc', 'İşleme föyü', 'delik, menteşe yuvası, kulp deliği, gola kertmesi'), dugme('dekorAc', 'Sahne dekoru', 'bitki, halı, tablo, tezgah üstü eşya, vitrin ışığı'), dugme('fotoAc', 'Fotoğrafik görüntü', 'ışın izleme, render, fotoğraf'), dugme('renderAc', 'Yüksek kalite görüntü', 'hızlı, yumuşak gölge'),
-    dugme('teknikAc', 'Teknik çizim', 'plan, görünüş, liste'), dugme('dosyaAc', 'Sunum PDF', 'müşteri dosyası'), dugme('gorsel', 'Görsel al', 'resim kaydet'),
+    dugme('teknikAc', 'Teknik çizim', 'plan, görünüş, liste'), { tur: 'Komut', ad: 'Modül tasarım tahtası', ek: 'yeni modül tasarla, bölme, teknik resim', calistir: () => { const m = seciliModul(); if (cevrilirMi(m)) tahtaAc(m); else tahtaAc('alt'); } }, dugme('dosyaAc', 'Sunum PDF', 'müşteri dosyası'), dugme('gorsel', 'Görsel al', 'resim kaydet'),
     dugme('aktarAc', 'Dışa aktar', 'DXF, AutoCAD, SketchUp'), dugme('sunumAc', 'Sunum modu', 'tam ekran, döner'), dugme('vitrinAc', 'Müşteri gösterimi', 'çizim kilitli; renk, kapak, akşam, fotoğraf'),
     dugme('indir', 'Dosyaya kaydet', 'proje dosyası indir'), dugme('ac', 'Dosyadan aç', 'proje dosyası yükle'), dugme('paylas', 'Paylaş', 'proje dosyasını WhatsApp ya da e-postayla gönder'), dugme('ornek', 'Örnek mutfak'),
     dugme('standartAc', 'Atölye standartları ve firma bilgisi', 'levha, baza, logo'), dugme('temaDegis', 'Arayüz teması ve düzeni', 'grafit, gece, kum, lacivert, klasik mavi; yeni ya da klasik düzen'), dugme('yardimAc', 'Yardım ve kısayollar'),
@@ -1812,8 +1928,8 @@ function ozellikCiz(uy) {
   if (a.kulp) ic += `<label class="alan"><span>Kulp</span><button type="button" class="kapakSec" data-kulp="modul" title="Kulp kataloğunu açar">${kulpAdi(m.kulp || 'cubuk')}</button></label>`;
   if (a.ozel) { // bölme düzeni: alttan üste, her satırda tür ve yükseklik
     const st = ozelListe(m);
-    ic += `<p class="ipucu kisa">Bölmeler alttan üste sıralıdır. Yüksekliği boş bırakılanlar kalan yeri eşit paylaşır.</p>` + st.map((s, i) =>
-      `<div class="satirDuzen"><span>${i + 1}.</span><select data-a="satir.${i}.tur" aria-label="${i + 1}. bölme türü">${Object.entries(OZEL_TURLER).map(([k, v]) => `<option value="${k}"${k === s.tur ? ' selected' : ''}>${v}</option>`).join('')}</select>
+    ic += `<p class="ipucu kisa">Bölmeler alttan üste sıralıdır. Yüksekliği boş bırakılanlar kalan yeri eşit paylaşır.${m.onYuz ? ' Bütün bölmeleri tek ön yüz örtüyor; buradaki türler görünmez (tasarım tahtasından değişir).' : ''}</p>` + st.map((s, i) =>
+      `<div class="satirDuzen"><span>${i + 1}.</span>${s.sutunlar?.length > 1 ? `<button type="button" data-is="tahta" title="Bu sıra yan yana bölünmüş; tasarım tahtasında düzenlenir">Yan yana ${s.sutunlar.length} bölme</button>` : `<select data-a="satir.${i}.tur" aria-label="${i + 1}. bölme türü">${Object.entries(OZEL_TURLER).map(([k, v]) => `<option value="${k}"${k === s.tur ? ' selected' : ''}>${v}</option>`).join('')}</select>`}
       <input type="number" data-a="satir.${i}.h" value="${s.h > 0 ? s.h : ''}" placeholder="oto" min="0" step="10" title="Bölme yüksekliği (mm); boş: otomatik" aria-label="${i + 1}. bölme yüksekliği">
       <button class="mini" data-satir-sil="${i}" title="Bölmeyi sil"${st.length < 2 ? ' disabled' : ''}>×</button></div>`).join('')
       + (st.length < 8 ? `<button data-is="satirEkle" class="tam">+ Bölme ekle (üste)</button>` : '');
@@ -1860,6 +1976,7 @@ function ozellikCiz(uy) {
     ${kertmeOlculeri(m, P).map(k => `<p class="kertmeNotu"><b>Kertme:</b> ${k.metin}</p>`).join('')}
     ${m.tip === 'buzdolabi' ? '<button data-is="buzUstu" class="tam" title="Buzdolabının üstünü genel yüksekliğe kadar dolapla kapatır; dolap varsa ölçüsünü hizalar">Üstüne dolap ekle</button>' : ''}
     ${odayaTasiHtml()}<div class="dugmeler"><button data-is="cogalt">Çoğalt</button><button data-is="sil" class="tehlike">Sil</button></div>
+    ${cevrilirMi(m) ? `<button data-is="tahta" class="tam ana" title="${ozelMi(m) ? 'Bölmeleri çizerek düzenler; teknik resmini verir' : 'Dolabı özel modüle çevirip bölmelerini çizerek düzenler (çizime uygulayınca)'}">Tasarım tahtasında aç</button>` : ''}
     ${['yapi', 'dekor', 'tesisat'].includes(t.sinif) ? '' : '<button data-is="kaydet" class="tam" title="Bu modülü ayarlarıyla kütüphanenize ekler; başka projelerde de kullanabilirsiniz">Kütüphaneme kaydet</button>'}`;
   kap.innerHTML = h;
 }
@@ -2021,6 +2138,8 @@ function olaylar() {
   document.addEventListener('input', e => { if (e.target.type === 'color' && e.target.dataset?.a) renkCanli(e.target); });
 
   $('#katalog').addEventListener('click', e => {
+    const tasarla = e.target.closest('[data-tasarla]');
+    if (tasarla) { tahtaAc(tasarla.dataset.tasarla); return; }
     const sil = e.target.closest('[data-kayit-sil]');
     if (sil) { if (confirm('Bu kayıtlı modül kütüphanenizden silinsin mi? Projelerdeki modüller etkilenmez.')) kayitliSil(sil.dataset.kayitSil); return; }
     const kayit = e.target.closest('[data-kayit]');
@@ -2037,6 +2156,20 @@ function olaylar() {
     }
   });
   $('#katalogAra').addEventListener('input', () => { katalogCiz(); katalogIsaretle(); });
+  // tasarım tahtası
+  $('#thCizim').addEventListener('pointerdown', e => { const s = e.target.closest('[data-sinir]'); if (s) tahtaSinirBasla(e, s); });
+  $('#thCizim').addEventListener('click', e => { const h = e.target.closest('[data-yol]'); if (h && tahta && !tahtaSurukle) { tahta.secili = h.dataset.yol; tahtaCiz(); } });
+  document.addEventListener('pointermove', tahtaSinirOynat);
+  document.addEventListener('pointerup', tahtaSinirBirak);
+  document.addEventListener('pointercancel', tahtaSinirBirak);
+  $('#thPanel').addEventListener('change', e => { if (e.target.dataset?.th && tahta) tahtaAlan(e.target); });
+  $('#thPanel').addEventListener('click', e => { const b = e.target.closest('[data-th-is]'); if (b && tahta) tahtaIs(b.dataset.thIs); });
+  $('#thGeri').onclick = () => { if (tahta?.gecmis.length) { tahta.m = JSON.parse(tahta.gecmis.pop()); tahtaCiz(); } };
+  $('#thYazdir').onclick = () => { if (!tahta) return; $('#tahta').close(); kagitAc('tahta'); };
+  $('#thKaydet').onclick = () => { if (!tahta) return; const ad = modulKaydet(tahta.m, tahta.ad); if (ad) { tahta.ad = ad; if (!tahta.hedef) tahta.kirli = false; bildir(`“${ad}” kütüphanenize kaydedildi (Modüller › Kayıtlı modüllerim).`, 5000); } };
+  $('#thUygula').onclick = () => { if (tahta) tahtaUygula(); };
+  $('#thKapat').onclick = () => tahtaKapatSor();
+  $('#tahta').addEventListener('cancel', e => { e.preventDefault(); tahtaKapatSor(); });
   $('#yerSerit').addEventListener('click', e => {
     const y = e.target.closest('[data-yer]')?.dataset.yer;
     if (y === 'vazgec') yerlestirBitir();
@@ -2063,6 +2196,7 @@ function olaylar() {
     if (is === 'sil') modulSil();
     if (is === 'cogalt') modulCogalt();
     if (is === 'kaydet') modulKaydet();
+    if (is === 'tahta') { const m = seciliModul(); if (m) tahtaAc(m); }
     if (is === 'buzUstu') genelHizala(secili);
     if (is === 'satirEkle') satirDegistir(st => { st.push({ tur: 'acik' }); });
     const silinecek = e.target.closest('[data-satir-sil]')?.dataset.satirSil;
@@ -2250,7 +2384,7 @@ function olaylar() {
     projeAyarla(P.ayar);
   };
   $('#teknikAc').onclick = () => kagitAc('teknik');
-  $('#teknikKapat').onclick = () => { $('#teknik').hidden = true; $('#teknikIcerik').innerHTML = ''; kagit = ''; };
+  $('#teknikKapat').onclick = () => { const geri = kagit === 'tahta'; $('#teknik').hidden = true; $('#teknikIcerik').innerHTML = ''; kagit = ''; if (geri) tahtaGoster(); }; // modül teknik resminden tahtaya dönülür
   $('#teknikYazdir').onclick = () => window.print();
   $('#ornek').onclick = () => { if (confirm('Mevcut çizimin yerine örnek mutfak açılacak. Devam edilsin mi?')) { degistir(() => { P = ornekProje(); secili = null; }); sahne.kamera('3b'); } };
   $('#indir').onclick = () => indir(new Blob([JSON.stringify(P, null, 2)], { type: 'application/json' }), dosyaAdi('json'));

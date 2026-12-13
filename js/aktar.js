@@ -1,6 +1,6 @@
 // Dışa aktarım: AutoCAD için DXF (plan + duvar görünüşleri) ve SketchUp için Ruby betiği (3B model).
 // Bu dosya 3B kütüphaneye bağlı değildir; Node ile de çalıştırılıp sınanabilir.
-import { TANIM, TEZGAH_K, BAZA, projeAyarla, ozelSatirlar, ISARETLER, KALKAR_OLUR } from './moduller.js';
+import { TANIM, TEZGAH_K, BAZA, projeAyarla, ozelOnCizgileri, ISARETLER, KALKAR_OLUR } from './moduller.js';
 import { kutu, yerelKutu, yerelNokta, duvarBoyu, DUVARLAR, DUVAR_LISTE, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
 import { kertilmisParcalar } from './kertme.js';
 import { tezgahlar, parcaRengi, SABIT, adaEkleri, egimCizgisi, egimGorunus, delikliDikler, BAR_KOTU } from './ortak.js';
@@ -153,10 +153,7 @@ export function dxf(proje) {
       const baza = t.sinif !== 'ust' && m.tip !== 'buzdolabi' && m.y === 0 ? BAZA : 0;
       if (baza) cizgi(x, y + baza, x + m.w, y + baza, katman);
       if (m.tip.startsWith('ozel_')) {
-        ozelSatirlar(m).forEach((r, i) => {
-          if (i) cizgi(x, y + r.y, x + m.w, y + r.y, katman);
-          if (r.tur === 'kapak2' || (r.tur === 'cam' && m.w >= 600)) cizgi(x + m.w / 2, y + r.y, x + m.w / 2, y + r.y + r.h, katman);
-        });
+        for (const c of ozelOnCizgileri(m)) if (!c.kesik) cizgi(x + c.x1, y + c.y1, x + c.x2, y + c.y2, katman); // bölme sınırları, çift kapakta orta çizgi, çekmece araları
       } else if (m.cekmece) for (let i = 1; i < m.cekmece; i++) { const yy = y + baza + (m.h - baza) * i / m.cekmece; cizgi(x, yy, x + m.w, yy, katman); }
       else { const n = ((m.bolme || 0) + 1) * (m.kalkar && KALKAR_OLUR.has(m.tip) ? 1 : m.kapak || 1); for (let i = 1; i < n; i++) cizgi(x + m.w * i / n, y + baza, x + m.w * i / n, y + m.h, katman); }
       if (ACILISLI.has(m.tip) && !m.bolmeIc?.some(Boolean)) { // açılış yönü: üçgenin tepesi menteşe tarafında

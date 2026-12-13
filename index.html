@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '13.12.2026 13:11';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '13.12.2026 18:06';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
@@ -372,6 +372,27 @@
       <h3>Projedeki aksesuarlar</h3>
       <div class="akListe kisa" id="akSecili"></div>
       <div class="dugmeler"><button value="kapat">Kapat</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="tahta" aria-label="Modül tasarım tahtası">
+    <form method="dialog">
+      <h2>Modül tasarım tahtası</h2>
+      <p class="ipucu" id="thBaslik"></p>
+      <div class="th-govde">
+        <div class="th-cizim" id="thCizim"></div>
+        <div class="th-panel form" id="thPanel"></div>
+      </div>
+      <p class="ipucu kisa th-ipucu">Bölmeye tıklayıp seçin; sağdan ön yüzünü, rafını, ölçüsünü verin ya da bölün. Bölmeler arasındaki çizgiyi sürükleyerek ölçüyü değiştirin.</p>
+      <h3>Teknik resim</h3>
+      <div class="th-teknik" id="thTeknik"></div>
+      <div class="dugmeler">
+        <button type="button" id="thGeri" title="Tahtadaki son değişikliği geri alır">Geri al</button>
+        <button type="button" id="thYazdir" title="Ön görünüş, iç düzen, yan ve üst kesit, parça listesi ve hırdavat: yazdırılır ya da PDF olarak kaydedilir">Teknik resmi yazdır</button>
+        <button type="button" id="thKaydet" title="Bu modülü kütüphanenize ekler; başka projelerde de kullanabilirsiniz">Kütüphaneme kaydet</button>
+        <button type="button" id="thKapat">Kapat</button>
+        <button type="button" id="thUygula" class="ana">Çizime uygula</button>
+      </div>
     </form>
   </dialog>
 

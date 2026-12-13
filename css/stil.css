@@ -367,6 +367,50 @@ dialog .form { margin-top: 4px; }
 .kkIzgara.kulp .kkKart img { height: 70px; }
 /* Fotoğrafik görüntü penceresi */
 #aksKatalog { width: min(96vw, 860px); }
+/* Modül tasarım tahtası: solda ölçülü ön görünüş (bölmeye tıklanır, sınır sürüklenir), sağda ayarlar, altta teknik resim. Çizim kağıdı hep açık renklidir. */
+#tahta { width: min(98vw, 1320px); max-height: 96vh; }
+#tahta h3 { font-size: 12.5px; margin: 12px 0 6px; }
+.th-govde { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 14px; align-items: start; }
+.th-cizim { background: #fff; border: 1px solid var(--cizgi); border-radius: 10px; display: flex; min-height: 300px; }
+.th-cizim svg { width: 100%; height: min(60vh, 620px); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.th-hucre { fill: transparent; cursor: pointer; }
+.th-hucre:hover { fill: rgba(31, 122, 224, .10); }
+.th-hucre.ortulu { stroke: #8b96a1; stroke-width: 1px; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.th-hucre.secili { fill: rgba(31, 122, 224, .18); stroke: #1f7ae0; stroke-width: 3px; stroke-dasharray: none; vector-effect: non-scaling-stroke; }
+.th-bolge { fill: rgba(224, 123, 31, .08); stroke: #d0700f; stroke-width: 3px; stroke-dasharray: 9 6; vector-effect: non-scaling-stroke; pointer-events: none; }
+.th-plaka { fill: #fff; fill-opacity: .88; pointer-events: none; }
+.th-etiket { fill: #1b2530; pointer-events: none; font-weight: 600; }
+.th-etiket.ince { font-weight: 400; fill: #3d4955; font-variant-numeric: tabular-nums; }
+.th-sinir { fill: transparent; touch-action: none; }
+@media (pointer: coarse) { .th-sinir { stroke: transparent; stroke-width: 22px; vector-effect: non-scaling-stroke; pointer-events: all; } } /* parmakla tutma payı */
+.th-sinir.y { cursor: row-resize; }
+.th-sinir.d { cursor: col-resize; }
+.th-sinir:hover, .th-sinir.surukle { fill: rgba(31, 122, 224, .38); }
+.th-sinir.levhasiz:hover, .th-sinir.levhasiz.surukle { fill: rgba(224, 123, 31, .38); }
+.th-panel { max-height: min(60vh, 620px); overflow: auto; padding-right: 2px; }
+.th-panel .blok { margin-bottom: 10px; }
+.th-panel .alan { margin: 5px 0; }
+.th-panel .onay { margin: 6px 0; font-size: 12.5px; }
+.th-dugmeler { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+.th-dugmeler span { flex: 1; font-size: 12.5px; color: var(--soluk); }
+.th-dugmeler button { min-width: 38px; }
+.th-panel .dugmeler { margin-top: 8px; justify-content: flex-start; flex-wrap: wrap; }
+.th-panel .dugmeler button { min-width: 0; flex: 1 1 auto; }
+.th-ipucu { margin: 8px 0 0; }
+.th-teknik { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.th-teknik figure { margin: 0; background: #fff; border: 1px solid var(--cizgi); border-radius: 8px; padding: 6px; color: #1b2530; }
+.th-teknik svg { width: 100%; height: 210px; display: block; }
+.th-teknik figcaption { font-size: 11.5px; text-align: center; color: #4d5966; margin-top: 2px; }
+.tahtaGiris { display: grid; width: 100%; text-align: left; gap: 2px; padding: 9px 11px; margin: 0 0 10px; border: 1px dashed var(--vurgu); background: var(--vurgu-acik); color: var(--yazi); border-radius: var(--r); white-space: normal; }
+.tahtaGiris b { font-size: 13px; color: var(--vurgu); }
+.tahtaGiris small { font-size: 11.5px; color: var(--soluk); }
+@media (max-width: 900px) {
+  .th-govde { grid-template-columns: 1fr; }
+  .th-cizim svg { height: 52vh; }
+  .th-panel { max-height: none; }
+  .th-teknik { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .th-teknik svg { height: 170px; }
+}
 #aksKatalog h3 { font-size: 12.5px; margin: 12px 0 4px; }
 #akAra { width: 100%; height: 34px; margin: 6px 0; padding: 0 10px; font: inherit; color: inherit; background: var(--yuzey); border: 1px solid var(--cizgi-koyu); border-radius: 8px; }
 #akAra[hidden], #akGrup[hidden] { display: none; }

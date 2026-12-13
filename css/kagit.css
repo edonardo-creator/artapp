@@ -32,6 +32,15 @@
 .kagitAyar .alan input[type=number] { width: 84px; }
 .kagitAyar .alan.genis { flex: 1 1 280px; }
 .kagitAyar .alan.genis input, .kagitAyar .alan.genis select { flex: 1; min-width: 0; }
+/* Modül teknik resmi (tasarım tahtası): dört görünüş ikişer yan yana, altta parça listesi ve hırdavat */
+.th-gorunusler { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; }
+.th-gorunusler.yanyana { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.th-gorunusler figure { margin: 0; }
+.th-gorunusler svg { width: 100%; display: block; }
+.tahtaSayfa .mt-liste > div:first-child :is(th, td):nth-child(n+3), .tahtaSayfa .mt-liste > div + div :is(th, td):nth-child(2) { text-align: right; }
+.sayfa .th-gorunusler svg { max-height: 46vh; }
+.sayfa .th-gorunusler.yanyana svg { max-height: 70vh; }
+.th-gorunusler figcaption { font-size: 12px; text-align: center; color: var(--soluk); }
 /* Kesim planı: levha çizimi */
 .sayfa svg.levha { max-height: 78vh; }
 .sayfa svg.levha .lv { fill: #dfe3e8; stroke: #1b2530; stroke-width: 6; }
@@ -267,6 +276,11 @@
   .sayfa .if-izgara svg { max-height: 42mm; }
   .if-izgara ul { font-size: 7.5pt; }
   .sayfa .mt-gorunus svg { max-height: 72mm; }
+  .sayfa .th-gorunusler svg { max-height: 70mm; }
+  .sayfa .th-gorunusler.yanyana svg { max-height: 148mm; }
+  .tahtaSayfa .mt-liste { break-before: page; } /* çizimler ilk sayfada, parça listesi ve hırdavat ikinci sayfada bütün durur */
+  .tahtaSayfa .mt-liste table { font-size: 8.5pt; }
+  .tahtaSayfa .mt-liste th, .tahtaSayfa .mt-liste td { padding: 0.9mm 2mm; }
   .sayfa.montaj table { font-size: 8.5pt; }
   .sayfa.montaj th, .sayfa.montaj td { padding: 0.9mm 2mm; }
   .mt-liste { gap: 8mm; }

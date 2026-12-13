@@ -258,29 +258,107 @@ export function yeniModul(tip) {
 
 // Özel modül: bölmeler alttan üste sıralanır. Her bölmenin türü ve (istenirse) yüksekliği vardır;
 // yüksekliği boş bırakılan bölmeler kalan yeri eşit paylaşır.
-export const OZEL_TURLER = { acik: 'Açık (raf)', kapak1: 'Tek kapak', kapak2: 'Çift kapak', cam: 'Camlı kapak', cekmece: 'Çekmece' };
+export const OZEL_TURLER = { acik: 'Açık (raf)', kapak1: 'Tek kapak', kapak2: 'Çift kapak', cam1: 'Camlı tek kapak', cam2: 'Camlı çift kapak', cam: 'Camlı kapak (genişliğe göre)', cekmece: 'Çekmece' };
+// Bölmeyi örten ön yüzün kapak sayısı (camlı kapakta genişlik 600 mm ve üstünde çift); ön yüzü kapak olmayan türde 0
+export const ozelKapakSayisi = (tur, genislik) => tur === 'kapak1' || tur === 'cam1' ? 1 : tur === 'kapak2' || tur === 'cam2' ? 2 : tur === 'cam' ? (genislik >= 600 ? 2 : 1) : 0;
 export const ISARETLER = new Set(['not_yazi', 'olcu_cizgi']);
 const OZEL_VARSAYILAN = {
   ozel_alt: [{ tur: 'kapak1' }, { tur: 'cekmece', h: 180 }],
   ozel_ust: [{ tur: 'kapak1' }, { tur: 'acik', h: 250 }],
   ozel_boy: [{ tur: 'kapak1', h: 760 }, { tur: 'acik', h: 400 }, { tur: 'kapak1' }],
 };
-// Dönen: [{ y, h, tur }]  y: modülün altından bölmenin altına (baza dahil)
+// Bir sıradaki bölmelerin boyları: ölçüsü verilenler korunur, boş bırakılanlar kalanı eşit paylaşır, son bölme kalanı alır.
+// Sığmayan ölçüler orantılı küçülür (ölçüsüz her bölmeye en az 80 mm kalır). anahtar: satırda 'h', sütunda 'w'.
+export function ozelPaylas(liste, toplam, anahtar) {
+  let sabit = 0, oto = 0;
+  for (const s of liste) { if (s?.[anahtar] > 0) sabit += s[anahtar]; else oto++; }
+  const oran = sabit > toplam - oto * 80 ? Math.max(0.05, (toplam - oto * 80) / sabit) : 1;
+  const otoB = oto ? (toplam - sabit * oran) / oto : 0;
+  const out = [];
+  let t = 0;
+  liste.forEach((s, i) => { const v = i === liste.length - 1 ? toplam - t : (s?.[anahtar] > 0 ? s[anahtar] * oran : otoB); out.push(v); t += v; });
+  return out;
+}
+// Dönen: [{ y, h, tur }]  y: modülün altından bölmenin altına (baza dahil). Yalnızca en dıştaki (üst üste) bölmeler.
 export function ozelSatirlar(m) {
   const taban = TANIM[m.tip].sinif !== 'ust' && m.y === 0 ? BAZA : 0;
-  const liste = (Array.isArray(m.satirlar) && m.satirlar.length ? m.satirlar : [{ tur: 'kapak1' }]).slice(0, 8);
-  const ic = Math.max(100, m.h - taban);
-  let sabit = 0, oto = 0;
-  for (const s of liste) { if (s.h > 0) sabit += s.h; else oto++; }
-  const oran = sabit > ic - oto * 80 ? Math.max(0.05, (ic - oto * 80) / sabit) : 1; // sığmayan ölçüler orantılı küçülür
-  const otoH = oto ? (ic - sabit * oran) / oto : 0;
+  const liste = (Array.isArray(m.satirlar) && m.satirlar.length ? m.satirlar : [{ tur: 'kapak1' }]).slice(0, OZEL_SINIR.cocuk);
+  const ic = Math.max(100, m.h - taban), boy = ozelPaylas(liste, ic, 'h');
   const out = [];
   let y = taban;
-  liste.forEach((s, i) => {
-    const hh = i === liste.length - 1 ? m.h - y : (s.h > 0 ? s.h * oran : otoH); // son bölme kalanı alır
-    out.push({ y, h: hh, tur: OZEL_TURLER[s.tur] ? s.tur : 'acik' });
-    y += hh;
-  });
+  liste.forEach((s, i) => { out.push({ y, h: i === liste.length - 1 ? m.h - y : boy[i], tur: OZEL_TURLER[s?.tur] ? s.tur : 'acik' }); y += boy[i]; });
+  return out;
+}
+
+// Özel modülün bölme ağacı (tasarım tahtası): m.satirlar alttan üste satırlardır. Bir satır yan yana bölünürse sutunlar listesi olur
+// (soldan sağa, genişliği w); bir sütun yeniden üst üste bölünürse onun da satirlar listesi olur, böyle sürer. Bölünmemiş bölme bir hücredir:
+//   tur     ön yüzü (OZEL_TURLER)          raf    hareketli raf sayısı (çekmecede yok)     aski   askı borusu (bölmenin üstünde)
+//   adet    çekmece sayısı (çekmecede)     mentese  tek kapakta menteşe yönü ('sol' | 'sag'; yoksa modülün ayarı)
+// Bölünmüş bölmede (ve modülün kendisinde, m.onYuz) onYuz verilirse tek ön yüz bütün alt bölmeleri örter (gardırop, kiler): alt bölmeler
+// yalnızca iç düzendir (raf, askı, ara tabla, dikme), kendi ön yüzleri çizilmez. levhasiz: bölmeyle öncekinin arasında ara tabla ya da dikme
+// yoktur, yalnızca ön yüz bölünür (üst üste iki kapaklı kiler).
+export const OZEL_SINIR = { cocuk: 8, derin: 4, hucre: 48 };
+const ozelCocuk = l => (Array.isArray(l) ? l.filter(s => s && typeof s === 'object') : []).slice(0, OZEL_SINIR.cocuk);
+const OZEL_ON = new Set(['kapak1', 'kapak2', 'cam1', 'cam2', 'cam']);
+// Hücre, bölücü ve ön yüzler, ağaçtaki sırasıyla. Ölçüler modülün ön yüzündedir: x soldan, y alttan (baza dahil); bölme sınırları bölücü
+// levhanın ortasından geçer, dış sınırlar gövdenin dış yüzüdür. yol: bölmenin ağaçtaki yeri ('2' üçüncü satır, '2.1' onun ikinci sütunu; '' modül).
+//   hücre:  { hucre: true, x0, x1, y0, y1, ic: { x0, x1, y0, y1 } (levhaların arasındaki net boşluk), tur, kapak, raf, aski, adet, mentese, ortulu, yol }
+//   bölücü: { bolucu: 'yatay', x0, x1, y, ic0, ic1, levha, ortulu, yol } (ara tabla) | { bolucu: 'dikey', y0, y1, x, ic0, ic1, levha, ortulu, yol } (dikme)
+//           ic0–ic1 levhanın boyu; bölücünün yolu ondan sonra gelen bölmenin yoludur (o bölmenin altındaki ya da solundaki sınır)
+//   ön yüz: { on: true, x0, x1, y0, y1, tur, kapak, mentese, yol } (birden çok bölmeyi örten kapak)
+// bolgeler: her bölmenin (bölünmüş olanlar dahil) sınırları ve kenarlarındaki levha payı { x0, x1, y0, y1, kl, kr, kb, kt }
+export function ozelYerlesim(m) {
+  const taban = TANIM[m.tip].sinif !== 'ust' && m.y === 0 ? BAZA : 0;
+  const ogeler = [], bolgeler = {};
+  let hucre = 0;
+  const gez = (liste, yon, R, yol, derin, ortulu) => {
+    const dik = yon === 'y', boy = ozelPaylas(liste, dik ? R.y1 - R.y0 : R.x1 - R.x0, dik ? 'h' : 'w');
+    let a = dik ? R.y0 : R.x0, kOnce = dik ? R.kb : R.kl;
+    liste.forEach((s, i) => {
+      const son = i === liste.length - 1, b = son ? (dik ? R.y1 : R.x1) : a + boy[i], y = [...yol, i], ad = y.join('.');
+      const kSonra = son ? (dik ? R.kt : R.kr) : liste[i + 1].levhasiz ? 0 : T / 2;
+      if (i) ogeler.push(dik ? { bolucu: 'yatay', x0: R.x0, x1: R.x1, y: a, ic0: R.x0 + R.kl, ic1: R.x1 - R.kr, levha: !s.levhasiz, ortulu, yol: ad }
+        : { bolucu: 'dikey', y0: R.y0, y1: R.y1, x: a, ic0: R.y0 + R.kb, ic1: R.y1 - R.kt, levha: !s.levhasiz, ortulu, yol: ad });
+      const C = dik ? { x0: R.x0, x1: R.x1, y0: a, y1: b, kl: R.kl, kr: R.kr, kb: kOnce, kt: kSonra } : { x0: a, x1: b, y0: R.y0, y1: R.y1, kl: kOnce, kr: kSonra, kb: R.kb, kt: R.kt };
+      bolgeler[ad] = C;
+      const alt = ozelCocuk(dik ? s.sutunlar : s.satirlar);
+      const mentese = s.mentese === 'sol' || s.mentese === 'sag' ? s.mentese : null;
+      if (alt.length >= 2 && derin < OZEL_SINIR.derin && hucre + alt.length <= OZEL_SINIR.hucre) {
+        const on = !ortulu && OZEL_ON.has(s.onYuz) ? s.onYuz : null;
+        if (on) ogeler.push({ on: true, x0: C.x0, x1: C.x1, y0: C.y0, y1: C.y1, tur: on, kapak: ozelKapakSayisi(on, C.x1 - C.x0), mentese, yol: ad });
+        gez(alt, dik ? 'x' : 'y', C, y, derin + 1, ortulu || !!on);
+      } else {
+        hucre++;
+        const tur = OZEL_TURLER[s.tur] ? s.tur : 'acik';
+        ogeler.push({ hucre: true, x0: C.x0, x1: C.x1, y0: C.y0, y1: C.y1, ic: { x0: C.x0 + C.kl, x1: C.x1 - C.kr, y0: C.y0 + C.kb, y1: C.y1 - C.kt },
+          tur, kapak: ortulu ? 0 : ozelKapakSayisi(tur, C.x1 - C.x0), yol: ad, ortulu,
+          raf: tur === 'cekmece' && !ortulu ? 0 : Math.max(0, Math.min(8, Math.round(Number(s.raf) || 0))), aski: (tur !== 'cekmece' || ortulu) && !!s.aski,
+          adet: tur === 'cekmece' && !ortulu ? Math.max(1, Math.min(5, Math.round(Number(s.adet) || 1))) : 0, mentese });
+      }
+      a = b; kOnce = kSonra;
+    });
+  };
+  const kok = ozelCocuk(m.satirlar), R = { x0: 0, x1: m.w, y0: taban, y1: Math.max(m.h, taban + 100), kl: T, kr: T, kb: T, kt: T };
+  bolgeler[''] = R;
+  const on = OZEL_ON.has(m.onYuz) ? m.onYuz : null;
+  if (on) ogeler.push({ on: true, x0: 0, x1: m.w, y0: taban, y1: R.y1, tur: on, kapak: ozelKapakSayisi(on, m.w), mentese: null, yol: '' });
+  gez(kok.length ? kok : [{ tur: 'kapak1' }], 'y', R, [], 1, !!on);
+  return { taban, ogeler, bolgeler, hucreler: ogeler.filter(o => o.hucre), bolucular: ogeler.filter(o => o.bolucu), onler: ogeler.filter(o => o.on) };
+}
+// Özel modülün ön yüzündeki çizgiler (görünüş ve DXF için; modülün ön yüzü ölçüsünde): bölme sınırları, çift kapakta orta çizgi,
+// çekmece araları; açık bölmede raflar ya da (rafsızsa) çapraz (kesik: true). Örtülen bölmelerin çizgileri çizilmez.
+export function ozelOnCizgileri(m) {
+  const L = ozelYerlesim(m), out = [];
+  const orta = o => { if (o.kapak === 2) out.push({ x1: (o.x0 + o.x1) / 2, y1: o.y0, x2: (o.x0 + o.x1) / 2, y2: o.y1 }); };
+  for (const o of L.ogeler) {
+    if (o.bolucu) { if (!o.ortulu) out.push(o.bolucu === 'yatay' ? { x1: o.x0, y1: o.y, x2: o.x1, y2: o.y } : { x1: o.x, y1: o.y0, x2: o.x, y2: o.y1 }); continue; }
+    if (o.on) { orta(o); continue; }
+    if (o.ortulu) continue;
+    orta(o);
+    for (let i = 1; i < o.adet; i++) { const y = o.y0 + (o.y1 - o.y0) * i / o.adet; out.push({ x1: o.x0, y1: y, x2: o.x1, y2: y }); }
+    if (o.tur === 'acik' && o.raf) for (let i = 1; i <= o.raf; i++) { const y = o.ic.y0 + (o.ic.y1 - o.ic.y0) * i / (o.raf + 1); out.push({ x1: o.ic.x0, y1: y, x2: o.ic.x1, y2: y, kesik: true }); }
+    else if (o.tur === 'acik') out.push({ x1: o.x0, y1: o.y0, x2: o.x1, y2: o.y1, kesik: true });
+  }
   return out;
 }
 
@@ -337,7 +415,8 @@ export function parcalar(m) {
     k('Arkalık', et, y0 + et, KANAL_ARKA, w - 2 * et, hh - et - (ustTam ? et : 0), ARK, 'govde');
   };
   // Hareketli raf. Yeni kuralda iç genişlikten 2 mm dar (her yanda 1 mm), gövde derinliğinden 20 mm kısa, arkalığa dayalı.
-  const rafKoy = y => YENI_KURAL ? k('Raf', T + 1, y, IC, w - 2 * T - 2, T, Math.min(d - 20, d - IC), 'govde') : k('Raf', T, y, IC + 10, w - 2 * T, T, d - IC - 40, 'govde');
+  // xa, xb: rafın girdiği iç boşluğun iki yanı (varsayılan gövdenin iki yan paneli arası; özel modülde dikme ile yan arası)
+  const rafKoy = (y, xa = T, xb = w - T) => YENI_KURAL ? k('Raf', xa + 1, y, IC, xb - xa - 2, T, Math.min(d - 20, d - IC), 'govde') : k('Raf', xa, y, IC + 10, xb - xa, T, d - IC - 40, 'govde');
   const kasa = (y0, hh, ustTam, raf = 0) => {
     arkalik(y0, hh, ustTam);
     k('Sol yan', 0, y0, GZ, T, hh, d - GZ, 'govde');
@@ -383,7 +462,8 @@ export function parcalar(m) {
   const yanPanel = (ad, x, y, z, pd, ph) => {
     for (const q of kapakParcalari(model, { ad, x: z, y, pw: pd, ph, d: x, K: KK, altKulp: ustSira, cam: CAM_AYAR })) P.push({ ...q, x: q.z, z: q.x, sx: q.sz, sz: q.sx });
   };
-  const kapaklar = (x0, y0, ww, hh, n, kulpKot, cam = false) => {
+  // yon: tek kapağın menteşe yönü (özel modülün bölmesine verilmişse); yoksa modülün ayarı
+  const kapaklar = (x0, y0, ww, hh, n, kulpKot, cam = false, yon = null) => {
     const citali = !cam && model === 'cita'; // cam çıtalı: camlı kapak + ortadan artı biçiminde çıta
     if (citali) cam = true;
     const kalkar = !!m.kalkar && KALKAR_OLUR.has(m.tip); // yukarı açılan tek kapak: menteşe üstte, kulp altta yatay
@@ -393,7 +473,7 @@ export function parcalar(m) {
     if (g) k('Gola kanalı', x0 + B, y0 + hh - B - g, d, ww - 2 * B, g, 5, 'koyu', 'kapak');
     for (let i = 0; i < n; i++) {
       const x = x0 + B + i * (dw + ara), y = y0 + B, kh = hh - 2 * B - g;
-      const menteseYan = kalkar ? 'ust' : n === 1 ? m.mentese : i === 0 ? 'sol' : 'sag';
+      const menteseYan = kalkar ? 'ust' : n === 1 ? (yon || m.mentese) : i === 0 ? 'sol' : 'sag';
       const ilk = P.length; // bu kapağa ait parçalar (kapak, çerçeve, cam, kulp) birlikte açılır
       if (cam && !camliMi(model)) { // camlı dolabın kendi çerçevesi; model camlıysa çerçeve ve cam katalogdan gelir
         const c = 55;
@@ -428,7 +508,9 @@ export function parcalar(m) {
     }
   };
   // x0, ww: çekmecelerin kapladığı yatay aralık (varsayılan tüm gövde; bölmeli dolapta tek bölme)
-  const cekmeceler = (y0, hh, n, x0 = 0, ww = w) => {
+  // ic: kutunun girdiği iç boşluk { x0, w } (verilmezse iki yanda birer levha kalınlığı içeride; özel modülde dikmenin yarısı)
+  const cekmeceler = (y0, hh, n, x0 = 0, ww = w, ic = null) => {
+    const ix = ic ? ic.x0 : x0 + T, iw = ic ? ic.w : ww - 2 * T;
     // Yeni kuralda üç çekmecenin alttaki yüksek (1/2), üsttekiler alçaktır (1/4 + 1/4); her ön kendi yerinden 2 × boşluk küçüktür.
     const oran = YENI_KURAL && n === 3 ? [0.5, 0.25, 0.25] : Array(n).fill(1 / n), esit = (hh - B * (n + 1)) / n;
     let yer = y0;
@@ -441,8 +523,8 @@ export function parcalar(m) {
       if (g) k('Gola kanalı', x0 + B, y + ch - g, d, ww - 2 * B, g, 5, 'koyu', 'kapak');
       if (YENI_KURAL) { // kutu: yan boşluk ray türüne göre (teleskopik her yanda 13 mm), yükseklik önden 57 mm az, derinlik ray boyuna (50 mm adım) iner
         const bos = d - IC - 40, kd = bos >= 250 ? Math.floor(bos / 50) * 50 : bos, yb = RAY_OLCU[RAY].bosluk / 2;
-        k('Çekmece kasası', x0 + T + yb, y + 20, d - 10 - kd, ww - 2 * T - 2 * yb, Math.max(40, ch - 57), kd, 'govde');
-      } else k('Çekmece kasası', x0 + T + 12, y + 20, IC + 30, ww - 2 * T - 24, Math.max(40, ch - 60), d - IC - 40, 'govde');
+        k('Çekmece kasası', ix + yb, y + 20, d - 10 - kd, iw - 2 * yb, Math.max(40, ch - 57), kd, 'govde');
+      } else k('Çekmece kasası', ix + 12, y + 20, IC + 30, iw - 24, Math.max(40, ch - 60), d - IC - 40, 'govde');
       if (kulpTak) {
         const boy = kulpTip === 'boy' ? ww - 2 * B - 24 : Math.min(200, ww - 120);
         k('Kulp', x0 + ww / 2 - boy / 2, y + ch - 45, d + KK, boy, 12, 26, 'kulp', 'kulp');
@@ -668,16 +750,29 @@ export function parcalar(m) {
       break;
     }
     case 'ozel_alt': case 'ozel_ust': case 'ozel_boy': {
-      const satirlar = ozelSatirlar(m), y0 = satirlar[0].y;
+      // Bölme ağacı (tasarım tahtası): bölücü levhalar bölmenin iç boşluğunu boydan boya geçer; ön yüzler bölme sınırlarına göre kurulur.
+      // İç boşluk: gövdenin dış yüzünde bir levha kalınlığı, bölücünün ortasında yarım levha kalınlığı içeride.
+      const { taban: y0, ogeler } = ozelYerlesim(m);
       if (y0 > 0) baza();
       kasa(y0, h - y0, m.tip !== 'ozel_alt', 0);
-      satirlar.forEach((r, i) => {
-        if (i) k('Ara tabla', T, r.y - T / 2, IC, w - 2 * T, T, d - IC, 'govde');
-        const kot = m.y + r.y + r.h / 2 < 1100 ? 'ust' : 'alt'; // kulp: alçak bölmede üstte, yüksek bölmede altta
-        if (r.tur === 'cekmece') cekmeceler(r.y, r.h, 1);
-        else if (r.tur === 'kapak1' || r.tur === 'kapak2') kapaklar(0, r.y, w, r.h, r.tur === 'kapak2' ? 2 : 1, kot);
-        else if (r.tur === 'cam') kapaklar(0, r.y, w, r.h, w >= 600 ? 2 : 1, kot, true);
-      });
+      for (const o of ogeler) {
+        if (o.bolucu) { // levhasız sınırda yalnızca ön yüz bölünür
+          if (!o.levha) continue;
+          if (o.bolucu === 'yatay') k('Ara tabla', o.ic0, o.y - T / 2, IC, o.ic1 - o.ic0, T, d - IC, 'govde');
+          else k('Dikme', o.x - T / 2, o.ic0, IC, T, o.ic1 - o.ic0, d - IC, 'govde');
+          continue;
+        }
+        // kulp: alçak bölmede üstte, yüksek bölmede altta. Tasarım tahtasında düzenlenmiş modülde (ozelSurum 2) 1,5 m'den uzun ve el hizasını
+        // (900–1300 mm) kaplayan kapağın kulbu ortadadır; önceki özel modüller eski kuralla kalır.
+        const bw = o.x1 - o.x0, bh = o.y1 - o.y0, ya = m.y + o.y0, yb = m.y + o.y1, kot = m.ozelSurum >= 2 && bh > 1500 && ya < 900 && yb > 1300 ? 'orta' : (ya + yb) / 2 < 1100 ? 'ust' : 'alt';
+        if (o.on) { kapaklar(o.x0, o.y0, bw, bh, o.kapak, kot, o.tur.startsWith('cam'), o.mentese); continue; }
+        const { ic } = o;
+        for (let i = 1; i <= o.raf; i++) rafKoy(ic.y0 + (ic.y1 - ic.y0) * i / (o.raf + 1) - T / 2, ic.x0, ic.x1);
+        if (o.aski && ic.y1 - ic.y0 > 300) k('Askı borusu', ic.x0, ic.y1 - 85, d / 2, ic.x1 - ic.x0, 25, 25, 'inox', 'cihaz');
+        if (o.ortulu) continue; // ön yüzü üstteki bölmenin kapağıdır
+        if (o.tur === 'cekmece') cekmeceler(o.y0, bh, o.adet, o.x0, bw, { x0: ic.x0, w: ic.x1 - ic.x0 });
+        else if (o.kapak) kapaklar(o.x0, o.y0, bw, bh, o.kapak, kot, o.tur.startsWith('cam'), o.mentese);
+      }
       break;
     }
     case 'not_yazi':

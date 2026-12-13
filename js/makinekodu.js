@@ -169,6 +169,7 @@ export function levhaProgrami(lv, o = {}) {
         sayim.kanal += orta.length;
       } else if (i.t === 'cizgi') { /* ray hizası işaret çizgisi: kesilmez */ }
     }
+    for (const i of P.arka?.islem || []) if (i.t === 'delik') atlanan.push({ parca: pi, ad: `Ø${String(i.cap).replace('.', ',')} ${String(i.ac || 'delik').split(':')[0]}`, neden: `parçanın öbür yüzünde (${P.arka.yuz}): parça çevrilip işleme föyüne göre delinir` });
     if (P.alin) atlanan.push({ parca: pi, ad: `${P.alin} alın vidası`, neden: 'kenar (yatay) delme' });
     if (P.alinKavela) atlanan.push({ parca: pi, ad: `${P.alinKavela} alın kavelası`, neden: 'kenar (yatay) delme' });
   });
