@@ -4,7 +4,8 @@
 // Varsayılan kurallar atölyenin CAM kütüphanesindeki ayarlardan alınmıştır (MODULER arşivi, 2020–2022;
 // DEFAULT_HELPERS/(DEFAULT) içindeki CONNECTORS, DOWEL, SCREW, HINGE, ASHELF_AND_DIVIDER, HANDLE ayarları). Hepsi ISLEME_KURAL içindedir:
 //   gövde birleşimi: vida; kavela tercihtir ("kavela" kuralı 1 ise kavela + vida, başlangıçta yalnız vida: atölyenin makine programlarındaki gibi).
-//     Yan panelin iç yüzünde Ø3 boydan boya vida deliği (ön ve arka kenardan 82 mm; vida 4 × 50) ve tercih edilirse Ø8, 14 mm derin kavela deliği (kenardan 50 mm).
+//     Yan panelin iç yüzünde Ø3 boydan boya vida deliği (ön ve arka kenardan 60 mm: atölyenin makine programlarındaki yer, 38 ve 58 cm derin yanlarda aynı; kütüphanede 82 yazar; vida 4 × 50)
+//     ve tercih edilirse Ø8, 14 mm derin kavela deliği (kenardan 92 mm: vidayla arası kütüphanedeki gibi 32 mm kalır; kütüphanede 50 ve 82).
 //     200 mm'den kısa birleşimde (kayıt) uçlardan 15 mm içeride iki vida, ortada tek kavela; 79 mm'den kısada işlem yok.
 //     Yatay parçanın alnındaki kavela deliği (Ø8, 18 mm) yatay delmedir; yerleştirmeli CNC'de delinmez, föyde adet olarak yazar.
 //   raf pimi: Ø5, 14 mm derin (atölyenin makinede çalışan programlarındaki derinlik, CNC.pcni; kütüphanede 10 yazar); rafın ön ve arka kenarından 50 mm içeride; raf hizasında ve 32 mm aşağı–yukarısında (üç kademe)
@@ -29,7 +30,7 @@ import { TANIM, parcalar, T, ARK } from './moduller.js';
 import { yatayBoyEkseni } from './ortak.js';
 import { kulpBilgisi } from './kulplar.js';
 
-export const ISLEME_KURAL = { vidaCap: 3, vidaKenar: 82, vidaOrta: 6000, kavela: 0, kavelaCap: 8, kavelaDerin: 14, kavelaAlin: 18, kavelaKenar: 50, kucukParca: 200, kucukVidaKenar: 15, islemsiz: 79,
+export const ISLEME_KURAL = { vidaCap: 3, vidaKenar: 60, vidaOrta: 6000, kavela: 0, kavelaCap: 8, kavelaDerin: 14, kavelaAlin: 18, kavelaKenar: 92, kucukParca: 200, kucukVidaKenar: 15, islemsiz: 79,
   pimCap: 5, pimDerin: 14, pimKenar: 50, pimAdim: 32,
   yuvaCap: 35, yuvaDerin: 15, yuvaKenar: 23, yuvaUc: 100, yuvaVida: 9.5, yuvaVidaAralik: 45, isaretCap: 3, isaretDerin: 1,
   tabanCap: 3, tabanDerin: 1, tabanOn: 37, tabanAralik: 32, kulpCap: 5, golaDerin: 26, golaL: 58, golaC: 73,
