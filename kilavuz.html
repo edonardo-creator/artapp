@@ -132,6 +132,15 @@
     <li><b>Sunum:</b> paneller gizlenir, çizim tam ekran olur ve kamera kendiliğinden döner. <kbd>Esc</kbd> ile çıkılır.</li>
   </ul>
   <p>Kamera bir duvarın arkasına geçince o duvar ve dolapları gizlenir; böylece mutfağın içi her açıdan görünür.</p>
+  <h3 id="goz">Göz düğmesi: gizle ve yeniden göster</h3>
+  <ul>
+    <li><b>Seçin, göze basın:</b> duvara, tavana (içeriden bakarken), kapıya, pencereye, dolaba ya da başka bir öğeye tıklayın; çizimin üstündeki ya da sağ paneldeki göz düğmesine basın (<kbd>H</kbd>). Aynı düğmeye yeniden basınca öğe geri gelir. Birden çok öğe seçiliyse hepsi birlikte gizlenir.</li>
+    <li><b>Liste:</b> gözün yanındaki “Liste” düğmesi bütün öğeleri sıralar: dört duvar, tavan, zemin, kapılar, pencereler, kolon ve kirişler, tesisat, alt, üst ve boy dolaplar, tezgah, tezgah arası, taç, süpürgelik, eşya ve lambalar. Satırdaki göz gizler ya da gösterir; ada tıklayınca öğe çizimde seçilir.</li>
+    <li><b>Geri getirme:</b> gizli öğe varken düğmede sayısı yazar (örnek: “3 gizli”). Listede <b>“Hepsini göster”</b> ya da <kbd>Shift</kbd> + <kbd>H</kbd> hepsini birden açar. Duvarda sağ tık menüsünde de “Gizle” vardır.</li>
+    <li>Duvar gizlenince üstündeki kapı, pencere ve niş de gizlenir; dolaplar yerinde kalır. Yalnızca pencere ya da kapı gizlenirse duvardaki boşluğu açık kalır.</li>
+    <li>Gizlemek silmek değildir: kesim listesi, teklif, CNC dosyası ve teknik çizim aynı kalır. “Görsel al”, yüksek kalite ve fotoğrafik görüntü ekrandaki gibi çıkar (gizlenen öğe görüntüde de yoktur); sunum PDF’i, teklif kapağı ve müşteri gösterimi her şeyi gösterir (teklif kapağında daha önce çekilmiş fotoğraf kullanılıyorsa o fotoğraf olduğu gibi kalır).</li>
+    <li>Gizlilik her oda için ayrı tutulur ve projeye kaydedilmez: sayfa yenilenince her şey yeniden görünür.</li>
+  </ul>
   <h3>Bitiş ayrıntıları</h3>
   <p>“Görünüm” sekmesinin “Ayrıntılar” bölümünde:</p>
   <ul>
@@ -228,6 +237,7 @@
     <tr><th>İnce kaydırma</th><td>Ok tuşları 10 mm · <kbd>Shift</kbd> + ok 1 mm</td></tr>
     <tr><th>Çoğalt</th><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td></tr>
     <tr><th>Sil</th><td><kbd>Delete</kbd></td></tr>
+    <tr><th>Gizle / göster</th><td><kbd>H</kbd> seçili öğe · <kbd>Shift</kbd> + <kbd>H</kbd> gizlenenlerin hepsini göster</td></tr>
     <tr><th>Geri al / yinele</th><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> · <kbd>Ctrl</kbd> + <kbd>Y</kbd></td></tr>
     <tr><th>Seçimi bırak</th><td><kbd>Esc</kbd> ya da boş yere tıklama</td></tr>
     <tr><th>Görüş</th><td>Boş yerde sürükleme döndürür · tekerlek yakınlaştırır · sağ tuş kaydırır</td></tr>
@@ -239,7 +249,8 @@
     <tr><th>Görüş</th><td>Tek parmak görüşü çevirir, iki parmak yakınlaştırır ve kaydırır. Üstteki şerit bakış yönünü değiştirir (3B, iç, ön, yan, plan).</td></tr>
     <tr><th>Gösterim</th><td>Bakış şeridinin yanındaki düğme: görünüm modu, kapakları açma, ölçüler, akşam görünümü, ölçü çizme ve kayıtlı bakışlar.</td></tr>
     <tr><th>Seçme ve taşıma</th><td>Modüle dokununca seçilir. Taşımak için <b>önce seçin, sonra sürükleyin</b>; seçili olmayan modülün üstünde sürüklemek yalnızca görüşü çevirir, dolap yerinden oynamaz.</td></tr>
-    <tr><th>Seçim çubuğu</th><td>Modül seçilince çizimin altında çıkar: 10 mm sola ve sağa kaydırma, özellikler, çoğaltma, silme, diğer işlemler (ayna kopya, kopyala, yapıştır) ve seçimi bırakma.</td></tr>
+    <tr><th>Seçim çubuğu</th><td>Modül seçilince çizimin altında çıkar: 10 mm sola ve sağa kaydırma, özellikler, gizleme (göz), çoğaltma, silme, diğer işlemler (ayna kopya, kopyala, yapıştır) ve seçimi bırakma.</td></tr>
+    <tr><th>Göz düğmesi</th><td>Duvara, tavana, kapıya, pencereye ya da dolaba dokunun; alttaki çubukta göze basın. Üstteki göz düğmesi bütün öğelerin listesini açar, gizli öğe varsa sayısını yazar.</td></tr>
     <tr><th>Uzun basma</th><td>Modüle uzun basınca kopyalama menüsü açılır.</td></tr>
     <tr><th>Başlık</th><td>Proje adı, geri al, yinele, arama ve “⋯” menüsü. Yeni mutfak, projeler, teknik çizim, Sunum PDF ve görsel alma telefonda “⋯” menüsündedir; arama (büyüteç) her komutu ve modülü adıyla bulur.</td></tr>
     <tr><th>Yatay tutuş</th><td>Bölüm çubuğu sola geçer, panel sağda açılır.</td></tr>

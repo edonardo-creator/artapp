@@ -12,9 +12,11 @@ import { taclar, tacKutulari } from './tac.js';
 import { kulpAgi } from './kulpmodel.js';
 import { kabartmaHaritasi } from './kapakkabartma.js';
 import { kulpSatiri, kulpBilgisi, kulpParcaliMi } from './kulplar.js';
+import { cikisYuzeyi, yuzeyKoseleri, yuzeyMi } from './gorunurluk.js';
 
 const KUTU = new THREE.BoxGeometry(1, 1, 1);
 const KENAR = new THREE.EdgesGeometry(KUTU);
+const YUZEY_MAT = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.16, depthWrite: false }); // seçili duvarın ve tavanın örtüsü
 const SIL = new THREE.CylinderGeometry(0.5, 0.5, 1, 28);
 // Birim çeyrek daire dilimi: planda +x/+z çeyreği, yarıçap 1, yükseklik y 0..1
 const CEYREK = (() => {
@@ -283,7 +285,7 @@ function gorunurluk() {
   const arkasinda = aktifKam === cam ? { arka: k.z < 0, on: k.z > D2, sol: k.x < 0, sag: k.x > W2 } : {};
   for (const o of kok.children) {
     const d = o.userData.duvar;
-    if (d) o.visible = !gizli.has(d) && !(o.userData.asili && arkasinda[d]);
+    if (d) o.visible = !gizli.has(d) && !(o.userData.asili && (arkasinda[d] || gizliKume.has('duvar:' + d)));
   }
 }
 
@@ -694,11 +696,18 @@ function dekorMat(kod) { // kod: fotoğraf motorunun malzeme kodu
   DEKOR_MAT.set(kod, m);
   return m;
 }
+// Gizlenen tezgahın, masanın ya da dolabın üstünde ve içinde duran dekor da çizilmez (havada kalmasın)
+function dekorSuz(p, liste) {
+  if (!gizliKume.size) return liste;
+  const alan = p.moduller.filter(m => gizliKume.has(m.id)).map(m => { const k = kutu(m, p.oda); return { ...k, y0: m.y - 5, y1: m.y + m.h + (TANIM[m.tip].tezgah ? 5 : 500) }; });
+  if (gizliKume.has('tezgah')) for (const b of tezgahlar(p)) alan.push({ ...b, y0: b.y - 5, y1: b.y + 500 });
+  return liste.filter(d => { const x = (d.b[0] + d.b[3]) / 2, z = (d.b[2] + d.b[5]) / 2, y = d.b[1]; return d.as || !alan.some(k => x > k.x0 - 10 && x < k.x1 + 10 && z > k.z0 - 10 && z < k.z1 + 10 && y >= k.y0 && y <= k.y1); });
+}
 const DEKOR_QX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2), DEKOR_QZ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2), DEKOR_Q0 = new THREE.Quaternion();
 function dekorCiz(p) {
   for (const a of dekorAglar) a.dispose();
   dekorAglar = [];
-  const liste = durum.mod === 'gercek' ? dekorUret(p) : [], gruplar = new Map();
+  const liste = durum.mod === 'gercek' ? dekorSuz(p, dekorUret(p)) : [], gruplar = new Map();
   for (const d of liste) { const a = [d.d, d.as ? 1 : 0, d.s === 5 ? 1 : d.s, d.s >= 2 && d.s <= 4 ? Math.round((d.k || 1) * 50) : 0, d.m].join('|'); (gruplar.get(a) || gruplar.set(a, []).get(a)).push(d); }
   const M4 = new THREE.Matrix4(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(), rk = new THREE.Color();
   for (const l of gruplar.values()) {
@@ -734,6 +743,7 @@ export function ciz(p, ops = {}) {
   secili = ops.secili ?? null;
   seciliKume = ops.secililer || new Set();
   uyariSet = ops.uyari || new Set();
+  gizliKume = ops.gizli || new Set(); // göz düğmesiyle gizlenen öğeler (gorunurluk.js)
   durum.mod = ops.mod || 'kati';
   durum.kapakGizle = !!ops.kapakGizle;
   kok.clear();
@@ -784,15 +794,18 @@ export function ciz(p, ops = {}) {
   const zemin = new THREE.Mesh(new THREE.PlaneGeometry(oda.w, oda.d), zm);
   zemin.rotation.x = -Math.PI / 2; zemin.position.set(oda.w / 2, 0, oda.d / 2);
   zemin.receiveShadow = !tel; zemin.userData.zemin = true; zemin.userData.yapi = true;
+  zemin.visible = !gizliKume.has('zemin');
   kok.add(zemin);
   // Tavan: aşağı bakan tek yüzlü düzlem; yukarıdan bakınca görünmez, iç görünüşte görünür
   const tavan = new THREE.Mesh(new THREE.PlaneGeometry(oda.w, oda.d),
     new THREE.MeshStandardMaterial({ color: '#fbfaf7', roughness: 0.95, transparent: tel, opacity: tel ? 0.03 : 1 }));
   tavan.rotation.x = Math.PI / 2; tavan.position.set(oda.w / 2, oda.h, oda.d / 2);
   tavan.raycast = () => {}; tavan.userData.yapi = true;
+  const tavanGizli = gizliKume.has('tavan');
+  tavan.visible = !tavanGizli;
   kok.add(tavan);
   // Asma tavan: duvar boyunca düşük kuşak. Alt yüz aşağı, iç yüz odaya bakar; her parça kendi duvarıyla birlikte gizlenir.
-  if (p.ayar?.asmaTavan && !tel) {
+  if (p.ayar?.asmaTavan && !tel && !tavanGizli) {
     const en = Math.min(500, oda.w / 3, oda.d / 3), dus = 150, y = oda.h - dus, am = tavan.material;
     const parca = (ad, w, d, x, z, donY) => {
       const alt = new THREE.Mesh(new THREE.PlaneGeometry(w, d), am);
@@ -810,7 +823,7 @@ export function ciz(p, ops = {}) {
   // Eğimli tavan: seçili duvarda `dusuk` yüksekliğinden başlayıp `mesafe` sonra oda yüksekliğine ulaşan düzlem.
   // Aşağı bakan tek yüz: yukarıdan bakınca görünmez, iç görünüşte görünür.
   const eg = p.ayar?.egim;
-  if (eg?.duvar && !tel) {
+  if (eg?.duvar && !tel && !tavanGizli) {
     const x = eg.duvar === 'sol' || eg.duvar === 'sag', boy = x ? oda.d : oda.w;
     const mes = Math.min(eg.mesafe, x ? oda.w : oda.d), yuk = oda.h - eg.dusuk;
     const egim = new THREE.Mesh(new THREE.PlaneGeometry(boy, Math.hypot(mes, yuk)), tavan.material);
@@ -838,6 +851,7 @@ export function ciz(p, ops = {}) {
   // Duvar: içe bakan tek yüz; o duvardaki kapı ve pencereler için gerçek boşluk açılır.
   // aralik(m): modülün duvar yüzeyindeki [x0, x1] aralığı (duvara içeriden bakınca soldan sağa)
   const duvar = (ad, L, konum, donus, aralik) => {
+    if (gizliKume.has('duvar:' + ad)) return;
     const s = new THREE.Shape();
     s.moveTo(0, 0); s.lineTo(L, 0); s.lineTo(L, oda.h); s.lineTo(0, oda.h); s.closePath();
     for (const m of p.moduller) {
@@ -864,11 +878,37 @@ export function ciz(p, ops = {}) {
   cerceve.scale.set(oda.w, oda.h, oda.d); cerceve.position.set(oda.w / 2, oda.h / 2, oda.d / 2);
   cerceve.raycast = () => {};
   if (!gercek) kok.add(cerceve);
+  // Seçili yüzey (duvar, tavan, zemin): içeriden bakınca hafif renkli örtü ve çerçeve; gizliyse yalnızca çerçeve
+  if (yuzeyMi(ops.yapiSecili)) {
+    const n = yuzeyKoseleri(ops.yapiSecili, oda, 4).map(k => new THREE.Vector3(...k));
+    const cg = new THREE.BufferGeometry().setFromPoints([...n, n[0]]);
+    const cer = new THREE.Line(cg, cizgi(VURGU, 1));
+    cer.raycast = () => {}; gecici.push(cg); kok.add(cer);
+    if (!gizliKume.has(ops.yapiSecili)) {
+      const orta = new THREE.Vector3(oda.w / 2, oda.h / 2, oda.d / 2).sub(n[0]), nor = n[1].clone().sub(n[0]).cross(n[2].clone().sub(n[0])); // ön yüz odaya baksın
+      const s = nor.dot(orta) > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
+      const og = new THREE.BufferGeometry().setFromPoints(s.map(i => n[i]));
+      YUZEY_MAT.color.setHex(VURGU);
+      const ortu = new THREE.Mesh(og, YUZEY_MAT);
+      ortu.raycast = () => {}; ortu.userData.yapi = true; gecici.push(og); kok.add(ortu);
+    }
+  }
 
   // Modüller
   let ledSayisi = 0, isikSayisi = 0, lambaSira = 0;
   const lambaAdet = p.moduller.filter(m => ISIKLAR[m.tip] && (ops.aksam || m.tip !== 'spot')).length;
   const lambaAdim = Math.max(1, Math.ceil(lambaAdet / 8));
+  // Lambalar gerçek ışık verir (en çok 14 ışık; fazlası yalnızca şekil olarak kalır). Akşam görünümünde güçlenir.
+  // Gündüz yalnızca sarkıt ve tavan lambası ışık verir (spotların katkısı görünmez, kareyi yavaşlatır)
+  // Çok lamba varsa her lamba ışık vermez: en çok 8 ışık, aralıklı seçilir ve şiddeti buna göre artırılır.
+  const lambaIsigi = (g, m) => {
+    if (tel || !ISIKLAR[m.tip] || (!ops.aksam && m.tip === 'spot') || lambaSira++ % lambaAdim !== 0 || isikSayisi >= 8) return;
+    isikSayisi++;
+    const [gunduz, aksam, uzak] = ISIKLAR[m.tip];
+    const isik = new THREE.PointLight(0xffe4b8, (ops.aksam ? aksam : gunduz) * Math.min(lambaAdim, 3), uzak + (lambaAdim > 1 ? 1.5 : 0), 1.7);
+    isik.position.set(m.w / 2, -60, m.d / 2);
+    g.add(isik);
+  };
   for (const m of p.moduller) {
     const g = new THREE.Group();
     const t = donusum(m, oda);
@@ -876,6 +916,12 @@ export function ciz(p, ops = {}) {
     g.userData.id = m.id;
     if (m.duvar !== 'ada') g.userData.duvar = m.duvar;
     const sec = m.id === secili || !!ops.secililer?.has(m.id), uy = uyariSet.has(m.id);
+    if (gizliKume.has(m.id)) { // gizli öğe çizilmez ve tıklanmaz; seçiliyse yeri ince çerçeveyle gösterilir, lambaysa ışığı sürer
+      if (sec) { const l = new THREE.LineSegments(KENAR, cizgi(VURGU, 1)); l.scale.set(m.w, m.h, m.d); l.position.set(m.w / 2, m.h / 2, m.d / 2); l.raycast = () => {}; g.add(l); }
+      lambaIsigi(g, m);
+      if (g.children.length) kok.add(g);
+      continue;
+    }
     // gerçekçi görünümde kenar çizgisi yalnızca seçili ya da uyarılı modülde çizilir
     const km = uy ? cizgi(UYARI, 1) : sec ? cizgi(VURGU, 1) : gercek ? null : cizgi(tel ? 0xcfd8e3 : 0x23272d, tel ? 0.9 : 0.35);
     const kapakCizgi = gercek && !km ? cizgi(0x0c0f13, 0.3) : null; // kapak ve çekmece araları ince gölge çizgisiyle okunur
@@ -1028,16 +1074,7 @@ export function ciz(p, ops = {}) {
       etiket.position.set(m.w / 2, m.h + (m.tip === 'olcu_cizgi' && m.h > m.w ? -m.h / 2 : 95), 70);
       g.add(etiket);
     }
-    // Lambalar gerçek ışık verir (en çok 14 ışık; fazlası yalnızca şekil olarak kalır). Akşam görünümünde güçlenir.
-    // Gündüz yalnızca sarkıt ve tavan lambası ışık verir (spotların katkısı görünmez, kareyi yavaşlatır)
-    // Çok lamba varsa her lamba ışık vermez: en çok 8 ışık, aralıklı seçilir ve şiddeti buna göre artırılır.
-    if (!tel && ISIKLAR[m.tip] && (ops.aksam || m.tip !== 'spot') && (lambaSira++ % lambaAdim === 0) && isikSayisi < 8) {
-      isikSayisi++;
-      const [gunduz, aksam, uzak] = ISIKLAR[m.tip];
-      const isik = new THREE.PointLight(0xffe4b8, (ops.aksam ? aksam : gunduz) * Math.min(lambaAdim, 3), uzak + (lambaAdim > 1 ? 1.5 : 0), 1.7);
-      isik.position.set(m.w / 2, -60, m.d / 2);
-      g.add(isik);
-    }
+    lambaIsigi(g, m);
     // Işık bandı (üst dolabın altında perde): kapak renginde, modül boyunca. Taç aşağıda koşu olarak çizilir.
     {
       const tk2 = TANIM[m.tip], duzUst = tk2.sinif === 'ust' && !['davlumbaz', 'davlumbaz_ada', 'ust_lkose', 'ust_kavis', 'ust_kavis_acik', 'ust_ayna'].includes(m.tip);
@@ -1075,7 +1112,19 @@ export function ciz(p, ops = {}) {
     const k = kutu(o, oda), g = KERTME_PAYI;
     return { x0: k.x0 - g, x1: k.x1 + g, y0: k.y0 - g, y1: k.y1 + g, z0: k.z0 - g, z1: k.z1 + g };
   });
-  for (const b of tezgahlar(p)) {
+  // Listeden seçilen öğenin (tezgah, kaplama, taç…) parçaları vurgu renginde çerçevelenir. bas: kok'taki ilk parçanın sırası
+  const yapiVurgu = (anahtar, bas) => {
+    if (ops.yapiSecili !== anahtar) return;
+    for (const o of kok.children.slice(bas)) {
+      if (!o.isMesh) continue;
+      o.updateMatrix(); o.geometry.computeBoundingBox();
+      const k = o.geometry.boundingBox.clone().applyMatrix4(o.matrix), l = new THREE.LineSegments(KENAR, cizgi(VURGU, 1));
+      k.getCenter(l.position); k.getSize(l.scale).addScalar(4);
+      l.raycast = () => {}; l.userData.duvar = o.userData.duvar; kok.add(l);
+    }
+  };
+  let yapiBas = kok.children.length;
+  if (!gizliKume.has('tezgah')) for (const b of tezgahlar(p)) {
     // Tezgah da kolonların çevresinden kesilir
     let parca = [{ x: b.x0, y: b.y, z: b.z0, sx: b.x1 - b.x0, sy: TEZGAH_K, sz: b.z1 - b.z0 }];
     for (const e of kolonlar) parca = parca.flatMap(q => cikar(q, e));
@@ -1096,29 +1145,35 @@ export function ciz(p, ops = {}) {
       o.raycast = () => {};
       if (e.duvar) { o.userData.duvar = e.duvar; if (tk) kok.children[kok.children.length - 1].userData.duvar = e.duvar; }
     };
-    const ayrinti = [...tezgahSupurgelikleri(p), ...tezgahDamlaliklari(p)];
+    const ayrinti = gizliKume.has('tezgah') ? [] : [...tezgahSupurgelikleri(p), ...tezgahDamlaliklari(p)];
     if (ayrinti.length) { const tm = mat(renk.tezgah, 'tezgah'); for (const e of ayrinti) ekle(e, tm, 2); }
-    const sup = supurgelikler(p);
+    yapiVurgu('tezgah', yapiBas); yapiBas = kok.children.length;
+    const sup = gizliKume.has('supurgelik') ? [] : supurgelikler(p).filter(e => !gizliKume.has('duvar:' + e.duvar));
     if (sup.length) { const sm = mat(renk.supurgelik || '#f3f2ee', 'govde'); for (const e of sup) ekle(e, sm, 1.5); }
+    yapiVurgu('supurgelik', yapiBas); yapiBas = kok.children.length;
   }
   // Ada ekleri: yan ve arka bitiş paneli (kapak renginde) ve arka kenarda bar yükseltisi (tezgah malzemesinde)
-  if (p.ayar?.adaPanel || p.ayar?.adaBar) {
+  if ((p.ayar?.adaPanel || p.ayar?.adaBar) && !gizliKume.has('adaEk')) {
     const pm = mat(renk.kapak, 'kapak', ds.kapak, 1, 1), bm = mat(renk.tezgah, 'tezgah'), K = KAPAK_K;
     for (const e of adaEkleri(p)) {
       const o = kutuEkle(kok, e.x0, e.y0, e.z0, e.x1 - e.x0, e.y1 - e.y0, e.z1 - e.z0, e.tur === 'bar' ? bm : pm, tk);
       o.raycast = () => {};
     }
+    yapiVurgu('adaEk', yapiBas);
   }
+  yapiBas = kok.children.length;
   // Taç: üst ve boy dolapların üstünde, seçilen modelin profiliyle ve seçilen kapak renginde; kesim listesiyle aynı hesaptan gelir
-  if (p.ayar?.kornis) {
+  if (p.ayar?.kornis && !gizliKume.has('tac')) {
     for (const e of tacKutulari(taclar(p))) {
       const o = kutuEkle(kok, e.x0, e.y0, e.z0, e.x1 - e.x0, e.y1 - e.y0, e.z1 - e.z0, mat(e.renk, 'kapak'), tk);
       o.raycast = () => {};
       if (e.duvar) { o.userData.duvar = e.duvar; if (tk) kok.children[kok.children.length - 1].userData.duvar = e.duvar; }
     }
+    yapiVurgu('tac', yapiBas);
   }
+  yapiBas = kok.children.length;
   // Tezgah arası: duvara dayalı tezgahların üstünde, üst dolap altına kadar kaplama
-  if (p.ayar?.arasi ?? 1) {
+  if ((p.ayar?.arasi ?? 1) && !gizliKume.has('arasi')) {
     const ad = ds.arasi && ds.arasi !== 'duz' ? ds.arasi : '', periyot = ad === 'mermer' ? 1200 : 600;
     const duzAm = mat(renk.arasi || '#e4e8e2', 'arasi');
     const arMd = malzemeRenkten(renk.arasi); // katalogdan gerçek kaplama (duvar seramiği, taş…)
@@ -1133,6 +1188,7 @@ export function ciz(p, ops = {}) {
       if (b.z1 > oda.d - 1) parca.push([b.x0, oda.d - K, b.x1 - b.x0, K]);
       for (const [x, z, sx, sz] of parca) {
         const dv = z < 1 && sz === K ? 'arka' : x < 1 && sx === K ? 'sol' : sx === K ? 'sag' : 'on';
+        if (gizliKume.has('duvar:' + dv)) continue;
         const boyuna = dv === 'arka' || dv === 'on'; // kaplama duvar boyunca x ekseninde mi uzanıyor
         // Niş ve pencerenin önü açık kalır: kaplama o dikdörtgenlerin çevresinden dolanır
         let dikler = [{ a0: boyuna ? x : z, a1: boyuna ? x + sx : z + sz, y0: y, y1: y + H }];
@@ -1159,6 +1215,7 @@ export function ciz(p, ops = {}) {
         }
       }
     }
+    yapiVurgu('arasi', yapiBas);
   }
   if (ops.olculer) olcuCiz(p);
   // Çalışma üçgeni: evye, ocak ve buzdolabı arasında tezgah üstü hizasında çizgi ve mesafeler
@@ -1209,7 +1266,7 @@ function olcuCiz(p) {
     }
   };
   for (const d of DUVAR_LISTE) {
-    const hepsi = p.moduller.filter(m => m.duvar === d);
+    const hepsi = p.moduller.filter(m => m.duvar === d && !gizliKume.has(m.id));
     const alt = hepsi.filter(m => m.y === 0), ust = hepsi.filter(m => m.y > 0 && TANIM[m.tip].sinif === 'ust');
     if (alt.length || d === 'arka') zincir(d, alt, 6, Math.max(700, ...alt.map(m => m.d + 140)), true);
     if (ust.length) zincir(d, ust, Math.max(...ust.map(m => m.y + m.h)) + 70, 12, false);
@@ -1306,6 +1363,17 @@ function modulBul(e) {
   return null;
 }
 
+// Modüle denk gelmeyen tıklamanın değdiği yüzey: 'duvar:arka' …, 'tavan' ya da null. Zemine ve oda dışına tıklamak seçimi bırakır;
+// gizlenen yüzey tıklanamaz (görünürlük listesinden seçilir). Plan görünüşünde yüzey seçilmez.
+function yuzeyBul(e) {
+  if (aktifKam !== cam) return null;
+  isin(e);
+  const a = cikisYuzeyi(ray.ray.origin.clone().multiplyScalar(1000), ray.ray.direction, proje);
+  return !a || a === 'zemin' || gizliKume.has(a) ? null : a;
+}
+// Sağ tık menüsü için: noktada modül yoksa altındaki yüzey
+export const yuzeyKimligi = e => modulBul(e) ? null : yuzeyBul(e);
+
 // İşaretçinin altındaki duvar noktası: { duvar, a: duvar boyunca konum (mm), y: yerden (mm) }.
 // Kameraya en uzak geçerli duvar alınır (öndeki duvar gizli olduğu için içerideki, görünen duvar budur).
 function duvarNoktasi(e) {
@@ -1398,6 +1466,7 @@ function bas(e) {
   else if (secili !== h.id && !secimde(h.id)) cb.sec(h.id);
 }
 let seciliKume = new Set();
+let gizliKume = new Set();
 const secimde = id => seciliKume.has(id);
 const ZEMIN = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const duvarNormali = d => xEksenli(d) ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
@@ -1451,7 +1520,7 @@ function birak(e) {
   }
   if (s.oynadi) cb.tasiBitti(s.id);
   else if (e.type === 'pointerup' && Math.hypot(e.clientX - s.x, e.clientY - s.y) < s.esik) {
-    if (!s.id) cb.sec(null);
+    if (!s.id) cb.sec(null, false, yuzeyBul(e));
     else if (s.dokunSec) cb.sec(s.id);
   }
 }
@@ -1854,8 +1923,9 @@ export function fotoSahne({ W = 1200, H: Histenen = 0, aksam = false, spot = tru
   const icerde = kx > 0 && kx < ow && ky > 0 && ky < oh && kz > 0 && kz < od;
   const ds = proje.desen || {}, rn = proje.renk || {};
   const zKod = fotoDokuKod(malzemeRenkten(rn.zemin)), dKod = fotoDokuKod(malzemeRenkten(rn.duvar)); // katalogdan gerçek zemin ve duvar
-  renkli([-K, -4, -K, ow + K, 0, od + K], zKod ? '#ffffff' : rn.zemin || '#c9a77c', zKod || (ds.zemin === 'parke' ? 7 : ds.zemin === 'mermer' || ds.zemin === 'karo' ? 15 : 10));
-  renkli([-K, oh, -K, ow + K, oh + 4, od + K], '#fbfaf7', 13);
+  if (!gizliKume.has('zemin')) renkli([-K, -4, -K, ow + K, 0, od + K], zKod ? '#ffffff' : rn.zemin || '#c9a77c', zKod || (ds.zemin === 'parke' ? 7 : ds.zemin === 'mermer' || ds.zemin === 'karo' ? 15 : 10));
+  const tavanVar = !gizliKume.has('tavan');
+  if (tavanVar) renkli([-K, oh, -K, ow + K, oh + 4, od + K], '#fbfaf7', 13);
   // Dışarıdan bakışta oda açık renkli geniş bir zemine oturur (stüdyo zemini): gölgesi düşer, arka plan boşlukta kalmaz
   if (!icerde) renkli([-3000, -6, -3000, ow + 3000, -4.05, od + 3000], '#e3e5e8', 10);
   const delik = { arka: [], on: [], sol: [], sag: [] };
@@ -1867,16 +1937,16 @@ export function fotoSahne({ W = 1200, H: Histenen = 0, aksam = false, spot = tru
   const acik = { arka: kz < 0, on: kz > od, sol: kx < 0, sag: kx > ow };
   const duvarKutu = { arka: r => [r.a0, r.y0, -K, r.a1, r.y1, 0], on: r => [r.a0, r.y0, od, r.a1, r.y1, od + K], sol: r => [-K, r.y0, r.a0, 0, r.y1, r.a1], sag: r => [ow, r.y0, r.a0, ow + K, r.y1, r.a1] };
   for (const ad of DUVAR_LISTE) {
-    if (acik[ad]) continue;
+    if (acik[ad] || gizliKume.has('duvar:' + ad)) continue;
     const L = ad === 'arka' || ad === 'on' ? ow : od;
     for (const r of delikliDikler([{ a0: 0, a1: L, y0: 0, y1: oh }], delik[ad])) renkli(duvarKutu[ad](r), dKod ? '#ffffff' : rn.duvar || '#f4f1ea', dKod || FOTO_DUVAR[ds.duvar] || 10); // duvar deseni fotoğrafa da taşınır
   }
-  if (proje.ayar?.asmaTavan) { // duvar boyunca düşük kuşak
+  if (proje.ayar?.asmaTavan && tavanVar) { // duvar boyunca düşük kuşak
     const en = Math.min(50, ow / 3, od / 3), y = oh - 15;
     for (const q of [[0, y, 0, ow, oh, en], [0, y, od - en, ow, oh, od], [0, y, 0, en, oh, od], [ow - en, y, 0, ow, oh, od]]) renkli(q, '#fbfaf7', 13);
   }
   const eg = proje.ayar?.egim;
-  if (eg?.duvar) { // eğimli tavan: motor yalnızca eksenlere paralel kutu bildiği için ince basamaklarla kurulur
+  if (eg?.duvar && tavanVar) { // eğimli tavan: motor yalnızca eksenlere paralel kutu bildiği için ince basamaklarla kurulur
     const x = eg.duvar === 'sol' || eg.duvar === 'sag', mes = Math.min(eg.mesafe, x ? oda.w : oda.d) / 10, dusuk = eg.dusuk / 10, B = 24;
     for (let i = 0; i < B; i++) {
       const a = mes * i / B, b = mes * (i + 1) / B, y = dusuk + (oh - dusuk) * i / B;
@@ -1899,7 +1969,7 @@ export function fotoSahne({ W = 1200, H: Histenen = 0, aksam = false, spot = tru
       const x = ow * (i + 0.5) / nx, z = od * (j + 0.5) / nz;
       pl.push(x, oh - 1, z, 1, 0.86, 0.7, 20000 * SI);
       // spotun gövdesi yalnızca içeriden bakışta çizilir: dışarıdan bakışta tavan görünmediği için havada asılı kalırdı
-      if (icerde) renkli([x - 4, oh - 0.4, z - 4, x + 4, oh, z + 4], aksam ? '#fff1dc' : '#f4f3ef', aksam ? 9 : 1);
+      if (icerde && tavanVar) renkli([x - 4, oh - 0.4, z - 4, x + 4, oh, z + 4], aksam ? '#fff1dc' : '#f4f3ef', aksam ? 9 : 1);
     }
   }
   if (!pl.length) pl.push(0, 0, 0, 0, 0, 0, 0); // motor en az bir ışık kaydı bekler
