@@ -66,6 +66,7 @@ export const CAM_YUZEYLERI = [['duz', 'Düz', 'Pürüzsüz yüzeyli cam, içeris
 export const AL_RENKLERI = [['el', 'Mat eloksal (gümüş)', '#B9BDC0'], ['si', 'Siyah', '#1E1F21'], ['br', 'Bronz', '#7A6A54'], ['au', 'Altın (parlak)', '#CDAA55']];
 const bul = (liste, kod) => liste.find(e => e[0] === kod) || liste[0];
 export const camTuru = kod => bul(CAM_TURLERI, kod);
+export const camOpak = tur => camTuru(tur)[3] >= 0.9; // lakobel ve ayna: arkası görünmez, yüzey deseni uygulanmaz
 export const alRengi = kod => bul(AL_RENKLERI, kod);
 
 // Projenin cam ve alüminyum seçimi: { tur, yuzey, al } (eksikler varsayılana tamamlanır)
@@ -90,7 +91,7 @@ function hamParcalar(stil, { ad = 'Kapak', x, y, pw, ph, d, K, altKulp = false, 
   const sus = (px, py, pz, sx, sy, sz, ton = 1, mat = 'kapak', ek = null) => k(ad + ' süsü', px, py, pz, sx, sy, sz, mat, { sus: true, ...(ton !== 1 ? { ton } : null), ...ek });
   const panel = (ek = null) => k(ad, x, y, d, pw, ph, K, 'kapak', boyali ? { bantsiz: true, ...ek } : ek);
   const cm = cam || camAyari(null), ct = camTuru(cm.tur), camEk = { renk: ct[2], camTur: ct[0], camYuzey: cm.yuzey };
-  const camMat = ct[3] > 0.9 ? (ct[0] === 'ayna' ? 'ayna' : 'siyah') : 'cam'; // lakobel ve ayna saydam değil: parlak yüzey
+  const camMat = camOpak(ct[0]) ? (ct[0] === 'ayna' ? 'ayna' : 'siyah') : 'cam'; // lakobel ve ayna saydam değil: parlak yüzey
 
   if (g === 'cam' || g === 'al') { // alüminyum çerçeve: arkada geniş profil, önde ince kenar, cam çerçevenin içinde
     const e = st.on, b = Math.max(st.arka, e), renk = alRengi(cm.al)[2], al = { renk, sus: true };
@@ -230,6 +231,21 @@ function hamParcalar(stil, { ad = 'Kapak', x, y, pw, ph, d, K, altKulp = false, 
 }
 
 // Stilin küçük resmi: ön görünüş, parçaların üstten alta (z sırasıyla) dikdörtgenleri. renk: kapak rengi.
+// Cam örneğinin küçük resmi: camın ardında bir raf ve kap kacak durur; cam türü rengini, cam yüzeyi arkasını nasıl gösterdiğini belli eder
+export function camOnizleme(tur, yuzey = 'duz') {
+  const c = camTuru(tur), opak = camOpak(tur), y = opak ? 'duz' : bul(CAM_YUZEYLERI, yuzey)[0], k = `cam-${c[0]}-${y}`; // lakobel ve ayna düz yüzlüdür
+  const arka = '<rect width="120" height="80" fill="#f1ece2"/><rect y="56" width="120" height="5" fill="#b48d5f"/><rect y="61" width="120" height="3" fill="#8d6b45"/><path d="M12 56c-5-9-5-20 4-20h16c9 0 9 11 4 20z" fill="#3f6f8f"/><rect x="46" y="28" width="15" height="28" rx="2" fill="#b9472f"/><circle cx="84" cy="40" r="16" fill="#e0b24a"/><circle cx="84" cy="40" r="9" fill="#f3dc9a"/><rect x="105" y="34" width="9" height="22" fill="#55624f"/>';
+  const suzgec = { nervur: '<feGaussianBlur stdDeviation="5 .6"/>', satina: '<feGaussianBlur stdDeviation="4.5"/>', buzlu: '<feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="2" seed="4" result="g"/><feDisplacementMap in="SourceGraphic" in2="g" scale="26" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="1"/>' }[y];
+  const tanim = (suzgec ? `<filter id="${k}-s" x="-5%" y="-5%" width="110%" height="110%">${suzgec}</filter>` : '')
+    + (y === 'nervur' ? `<linearGradient id="${k}-g"><stop offset="0" stop-color="#000" stop-opacity=".26"/><stop offset=".3" stop-color="#fff" stop-opacity=".1"/><stop offset=".55" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient><pattern id="${k}-n" width="7.5" height="80" patternUnits="userSpaceOnUse"><rect width="7.5" height="80" fill="url(#${k}-g)"/></pattern>` : '')
+    + (y === 'buzlu' ? `<filter id="${k}-b"><feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="3" seed="9"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.4 0 0 0 -.95"/></filter>` : '')
+    + (c[0] === 'ayna' ? `<linearGradient id="${k}-a" x2="1" y2="1"><stop offset="0" stop-color="#eef1f3"/><stop offset=".45" stop-color="#b4b9bd"/><stop offset=".55" stop-color="#dfe3e6"/><stop offset="1" stop-color="#9aa1a7"/></linearGradient>` : '');
+  return `<svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>${tanim}</defs>`
+    + (opak ? `<rect width="120" height="80" fill="${c[0] === 'ayna' ? `url(#${k}-a)` : c[2]}"/>` : `<g${suzgec ? ` filter="url(#${k}-s)"` : ''}>${arka}</g><rect width="120" height="80" fill="${c[2]}" fill-opacity="${(c[0] === 'duz' ? 0.22 : c[3]).toFixed(2)}"/>`)
+    + (y === 'nervur' ? `<rect width="120" height="80" fill="url(#${k}-n)"/>` : y === 'satina' ? `<rect width="120" height="80" fill="#fff" fill-opacity="0.3"/>` : y === 'buzlu' ? `<rect width="120" height="80" filter="url(#${k}-b)" opacity=".55"/>` : '<path d="M18 80L58 0h18L36 80zM46 80L86 0h6L52 80z" fill="#fff" fill-opacity=".2"/>')
+    + '</svg>';
+}
+
 export function kapakOnizleme(stil, { w = 420, h = 600, renk = '#d9d5cc', cam = null } = {}) {
   const koyult = (hex, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
   const sabit = { koyu: '#3b3d42', inox: '#b9bec4', cam: '#a9d3e8', siyah: '#1b1c20', ayna: '#d7dde1' };

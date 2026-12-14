@@ -329,7 +329,23 @@ function desenTex(ad) {
       g.stroke();
     }
   };
-  if (ad === 'ahsap') {
+  if (ad === 'camnervur') { // nervürlü cam: 12,5 mm'de bir dikey yiv (doku 100 mm'yi kaplar); yivin bir yanı parlar, öbür yanı gölgededir
+    for (let i = 0; i < 8; i++) {
+      const gr = g.createLinearGradient(i * 64, 0, (i + 1) * 64, 0);
+      for (const [o, c2] of [[0, '#9aa3a8'], [0.18, '#c9d0d3'], [0.42, '#ffffff'], [0.62, '#ffffff'], [0.85, '#c3cace'], [1, '#9aa3a8']]) gr.addColorStop(o, c2);
+      g.fillStyle = gr; g.fillRect(i * 64, 0, 64, 512);
+    }
+  } else if (ad === 'cambuzlu') { // buzlu cam: düzensiz, kırık buz parçacıkları (doku 220 mm'yi kaplar); kenarda dikiş olmasın diye taşan parçacık karşıda da çizilir
+    g.fillStyle = '#dfe6e9'; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 2600; i++) {
+      const x = rnd() * 512, y = rnd() * 512, r = 3 + rnd() * 9, a = rnd() * 6.283, acik = rnd() > 0.5;
+      g.fillStyle = acik ? `rgba(255,255,255,${0.25 + rnd() * 0.5})` : `rgba(112,128,138,${0.08 + rnd() * 0.2})`;
+      for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) {
+        if (x + dx < -12 || x + dx > 524 || y + dy < -12 || y + dy > 524) continue;
+        g.beginPath(); for (let k = 0; k < 4; k++) { const u = a + k * 1.57, q = r * (0.45 + ((i * 7 + k * 13) % 10) / 14); g[k ? 'lineTo' : 'moveTo'](x + dx + Math.cos(u) * q, y + dy + Math.sin(u) * q); } g.closePath(); g.fill();
+      }
+    }
+  } else if (ad === 'ahsap') {
     for (let i = 0; i < 12; i++) { g.fillStyle = `rgba(70,45,20,${0.03 + rnd() * 0.05})`; g.fillRect(rnd() * 512, 0, 10 + rnd() * 50, 512); }
     damar(230, 0.04, 0.17, 2.2);
   } else if (ad === 'mermer') {
@@ -499,6 +515,14 @@ function ceyrekDokusu(par, m) {
   return par.h < Math.min(par.rx, par.rz) ? gmHazirla(md, par.rx, par.rz, 'u') : gmHazirla(md, Math.PI / 4 * (par.rx + par.rz), par.h, 'v');
 }
 
+// Cam yüzeyleri: [saydamsızlık, pürüzlülük, yansıma gücü]; desen: camnervur ve cambuzlu dokusu (desenTex), yinelenme aralığı (mm)
+const CAM_YUZEY = { camnervur: [0.58, 0.18, 1.3], camsatina: [0.82, 0.82, 0.35], cambuzlu: [0.68, 0.45, 0.8] };
+const CAM_ARALIK = { camnervur: 100, cambuzlu: 220 };
+function camMat(renk, yuzey, gen, yuk) {
+  const tur = 'cam' + yuzey, a = CAM_ARALIK[tur];
+  if (yuzey === 'satina') renk = '#' + new THREE.Color(renk).lerp(new THREE.Color('#ffffff'), 0.35).getHexString(); // asitli cam sütlüdür
+  return a ? mat(renk, tur, tur, Math.max(1, Math.round(gen / a)), tur === 'camnervur' ? 1 : Math.max(1, Math.round(yuk / a))) : mat(renk, tur);
+}
 function mat(renk, tur, desen, ru = 1, rv = 1, gm = null) {
   let plk = null;
   if (gm) { renk = gm.ton || '#ffffff'; desen = `doku:${gm.md.id}:${gm.don ? 1 : 0}:${gm.kayma}`; ru = gm.ru; rv = gm.rv; } // gerçek malzeme: renk dokudan gelir
@@ -552,7 +576,11 @@ function mat(renk, tur, desen, ru = 1, rv = 1, gm = null) {
     const t = desenTex(d).clone(); t.repeat.set(ru, rv); t.needsUpdate = true; m.map = t;
     if (durum.mod === 'gercek' && d !== 'mermer') { m.bumpMap = t; m.bumpScale = d === 'ahsap' ? 0.35 : 0.8; } // damar ve derz hafif kabarık
   }
-  if (tur === 'cambuzlu') { m.transparent = true; m.opacity = 0.62; m.roughness = 0.6; m.depthWrite = false; } // nervürlü, satina ve buzlu cam: içerisi seçilmez
+  // Nervürlü, satina ve buzlu cam: içerisi seçilmez. Nervür yivleriyle parlar, satina düz ve ipeksi mat, buzlu parçacıklıdır.
+  if (CAM_YUZEY[tur]) { m.transparent = true; m.opacity = CAM_YUZEY[tur][0]; m.roughness = CAM_YUZEY[tur][1]; m.depthWrite = false; if (m.isMeshPhysicalMaterial) m.envMapIntensity = CAM_YUZEY[tur][2]; if (m.bumpMap) m.bumpScale = tur === 'camnervur' ? 2.4 : 1.2; }
+  else if (tur === 'kapak' && !gm && durum.mod !== 'tel' && malzemeRenkten(renk)?.parlak) { // desensiz parlak panel (High Gloss): vernikli, net yansımalı
+    m.roughness = 0.14; if (m.isMeshPhysicalMaterial) { m.clearcoat = 0.7; m.envMapIntensity = 0.9; } m.userData.parlak = true;
+  }
   if (tur === 'cam') { m.transparent = true; m.opacity = durum.mod === 'gercek' ? 0.24 : 0.32; m.roughness = durum.mod === 'gercek' ? 0.02 : 0.05; m.depthWrite = false; if (durum.mod === 'gercek') m.envMapIntensity = 1.6; }
   if (tur === 'tul') { m.transparent = true; m.opacity = 0.5; m.depthWrite = false; m.roughness = 0.95; } // tül: arkası seçilir
   if (durum.mod === 'seffaf') { m.transparent = true; m.opacity = tur === 'cam' ? 0.15 : 0.3; m.depthWrite = false; }
@@ -997,7 +1025,7 @@ export function ciz(p, ops = {}) {
         ? mat(rk, 'kapak', TANIM[m.tip].sinif === 'ust' ? ds.ustKapak : ds.kapak, tekrar(Math.max(par.sx, par.sz) / 500), tekrar(par.sy / 1000))
         : duz && par.mat === 'tezgah'
           ? mat(rk, 'tezgah', ds.tezgah, tekrar(par.sx / 1200), tekrar(par.sz / 1200))
-          : mat(rk, par.mat === 'cam' && par.camYuzey && par.camYuzey !== 'duz' ? 'cambuzlu' : par.mat);
+          : par.mat === 'cam' && par.camYuzey && par.camYuzey !== 'duz' ? camMat(rk, par.camYuzey, Math.max(par.sx, par.sz), par.sy) : mat(rk, par.mat);
       if (par.sekil === 'sil') {
         const s = new THREE.Mesh(SIL, malzeme);
         s.scale.set(par.r * 2, par.h, par.r * 2);
@@ -1787,7 +1815,7 @@ export function png(genislik = 2560, tur = 'image/png') {
 // Ekranda çizili sahneyi yol izleyicinin (fotomotor.js) anladığı biçime çevirir: eksenlere paralel kutular (santimetre),
 // malzeme kodları, ışıklar ve kamera. Dolap parçaları çizilmiş ağlardan okunur; ekranda ne varsa fotoğrafta da o olur.
 // Duvar, zemin ve tavan proje verisinden kalınlıklı kutular olarak kurulur (ekranda bunlar kalınlıksız yüzeylerdir).
-const FOTO_KOD = { cambuzlu: 5, govde: 1, kapak: 1, baza: 1, dograma: 1, seramik: 1, tezgah: 3, inox: 11, kulp: 4, ayna: 4, siyah: 6, arasi: 6, koyu: 8, cam: 5, isik: 9, duvar: 10, ahsap: 2, tul: 17 };
+const FOTO_KOD = { camnervur: 26, camsatina: 27, cambuzlu: 28, govde: 1, kapak: 1, baza: 1, dograma: 1, seramik: 1, tezgah: 3, inox: 11, kulp: 4, ayna: 4, siyah: 6, arasi: 6, koyu: 8, cam: 5, isik: 9, duvar: 10, ahsap: 2, tul: 17 };
 // Parçanın malzeme türü ve deseni → motorun malzeme kodu (0: fotoğrafa girmez; tesisat ve not işaretleri)
 // Tezgah arası ve duvar desenlerinin motordaki kodları (fotomotor.js, 19–25: ARTAPP eki); desensiz arası parlak yüzey (6), desensiz duvar 10
 const FOTO_ARASI = { mermer: 16, metro: 24, fayans: 20, mozaik: 21, tugla: 25 }, FOTO_DUVAR = { kagit: 22, tugla: 19, beton: 23, fayans: 20 };
@@ -1885,7 +1913,7 @@ export function fotoSahne({ W = 1200, H: Histenen = 0, aksam = false, spot = tru
     if (!mt || !mt.color || mt.opacity === 0) return;
     const plakali = mt.userData.tur === 'tezgah' && String(mt.userData.desen).startsWith('plaka:');
     const gmd = mt.userData.md || null, gkod = gmd ? fotoDokuKod(gmd) : 0; // gerçek malzeme: doku varsa kutunun rengi ton çarpanıdır
-    const kod = mt === LED_MAT ? 9 : gkod ? gkod : plakali ? (fotoTex ? 18 : 3) : fotoKod(mt.userData.tur, gmd ? '' : mt.userData.desen);
+    const kod = mt === LED_MAT ? 9 : gkod ? gkod : plakali ? (fotoTex ? 18 : 3) : mt.userData.parlak ? 6 : fotoKod(mt.userData.tur, gmd ? '' : mt.userData.desen);
     if (!kod) return;
     const e = o.matrixWorld.elements, k = gmd && !gkod ? rk.set(gmd.renk) : plakali && !fotoTex ? rk.set(plakaSec.renk) : mt.color;
     if (o.userData.kutular) { // birleştirilmiş süsleme ağı: her kutu ayrı ayrı dünya koordinatına çevrilir

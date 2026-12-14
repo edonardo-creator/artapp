@@ -46,7 +46,7 @@ import { AKSESUAR_GENEL, AKSESUAR_GRUPLARI, aksesuarAra, aksesuarKaydi, aksesuar
 import { donanimSecenekleri } from './moduller.js';
 import { tl } from './maliyet.js';
 import { URETIM_SECENEK, uretimAyari } from './uretim.js';
-import { TEZGAH_TEMEL, TEZGAH_MARKALARI, TEZGAH_GRUPLARI, TEZGAH_YUZEYLERI, tezgahListesi, tezgahSecimi, tezgahAdi } from './tezgahkatalog.js';
+import { TEZGAH_TEMEL, TEZGAH_MARKALARI, TEZGAH_GRUPLARI, TEZGAH_YUZEYLERI, tezgahListesi, tezgahBilgisi, tezgahSecimi, tezgahAdi } from './tezgahkatalog.js';
 import { kapakResmi, aksesuarResmi } from './katalogresim.js';
 import { kulpResmi } from './kulpresim.js';
 import { AKSESUAR_RENK } from './aksesuarmodel.js';
@@ -60,8 +60,8 @@ import { islemeKurali, islemeVarsayilanKoy, ISLEME_KURAL } from './isleme.js';
 try { islemeVarsayilanKoy(JSON.parse(localStorage.getItem('kurgu.isleme.v1') || '{}')); } catch { /* depolama kapalı ya da bozuk kayıt: uygulamanın ölçüleri */ }
 import { DEKOR_GRUPLARI, dekorAyari } from './dekor.js';
 import { RENK_GRUPLARI, renkAra, renkAdi } from './renkler.js';
-import { MALZEME_BOLUMLERI, malzemeAra, malzemeMarkalari, malzemeRenkten, malzemeOnizleme } from './malzemeler.js';
-import { KAPAK_GRUPLARI, KAPAK_STILLERI, kapakOnizleme, kapakStili, camAyari, CAM_TURLERI, CAM_YUZEYLERI, AL_RENKLERI } from './kapaklar.js';
+import { MALZEME_BOLUMLERI, malzemeAra, malzemeMarkalari, malzemeRenkten, malzemeOnizleme, malzemeYazisi, dekorMarkasi } from './malzemeler.js';
+import { KAPAK_GRUPLARI, KAPAK_STILLERI, kapakOnizleme, camOnizleme, camOpak, kapakStili, camAyari, camTuru, alRengi, CAM_TURLERI, CAM_YUZEYLERI, AL_RENKLERI } from './kapaklar.js';
 import { esitKur, esitle, esitPlanla, esitSilindi, esitAyarDegisti, esitDurum, sonrakiTarih } from './esit.js';
 
 const ANAHTAR = 'kurgu.proje.v1';
@@ -1368,7 +1368,7 @@ function odaCiz() {
     `<h3>Renkler</h3><div class="renkler">` + renk('renk.kapak', 'Alt kapak', P.renk.kapak) + renk('renk.ustKapak', 'Üst kapak', P.renk.ustKapak) +
     renk('renk.govde', 'Gövde', P.renk.govde) + renk('renk.tezgah', 'Tezgah', P.renk.tezgah) +
     renk('renk.baza', 'Baza', P.renk.baza) + renk('renk.duvar', 'Duvar', P.renk.duvar) + renk('renk.zemin', 'Zemin', P.renk.zemin) +
-    renk('renk.arasi', 'Tezgah arası', P.renk.arasi || '#e4e8e2') + (P.ayar.supurgelik ? renk('renk.supurgelik', 'Süpürgelik', P.renk.supurgelik || '#f3f2ee') : '') + `</div><button type="button" class="tam" data-renk-ac="1" title="RAL renkleri, dekor adları ve gerçek dokulu malzemeler (levha ve kapak dekorları, tezgah, zemin, duvar): seçtiğiniz renk ya da malzeme kapak, gövde, tezgah, duvar ya da başka bir yüzeye uygulanır">Renk ve malzeme kataloğu…</button>${malzemeOzeti()}<label class="alan"><span>Tezgah</span><button type="button" class="kapakSec" data-tezgah-ac="1" title="Tezgah kataloğunu açar: temel renkler ve plaka katalogları">${kacis(tezgahAdi(P, { kodlu: false }))}</button></label><h3>Desen ve kaplama</h3>` +
+    renk('renk.arasi', 'Tezgah arası', P.renk.arasi || '#e4e8e2') + (P.ayar.supurgelik ? renk('renk.supurgelik', 'Süpürgelik', P.renk.supurgelik || '#f3f2ee') : '') + `</div><button type="button" class="tam" data-renk-ac="1" title="Gerçek desenli panel, MDF lam ve sunta lam dekorları, RAL renkleri, tezgah plakaları, kapak camı, lake kapaklar, kulplar, zemin ve duvar kaplamaları">Renk ve malzeme kataloğu…</button>${malzemeOzeti()}<label class="alan"><span>Tezgah</span><button type="button" class="kapakSec" data-tezgah-ac="1" title="Tezgah kataloğunu açar: temel renkler ve plaka katalogları">${kacis(tezgahAdi(P, { kodlu: false }))}</button></label><h3>Desen ve kaplama</h3>` +
     secim('desen.kapak', 'Alt kapak', P.desen?.kapak || 'duz', DESEN_KAPAK) +
     secim('desen.ustKapak', 'Üst kapak', P.desen?.ustKapak || 'duz', DESEN_KAPAK) +
     secim('desen.tezgah', 'Tezgah', P.desen?.tezgah || 'duz', DESEN_TEZGAH) +
@@ -1399,7 +1399,15 @@ const kapakDugme = (alan, etiket) => {
   return `<label class="alan"><span>${etiket}</span><button type="button" class="kapakSec" data-kapak="${alan}" title="Kapak kataloğunu açar: ${ad}">${ad}</button></label>`;
 };
 let kkHedef = 'kapakModel', kkGrup = 'temel';
-const kkSecili = () => kkHedef === 'modul' ? (seciliModul()?.kapakModel || '') : (P.ayar[kkHedef] || (kkHedef === 'kapakModel' ? 'duz' : ''));
+const kapakSecili = h => h === 'modul' ? (seciliModul()?.kapakModel || '') : (P.ayar[h] || (h === 'kapakModel' ? 'duz' : ''));
+const kkSecili = () => kapakSecili(kkHedef);
+function kapakModelKoy(hedef, kod) {
+  degistir(() => {
+    if (hedef === 'modul') { for (const m of seciliModuller()) { if (kod) m.kapakModel = kod; else delete m.kapakModel; } $('#ozellik').dataset.id = ''; }
+    else if (kod) P.ayar[hedef] = kod; else if (hedef === 'kapakModel') P.ayar.kapakModel = 'duz'; else delete P.ayar[hedef];
+  });
+}
+const camKoy = (alan, deger) => degistir(() => { P.ayar.cam = { ...camAyari(P.ayar), [alan]: deger }; });
 function kapakKatalogAc(hedef) {
   kkHedef = hedef;
   const secili = kkSecili();
@@ -1424,13 +1432,9 @@ function kapakKatalogCiz() {
 function kapakKatalogTik(e) {
   const g = e.target.closest('[data-kk-grup]'), c = e.target.closest('[data-kk-cam]'), k = e.target.closest('[data-kk]');
   if (g) { kkGrup = g.dataset.kkGrup; kapakKatalogCiz(); return; }
-  if (c) { const [alan, deger] = c.dataset.kkCam.split(':'); degistir(() => { P.ayar.cam = { ...camAyari(P.ayar), [alan]: deger }; }); kapakKatalogCiz(); return; }
+  if (c) { const [alan, deger] = c.dataset.kkCam.split(':'); camKoy(alan, deger); kapakKatalogCiz(); return; }
   if (!k) return;
-  const kod = k.dataset.kk;
-  degistir(() => {
-    if (kkHedef === 'modul') { for (const m of seciliModuller()) { if (kod) m.kapakModel = kod; else delete m.kapakModel; } $('#ozellik').dataset.id = ''; }
-    else if (kod) P.ayar[kkHedef] = kod; else if (kkHedef === 'kapakModel') P.ayar.kapakModel = 'duz'; else delete P.ayar[kkHedef];
-  });
+  kapakModelKoy(kkHedef, k.dataset.kk);
   $('#kapakKatalog').close();
 }
 
@@ -1461,7 +1465,15 @@ function tacKatalogTik(e) {
 
 // ---- Kulp kataloğu: genel modeller ve katalog (biçime göre süzülür). hedef: 'ayar' (bütün kulplar) ya da 'modul' (seçili modüller) ----
 let kuHedef = 'ayar', kuGrup = 'Temel', kuBicim = '';
-const kuSecili = () => kuHedef === 'modul' ? (seciliModul()?.kulp || 'cubuk') : (P.ayar.kulp || 'cubuk');
+const kulpSecili = h => h === 'modul' ? (seciliModul()?.kulp || 'cubuk') : (P.ayar.kulp || 'cubuk');
+const kuSecili = () => kulpSecili(kuHedef);
+function kulpKoy(hedef, kod) {
+  degistir(() => {
+    if (hedef === 'modul') for (const m of seciliModuller()) m.kulp = kod;
+    else { P.ayar.kulp = kod; for (const m of P.moduller) m.kulp = kod; }
+    $('#ozellik').dataset.id = '';
+  });
+}
 function kulpKatalogAc(hedef) {
   kuHedef = hedef; kuBicim = '';
   const k = KULP_KATALOG.find(e => e[0] === kuSecili());
@@ -1488,12 +1500,7 @@ function kulpKatalogTik(e) {
   if (b) { kuBicim = b.dataset.kuBicim; kulpKatalogCiz(); return; }
   if (r) { degistir(() => { P.renk.kulp = r.dataset.kuRenk; }); kulpKatalogCiz(); return; }
   if (!k) return;
-  const kod = k.dataset.ku;
-  degistir(() => {
-    if (kuHedef === 'modul') for (const m of seciliModuller()) m.kulp = kod;
-    else { P.ayar.kulp = kod; for (const m of P.moduller) m.kulp = kod; }
-    $('#ozellik').dataset.id = '';
-  });
+  kulpKoy(kuHedef, k.dataset.ku);
   $('#kulpKatalog').close();
 }
 
@@ -1516,53 +1523,107 @@ const RENK_HEDEFLERI = [['kapak', 'Alt kapak'], ['ustKapak', 'Üst kapak'], ['go
 const MODUL_HEDEFLERI = [['m:kapakRenk', 'Seçili dolap: kapak'], ['m:govdeRenk', 'Seçili dolap: gövde']];
 // Katalog: renkler (temel, RAL, dekor adları; yaklaşık ton) ve gerçek malzemeler (rkGrup 'M:bölüm'; doku resimleriyle).
 // Gerçek malzeme seçilince yüzeyin rengi malzemenin imza rengi olur; çizim dokuyu o renkten tanır (malzemeler.js).
-let rkHedef = 'kapak', rkGrup = 'RAL', rkYazi = '', rkMarka = '', rkSinir = 240;
+let rkHedef = 'kapak', rkGrup = 'Panel', rkYazi = '', rkMarka = '', rkSinir = 240;
 const rkSeciliModuller = () => P.moduller.filter(m => (secililer.has(m.id) || m.id === secili) && ['alt', 'ust', 'boy'].includes(TANIM[m.tip]?.sinif));
 const rkHedefler = () => { const ms = rkSeciliModuller(); return ms.length ? [...RENK_HEDEFLERI, ...MODUL_HEDEFLERI.filter(([k]) => ms.some(m => alanlar(m)[k.slice(2)]))] : RENK_HEDEFLERI; };
 const rkHedefRengi = h => String((h.startsWith('m:') ? rkSeciliModuller().find(m => m[h.slice(2)])?.[h.slice(2)] : P.renk[h]) || '').toLowerCase();
+// Aynı pencerede ürün katalogları: tezgah plakası, kapak camı, lake kapak, kulp. Bunların uygulanacağı yer renk hedeflerinden ayrıdır;
+// seçim kendi penceresindeki seçimle aynı alanı değiştirir. baslik: düğme; suzgec: marka ya da grup listesi; bos: süzgeçsiz seçenek
+const rkUrunHedef = { tezgah: 'tezgah', cam: 'cam', kapak: 'kapakModel', kulp: 'ayar' };
+const rkSeciliVar = alan => rkSeciliModuller().some(m => alan(alanlar(m)));
+const URUN_BOLUMLERI = {
+  tezgah: { baslik: 'Tezgah plakası', bos: 'Bütün plakalar', ara: 'Plaka adı ara (ör. calacatta, cement)', hedefler: () => [['tezgah', 'Tezgah']],
+    suzgec: () => Object.entries(TEZGAH_MARKALARI), liste: () => Object.keys(TEZGAH_MARKALARI).flatMap(m => tezgahListesi(m)).map(t => ({ kod: t.id, ad: t.ad, grup: t.marka, ek: TEZGAH_MARKALARI[t.marka], resim: t.resim, renk: t.renk })),
+    secili: () => [tezgahSecimi(P)?.id], koy: kod => tezgahPlakaKoy(kod) },
+  cam: { baslik: 'Cam', bos: '', ara: '', hedefler: () => [['cam', 'Kapak camı']], suzgec: () => [],
+    liste: () => { const c = camAyari(P.ayar); return [{ bolum: 'Cam türü' }, ...CAM_TURLERI.map(t => ({ kod: 'tur:' + t[0], ad: t[1], cizim: camOnizleme(t[0], c.yuzey) })), { bolum: 'Cam yüzeyi' }, ...CAM_YUZEYLERI.map(y => ({ kod: 'yuzey:' + y[0], ad: y[1], ipucu: y[2], cizim: camOnizleme(camOpak(c.tur) ? 'duz' : c.tur, y[0]) })),
+      { bolum: 'Alüminyum çerçeve rengi' }, ...AL_RENKLERI.map(a => ({ kod: 'al:' + a[0], ad: a[1], renk: a[2] }))]; },
+    secili: () => Object.entries(camAyari(P.ayar)).map(([k, v]) => k + ':' + v), koy: kod => camKoy(...kod.split(':')) },
+  kapak: { baslik: 'Lake kapak', bos: 'Bütün kapak modelleri', ara: 'Model adı ya da numarası ara (ör. 2004, hasır, camlı)',
+    hedefler: () => [['kapakModel', 'Alt kapak'], ['kapakModelUst', 'Üst kapak'], ['kapakModelBoy', 'Boy kapak'], ...(rkSeciliVar(a => a.kapak || a.cekmece || a.ozel) ? [['modul', 'Seçili dolap']] : [])],
+    suzgec: () => [...KAPAK_GRUPLARI.slice(1), KAPAK_GRUPLARI[0]], liste: () => [...KAPAK_STILLERI.filter(s => s[2] !== 'temel'), ...KAPAK_STILLERI.filter(s => s[2] === 'temel')]
+      .map(s => ({ kod: s[0], ad: s[1], grup: s[2], resim: kapakResmi(s[0]), cizim: kapakResmi(s[0]) ? '' : kapakOnizleme(s[0], { renk: P.renk.kapak, cam: camAyari(P.ayar) }) })),
+    secili: h => [kapakSecili(h)], koy: (kod, h) => kapakModelKoy(h, kod) },
+  kulp: { baslik: 'Kulp', bos: 'Bütün kulplar', ara: 'Kulp adı ya da kodu ara', hedefler: () => [['ayar', 'Tüm kulplar'], ...(rkSeciliVar(a => a.kulp) ? [['modul', 'Seçili dolap']] : [])],
+    suzgec: () => KULP_GRUPLARI.map(g => [g, g]), liste: () => [...KULP_KATALOG.map(k => ({ kod: k[0], ad: kulpAdi(k[0]), grup: k[3], resim: kulpResmi(k[0]), cizim: kulpResmi(k[0]) ? '' : kulpOnizleme(k[0], P.renk.kulp || '#8a8f96') }))],
+    secili: h => [kulpSecili(h)], koy: (kod, h) => kulpKoy(h, kod) },
+};
+const rkUrun = () => rkGrup.startsWith('K:') ? rkGrup.slice(2) : '';
 const rkSwatch = (renk, md) => { const on = malzemeOnizleme(md); return `background:${renk || '#fff'}${on ? ` url(${on}) center/cover` : ''}`; };
 function renkKatalogAc() {
   rkYazi = ''; $('#rkAra').value = ''; rkSinir = 240;
   if (!rkHedefler().some(h => h[0] === rkHedef)) rkHedef = 'kapak';
   const md = malzemeRenkten(rkHedefRengi(rkHedef)); // yüzeyde gerçek malzeme varsa katalog onun bölümünde ve markasında açılır
-  if (md) { rkGrup = 'M:' + md.bolum; rkMarka = md.marka; }
+  if (md && !rkUrun()) { rkGrup = md.dekor ? md.bolum : 'M:' + md.bolum; rkMarka = md.dekor ? '' : md.marka; }
   renkKatalogCiz();
   if (!$('#renkKatalog').open) $('#renkKatalog').showModal();
 }
 // liste false ise kartlar yeniden kurulmaz, yalnızca seçim işareti ve üstteki yazılar güncellenir (seçince liste zıplamasın)
 function renkKatalogCiz(liste = true) {
-  const hedefler = rkHedefler();
-  if (!hedefler.some(h => h[0] === rkHedef)) rkHedef = 'kapak';
-  const simdiki = rkHedefRengi(rkHedef), bolum = rkGrup.startsWith('M:') ? rkGrup.slice(2) : '';
-  $('#rkHedef').innerHTML = hedefler.map(([k, ad]) => { const r = rkHedefRengi(k); return `<button type="button" data-rk-hedef="${k}" class="${k === rkHedef ? 'aktif' : ''}"><i style="${rkSwatch(r, malzemeRenkten(r))}"></i>${ad}</button>`; }).join('');
-  $('#rkGrup').innerHTML = [...RENK_GRUPLARI, ...MALZEME_BOLUMLERI.map(([k, ad]) => ['M:' + k, ad + ' · gerçek'])]
+  const urun = rkUrun(), U = URUN_BOLUMLERI[urun], hedefler = U ? U.hedefler() : rkHedefler(), bolum = rkGrup.startsWith('M:') ? rkGrup.slice(2) : '';
+  if (U) { if (!hedefler.some(h => h[0] === rkUrunHedef[urun])) rkUrunHedef[urun] = hedefler[0][0]; } else if (!hedefler.some(h => h[0] === rkHedef)) rkHedef = 'kapak';
+  const hedef = U ? rkUrunHedef[urun] : rkHedef, simdiki = U ? '' : rkHedefRengi(rkHedef), secili = U ? U.secili(hedef) : [simdiki];
+  $('#rkHedef').innerHTML = hedefler.map(([k, ad]) => { const r = U ? '' : rkHedefRengi(k); return `<button type="button" data-rk-hedef="${k}" class="${k === hedef ? 'aktif' : ''}">${U ? '' : `<i style="${rkSwatch(r, malzemeRenkten(r))}"></i>`}${ad}</button>`; }).join('');
+  $('#rkGrup').innerHTML = [...RENK_GRUPLARI, ...Object.entries(URUN_BOLUMLERI).map(([k, u]) => ['K:' + k, u.baslik]), ...MALZEME_BOLUMLERI.map(([k, ad]) => ['M:' + k, ad + ' · tüm markalar'])]
     .map(([k, ad]) => `<button type="button" data-rk-grup="${k}" class="${k === rkGrup ? 'aktif' : ''}">${ad}</button>`).join('');
-  $('#rkMarka').hidden = !bolum;
   for (const k of ['#rkHedef', '#rkGrup']) $(k).querySelector('.aktif')?.scrollIntoView({ block: 'nearest', inline: 'center' }); // telefonda yana kayan satırda seçili düğme görünsün
-  $('#rkAra').placeholder = bolum ? 'Malzeme adı ya da kodu ara (ör. ceviz, H1113, 8301)' : 'Renk adı ya da numarası ara (ör. 7016, ceviz)';
-  if (!liste) $('#rkListe').querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('secili', b.dataset.rk === simdiki));
-  else if (bolum) {
-    const markalar = malzemeMarkalari(bolum);
-    if (rkMarka && !markalar.some(m => m[0] === rkMarka)) rkMarka = '';
-    $('#rkMarka').innerHTML = `<option value="">Bütün markalar (${markalar.reduce((t, m) => t + m[1], 0)})</option>` + markalar.map(([m, n]) => `<option value="${kacis(m)}"${m === rkMarka ? ' selected' : ''}>${kacis(m)} (${n})</option>`).join('');
-    const hepsi = malzemeAra(bolum, rkMarka, rkYazi), kalan = Math.max(0, hepsi.length - rkSinir);
-    $('#rkListe').innerHTML = (hepsi.slice(0, rkSinir).map(m => { const on = malzemeOnizleme(m);
-      return `<button type="button" class="rkRenk rkMalz${m.renk === simdiki ? ' secili' : ''}" data-rk="${m.renk}" title="${kacis(m.ad + ' · ' + m.marka)}"><i style="background:${m.renk}">${on ? `<img loading="lazy" decoding="async" src="${on}" alt="">` : ''}</i><span>${kacis(m.ad)}</span></button>`; }).join('')
-      + (kalan ? `<button type="button" class="rkDaha" data-rk-daha="1">Daha fazla göster (${kalan} malzeme daha)</button>` : '')) || '<p class="ipucu">Bu adla malzeme bulunamadı.</p>';
-  } else {
-    const renkler = renkAra(rkYazi.trim() ? '' : rkGrup, rkYazi);
-    $('#rkListe').innerHTML = renkler.map(r => `<button type="button" class="rkRenk${r[2] === simdiki ? ' secili' : ''}" data-rk="${r[2]}" title="${kacis(r[1])}"><i style="background:${r[2]}"></i><span>${kacis(r[1].replace(/^(Panel|MDF|Sunta) /, ''))}</span></button>`).join('') || '<p class="ipucu">Bu adla renk bulunamadı.</p>';
+  if (!liste) $('#rkListe').querySelectorAll('[data-rk], [data-rk-urun]').forEach(b => b.classList.toggle('secili', secili.includes(b.dataset.rk ?? b.dataset.rkUrun)));
+  else rkListeCiz(U, bolum, secili);
+  $('#rkDurum').innerHTML = U ? urunDurumu(urun, hedef) : renkDurumu(hedefler.find(h => h[0] === rkHedef)[1], simdiki);
+}
+// Üstteki süzgeç (marka, grup) ve kartlar
+function rkListeCiz(U, bolum, secili) {
+  // süzgeç satırı: [değer, ad, adet]; tek seçenek varsa gösterilmez
+  const dekorlar = U || bolum ? [] : renkAra(rkYazi.trim() ? '' : rkGrup, rkYazi), urunler = U ? U.liste() : [];
+  const markaSay = new Map(); for (const r of dekorlar) { const m = dekorMarkasi(r[2]); if (m) markaSay.set(m, (markaSay.get(m) || 0) + 1); }
+  const suzgec = U ? U.suzgec().map(([k, ad]) => [k, ad, urunler.filter(u => u.grup === k).length]) : bolum ? malzemeMarkalari(bolum).map(([m, n]) => [m, m, n]) : [...markaSay].map(([m, n]) => [m, m, n]);
+  if (rkMarka && !suzgec.some(m => m[0] === rkMarka)) rkMarka = '';
+  $('#rkMarka').hidden = suzgec.length < 2;
+  $('#rkMarka').innerHTML = `<option value="">${U ? U.bos : 'Bütün markalar'} (${suzgec.reduce((t, m) => t + m[2], 0)})</option>` + suzgec.map(([k, ad, n]) => `<option value="${kacis(k)}"${k === rkMarka ? ' selected' : ''}>${kacis(ad)} (${n})</option>`).join('');
+  $('#rkAra').hidden = !!U && !U.ara;
+  $('#rkAra').placeholder = U ? U.ara : bolum ? 'Malzeme adı ya da kodu ara (ör. ceviz, H1113, 8301)' : 'Renk, dekor adı ya da numarası ara (ör. 7016, ceviz, sonoma)';
+  const kart = (veri, kod, ad, ipucu, ic, sinif = 'rkMalz') => `<button type="button" class="rkRenk ${sinif}${secili.includes(kod) ? ' secili' : ''}" ${veri}="${kacis(kod)}" title="${kacis(ipucu)}">${ic}<span>${kacis(ad)}</span></button>`;
+  const kutucuk = (renk, on) => `<i style="background:${renk}">${on ? `<img loading="lazy" decoding="async" src="${on}" alt="">` : ''}</i>`;
+  let kartlar, yok;
+  if (U) {
+    const y = aramaSade(rkYazi).split(/\s+/).filter(Boolean); yok = 'Bu adla ürün bulunamadı.';
+    kartlar = urunler.filter(u => u.bolum || ((!rkMarka || u.grup === rkMarka) && y.every(s => aramaSade(u.ad + ' ' + (u.ek || '')).includes(s))))
+      .map(u => u.bolum ? `<h3 class="rkBaslik">${u.bolum}</h3>` : kart('data-rk-urun', u.kod, u.ad, [u.ad, u.ek, u.ipucu].filter(Boolean).join(' · '), u.cizim ? `<i>${u.cizim}</i>` : kutucuk(u.renk || '#fff', u.resim), 'rkMalz rk-' + rkUrun()));
+  } else if (bolum) { yok = 'Bu adla malzeme bulunamadı.'; kartlar = malzemeAra(bolum, rkMarka, rkYazi).map(m => kart('data-rk', m.renk, m.ad, malzemeYazisi(m), kutucuk(m.renk, malzemeOnizleme(m)))); }
+  else { // renkler ve levha dekorları: gerçek desenli dekorlar önce, düz renkler arkasından kendi başlığıyla gelir
+    yok = 'Bu adla renk bulunamadı.';
+    const on = r => malzemeOnizleme(malzemeRenkten(r[2])), sec = dekorlar.filter(r => !rkMarka || dekorMarkasi(r[2]) === rkMarka), desenli = sec.filter(on), duz = sec.filter(r => !on(r));
+    const yap = r => { const m = dekorMarkasi(r[2]); return kart('data-rk', r[2], r[1].replace(/^(Panel|MDF lam|Sunta lam) /, ''), r[1] + (m ? ' · ' + m : ''), kutucuk(r[2], on(r)), desenli.length ? 'rkMalz' : ''); };
+    const baslik = (ad, l) => desenli.length && l.length ? [`<h3 class="rkBaslik">${ad} <small>(${l.length})</small></h3>`] : [];
+    kartlar = [...baslik('Desenli', desenli), ...desenli.map(yap), ...baslik('Düz renkler', duz), ...duz.map(yap)];
   }
-  const ad = hedefler.find(h => h[0] === rkHedef)[1], md = malzemeRenkten(simdiki);
-  $('#rkDurum').textContent = md
-    ? `${ad}: ${md.ad} · ${md.marka}. ${md.dokulu ? `Gerçek doku; çizimde ${md.en} × ${md.boy} mm ölçüsünde yinelenir.` : 'Düz renk.'}`
-    : `${ad}: ${renkAdi(simdiki) || simdiki || 'seçilmedi'}. Ekrandaki ton yaklaşıktır; kesin renk için kartelaya bakın.`;
+  const kalan = Math.max(0, kartlar.length - rkSinir);
+  $('#rkListe').innerHTML = (kartlar.slice(0, rkSinir).join('') + (kalan ? `<button type="button" class="rkDaha" data-rk-daha="1">Daha fazla göster (${kalan} ürün daha)</button>` : '')) || `<p class="ipucu">${yok}</p>`;
+}
+const aramaSade = s => String(s).toLocaleLowerCase('tr').replace(/[çğıöşü]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' }[c]));
+function renkDurumu(ad, simdiki) {
+  const md = malzemeRenkten(simdiki);
+  if (!md) return kacis(`${ad}: ${renkAdi(simdiki) || simdiki || 'seçilmedi'}. Ekrandaki ton yaklaşıktır; kesin renk için kartelaya bakın.`);
+  return kacis(`${ad}: ${malzemeYazisi(md)}. `) + (md.dekor
+    ? `${md.dokulu ? `Gerçek desen; çizimde yaklaşık ${md.en} × ${md.boy} mm’de bir yinelenir. ` : ''}${md.parlak ? 'Parlak yüzey. ' : ''}Ekrandaki ton yaklaşıktır; kesin renk için kartelaya bakın.`
+    : md.dokulu ? `Gerçek doku; çizimde ${md.en} × ${md.boy} mm ölçüsünde yinelenir.` : 'Düz renk.');
+}
+function urunDurumu(urun, hedef) {
+  const c = camAyari(P.ayar);
+  if (urun === 'tezgah') return `Tezgah: ${kacis(tezgahAdi(P, { kodlu: false }))}. Yüzey ve kalınlık: <button type="button" class="baglanti" data-tezgah-ac="1">Tezgah kataloğu</button>`;
+  if (urun === 'cam') return kacis(`Kapak camı: ${camTuru(c.tur)[1]}, ${camOpak(c.tur) ? 'düz yüzey (yüzey deseni yalnızca saydam camlara uygulanır)' : CAM_YUZEYLERI.find(y => y[0] === c.yuzey)[1].toLocaleLowerCase('tr') + ' yüzey'}, ${alRengi(c.al)[1].toLocaleLowerCase('tr')} çerçeve. Projedeki bütün camlı kapaklara uygulanır; camlı kapak modelleri “Lake kapak” bölümündedir.`);
+  const ad = URUN_BOLUMLERI[urun].hedefler().find(h => h[0] === hedef)[1];
+  if (urun === 'kapak') { const k = kapakSecili(hedef); return kacis(`${ad}: ${k ? KAPAK_MODELLERI[k] : hedef === 'modul' ? 'proje ayarı' : 'alt kapakla aynı'}. Kapağın rengi renk bölümlerinden seçilir.`)
+    + (k && hedef !== 'kapakModel' ? ` <button type="button" class="baglanti" data-rk-kaldir="1">${hedef === 'modul' ? 'Proje ayarına dön' : 'Alt kapakla aynı yap'}</button>` : ''); }
+  return `${kacis(ad + ': ' + kulpAdi(kulpSecili(hedef)))}. Kulp rengi ve temel modeller: <button type="button" class="baglanti" data-kulp="${hedef}">Kulp kataloğu</button>`;
 }
 function renkKatalogTik(e) {
-  const h = e.target.closest('[data-rk-hedef]'), g = e.target.closest('[data-rk-grup]'), r = e.target.closest('[data-rk]');
-  if (h) { rkHedef = h.dataset.rkHedef; renkKatalogCiz(false); return; }
-  if (g) { rkGrup = g.dataset.rkGrup; rkYazi = ''; $('#rkAra').value = ''; rkSinir = 240; renkKatalogCiz(); $('#rkListe').scrollTop = 0; return; }
+  const h = e.target.closest('[data-rk-hedef]'), g = e.target.closest('[data-rk-grup]'), r = e.target.closest('[data-rk]'), u = e.target.closest('[data-rk-urun]'), urun = rkUrun();
+  if (h) { if (urun) rkUrunHedef[urun] = h.dataset.rkHedef; else rkHedef = h.dataset.rkHedef; renkKatalogCiz(false); return; }
+  if (g) { rkGrup = g.dataset.rkGrup; rkYazi = ''; rkMarka = ''; $('#rkAra').value = ''; rkSinir = 240; renkKatalogCiz(); $('#rkListe').scrollTop = 0; return; }
   if (e.target.closest('[data-rk-daha]')) { rkSinir += 480; renkKatalogCiz(); return; }
+  if (urun && e.target.closest('[data-rk-kaldir]')) { URUN_BOLUMLERI[urun].koy('', rkUrunHedef[urun]); renkKatalogCiz(false); return; }
+  if (urun && u) { const yer = $('#rkListe').scrollTop; URUN_BOLUMLERI[urun].koy(u.dataset.rkUrun, rkUrunHedef[urun]); renkKatalogCiz(urun === 'cam'); $('#rkListe').scrollTop = yer; return; } // cam örnekleri seçilen tür ve yüzeyle yeniden çizilir
   if (!r) return;
   const renk = r.dataset.rk;
   degistir(() => {
@@ -1575,11 +1636,15 @@ function renkKatalogTik(e) {
 // Görünüm panelinde: gerçek malzeme atanmış yüzeylerin kısa özeti (ad ve önizleme)
 function malzemeOzeti() {
   const s = RENK_HEDEFLERI.map(([k, ad]) => [ad, malzemeRenkten(P.renk[k])]).filter(e => e[1]);
-  return s.length ? `<p class="malzOzet">${s.map(([ad, m]) => `<span title="${kacis(m.ad + ' · ' + m.marka)}"><i style="${rkSwatch(m.renk, m)}"></i><b>${ad}</b> ${kacis(m.ad)}</span>`).join('')}</p>` : '';
+  return s.length ? `<p class="malzOzet">${s.map(([ad, m]) => `<span title="${kacis(malzemeYazisi(m))}"><i style="${rkSwatch(m.renk, m)}"></i><b>${ad}</b> ${kacis(m.ad)}</span>`).join('')}</p>` : '';
 }
 
 // ---- Tezgah kataloğu: temel renkler ve iki üreticinin plakaları. Plaka seçilince yüzey ve kalınlık aynı pencerede seçilir ----
 let tzMarka = 'temel', tzGrup = '';
+function tezgahPlakaKoy(id) {
+  const b = tezgahBilgisi(id);
+  if (b) degistir(() => { P.ayar.tezgahSec = { id: b.id }; P.renk.tezgah = b.renk.toLowerCase(); P.desen = { ...(P.desen || {}), tezgah: 'duz' }; $('#oda').dataset.yenile = '1'; });
+}
 function tezgahKatalogAc() {
   const s = tezgahSecimi(P);
   tzMarka = s ? s.marka : 'temel'; tzGrup = s ? s.grup : '';
@@ -1606,9 +1671,9 @@ function tezgahKatalogTik(e) {
   if (m) { tzMarka = m.dataset.tzMarka; tzGrup = ''; tezgahKatalogCiz(); return; }
   if (g) { tzGrup = g.dataset.tzGrup; tezgahKatalogCiz(); return; }
   if (!t && !k && !a) return;
-  degistir(() => {
+  if (k) tezgahPlakaKoy(k.dataset.tz);
+  else degistir(() => {
     if (t) { const [renk, desen] = t.dataset.tzTemel.split('|'); P.renk.tezgah = renk; P.desen = { ...(P.desen || {}), tezgah: desen }; delete P.ayar.tezgahSec; }
-    else if (k) { const b = tezgahListesi(tzMarka).find(x => x.id === k.dataset.tz); if (b) { P.ayar.tezgahSec = { id: b.id }; P.renk.tezgah = b.renk.toLowerCase(); P.desen = { ...(P.desen || {}), tezgah: 'duz' }; } }
     else { const [alan, deger] = a.dataset.tzAyar.split(':'); P.ayar.tezgahSec = { ...(P.ayar.tezgahSec || {}), [alan]: deger }; }
     $('#oda').dataset.yenile = '1';
   });

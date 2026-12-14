@@ -362,7 +362,7 @@ dialog .form { margin-top: 4px; }
 .dkGrup { display: grid; gap: 6px; }
 .dkGrup label span { display: grid; gap: 1px; }
 .dkGrup small { font-size: 12px; color: var(--soluk); font-weight: 400; }
-#renkKatalog { width: min(96vw, 900px); }
+#renkKatalog { width: min(96vw, 1000px); }
 #rkAra { width: 100%; height: 34px; margin: 6px 0; padding: 0 10px; font: inherit; color: inherit; background: var(--yuzey); border: 1px solid var(--cizgi-koyu); border-radius: 8px; }
 .rkIzgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; max-height: 46vh; overflow: auto; padding: 2px; }
 .rkRenk { display: grid; gap: 4px; height: auto; min-height: 0; padding: 5px; border: 1px solid var(--cizgi); border-radius: 8px; background: var(--yuzey); cursor: pointer; text-align: center; }
@@ -743,6 +743,16 @@ body.vitrin #tuval { cursor: grab; }
 .rkIzgara:has(.rkMalz) { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 .rkMalz i { height: 72px; overflow: hidden; }
 .rkMalz img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rkMalz svg { display: block; width: 100%; height: 100%; }
+/* Ürün bölümleri: plaka geniş, kapak boylu, kulp beyaz zeminde bütün görünür */
+.rkIzgara:has(.rk-kapak) { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+.rkIzgara:has(.rk-tezgah), .rkIzgara:has(.rk-cam), .rkIzgara:has(.rk-kulp) { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+.rk-kapak i { height: 128px; background: #fff; } .rk-kapak img { object-fit: contain; }
+.rk-kulp i { background: #fff; } .rk-kulp img { object-fit: contain; }
+.rkBaslik { grid-column: 1 / -1; font-size: 12.5px; margin: 6px 0 0; }
+.rkBaslik small { font-weight: 400; color: var(--soluk); }
+#rkAra[hidden] { display: none; }
+.baglanti { display: inline; height: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--vurgu); font: inherit; text-decoration: underline; cursor: pointer; }
 .rkDaha { grid-column: 1 / -1; min-height: 38px; }
 .malzOzet { display: grid; gap: 5px; margin: 8px 0 2px; font-size: 12px; color: var(--soluk); }
 .malzOzet span { display: flex; align-items: center; gap: 7px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -209,7 +209,7 @@
 .tk table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .tk-bilgi th { width: 32mm; text-align: left; vertical-align: top; font-weight: 400; color: #66727f; padding: 1.6mm 3mm 1.6mm 0; border-bottom: .5pt solid #dfe3e8; }
 .tk-bilgi td { padding: 1.6mm 0; border-bottom: .5pt solid #dfe3e8; }
-.tk-renk { display: inline-block; width: 3.2mm; height: 3.2mm; margin-right: 1.5mm; border: .5pt solid #9aa3ad; border-radius: .6mm; vertical-align: -.4mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.tk-renk { display: inline-block; width: 6mm; height: 3.6mm; margin-right: 1.5mm; border: .5pt solid #9aa3ad; border-radius: .6mm; vertical-align: -.4mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .tk-tablo { font-size: 9.5pt; }
 .tk-tablo th { text-align: left; font-weight: 600; padding: 1.5mm 2mm; border-bottom: 1pt solid var(--tk-gri); }
 .tk-tablo td { padding: 1.35mm 2mm; border-bottom: .5pt solid #dfe3e8; }

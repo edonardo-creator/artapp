@@ -4,7 +4,7 @@
 // aksesuarlar adetle; montaj ve nakliye tek kalem. Ara toplamdan iskonto düşülür, üstüne KDV eklenir.
 // Metre fiyatı girilmemişse ve maliyet sayfasında maliyet + kâr hesabı varsa mobilya tek kalem olarak o tutarla yazılır.
 import { TANIM, projeAyarla, modulKapakStili } from './moduller.js';
-import { KAPAK_MODELLERI, camliMi, camAyari, camTuru } from './kapaklar.js';
+import { KAPAK_MODELLERI, camliMi, camAyari, camTuru, camOpak, CAM_YUZEYLERI } from './kapaklar.js';
 import { kulpAdi } from './kulplar.js';
 import { kesimListesi } from './kesim.js';
 import { odaGorunumleri } from './odalar.js';
@@ -16,6 +16,7 @@ import { DUVARLAR, DUVAR_LISTE } from './yerlesim.js';
 import { aksesuarListesi, aksesuarGrubu } from './aksesuarlar.js';
 import { tezgahAdi } from './tezgahkatalog.js';
 import { renkAdi } from './renkler.js';
+import { malzemeRenkten, malzemeOnizleme } from './malzemeler.js';
 
 const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const yuv = n => Math.round(n * 100) / 100;
@@ -155,7 +156,8 @@ export function teklifSayfa(p, fiyat = {}, firma = {}, gorsel = '') {
   const sayfa = (baslik, govde) => sayfalar.push(`${ust(baslik)}<div class="tk-govde">${govde}</div>`);
   const ds = p.desen || {}, cam = camAyari(p.ayar);
   const stilAdi = alan => KAPAK_MODELLERI[p.ayar?.[alan]] || KAPAK_MODELLERI[p.ayar?.kapakModel] || KAPAK_MODELLERI.duz;
-  const renkKutu = r => r ? `<i class="tk-renk" style="background:${kac(r)}"></i>` : '';
+  // renk kutusu: gerçek desenli malzemede desenin kendisi görünür
+  const renkKutu = r => { const on = r && malzemeOnizleme(malzemeRenkten(r)); return r ? `<i class="tk-renk" style="background:${kac(r)}${on ? ` url(${kac(on)}) center/cover` : ''}"></i>` : ''; };
   const camli = ['kapakModel', 'kapakModelUst', 'kapakModelBoy'].some(x => camliMi(p.ayar?.[x] || ''));
 
   // 2. sayfa: özet ve genel toplam
@@ -167,7 +169,7 @@ export function teklifSayfa(p, fiyat = {}, firma = {}, gorsel = '') {
       <tr><th>Kapak modeli</th><td>Alt: ${kac(stilAdi('kapakModel'))} · Üst: ${kac(stilAdi('kapakModelUst'))} · Boy: ${kac(stilAdi('kapakModelBoy'))}</td></tr>
       <tr><th>Renkler</th><td>${[['kapak', 'Alt kapak'], ['ustKapak', 'Üst kapak'], ['govde', 'Gövde']].map(([a, ad]) => renkKutu(p.renk?.[a]) + ad + (renkAdi(p.renk?.[a]) ? ' (' + kac(renkAdi(p.renk[a])) + ')' : '')).join(' · ')}</td></tr>
       <tr><th>Tezgah / kulp</th><td>${renkKutu(p.renk?.tezgah)}${kac(tezgahAdi(p, { kodlu: false }))} tezgah · ${kac(kulpAdi(p.ayar?.kulp || 'cubuk'))}</td></tr>
-      ${camli ? `<tr><th>Cam</th><td>${kac(camTuru(cam.tur)[1])}</td></tr>` : ''}</tbody></table>`);
+      ${camli ? `<tr><th>Cam</th><td>${kac(camTuru(cam.tur)[1])}${cam.yuzey !== 'duz' && !camOpak(cam.tur) ? ' · ' + kac(CAM_YUZEYLERI.find(y => y[0] === cam.yuzey)[1]) + ' yüzey' : ''}</td></tr>` : ''}</tbody></table>`);
 
   // Proje çizimleri: her oda için plan ve duvar görünüşleri (sayfa başına iki çizim)
   const cizimler = [];

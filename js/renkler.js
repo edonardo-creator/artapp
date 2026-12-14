@@ -3,7 +3,7 @@
 // ekranda yaklaşık görünür; kesin renk için kartelaya bakılır. Dekor adları levha üreticilerinin ürün adlarıdır: uygulama
 // başkalarına verilecekse kullanıcının kararıyla çıkarılır ya da değiştirilir. Tabloyu elle düzenlemeyin.
 import { malzemeAdi } from './malzemeler.js';
-export const RENK_GRUPLARI = [['Temel', 'Temel renkler'], ['RAL', 'RAL'], ['Panel', 'Panel dekorları'], ['MDF', 'MDF dekorları'], ['Sunta', 'Sunta dekorları']];
+export const RENK_GRUPLARI = [['Temel', 'Temel renkler'], ['RAL', 'RAL'], ['Panel', 'Panel dekorları'], ['MDF', 'MDF lam dekorları'], ['Sunta', 'Sunta lam dekorları']];
 // [grup, ad, renk]
 export const RENK_KATALOG = [
   ['Temel', 'Mat beyaz', '#eceae4'],

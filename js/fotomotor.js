@@ -33,6 +33,8 @@
 //   ARTAPP eki (2026-11-22), duvar ve tezgah arası desenleri; yüzeyin yönüne göre döşenir (yan duvarlarda da doğru):
 //   19 tuğla (25 × 7,5 cm, şaşırtmalı)      20 kare fayans (20 × 20)   21 mozaik (5 × 5)        22 çizgili duvar kağıdı (7,5 cm'de bir)
 //   23 brüt beton (120 cm'de kalıp derzi)   24 metro fayans (15 × 7,5; 14'ün yöne duyarlısı)    25 tuğla, tezgah arası (20 × 6)
+//   ARTAPP eki (2026-12-14), cam yüzeyleri: 26 nervürlü (12,5 mm'de bir dikey yiv; arkasını yatayda kırar)  27 satina (ipeksi mat)
+//   28 buzlu (desenli, parçacıklı). Işığı düz cam (5) gibi geçirir, geçen ışının yönünü yüzeyin biçimine göre saptırır.
 //   Bu kodlar eB Creator'daki asıl motorda yoktur; 1–18 arasındaki kodların sonucu değişmemiştir.
 // makeTracer(SC) → { tile(x, y, w, h, örnek, tohum): Float32Array (piksel başına r g b ve parlaklık karesi toplamı),
 //                    gbuf(x, y, w, h): Float32Array (piksel başına albedo r g b, normal x y z, derinlik) }
@@ -103,7 +105,7 @@ export function makeTracer(SC){
      else if(tN<=tF&&tN>.015&&tN<hT){hT=tN;hI=bi;hA=ax;hC=0;hS=ax==0?(dx>0?-1:1):ax==1?(dy>0?-1:1):(dz>0?-1:1)}}}
    else{stk[sp++]=l;stk[sp++]=r}}
   return hI>=0};
- const vis=(ox,oy,oz,dx,dy,dz,tmax)=>{if(!isect(ox,oy,oz,dx,dy,dz,tmax))return true;const m=BX[hI*10+9];return m==5||m==9};
+ const vis=(ox,oy,oz,dx,dy,dz,tmax)=>{if(!isect(ox,oy,oz,dx,dy,dz,tmax))return true;const m=BX[hI*10+9];return m==5||m==9||(m>=26&&m<=28)};
  const hsh=(x,y,z)=>{let h=(x*374761393+y*668265263+z*1274126177)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
  const vn=(x,y,z)=>{const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),fx=x-X,fy=y-Y,fz=z-Z,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),w=fz*fz*(3-2*fz);
   const L=(a,b,t)=>a+(b-a)*t;
@@ -112,7 +114,8 @@ export function makeTracer(SC){
  // malzeme: albedo + parlaklık
  const M=new Float32Array(6),TX=SC.tex||null,TXL=SC.texler||null,KBI=SC.kbi||null,KAB=SC.kab||null,LUT=new Float32Array(256);for(let i=0;i<256;i++)LUT[i]=Math.pow(i/255,2.2);// r g b sp rough metal
  const surf=(q,px,py,pz,ax)=>{const mat=BX[q+9];let ar=BX[q+6],ag=BX[q+7],ab=BX[q+8],rough=.6,sp=.03,metal=0;
-  if(mat==2||mat==12||mat==7){let f;
+  if(mat==27||mat==28){ar=.5+.45*ar;ag=.5+.45*ag;ab=.5+.45*ab;rough=.5;sp=.04}
+  else if(mat==2||mat==12||mat==7){let f;
    if(mat==7){const row=Math.floor(pz/19),off=hsh(row,7,3)*140,seg=Math.floor((px+off)/140),vv=.86+.24*hsh(seg,row,11);f=wood(px+off,pz*1.7,py)*vv;const fr=(pz/19)-row,fs=((px+off)/140)-seg;if(fr<.02||fs<.006)f*=.55;sp=.05;rough=.25}
    else if(mat==12){f=wood(px+pz*.1,pz,py);sp=.07;rough=.15}
    else{f=ax==0?wood(py,pz,px):ax==2?wood(py,px,pz):wood(px,pz,py);sp=.05;rough=.3}
@@ -161,6 +164,13 @@ export function makeTracer(SC){
  const sunD=SC.sun,sunC=SC.sunC,cam=SC.cam,EX=SC.exp||1,LE=SC.led||7;
  const INS=SC.inside,NIGHT=SC.night,env=(dx,dy,dz)=>{if(NIGHT){if(dy<0)return[.012,.012,.012];const az=Math.atan2(dz,dx),th=.03+.11*vn(az*7+3,1,1)+.05*vn(az*23,2,2);if(dy<th)return[.012*EX,.02*EX,.012*EX];const t=Math.min(1,dy*2.2);return[(.85*(1-t)+.06*t)*.55*EX,(.48*(1-t)+.09*t)*.55*EX,(.26*(1-t)+.2*t)*.55*EX]}if(dy<0)return[.34*EX,.33*EX,.31*EX];const t=Math.pow(dy,.6);return[(1.05-.25*t)*EX,(1.06-.18*t)*EX,(1.08+.05*t)*EX]};
  const res=new Float32Array(3),BP=new Float64Array(3),BN=new Float64Array(3),PL=SC.pl||[],NP=PL.length/7;
+ /* ARTAPP eki: desenli cam. Yüzeyin o noktadaki yatay (u) ve düşey (v) eğimi CE içine yazılır; sacilma: rastgele dağılma */
+ const CE=new Float64Array(3);
+ const yivTon=()=>{const e=Math.abs(CE[0])/.575;return 1-.55*e*e*e};/* nervürlü camda yivin dibinde cam kalındır, ışığı daha çok tutar */
+ const camEgim=(mat,px,py,pz)=>{const u=hA==0?pz:px,v=py;CE[0]=0;CE[1]=0;CE[2]=0;
+  if(mat==26){const f=u/1.25;CE[0]=((f-Math.floor(f))-.5)*1.15;CE[2]=.03}
+  else if(mat==27)CE[2]=.5;
+  else{const h=(a,b)=>vn(a*1.1,b*1.1,3.7)*.65+vn(a*2.9,b*2.9,8.1)*.35,s=.12,c=h(u,v);CE[0]=(h(u+s,v)-c)/s*.75;CE[1]=(h(u,v+s)-c)/s*.75;CE[2]=.1}};
  const radiance=(ox,oy,oz,dx,dy,dz)=>{let tr=1,tg=1,tb=1,lr=0,lg=0,lb=0,spec=true;
   let prim=true,skip=0;
   for(let depth=0;depth<6;depth++){
@@ -168,11 +178,20 @@ export function makeTracer(SC){
    const q=hI*10,mat=BX[q+9];
    const px=ox+dx*hT,py=oy+dy*hT,pz=oz+dz*hT;let nx=0,ny=0,nz=0;const cv=hC;if(cv){nx=hNx;ny=hNy;nz=hNz}else if(hA==0)nx=hS;else if(hA==1)ny=hS;else nz=hS;
    if(mat==13&&prim&&!INS&&skip<2){ox=px+dx*.06;oy=py+dy*.06;oz=pz+dz*.06;depth--;skip++;continue}
-   if(!cv&&mat!=7&&mat!=10&&mat!=13&&mat!=14&&mat!=15&&mat!=17&&mat!=9&&mat!=5){BP[0]=px;BP[1]=py;BP[2]=pz;BN[0]=nx;BN[1]=ny;BN[2]=nz;let ch=0;
+   if(!cv&&mat!=7&&mat!=10&&mat!=13&&mat!=14&&mat!=15&&mat!=17&&mat!=9&&mat!=5&&!(mat>=26&&mat<=28)){BP[0]=px;BP[1]=py;BP[2]=pz;BN[0]=nx;BN[1]=ny;BN[2]=nz;let ch=0;
     for(let a=0;a<3;a++){if(a==hA)continue;const lo=BX[q+a],hi=BX[q+3+a],sz=hi-lo,r=Math.min(.45,sz*.3);if(r<.06)continue;const d0=BP[a]-lo,d1=hi-BP[a];if(d0<r){BN[a]-=(1-d0/r)*.9;ch=1}else if(d1<r){BN[a]+=(1-d1/r)*.9;ch=1}}
     if(ch){const l=Math.hypot(BN[0],BN[1],BN[2]);nx=BN[0]/l;ny=BN[1]/l;nz=BN[2]/l}}
    kabar(q,px,py,pz,nx,ny,nz);const kT=kbT;if(dx*kbX+dy*kbY+dz*kbZ<-.03){nx=kbX;ny=kbY;nz=kbZ}/* ARTAPP eki: kapak kabartması */
    if(mat==9){if(spec){lr+=tr*BX[q+6]*LE;lg+=tg*BX[q+7]*LE;lb+=tb*BX[q+8]*LE}break}
+   /* satina ve buzlu camın yüzeyi ışığın bir bölümünü kendisi dağıtır (sütlü görünüm): o ışınlar aşağıda mat yüzey gibi işlenir */
+   if(mat>=26&&mat<=28&&!(mat>26&&rnd()<(mat==27?.5:.08+.5*vn(px*2.3,py*2.3,pz*2.3)))){camEgim(mat,px,py,pz);let jx,jy,jz;do{jx=rnd()*2-1;jy=rnd()*2-1;jz=rnd()*2-1}while(jx*jx+jy*jy+jz*jz>1);
+    const c=-(dx*nx+dy*ny+dz*nz),F=.04+.96*Math.pow(1-Math.min(1,Math.abs(c)),5),yan=rnd()<F+.06,g=yan?.35:1;
+    if(yan){const k=2*(dx*nx+dy*ny+dz*nz);dx-=k*nx;dy-=k*ny;dz-=k*nz;ox=px+nx*.02;oy=py+ny*.02;oz=pz+nz*.02}
+    else{tr*=.8*BX[q+6]+.2;tg*=.84*BX[q+7]+.16;tb*=.86*BX[q+8]+.14;ox=px;oy=py;oz=pz}
+    if(mat==26){const y=yivTon();tr*=y;tg*=y;tb*=y}
+    const s=dx*nx+dy*ny+dz*nz;if(hA==0)dz+=CE[0]*g;else if(hA==2)dx+=CE[0]*g;dy+=CE[1]*g;dx+=jx*CE[2];dy+=jy*CE[2];dz+=jz*CE[2];
+    const s2=dx*nx+dy*ny+dz*nz;if(s2*s<=0){dx+=nx*(s-s2);dy+=ny*(s-s2);dz+=nz*(s-s2)}/* ışın camın aynı yanında kalır */
+    const l=Math.hypot(dx,dy,dz);dx/=l;dy/=l;dz/=l;if(!yan){ox+=dx*.03;oy+=dy*.03;oz+=dz*.03}continue}
    if(mat==5){const c=-(dx*nx+dy*ny+dz*nz),F=.04+.96*Math.pow(1-Math.abs(c),5);
     if(rnd()<F+.05){const k=2*(dx*nx+dy*ny+dz*nz);dx-=k*nx;dy-=k*ny;dz-=k*nz;ox=px+nx*.02;oy=py+ny*.02;oz=pz+nz*.02}
     else{tr*=.8*BX[q+6]+.2;tg*=.84*BX[q+7]+.16;tb*=.86*BX[q+8]+.14;ox=px+dx*.03;oy=py+dy*.03;oz=pz+dz*.03}
@@ -220,6 +239,8 @@ export function makeTracer(SC){
    out[o]=out[o+1]=out[o+2]=1;out[o+6]=1e5;
    for(let k=0;k<4;k++){if(!isect(ox,oy,oz,dx,dy,dz,1e6))break;const q=hI*10,mat=BX[q+9],px=ox+dx*hT,py=oy+dy*hT,pz=oz+dz*hT;tt+=hT;
     if(mat==5||(mat==13&&!INS)){ox=px+dx*.05;oy=py+dy*.05;oz=pz+dz*.05;continue}
+    if(mat>=26&&mat<=28){/* ARTAPP eki: desenli camda ilk görünen yüzey camın kendisidir; arkası keskin sanılıp süzgeçte geri gelmesin */
+     camEgim(mat,px,py,pz);if(mat==26)out[o]=out[o+1]=out[o+2]=yivTon();const n0=hA==0?hS:0,n2=hA==2?hS:0,ex=hA==2?CE[0]*.5:0,ez=hA==0?CE[0]*.5:0,ey=CE[1]*.5+(hA==1?hS:0),l=Math.hypot(n0+ex,ey,n2+ez);out[o+3]=(n0+ex)/l;out[o+4]=ey/l;out[o+5]=(n2+ez)/l;out[o+6]=tt;break}
     if(mat==9){out[o]=out[o+1]=out[o+2]=1}else{surf(q,px,py,pz,hA);out[o]=Math.max(.02,M[0]);out[o+1]=Math.max(.02,M[1]);out[o+2]=Math.max(.02,M[2]);if(M[5]){out[o]=out[o+1]=out[o+2]=Math.max(.05,(M[0]+M[1]+M[2])/3)}}
     if(hC){out[o+3]=hNx;out[o+4]=hNy;out[o+5]=hNz}else{out[o+3]=hA==0?hS:0;out[o+4]=hA==1?hS:0;out[o+5]=hA==2?hS:0}
     if(KBI&&mat!=9){kabar(q,px,py,pz,out[o+3],out[o+4],out[o+5]);if(kbT!=1||kbX!=out[o+3]||kbY!=out[o+4]||kbZ!=out[o+5]){out[o]*=kbT;out[o+1]*=kbT;out[o+2]*=kbT;out[o+3]=kbX;out[o+4]=kbY;out[o+5]=kbZ}}/* ARTAPP eki */
