@@ -3,10 +3,15 @@
 // ortalama rengine çekilir (plan, DXF ve resmin yüklenemediği durumlar için); 3B çizimde ve fotoğrafta plakanın resmi doku olur.
 import { TEZGAH_TEMEL, TEZGAH_MARKALARI, TEZGAH_GRUPLARI, TEZGAH_YUZEYLERI, TEZGAH_KATALOG } from './tezgah-veri.js';
 import { malzemeRenkten, malzemeYazisi } from './malzemeler.js';
+import { desenKucuk, desenKucukGec } from './desen-ciz.js';
 
 export { TEZGAH_TEMEL, TEZGAH_MARKALARI, TEZGAH_GRUPLARI, TEZGAH_YUZEYLERI, TEZGAH_KATALOG };
 
-const kayit = k => k && { id: k[0], marka: k[1], grup: k[2], ad: k[3], renk: k[4], yuzeyler: k[5], olcek: k[6] || 320, not: k[7], resim: '' };
+// false yapılırsa plaka resimleri kullanılmaz, yerlerine uygulamanın kendi çizdiği desen gelir (desen-ciz.js)
+export const TEZGAH_RESIMLI = true;
+const cizim = (k, ciz) => { const cm = k[6] || 320; return ciz(k[0], cm * 10, cm * 5, false, 1400); };
+// resim: küçük resim; kartResmi: uzun listede kullanılan biçimi (çizilecekse kart ekrana gelince çizilir)
+const kayit = k => k && { id: k[0], marka: k[1], grup: k[2], ad: k[3], renk: k[4], yuzeyler: k[5], olcek: k[6] || 320, not: k[7], get resim() { return !k[8] ? '' : TEZGAH_RESIMLI ? `img/tezgah/${k[0]}.jpg` : cizim(k, desenKucuk); }, get kartResmi() { return k[8] && !TEZGAH_RESIMLI ? cizim(k, desenKucukGec) : this.resim; } };
 export const tezgahBilgisi = id => kayit(TEZGAH_KATALOG.find(k => k[0] === id)) || null;
 // Markanın bir grubundaki plakalar (grup boşsa markanın hepsi)
 export const tezgahListesi = (marka, grup = '') => TEZGAH_KATALOG.filter(k => k[1] === marka && (!grup || k[2] === grup)).map(kayit);

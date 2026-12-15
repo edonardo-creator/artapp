@@ -39,7 +39,7 @@ export function tacRengi(p) {
   const r = p?.renk || {};
   return p?.ayar?.tacRenk === 'kapak' ? (r.kapak || r.ustKapak || '') : (r.ustKapak || r.kapak || '');
 }
-export const tacResmi = () => ''; // yayın kopyasında katalog resmi yok
+export const tacResmi = kod => kod && kod !== 'duz' && TAC_MODELLERI.some(t => t[0] === kod) ? `img/tac/${kod}.jpg` : '';
 
 // Görünüş ve katalog için profil çizgileri: üstten oranlar (katman sınırları) ve diş sırası
 export function tacCizgileri(kod) {

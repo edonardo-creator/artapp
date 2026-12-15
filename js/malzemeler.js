@@ -10,17 +10,19 @@
 // kimliğidir. Böylece dekor seçilmiş yüzeyler ve önceden kaydedilmiş projeler kendiliğinden gerçek desenle çizilir.
 import { MALZEME, MALZEME_BOLUMLERI } from './malzeme-veri.js';
 import { DESEN } from './desen-veri.js';
+import { desenVar, desenKucuk, desenKucukGec } from './desen-ciz.js';
 export { MALZEME_BOLUMLERI };
 
-// Yayın kopyasında (internet) false yapılır: doku ve önizleme resimleri orada yoktur; malzemeler adlarıyla ve imza rengiyle görünür.
-export const MALZEME_RESIMLI = false;
-export const DESEN_RESIMLI = false; // levha dekorlarının desen resimleri (img/desen); yayın kopyasında o da kapanır
+// false yapılırsa üreticilerin doku ve önizleme resimleri kullanılmaz; yerlerine uygulamanın kendi çizdiği desen gelir (desen-ciz.js;
+// kayıtta cizim: true), çizimi olmayan ürün (duvar kağıdı, karo…) imza rengiyle düz görünür. İnternetteki kopyada da true kalır (2026-12-15).
+export const MALZEME_RESIMLI = true;
+export const DESEN_RESIMLI = true; // levha dekorlarının desen resimleri (img/desen)
 
-const kayit = k => ({ id: k[0], bolum: k[1], marka: k[2], ad: k[3], renk: k[4], en: k[5], boy: k[6], damar: k[7], parlak: !!k[8], dokulu: !!k[9] && MALZEME_RESIMLI });
+const kayit = k => ({ id: k[0], bolum: k[1], marka: k[2], ad: k[3], renk: k[4], en: k[5], boy: k[6], damar: k[7], parlak: !!k[8], dokulu: !!k[9] && (MALZEME_RESIMLI || desenVar(k[0])), cizim: !!k[9] && !MALZEME_RESIMLI && desenVar(k[0]) });
 const renkten = new Map(MALZEME.map(k => [k[4], k]));
 // Levha dekorunun kaydı: malzeme kaydıyla aynı biçimde. dekor: renk kataloğunun dekoru; resimli: küçük resmi var (desensiz ama ışıltılı
 // yüzeylerde doku yoktur, küçük resim vardır)
-const dekorKayit = k => ({ id: k[1] || 'r' + k[0].slice(1), bolum: k[2], marka: k[3], ad: k[4], renk: k[0], en: k[5], boy: k[6], damar: k[7], parlak: !!k[8], dokulu: !!k[9] && DESEN_RESIMLI, dekor: true, resimli: !!k[1] && DESEN_RESIMLI });
+const dekorKayit = k => ({ id: k[1] || 'r' + k[0].slice(1), bolum: k[2], marka: k[3], ad: k[4], renk: k[0], en: k[5], boy: k[6], damar: k[7], parlak: !!k[8], dokulu: !!k[9] && (DESEN_RESIMLI || desenVar(k[1])), cizim: !!k[9] && !DESEN_RESIMLI && desenVar(k[1]), dekor: true, resimli: !!k[1] && DESEN_RESIMLI });
 const dekordan = new Map(DESEN.map(k => [k[0], k]));
 const duzDekor = k => !k[1] && !k[8]; // desensiz ve mat dekor yalnızca bir renktir (ör. #ffffff); malzeme sayılmaz, adı renk kataloğundan gelir
 const hexDuz = h => String(h || '').toLowerCase();
@@ -32,9 +34,11 @@ export const malzemeAdi = hex => renkten.get(hexDuz(hex))?.[3] || '';
 export const malzemeTamAdi = hex => { const k = renkten.get(hexDuz(hex)); return k ? `${k[3]} · ${k[2]}` : ''; };
 // Ürün adı ve (biliniyorsa) markası: kayıttan
 export const malzemeYazisi = m => m ? m.ad + (m.marka ? ' · ' + m.marka : '') : '';
-// Resim yolları (dokusuz, düz renkli malzemede resim yoktur)
-export const malzemeOnizleme = m => m?.dekor ? (m.resimli ? `img/desen/k/${m.id}.jpg` : '') : m?.dokulu ? `img/malzeme/k/${m.id}.jpg` : '';
-export const malzemeDokusu = m => m?.dokulu ? `img/${m.dekor ? 'desen' : 'malzeme'}/d/${m.id}.jpg` : '';
+// Resim yolları (dokusuz, düz renkli malzemede resim yoktur). Çizilmiş desende küçük resim veri adresidir, doku ise sahnede çizilir (desenTuvali).
+export const malzemeOnizleme = m => m?.cizim ? desenKucuk(m.id, m.en, m.boy, m.damar === 'x') : m?.dekor ? (m.resimli ? `img/desen/k/${m.id}.jpg` : '') : m?.dokulu ? `img/malzeme/k/${m.id}.jpg` : '';
+// Katalog kartında kullanılan biçim: çizilecek desen kart ekrana gelince çizilir (resimAlani, desenleriDoldur)
+export const malzemeKartResmi = m => m?.cizim ? desenKucukGec(m.id, m.en, m.boy, m.damar === 'x') : malzemeOnizleme(m);
+export const malzemeDokusu = m => m?.dokulu && !m.cizim ? `img/${m.dekor ? 'desen' : 'malzeme'}/d/${m.id}.jpg` : '';
 // Levha dekorunun katalogdaki üreticisi ('' ise bilinmiyor ya da genel renk)
 export const dekorMarkasi = hex => dekordan.get(hexDuz(hex))?.[3] || '';
 

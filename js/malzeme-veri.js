@@ -1,5 +1,5 @@
 // ARTAPP gerçek malzeme kataloğu verisi. malzeme-uret.mjs üretir (kaynak: bu bilgisayarda kurulu çizim programının malzeme kitaplığı); elle düzenlemeyin.
-// Dokular ve adlar üreticilerin ürün görselleri ve ürün adlarıdır: yalnızca atölyenin kendi kullanımı içindir (bkz. malzeme-uret.mjs).
+// Dokular ve adlar üreticilerin ürün görselleri ve ürün adlarıdır: kullanıcı kararıyla (2026-12-15) internetteki kopyada da yayınlanır (bkz. malzeme-uret.mjs).
 export const MALZEME_BOLUMLERI = [["levha","Levha ve kapak"],["tezgah","Tezgah"],["zemin","Zemin"],["duvar","Duvar"]];
 // [kimlik, bölüm, marka, ad, imza rengi, dokunun gerçek eni (mm), boyu (mm), damar yönü ('y': resimde düşey, 'x': yatay, '': yok), parlak yüzey, dokulu (0: düz renk)]
 export const MALZEME = [

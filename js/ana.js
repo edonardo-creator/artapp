@@ -60,7 +60,8 @@ import { islemeKurali, islemeVarsayilanKoy, ISLEME_KURAL } from './isleme.js';
 try { islemeVarsayilanKoy(JSON.parse(localStorage.getItem('kurgu.isleme.v1') || '{}')); } catch { /* depolama kapalı ya da bozuk kayıt: uygulamanın ölçüleri */ }
 import { DEKOR_GRUPLARI, dekorAyari } from './dekor.js';
 import { RENK_GRUPLARI, renkAra, renkAdi } from './renkler.js';
-import { MALZEME_BOLUMLERI, malzemeAra, malzemeMarkalari, malzemeRenkten, malzemeOnizleme, malzemeYazisi, dekorMarkasi } from './malzemeler.js';
+import { MALZEME_BOLUMLERI, malzemeAra, malzemeMarkalari, malzemeRenkten, malzemeOnizleme, malzemeKartResmi, malzemeYazisi, dekorMarkasi } from './malzemeler.js';
+import { resimAlani, desenleriDoldur } from './desen-ciz.js';
 import { KAPAK_GRUPLARI, KAPAK_STILLERI, kapakOnizleme, camOnizleme, camOpak, kapakStili, camAyari, camTuru, alRengi, CAM_TURLERI, CAM_YUZEYLERI, AL_RENKLERI } from './kapaklar.js';
 import { esitKur, esitle, esitPlanla, esitSilindi, esitAyarDegisti, esitDurum, sonrakiTarih } from './esit.js';
 
@@ -1533,7 +1534,7 @@ const rkUrunHedef = { tezgah: 'tezgah', cam: 'cam', kapak: 'kapakModel', kulp: '
 const rkSeciliVar = alan => rkSeciliModuller().some(m => alan(alanlar(m)));
 const URUN_BOLUMLERI = {
   tezgah: { baslik: 'Tezgah plakası', bos: 'Bütün plakalar', ara: 'Plaka adı ara (ör. calacatta, cement)', hedefler: () => [['tezgah', 'Tezgah']],
-    suzgec: () => Object.entries(TEZGAH_MARKALARI), liste: () => Object.keys(TEZGAH_MARKALARI).flatMap(m => tezgahListesi(m)).map(t => ({ kod: t.id, ad: t.ad, grup: t.marka, ek: TEZGAH_MARKALARI[t.marka], resim: t.resim, renk: t.renk })),
+    suzgec: () => Object.entries(TEZGAH_MARKALARI), liste: () => Object.keys(TEZGAH_MARKALARI).flatMap(m => tezgahListesi(m)).map(t => ({ kod: t.id, ad: t.ad, grup: t.marka, ek: TEZGAH_MARKALARI[t.marka], resim: t.kartResmi, renk: t.renk })),
     secili: () => [tezgahSecimi(P)?.id], koy: kod => tezgahPlakaKoy(kod) },
   cam: { baslik: 'Cam', bos: '', ara: '', hedefler: () => [['cam', 'Kapak camı']], suzgec: () => [],
     liste: () => { const c = camAyari(P.ayar); return [{ bolum: 'Cam türü' }, ...CAM_TURLERI.map(t => ({ kod: 'tur:' + t[0], ad: t[1], cizim: camOnizleme(t[0], c.yuzey) })), { bolum: 'Cam yüzeyi' }, ...CAM_YUZEYLERI.map(y => ({ kod: 'yuzey:' + y[0], ad: y[1], ipucu: y[2], cizim: camOnizleme(camOpak(c.tur) ? 'duz' : c.tur, y[0]) })),
@@ -1583,30 +1584,31 @@ function rkListeCiz(U, bolum, secili) {
   $('#rkAra').hidden = !!U && !U.ara;
   $('#rkAra').placeholder = U ? U.ara : bolum ? 'Malzeme adı ya da kodu ara (ör. ceviz, H1113, 8301)' : 'Renk, dekor adı ya da numarası ara (ör. 7016, ceviz, sonoma)';
   const kart = (veri, kod, ad, ipucu, ic, sinif = 'rkMalz') => `<button type="button" class="rkRenk ${sinif}${secili.includes(kod) ? ' secili' : ''}" ${veri}="${kacis(kod)}" title="${kacis(ipucu)}">${ic}<span>${kacis(ad)}</span></button>`;
-  const kutucuk = (renk, on) => `<i style="background:${renk}">${on ? `<img loading="lazy" decoding="async" src="${on}" alt="">` : ''}</i>`;
+  const kutucuk = (renk, on) => `<i style="background:${renk}">${on ? `<img loading="lazy" decoding="async" ${resimAlani(on)} alt="" onerror="this.remove()">` : ''}</i>`;
   let kartlar, yok;
   if (U) {
     const y = aramaSade(rkYazi).split(/\s+/).filter(Boolean); yok = 'Bu adla ürün bulunamadı.';
     kartlar = urunler.filter(u => u.bolum || ((!rkMarka || u.grup === rkMarka) && y.every(s => aramaSade(u.ad + ' ' + (u.ek || '')).includes(s))))
       .map(u => u.bolum ? `<h3 class="rkBaslik">${u.bolum}</h3>` : kart('data-rk-urun', u.kod, u.ad, [u.ad, u.ek, u.ipucu].filter(Boolean).join(' · '), u.cizim ? `<i>${u.cizim}</i>` : kutucuk(u.renk || '#fff', u.resim), 'rkMalz rk-' + rkUrun()));
-  } else if (bolum) { yok = 'Bu adla malzeme bulunamadı.'; kartlar = malzemeAra(bolum, rkMarka, rkYazi).map(m => kart('data-rk', m.renk, m.ad, malzemeYazisi(m), kutucuk(m.renk, malzemeOnizleme(m)))); }
+  } else if (bolum) { yok = 'Bu adla malzeme bulunamadı.'; kartlar = malzemeAra(bolum, rkMarka, rkYazi).map(m => kart('data-rk', m.renk, m.ad, malzemeYazisi(m), kutucuk(m.renk, malzemeKartResmi(m)))); }
   else { // renkler ve levha dekorları: gerçek desenli dekorlar önce, düz renkler arkasından kendi başlığıyla gelir
     yok = 'Bu adla renk bulunamadı.';
-    const on = r => malzemeOnizleme(malzemeRenkten(r[2])), sec = dekorlar.filter(r => !rkMarka || dekorMarkasi(r[2]) === rkMarka), desenli = sec.filter(on), duz = sec.filter(r => !on(r));
+    const on = r => malzemeKartResmi(malzemeRenkten(r[2])), sec = dekorlar.filter(r => !rkMarka || dekorMarkasi(r[2]) === rkMarka), desenli = sec.filter(on), duz = sec.filter(r => !on(r));
     const yap = r => { const m = dekorMarkasi(r[2]); return kart('data-rk', r[2], r[1].replace(/^(Panel|MDF lam|Sunta lam) /, ''), r[1] + (m ? ' · ' + m : ''), kutucuk(r[2], on(r)), desenli.length ? 'rkMalz' : ''); };
     const baslik = (ad, l) => desenli.length && l.length ? [`<h3 class="rkBaslik">${ad} <small>(${l.length})</small></h3>`] : [];
     kartlar = [...baslik('Desenli', desenli), ...desenli.map(yap), ...baslik('Düz renkler', duz), ...duz.map(yap)];
   }
   const kalan = Math.max(0, kartlar.length - rkSinir);
   $('#rkListe').innerHTML = (kartlar.slice(0, rkSinir).join('') + (kalan ? `<button type="button" class="rkDaha" data-rk-daha="1">Daha fazla göster (${kalan} ürün daha)</button>` : '')) || `<p class="ipucu">${yok}</p>`;
+  desenleriDoldur($('#rkListe'));
 }
 const aramaSade = s => String(s).toLocaleLowerCase('tr').replace(/[çğıöşü]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' }[c]));
 function renkDurumu(ad, simdiki) {
   const md = malzemeRenkten(simdiki);
   if (!md) return kacis(`${ad}: ${renkAdi(simdiki) || simdiki || 'seçilmedi'}. Ekrandaki ton yaklaşıktır; kesin renk için kartelaya bakın.`);
   return kacis(`${ad}: ${malzemeYazisi(md)}. `) + (md.dekor
-    ? `${md.dokulu ? `Gerçek desen; çizimde yaklaşık ${md.en} × ${md.boy} mm’de bir yinelenir. ` : ''}${md.parlak ? 'Parlak yüzey. ' : ''}Ekrandaki ton yaklaşıktır; kesin renk için kartelaya bakın.`
-    : md.dokulu ? `Gerçek doku; çizimde ${md.en} × ${md.boy} mm ölçüsünde yinelenir.` : 'Düz renk.');
+    ? `${md.dokulu ? `${md.cizim ? 'Yaklaşık desen (uygulamanın çizimi)' : 'Gerçek desen'}; çizimde yaklaşık ${md.en} × ${md.boy} mm’de bir yinelenir. ` : ''}${md.parlak ? 'Parlak yüzey. ' : ''}Ekrandaki ton yaklaşıktır; kesin renk için kartelaya bakın.`
+    : md.dokulu ? `${md.cizim ? 'Yaklaşık desen (uygulamanın çizimi)' : 'Gerçek doku'}; çizimde ${md.en} × ${md.boy} mm ölçüsünde yinelenir.` : 'Düz renk.');
 }
 function urunDurumu(urun, hedef) {
   const c = camAyari(P.ayar);
@@ -1659,7 +1661,8 @@ function tezgahKatalogCiz() {
   $('#tzGrup').innerHTML = gruplar.length ? [['', 'Hepsi'], ...gruplar].map(([k, ad]) => `<button type="button" data-tz-grup="${k}" class="${k === tzGrup ? 'aktif' : ''}">${ad}</button>`).join('') : '';
   $('#tzListe').innerHTML = tzMarka === 'temel'
     ? TEZGAH_TEMEL.map(t => `<button type="button" class="kkKart${!s && t[1] === renk && t[2] === desen ? ' secili' : ''}" data-tz-temel="${t[1]}|${t[2]}"><i class="tzRenk" style="background:${t[1]}"></i><b>${t[0]}</b></button>`).join('')
-    : tezgahListesi(tzMarka, tzGrup).map(t => `<button type="button" class="kkKart${s?.id === t.id ? ' secili' : ''}" data-tz="${t.id}" title="${t.ad}">${t.resim ? `<img src="${t.resim}" alt="" loading="lazy">` : `<i class="tzRenk" style="background:${t.renk}"></i>`}<b>${t.ad}</b></button>`).join('');
+    : tezgahListesi(tzMarka, tzGrup).map(t => `<button type="button" class="kkKart${s?.id === t.id ? ' secili' : ''}" data-tz="${t.id}" title="${t.ad}">${t.kartResmi ? `<img ${resimAlani(t.kartResmi)} alt="" loading="lazy">` : `<i class="tzRenk" style="background:${t.renk}"></i>`}<b>${t.ad}</b></button>`).join('');
+  desenleriDoldur($('#tzListe'));
   const cip = (alan, liste, deger) => `<div class="kkCip">${liste.map(([k, ad]) => `<button type="button" data-tz-ayar="${alan}:${k}" class="${k === deger ? 'aktif' : ''}">${ad}</button>`).join('')}</div>`;
   $('#tzSecim').innerHTML = s ? `<div class="tzSecili">${s.resim ? `<img src="${s.resim}" alt="">` : ''}<div><b>${TEZGAH_MARKALARI[s.marka]} · ${s.ad}</b><span>${(TEZGAH_GRUPLARI[s.marka].find(g => g[0] === s.grup) || ['', ''])[1]}${s.kod ? ` · ürün kodu ${s.kod}` : ''}${s.not ? ' · ' + s.not : ''}</span></div></div>
     <h3>Yüzey</h3>${cip('yuzey', Object.keys(s.yuzeyler).map(y => [y, TEZGAH_YUZEYLERI[y] || y]), s.yuzey)}<h3>Kalınlık</h3>${cip('kalinlik', Object.keys(s.yuzeyler[s.yuzey]).map(k => [k, k + ' mm']), s.kalinlik)}

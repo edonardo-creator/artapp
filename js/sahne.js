@@ -4,10 +4,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { parcalar, TANIM, TEZGAH_K, TEZGAH_TASMA, KAPAK_K, aksesuarBagla } from './moduller.js';
 import { donusum, yerelKutu, yon, kutu, engelMi, xEksenli, DUVAR_LISTE } from './yerlesim.js';
 import { kertilmisParcalar, cikar, KERTME_PAYI } from './kertme.js';
-import { tezgahSecimi } from './tezgahkatalog.js';
+import { TEZGAH_RESIMLI, tezgahSecimi } from './tezgahkatalog.js';
 import { dekorUret } from './dekor.js';
 import { tezgahlar, parcaRengi, parcaTabanRengi, koyult, adaEkleri, supurgelikler, tezgahSupurgelikleri, tezgahDamlaliklari, delikliDikler } from './ortak.js';
 import { malzemeRenkten, malzemeDokusu, dokuYerlesimi } from './malzemeler.js';
+import { desenTuvali, desenVar } from './desen-ciz.js';
 import { taclar, tacKutulari } from './tac.js';
 import { kulpAgi } from './kulpmodel.js';
 import { kabartmaHaritasi } from './kapakkabartma.js';
@@ -436,26 +437,43 @@ const tekrar = v => Math.max(0.25, Math.round(v * 4) / 4);
 // Resim gelene dek tezgah plakanın ortalama rengiyle düz çizilir; gelince sahne kendiliğinden yeniden kurulur.
 let plakaSec = null, sonOps = null;
 const plakaOnbellek = new Map();
+// Doku kaydını (k) tuvalden doldurur: 3B dokusu ve fotoğraf motorunun piksel dizisi
+function tuvaldenDoku(k, c) {
+  try {
+    const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data, o = new Uint8Array(c.width * c.height * 3);
+    for (let i = 0, j = 0; i < d.length; i += 4) { o[j++] = d[i]; o[j++] = d[i + 1]; o[j++] = d[i + 2]; }
+    k.veri = { w: c.width, h: c.height, d: o };
+  } catch { /* piksel okunamadıysa fotoğrafta düz renk kullanılır */ }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  k.tex = t; k.hazir = true;
+}
+// yedek: resim gelmezse (internetteki kopyada bağlantı yokken, henüz kaydedilmemiş resim) çağrılır
+function resimYukle(k, yol, bitti, yedek) {
+  const im = new Image();
+  if (yedek) im.onerror = yedek;
+  im.onload = () => {
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0);
+    tuvaldenDoku(k, c); bitti();
+  };
+  im.src = yol;
+}
+// Resim yoksa ya da gelmezse desen burada çizilir. Sırayla, çizimden hemen sonra: ekran donmasın, hepsi bitince sahne bir kez kurulsun.
+const cizSira = [];
+function desenCizdir(k, yap, bitti) {
+  cizSira.push([k, yap]); if (cizSira.length > 1) return;
+  const adim = () => { const [k2, y2] = cizSira[0], c = y2(); if (c) tuvaldenDoku(k2, c); cizSira.shift(); if (cizSira.length) setTimeout(adim, 0); else bitti(); };
+  setTimeout(adim, 0);
+}
 function plaka(id) {
   let k = plakaOnbellek.get(id);
   if (k) return k;
   k = { tex: null, veri: null, hazir: false };
   plakaOnbellek.set(id, k);
-  const im = new Image();
-  im.onload = () => {
-    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
-    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
-    try {
-      const d = g.getImageData(0, 0, c.width, c.height).data, o = new Uint8Array(c.width * c.height * 3);
-      for (let i = 0, j = 0; i < d.length; i += 4) { o[j++] = d[i]; o[j++] = d[i + 1]; o[j++] = d[i + 2]; }
-      k.veri = { w: c.width, h: c.height, d: o };
-    } catch { /* piksel okunamadıysa fotoğrafta düz renk kullanılır */ }
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    k.tex = t; k.hazir = true;
-    if (proje && sonOps && plakaSec?.id === id) ciz(proje, sonOps);
-  };
-  /* yayın kopyasında plaka resmi yok: tezgah katalog rengiyle çizilir */
+  const s = plakaSec?.id === id ? plakaSec : null, bitti = () => { if (proje && sonOps && plakaSec?.id === id) ciz(proje, sonOps); };
+  const ciz = () => { if (s) desenCizdir(k, () => desenTuvali(id, s.olcek * 10, s.olcek * 5, false), bitti); };
+  if (TEZGAH_RESIMLI) resimYukle(k, `img/tezgah/${id}.jpg`, bitti, ciz); else ciz();
   return k;
 }
 
@@ -469,21 +487,9 @@ function gercekDoku(md) {
   if (k) return k;
   k = { tex: null, veri: null, hazir: false };
   dokuOnbellek.set(md.id, k);
-  const im = new Image();
-  im.onload = () => {
-    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
-    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
-    try {
-      const d = g.getImageData(0, 0, c.width, c.height).data, o = new Uint8Array(c.width * c.height * 3);
-      for (let i = 0, j = 0; i < d.length; i += 4) { o[j++] = d[i]; o[j++] = d[i + 1]; o[j++] = d[i + 2]; }
-      k.veri = { w: c.width, h: c.height, d: o };
-    } catch { /* piksel okunamadıysa fotoğrafta düz renk kullanılır */ }
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    k.tex = t; k.hazir = true;
-    if (proje && sonOps) ciz(proje, sonOps);
-  };
-  im.src = malzemeDokusu(md);
+  const bitti = () => { if (proje && sonOps) ciz(proje, sonOps); };
+  const ciz = () => desenCizdir(k, () => desenTuvali(md.id, md.en, md.boy, md.damar === 'x'), bitti);
+  if (md.cizim) ciz(); else resimYukle(k, malzemeDokusu(md), bitti, desenVar(md.id) ? ciz : null); // resim gelmezse yaklaşık desen çizilir
   return k;
 }
 // Gerçek malzemeli yüzeyin doku yerleşimi. u, v: yüzeyin iki kenarı (mm); damarYon: damarın uzanacağı kenar; kayma: dokunun

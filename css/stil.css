@@ -743,6 +743,7 @@ body.vitrin #tuval { cursor: grab; }
 .rkIzgara:has(.rkMalz) { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 .rkMalz i { height: 72px; overflow: hidden; }
 .rkMalz img { display: block; width: 100%; height: 100%; object-fit: cover; }
+img[data-ciz] { opacity: 0; } /* deseni henüz çizilmemiş kart: arkadaki düz renk görünür */
 .rkMalz svg { display: block; width: 100%; height: 100%; }
 /* Ürün bölümleri: plaka geniş, kapak boylu, kulp beyaz zeminde bütün görünür */
 .rkIzgara:has(.rk-kapak) { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
