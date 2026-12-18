@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '18.12.2026 10:21';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '18.12.2026 20:58';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
@@ -31,6 +31,14 @@
     <symbol id="i-ileri" viewBox="0 0 16 16"><path d="M10 3.5 13.5 7 10 10.5"/><path d="M13.5 7h-7a4 4 0 0 0 0 8H8" transform="translate(0 -2)"/></symbol>
     <symbol id="i-ara" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></symbol>
     <symbol id="i-arti" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+    <symbol id="i-eksi" viewBox="0 0 16 16"><path d="M3 8h10"/></symbol>
+    <symbol id="i-buyut" viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></symbol>
+    <symbol id="i-kucult" viewBox="0 0 16 16"><path d="M13 7H9V3M9 7l4.5-4.5M3 9h4v4M7 9l-4.5 4.5"/></symbol>
+    <symbol id="i-odak" viewBox="0 0 16 16"><path d="M2.5 3v10M13.5 3v10M7 8H4.8M6.3 6 4.5 8l1.8 2M9 8h2.2M9.7 6l1.8 2-1.8 2"/></symbol>
+    <symbol id="i-alantek" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1"/></symbol>
+    <symbol id="i-alanalt" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M2 9h12M8 9v4"/></symbol>
+    <symbol id="i-alanyan" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M9 3v10M9 8h5"/></symbol>
+    <symbol id="i-alandort" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M8 3v10M2 8h12"/></symbol>
     <symbol id="i-klasor" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></symbol>
     <symbol id="i-cizim" viewBox="0 0 16 16"><path d="M3 2.5h7l3 3V13a.5.5 0 0 1-.5.5h-9A.5.5 0 0 1 3 13z"/><path d="M10 2.5v3h3M5.5 8.5h5M5.5 11h3"/></symbol>
     <symbol id="i-sunum" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="8" rx="1"/><path d="M8 11v2.5M5.5 13.5h5"/></symbol>
@@ -74,6 +82,14 @@
       <button data-vt="foto" class="vt-genis" aria-pressed="false" title="Ekrandaki bakış fotoğraf gibi çizilir; kamerayı oynatınca yeniden çekilir"><svg class="ik" aria-hidden="true"><use href="#i-kamera"/></svg><span>Fotoğraf</span></button>
       <button data-vt="cik" class="ana" title="Çizime döner (Esc)">Gösterimden çık</button>
     </div>
+    <!-- Masaüstü düzeni: çizim alanının yerleşimi (masaustu.js) -->
+    <div id="alanSec" role="group" aria-label="Çizim alanının yerleşimi">
+      <button type="button" class="ikon" data-alan-sec="tek" aria-label="Yalnız 3B çizim" title="Yalnız 3B çizim"><svg class="ik" aria-hidden="true"><use href="#i-alantek"/></svg></button>
+      <button type="button" class="ikon" data-alan-sec="alt" aria-label="Çizimler altta" title="3B çizim, altında plan ve duvar görünüşü"><svg class="ik" aria-hidden="true"><use href="#i-alanalt"/></svg></button>
+      <button type="button" class="ikon" data-alan-sec="yan" aria-label="Çizimler yanda" title="3B çizim, yanında plan ve duvar görünüşü"><svg class="ik" aria-hidden="true"><use href="#i-alanyan"/></svg></button>
+      <button type="button" class="ikon" data-alan-sec="dort" aria-label="Dört görünüş" title="Dört görünüş: 3B, plan ve iki duvar"><svg class="ik" aria-hidden="true"><use href="#i-alandort"/></svg></button>
+      <button type="button" class="ikon" id="odakDugme" aria-pressed="false" aria-label="Geniş çizim" title="Geniş çizim: yan paneller kenara çekilir (G)"><svg class="ik" aria-hidden="true"><use href="#i-odak"/></svg></button>
+    </div>
     <div class="arac">
       <div class="grup">
         <button id="geri" class="ikon" title="Geri al (Ctrl+Z)" aria-label="Geri al"><svg class="ik" aria-hidden="true"><use href="#i-geri"/></svg></button>
@@ -90,7 +106,7 @@
       <div class="menu-sarma">
         <button id="digerAc" class="ikon" title="Diğer işlemler" aria-label="Diğer işlemler" aria-haspopup="menu" aria-expanded="false"><svg class="ik" aria-hidden="true"><use href="#i-nokta"/></svg></button>
         <div id="digerMenu" class="menu" role="menu" hidden>
-          <button class="yalniz-dar" data-tikla="yeni" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-arti"/></svg>Yeni mutfak ya da oda</button>
+          <button class="yalniz-dar" data-tikla="yeni" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-arti"/></svg>Yeni mutfak, gardırop ya da oda</button>
           <button class="yalniz-dar" data-tikla="projelerAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Projeler</button>
           <button class="yalniz-telefon" data-tikla="teknikAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-cizim"/></svg>Teknik çizim</button>
           <button class="yalniz-dar" data-tikla="dosyaAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-sunum"/></svg>Sunum PDF</button>
@@ -190,6 +206,7 @@
         <div class="cubuk-grup g-goz">
           <button id="gozSec"><svg class="ik" aria-hidden="true"><use href="#i-goz"/></svg></button>
           <button id="gozListeAc" aria-expanded="false" aria-controls="gorunurluk" title="Görünürlük listesi: duvar, tavan, kapı, pencere, dolap ve öbür öğeler tek tek ya da topluca gizlenir, gösterilir"><svg class="ik" aria-hidden="true"><use href="#i-goz"/></svg><span id="gozSayi">Liste</span></button>
+          <button type="button" class="yalniz-genis" data-buyut="uc"><svg class="ik" aria-hidden="true"><use href="#i-buyut"/></svg></button>
         </div>
         <div class="cubuk-grup g-ac"><button id="gosterimAc" aria-expanded="false" title="Görünüm modu, kapaklar, ölçüler, akşam, ölçü çizme ve kayıtlı bakışlar"><svg class="ik" aria-hidden="true"><use href="#i-katman"/></svg><span>Gösterim</span></button></div>
         <div class="cubuk-grup g-kam">
@@ -202,6 +219,8 @@
           </div>
         </div>
       </div>
+      <!-- Plan ya da görünüş büyütülmüşken köşede duran küçük 3B çizimin düğmeleri -->
+      <div id="miniArac"><button type="button" class="ikon" data-buyut="uc" aria-label="3B çizimi büyüt" title="3B çizimi büyüt"><svg class="ik" aria-hidden="true"><use href="#i-buyut"/></svg></button><button type="button" class="ikon" data-mini-kapat="1" aria-label="Küçük 3B çizimi kapat" title="Küçük 3B çizimi kapat (Düzen menüsünden geri gelir)"><svg class="ik" aria-hidden="true"><use href="#i-kapat"/></svg></button></div>
       <button id="sunumCik">Sunumdan çık</button>
       <div id="olcuIpucu" hidden></div>
       <div id="sagMenu" hidden role="menu"></div>
@@ -231,11 +250,15 @@
 
     <!-- Masaüstü düzeni: 3B çizimin altında canlı plan ve duvar görünüşü; sürüklenen panel kenarları (masaustu.js) -->
     <section id="iki" aria-label="Plan ve duvar görünüşleri">
-      <div class="cz" data-cz="0"><div class="cz-bas"><div class="secici" role="group" aria-label="Birinci çizimde gösterilen"></div><button type="button" class="mini" data-cz-sigdir="1" title="Çizimin tamamını gösterir (çift tıklama)">Sığdır</button></div><div class="cz-alan"></div></div>
-      <div class="cz" data-cz="1"><div class="cz-bas"><div class="secici" role="group" aria-label="İkinci çizimde gösterilen"></div><button type="button" class="mini" data-cz-sigdir="1" title="Çizimin tamamını gösterir (çift tıklama)">Sığdır</button></div><div class="cz-alan"></div></div>
+      <div class="cz" data-cz="0"><div class="cz-bas"><div class="secici" role="group" aria-label="Birinci çizimde gösterilen"></div><span class="cz-arac"><button type="button" class="mini" data-cz-sigdir="1" title="Çizimin tamamını gösterir (çift tıklama)">Sığdır</button><button type="button" class="ikon cz-yak" data-cz-yak="0.8" aria-label="Uzaklaştır" title="Uzaklaştır (tekerlek)"><svg class="ik" aria-hidden="true"><use href="#i-eksi"/></svg></button><button type="button" class="ikon cz-yak" data-cz-yak="1.25" aria-label="Yakınlaştır" title="Yakınlaştır (tekerlek)"><svg class="ik" aria-hidden="true"><use href="#i-arti"/></svg></button><button type="button" class="ikon" data-buyut="0"><svg class="ik" aria-hidden="true"><use href="#i-buyut"/></svg></button></span></div><div class="cz-alan"></div></div>
+      <div class="cz" data-cz="1"><div class="cz-bas"><div class="secici" role="group" aria-label="İkinci çizimde gösterilen"></div><span class="cz-arac"><button type="button" class="mini" data-cz-sigdir="1" title="Çizimin tamamını gösterir (çift tıklama)">Sığdır</button><button type="button" class="ikon cz-yak" data-cz-yak="0.8" aria-label="Uzaklaştır" title="Uzaklaştır (tekerlek)"><svg class="ik" aria-hidden="true"><use href="#i-eksi"/></svg></button><button type="button" class="ikon cz-yak" data-cz-yak="1.25" aria-label="Yakınlaştır" title="Yakınlaştır (tekerlek)"><svg class="ik" aria-hidden="true"><use href="#i-arti"/></svg></button><button type="button" class="ikon" data-buyut="1"><svg class="ik" aria-hidden="true"><use href="#i-buyut"/></svg></button></span></div><div class="cz-alan"></div></div>
+      <div class="cz" data-cz="2"><div class="cz-bas"><div class="secici" role="group" aria-label="Üçüncü çizimde gösterilen"></div><span class="cz-arac"><button type="button" class="mini" data-cz-sigdir="1" title="Çizimin tamamını gösterir (çift tıklama)">Sığdır</button><button type="button" class="ikon cz-yak" data-cz-yak="0.8" aria-label="Uzaklaştır" title="Uzaklaştır (tekerlek)"><svg class="ik" aria-hidden="true"><use href="#i-eksi"/></svg></button><button type="button" class="ikon cz-yak" data-cz-yak="1.25" aria-label="Yakınlaştır" title="Yakınlaştır (tekerlek)"><svg class="ik" aria-hidden="true"><use href="#i-arti"/></svg></button><button type="button" class="ikon" data-buyut="2"><svg class="ik" aria-hidden="true"><use href="#i-buyut"/></svg></button></span></div><div class="cz-alan"></div></div>
     </section>
     <div class="bolucu" data-b="sol" role="separator" aria-orientation="vertical" aria-label="Sol panelin genişliği" tabindex="0"></div>
-    <div class="bolucu" data-b="alt" role="separator" aria-orientation="horizontal" aria-label="Plan ve görünüş şeridinin yüksekliği" tabindex="0"></div>
+    <div class="bolucu" data-b="alt" role="separator" aria-orientation="horizontal" aria-label="Üst ve alt çizimlerin yüksekliği" tabindex="0"></div>
+    <div class="bolucu" data-b="ara" role="separator" aria-orientation="vertical" aria-label="Yan yana duran çizimlerin genişliği" tabindex="0"></div>
+    <button type="button" class="kenarSekme" data-ks="sol" aria-expanded="false"><svg class="ik" aria-hidden="true"><use href="#i-modul"/></svg><span>Modüller</span></button>
+    <button type="button" class="kenarSekme" data-ks="sag" aria-expanded="false"><svg class="ik" aria-hidden="true"><use href="#i-ayar"/></svg><span>Özellikler</span></button>
     <div class="bolucu" data-b="sag" role="separator" aria-orientation="vertical" aria-label="Sağ panelin genişliği" tabindex="0"></div>
     <aside id="sag">
       <div class="sayfa-bas"><button class="tutamak" aria-label="Paneli büyüt ya da küçült; sürükleyerek yüksekliğini ayarlayın"></button><b class="sayfa-ad"></b><button class="ikon sayfa-kapat" aria-label="Paneli kapat"><svg class="ik" aria-hidden="true"><use href="#i-kapat"/></svg></button></div>
@@ -301,7 +324,7 @@
       <h2>Arayüz teması ve düzeni</h2>
       <p class="ipucu">Tıkladığınız tema hemen uygulanır ve bu cihazda hatırlanır. Çizimleriniz, teknik çizim ve çıktılar değişmez.</p>
       <div class="temaIzgara" id="temaListe"></div>
-      <p class="ipucu kisa"><b>Düzen.</b> Masaüstü düzeni geniş ekran içindir: menü çubuğu, 3B çizimin altında canlı plan ve duvar görünüşü, modül listesi ve çizimi örtmeden yanda açılan kataloglar. Küçük ekranda ve telefonda kendiliğinden sade düzene döner. Sade düzende yalnızca iki panel ve çizim vardır; klasik düzen en eski görünümdür.</p>
+      <p class="ipucu kisa"><b>Düzen.</b> Masaüstü düzeni geniş ekran içindir: menü çubuğu, 3B çizimin altında ya da yanında canlı plan ve duvar görünüşü, büyütülebilen çizimler, modül listesi ve çizimi örtmeden yanda açılan kataloglar. Küçük ekranda ve telefonda kendiliğinden sade düzene döner. Sade düzende yalnızca iki panel ve çizim vardır; klasik düzen en eski görünümdür.</p>
       <div class="secici" id="duzenListe"></div>
       <div class="dugmeler"><button value="kapat">Kapat</button></div>
     </form>
@@ -479,6 +502,7 @@
         <tr><th>Seçimi bırak</th><td><kbd>Esc</kbd> ya da boş yere tıklama</td></tr>
         <tr><th>Kopyala / yapıştır</th><td><kbd>Ctrl</kbd> + <kbd>C</kbd> · <kbd>Ctrl</kbd> + <kbd>V</kbd> · sağ tık menüsü</td></tr>
         <tr><th>Bakış</th><td><kbd>1</kbd> 3B · <kbd>2</kbd> iç · <kbd>3</kbd> ön · <kbd>4</kbd> yan · <kbd>5</kbd> plan</td></tr>
+        <tr><th>Çizim alanı (geniş ekran)</th><td><kbd>F</kbd> farenin altındaki çizimi büyütür, yeniden basınca eski haline döner · <kbd>G</kbd> geniş çizim: yan paneller kenara çekilir</td></tr>
         <tr><th>Görüşü çevir</th><td>Boş yerde sürükleyin · tekerlek yakınlaştırır · sağ tuş kaydırır</td></tr>
       </table>
       <div class="yardim-baglar">
@@ -500,7 +524,7 @@
 
   <dialog id="sihirbaz">
     <form method="dialog">
-      <h2>Yeni mutfak</h2>
+      <h2>Yeni çizim</h2>
       <p class="ipucu">Yerleşimi ve oda ölçüsünü seçin; dolaplar otomatik yerleşir, sonra istediğiniz gibi değiştirirsiniz. Mevcut çizimin yerine geçer (geri alınabilir).</p>
       <div class="secenekler">
         <label><input type="radio" name="tip" value="duz"><span><i class="yer y-duz"></i>Düz</span></label>
@@ -508,10 +532,12 @@
         <label><input type="radio" name="tip" value="u"><span><i class="yer y-u"></i>U</span></label>
         <label><input type="radio" name="tip" value="paralel"><span><i class="yer y-paralel"></i>Paralel</span></label>
         <label><input type="radio" name="tip" value="gardirop"><span><i class="yer y-dolu"></i>Gardırop</span></label>
-        <label><input type="radio" name="tip" value="tvunite"><span><i class="yer y-tv"></i>TV ünitesi</span></label>
+        <label><input type="radio" name="tip" value="vestiyer"><span><i class="yer y-vestiyer"></i>Vestiyer</span></label>
         <label><input type="radio" name="tip" value="banyo"><span><i class="yer y-banyo"></i>Banyo</span></label>
+        <label><input type="radio" name="tip" value="tvunite"><span><i class="yer y-tv"></i>TV ünitesi</span></label>
         <label><input type="radio" name="tip" value="bos"><span><i class="yer"></i>Boş oda</span></label>
       </div>
+      <label class="alan genis" hidden><span>Düzen</span><select name="duzen"></select></label>
       <div class="form uclu">
         <label class="alan"><span>Arka duvar</span><input type="number" name="w" min="1200" step="10" required><em>mm</em></label>
         <label class="alan"><span>Yan duvar</span><input type="number" name="d" min="1200" step="10" required><em>mm</em></label>
@@ -532,7 +558,7 @@
       </details>
       <label class="onay duz"><input type="checkbox" name="koru" checked> Odadaki kapı, pencere, kolon ve eğimli tavanı koru; dolapları bunlara göre yerleştir</label>
       <label class="onay duz"><input type="checkbox" name="odaOlarak"> Açık projeye yeni oda olarak ekle (mevcut odalar kalır)</label>
-      <label class="alan genis"><span>Oda adı</span><input type="text" name="odaAd" maxlength="40" placeholder="ör. Mutfak, Kiler, Banyo"></label>
+      <label class="alan genis"><span>Oda adı</span><input type="text" name="odaAd" maxlength="40" placeholder="ör. Mutfak, Yatak odası, Antre, Banyo"></label>
       <div class="dugmeler">
         <button value="vazgec" formnovalidate>Vazgeç</button>
         <button value="olustur" class="ana">Oluştur</button>

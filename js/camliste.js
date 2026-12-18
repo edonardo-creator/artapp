@@ -32,7 +32,7 @@ export function camEtiketleri(ad, malzeme = '') {
   if (malzeme === 'Baza') return ['BAZA_'];
   if (n === 'Raf' || n === 'L raf') return ['HAREKETLI_RAF'];
   if (/raf|tabla/i.test(n)) return ['SABIT_RAF']; // ara raf, ara tabla, şapkalık rafı
-  if (malzeme === 'Kapak' && /^(Kapak|Çekmece önü|Makine önü)/.test(n)) return ['KAPAK'];
+  if (malzeme === 'Kapak' && /^(Kapak|Çekmece önü|Makine önü|Sürgü kapak|Devrik kapak|Aynalı kapak)/.test(n)) return ['KAPAK'];
   return ['PANEL'];
 }
 export const camEtiketi = (ad, malzeme, sira = 0) => { const l = camEtiketleri(ad, malzeme); return l[sira % l.length]; };

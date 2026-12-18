@@ -2,7 +2,7 @@
 // 3B çizim, teknik çizim, kesim listesi, maliyet ve teklif aynı sonucu buradan alır; çizilen ile listelenen birbirini tutar.
 // Modeller eB Creator'daki taç kataloğundan alındı (TACM): düz MDF taç atölyede kapak levhasından kesilir,
 // lake taçlar hazır (boyalı) alınır ve metreyle hesaplanır. Taç tek renktir (üst kapak rengi ya da alt ve boy kapak rengi).
-import { TANIM, KAPAK_K, TAC } from './moduller.js';
+import { TANIM, KAPAK_K, TAC, MOBILYA } from './moduller.js';
 import { yerelKutu, yon, kutu } from './yerlesim.js';
 import { parcaRengi } from './ortak.js';
 
@@ -65,7 +65,7 @@ export function taclar(p) {
   };
   for (const m of p.moduller) {
     const t = TANIM[m.tip];
-    if (!t || !((t.sinif === 'ust' && !TACSIZ.has(m.tip)) || (t.sinif === 'boy' && m.tip !== 'buzdolabi'))) continue;
+    if (!t || !((t.sinif === 'ust' && !TACSIZ.has(m.tip) && !MOBILYA.test(m.tip)) || (t.sinif === 'boy' && m.tip !== 'buzdolabi' && !/^(ves|ban)_/.test(m.tip)))) continue;
     if (m.y + m.h + A.yuk > oda.h + 0.5) continue; // tavana sığmıyor
     if (p.moduller.some(o => o !== m && o.duvar === m.duvar && Math.abs(o.y - (m.y + m.h)) < 2 && o.x < m.x + m.w && o.x + o.w > m.x)) continue; // üstünde başka dolap var
     const y = yon(m);

@@ -1,7 +1,7 @@
 // 3B sahne: çizim, seçim ve sürükleme. Sahne kökü milimetre ölçeğindedir (0.001).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { parcalar, TANIM, TEZGAH_K, TEZGAH_TASMA, KAPAK_K, aksesuarBagla } from './moduller.js';
+import { parcalar, TANIM, TEZGAH_K, TEZGAH_TASMA, KAPAK_K, aksesuarBagla, MOBILYA } from './moduller.js';
 import { donusum, yerelKutu, yon, kutu, engelMi, xEksenli, DUVAR_LISTE } from './yerlesim.js';
 import { kertilmisParcalar, cikar, KERTME_PAYI } from './kertme.js';
 import { TEZGAH_RESIMLI, tezgahSecimi } from './tezgahkatalog.js';
@@ -1040,12 +1040,12 @@ export function ciz(p, ops = {}) {
         if (yer) {
           let ana = g, dx = ops.kapakAcik && par.kay ? par.kay : 0, dy = 0, dz = ops.kapakAcik && par.cek ? par.cek : 0;
           if (ops.kapakAcik && par.ac) { // kapağıyla birlikte açılır
-            const a = par.ac, ust = a.yon === 'ust', anahtar = a.x + '|' + a.z + '|' + a.yon + (ust ? '|' + a.y : '');
+            const a = par.ac, ust = a.yon === 'ust' || a.yon === 'alt', anahtar = a.x + '|' + a.z + '|' + a.yon + (ust ? '|' + a.y : '');
             let eksen = eksenler.get(anahtar);
             if (!eksen) {
               eksen = new THREE.Group();
               eksen.position.set(ust ? 0 : a.x, ust ? a.y : 0, a.z);
-              if (ust) eksen.rotation.x = -1.2; else eksen.rotation.y = a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75);
+              if (ust) eksen.rotation.x = a.yon === 'alt' ? 0.6 : -1.2; else eksen.rotation.y = a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75);
               eksenler.set(anahtar, eksen);
               g.add(eksen);
             }
@@ -1058,12 +1058,12 @@ export function ciz(p, ops = {}) {
       if (par.sus && !par.sekil) { // süsleme: modül ve malzeme başına birleştirilmiş tek ağda toplanır
         let ana = g, ox = par.x + (ops.kapakAcik && par.kay ? par.kay : 0), oy = par.y, oz = par.z + (ops.kapakAcik && par.cek ? par.cek : 0);
         if (ops.kapakAcik && par.ac) { // kapağıyla birlikte açılır
-          const a = par.ac, ust = a.yon === 'ust', anahtar = a.x + '|' + a.z + '|' + a.yon + (ust ? '|' + a.y : '');
+          const a = par.ac, ust = a.yon === 'ust' || a.yon === 'alt', anahtar = a.x + '|' + a.z + '|' + a.yon + (ust ? '|' + a.y : '');
           let eksen = eksenler.get(anahtar);
           if (!eksen) {
             eksen = new THREE.Group();
             eksen.position.set(ust ? 0 : a.x, ust ? a.y : 0, a.z);
-            if (ust) eksen.rotation.x = -1.2; else eksen.rotation.y = a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75);
+            if (ust) eksen.rotation.x = a.yon === 'alt' ? 0.6 : -1.2; else eksen.rotation.y = a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75);
             eksenler.set(anahtar, eksen);
             g.add(eksen);
           }
@@ -1133,12 +1133,12 @@ export function ciz(p, ops = {}) {
         }
       } else if (ops.kapakAcik && par.ac) {
         // Kapak menteşe ekseni etrafında dışarı döner
-        const a = par.ac, ust = a.yon === 'ust', anahtar = a.x + '|' + a.z + '|' + a.yon + (ust ? '|' + a.y : '');
+        const a = par.ac, ust = a.yon === 'ust' || a.yon === 'alt', anahtar = a.x + '|' + a.z + '|' + a.yon + (ust ? '|' + a.y : '');
         let eksen = eksenler.get(anahtar);
         if (!eksen) {
           eksen = new THREE.Group();
           eksen.position.set(ust ? 0 : a.x, ust ? a.y : 0, a.z);
-          if (ust) eksen.rotation.x = -1.2; // kalkar kapak üst kenarı etrafında yukarı kalkar
+          if (ust) eksen.rotation.x = a.yon === 'alt' ? 0.6 : -1.2; // kalkar kapak üst kenarı etrafında yukarı kalkar
           else eksen.rotation.y = a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75);
           eksenler.set(anahtar, eksen);
           g.add(eksen);
@@ -1169,12 +1169,12 @@ export function ciz(p, ops = {}) {
     lambaIsigi(g, m);
     // Işık bandı (üst dolabın altında perde): kapak renginde, modül boyunca. Taç aşağıda koşu olarak çizilir.
     {
-      const tk2 = TANIM[m.tip], duzUst = tk2.sinif === 'ust' && !['davlumbaz', 'davlumbaz_ada', 'ust_lkose', 'ust_kavis', 'ust_kavis_acik', 'ust_ayna'].includes(m.tip);
+      const tk2 = TANIM[m.tip], duzUst = tk2.sinif === 'ust' && !['davlumbaz', 'davlumbaz_ada', 'ust_lkose', 'ust_kavis', 'ust_kavis_acik', 'ust_ayna'].includes(m.tip) && !MOBILYA.test(m.tip);
       if (p.ayar?.bant && duzUst && m.y >= 1100 && m.y <= 1900) kutuEkle(g, 0, -45, m.d, m.w, 45, KAPAK_K, mat(renkBul({ mat: 'kapak' }, m), 'kapak'), km);
     }
     // Tezgah aydınlatması: üst dolabın altında LED şerit ve yumuşak ışık (ilk 10 dolap gerçek ışık verir)
     const tn = TANIM[m.tip];
-    if (p.ayar?.led && !tel && tn.sinif === 'ust' && !m.tip.startsWith('davlumbaz') && m.y >= 1100 && m.y <= 1900) {
+    if (p.ayar?.led && !tel && tn.sinif === 'ust' && !m.tip.startsWith('davlumbaz') && !MOBILYA.test(m.tip) && m.y >= 1100 && m.y <= 1900) {
       const lk = m.tip === 'ust_lkose', dd = lk ? Math.min(m.kol || 320, m.d) : m.d;
       const serit = new THREE.Mesh(KUTU, LED_MAT);
       serit.scale.set(m.w - 60, 6, 14); serit.position.set(m.w / 2, -3, dd - 60);
@@ -1879,7 +1879,7 @@ export function png(genislik = 2560, tur = 'image/png') {
 // Ekranda çizili sahneyi yol izleyicinin (fotomotor.js) anladığı biçime çevirir: eksenlere paralel kutular (santimetre),
 // malzeme kodları, ışıklar ve kamera. Dolap parçaları çizilmiş ağlardan okunur; ekranda ne varsa fotoğrafta da o olur.
 // Duvar, zemin ve tavan proje verisinden kalınlıklı kutular olarak kurulur (ekranda bunlar kalınlıksız yüzeylerdir).
-const FOTO_KOD = { camnervur: 26, camsatina: 27, cambuzlu: 28, govde: 1, kapak: 1, baza: 1, dograma: 1, seramik: 1, tezgah: 3, inox: 11, krom: 4, kulp: 4, ayna: 4, siyah: 6, arasi: 6, koyu: 8, cam: 5, isik: 9, duvar: 10, ahsap: 2, tul: 17 };
+const FOTO_KOD = { camnervur: 26, camsatina: 27, cambuzlu: 28, govde: 1, kapak: 1, baza: 1, dograma: 1, seramik: 1, tezgah: 3, inox: 11, krom: 4, kulp: 4, ayna: 4, siyah: 6, arasi: 6, koyu: 8, cam: 5, isik: 9, duvar: 10, ahsap: 2, tul: 17, kumas: 17 };
 // Parçanın malzeme türü ve deseni → motorun malzeme kodu (0: fotoğrafa girmez; tesisat ve not işaretleri)
 // Tezgah arası ve duvar desenlerinin motordaki kodları (fotomotor.js, 19–25: ARTAPP eki); desensiz arası parlak yüzey (6), desensiz duvar 10
 const FOTO_ARASI = { mermer: 16, metro: 24, fayans: 20, mozaik: 21, tugla: 25 }, FOTO_DUVAR = { kagit: 22, tugla: 19, beton: 23, fayans: 20 };

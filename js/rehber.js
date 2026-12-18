@@ -11,7 +11,7 @@ const ADIMLAR = [
   { sec: '#tuval', baslik: 'Çizimde çalışın', metin: 'Modüle tıklayıp sürükleyerek taşıyın; komşusuna yapışır. Boş yerde sürükleyince görüş döner, tekerlek yakınlaştırır.',
     metinDar: 'Tek parmakla görüşü çevirin, iki parmakla yakınlaştırın. Modüle dokununca seçilir; seçili modülü sürükleyerek taşırsınız. Uzun basınca kopyalama menüsü açılır.' },
   // Masaüstü düzeninin bölümleri: öbür ekranlarda görünmedikleri için bu adımlar atlanır
-  { sec: '#iki', baslik: 'Plan ve duvar görünüşü', metin: 'Ölçülü plan ve duvarın karşıdan görünüşü siz çizerken yenilenir. Modüle burada da tıklayın, sürükleyin; tekerlek yakınlaştırır. Aradaki çizgiyi sürükleyerek büyütün.' },
+  { sec: '#iki .cz[data-cz="1"]', baslik: 'Plan ve duvar görünüşü', metin: 'Ölçülü plan ve duvarın karşıdan görünüşü siz çizerken yenilenir. Modüle burada da tıklayın, sürükleyin; tekerlek yakınlaştırır. Köşesindeki oklar çizimi büyütür; başlıktaki küçük düğmeler çizim alanının yerleşimini değiştirir.' },
   { sec: '#mListe', baslik: 'Modül listesi', metin: 'Bütün modüller duvar duvar, çizimdeki numarasıyla. Satıra tıklayınca modül seçilir; göz simgesi onu çizimde gizler.' },
   { sec: '#menuCubuk', baslik: 'Menüler', metin: 'Teklif, kesim listesi, kataloglar ve dışa aktarma konusuna göre bu menülerde. Katalog açınca mutfak yanında görünmeye devam eder. “Düzen” menüsü panelleri açıp kapatır.' },
   { sec: '#sag', panel: 'ozellik', baslik: 'Özellikleri değiştirin', metin: 'Seçili modülün ölçüsü, kapak ve çekmece düzeni, kulpu, rengi ve notu burada.' },

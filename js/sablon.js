@@ -1,11 +1,17 @@
 // Otomatik mutfak kurulumu: oda ölçüsü ve yerleşim tipinden hazır bir mutfak üretir.
 // Kullanıcı sonucu başlangıç olarak alır, sonra istediği gibi değiştirir.
-import { yeniModul, UST_HAT, ALT_DERIN } from './moduller.js';
+import { yeniModul, surguUyarla, UST_HAT, ALT_DERIN } from './moduller.js';
 import { yukseklikHizala, hizalamayiUygula } from './yerlesim.js';
 
 export const YERLESIMLER = {
   duz: 'Düz (tek duvar)', l: 'L mutfak', u: 'U mutfak', paralel: 'Paralel (karşılıklı)',
-  gardirop: 'Gardırop', tvunite: 'TV ünitesi', banyo: 'Banyo', bos: 'Boş oda',
+  gardirop: 'Gardırop', vestiyer: 'Vestiyer', banyo: 'Banyo', tvunite: 'TV ünitesi', bos: 'Boş oda',
+};
+// Mutfak dışındaki yerleşimlerin düzen seçenekleri (ilki varsayılan)
+export const DUZENLER = {
+  gardirop: { kapakli: 'Kapaklı', surgu: 'Sürgülü', kose: 'Köşeli (L)' },
+  vestiyer: { dolapli: 'Portmanto (dolap, askılık, oturak)', oturak: 'Oturak ve askılık paneli' },
+  banyo: { etajer: 'Etajerli lavabo', canak: 'Tezgah üstü çanak lavabo', cift: 'Çift lavabo', makine: 'Lavabo ve çamaşır makinesi dolabı' },
 };
 const MUTFAK = new Set(['duz', 'l', 'u', 'paralel']);
 
@@ -142,14 +148,45 @@ export function mutfakOlustur(sec, p) {
       doldur('sag', boySon, E, true);
       break;
     }
-    case 'gardirop': { // arka duvar boyunca, yaklaşık 1 m'lik çift kapaklı gövdeler
-      const n = Math.max(1, Math.round(W / 1000)), h = Math.min(2400, p.oda.h);
-      let x = 0;
-      for (let i = 0; i < n; i++) {
-        const w = i === n - 1 ? W - x : Math.round(W / n / 10) * 10;
-        e('boy_gardirop', 'arka', x, { w, h, kapak: w >= 700 ? 2 : 1, raf: i % 2 ? 3 : 0 });
-        x += w;
+    case 'gardirop': { // arka duvar boyunca: kapaklı gövdeler, sürgülü dolap ya da köşeden iki duvara dönen L
+      const h = Math.min(2400, p.oda.h);
+      // a..b arasını yaklaşık 900 mm'lik gövdelerle doldurur: çekmeceli, askılı, raflı… sırayla
+      const sira = (duvar, a, b, sec) => {
+        const n = Math.max(1, Math.round((b - a) / 950), Math.ceil((b - a) / 1200));
+        let x = a;
+        for (let i = 0; i < n; i++) { const w = i === n - 1 ? b - x : Math.round((b - a) / n / 10) * 10; e(w < 550 ? 'gar_raf' : sec[i % sec.length], duvar, x, { w, h, mentese: i % 2 ? 'sag' : 'sol' }); x += w; }
+      };
+      if (sec.duzen === 'surgu') { // 2 m'ye kadar iki, 2,9 m'ye kadar üç kapak; daha geniş duvarda yan yana dolaplar
+        const n = Math.max(1, Math.ceil(W / 2900)), bol = Math.round(W / n / 10) * 10;
+        for (let i = 0, x = 0; i < n; i++) { const w = i === n - 1 ? W - x : bol; surguUyarla(e(w > 2000 ? 'gar_surgu3' : 'gar_surgu', 'arka', x, { w, h })); x += w; }
+        if (D < 1400) notlar.push('Dolabın önünde geçiş dar kalıyor.');
+        break;
       }
+      if (sec.duzen === 'kose' && W >= 1500 && D >= 1500) {
+        e('gar_lkose', 'arka', 0, { h });
+        if (W - 1100 >= 350) sira('arka', 1100, W, ['gar_cekmece', 'gar_aski', 'gar_cift']);
+        if (D - 1100 >= 350) sira('sol', 1100, Math.min(D, 4000), ['gar_aski', 'gar_cekmece', 'gar_cift']);
+        break;
+      }
+      if (sec.duzen === 'kose') notlar.push('Oda köşeli gardırop için dar; düz gardırop kuruldu.');
+      sira('arka', 0, W, ['gar_cekmece', 'gar_aski', 'gar_ayna', 'gar_cift']);
+      break;
+    }
+    case 'vestiyer': { // giriş duvarı: portmanto ve mont dolabı ya da oturak, askılık paneli ve boy aynası
+      const h = Math.min(2200, p.oda.h);
+      if (sec.duzen === 'oturak' || W < 1500) {
+        const dolap = W >= 1900 ? Math.min(900, W - 1100) : 0, ayna = W - dolap >= 1500 ? 500 : 0;
+        const w = Math.min(1400, W - dolap - (ayna ? ayna + 100 : 0));
+        if (dolap) e('ves_mont', 'arka', 0, { w: dolap, h });
+        e('ves_oturak', 'arka', dolap, { w });
+        e('ves_panel', 'arka', dolap, { w });
+        if (ayna) e('ves_ayna', 'arka', dolap + w + 50, { w: ayna });
+        break;
+      }
+      const kalan = W - 1500, yan = kalan >= 500 ? Math.min(900, kalan) : 0, w = Math.min(2000, W - yan);
+      if (yan) e('ves_mont', 'arka', 0, { w: yan, h });
+      e('ves_port', 'arka', yan, { w, h });
+      if (W - yan - w >= 600) e('ves_ayna', 'arka', yan + w + 50);
       break;
     }
     case 'tvunite': { // ortada alçak ünite ve televizyon, iki yanında açık raflar
@@ -163,11 +200,15 @@ export function mutfakOlustur(sec, p) {
       break;
     }
     case 'banyo': { // lavabolu dolap, üstünde aynalı dolap, yanında dar boy dolap
-      const w = W >= 1700 ? 1000 : 800, boy = W >= w + 500;
-      const x = Math.max(0, Math.round((W - w - (boy ? 420 : 0)) / 2 / 10) * 10);
-      e('alt_banyo', 'arka', x, { w });
-      e('ust_ayna', 'arka', x, { w });
-      if (boy) e('boy_kiler', 'arka', x + w + 20, { w: 400, d: 350, h: Math.min(1900, p.oda.h), raf: 4 });
+      const makine = sec.duzen === 'makine' && W >= 1500, cift = sec.duzen === 'cift' && W >= 1300, canak = sec.duzen === 'canak' && W >= 1000;
+      if (sec.duzen === 'cift' && !cift) notlar.push('Duvar çift lavabo için dar; tek lavabo kuruldu.');
+      if (sec.duzen === 'makine' && !makine) notlar.push('Duvar çamaşır makinesi dolabı için dar; yalnızca lavabo dolabı kuruldu.');
+      const w = cift ? 1300 : W - (makine ? 700 : 0) >= 1700 || canak ? 1000 : 800, yan = makine ? 700 : 0, boy = !makine && W >= w + 500;
+      const x = makine ? Math.max(700, Math.min(720, W - w)) : Math.max(0, Math.round((W - w - (boy ? 420 : 0)) / 2 / 10) * 10);
+      if (yan) e('ban_camasir', 'arka', 0, { h: Math.min(2200, p.oda.h) });
+      e(cift ? 'ban_cift' : canak ? 'ban_canak' : 'ban_kapak', 'arka', x, { w });
+      if (canak || cift) e('ban_ayna', 'arka', x, { w }); else e('ust_ayna', 'arka', x, { w });
+      if (boy) e('ban_boy', 'arka', x + w + 20, { w: 400, mentese: 'sag' });
       break;
     }
     case 'paralel': {

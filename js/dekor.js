@@ -418,7 +418,7 @@ export function acilimAlanlari(p) {
     let kanat = 0, cekmece = false;
     for (const q of parcalar(m)) {
       if (q.tur !== 'kapak' || q.sus) continue;
-      if (q.ac && q.ac.yon === 'ust') kanat = Math.max(kanat, q.sy * 0.5); // kalkar kapak öne az çıkar
+      if (q.ac && (q.ac.yon === 'ust' || q.ac.yon === 'alt')) kanat = Math.max(kanat, q.sy * 0.5); // kalkar kapak öne az çıkar
       else if (q.ac) kanat = Math.max(kanat, q.bakis ? q.sz : q.sx);
       if (q.cek != null) cekmece = true;
     }

@@ -163,6 +163,7 @@ function govdeIslemleri(m, R, ps, lk) {
     let u, v;
     if (eks === 'y') [u, v] = (q.mat === 'govde' ? yatayBoyEkseni(q, m) === 'x' : q.sx >= q.sz) ? ['x', 'z'] : ['z', 'x'];
     else { const yatay = eks === 'x' ? 'z' : 'x', serit = Math.min(q.sy, q['s' + yatay]) < 120; [u, v] = serit && q['s' + yatay] > q.sy ? [yatay, 'y'] : ['y', yatay]; }
+    if (q.ad === 'İç çekmece önü') [u, v] = ['x', 'y']; // boyu uzun kenarı (kesim listesiyle aynı)
     const P = { q, eks, u, v, ad: q.ad, malzeme: q.mat === 'kapak' ? 'Kapak' : 'Gövde', boy: Math.round(q['s' + u]), en: Math.round(q['s' + v]), kalinlik: Math.round(q.kk || k), islem: [], yuz: '', kose: '', ters: false };
     paneller.push(P);
   }
@@ -304,7 +305,7 @@ function govdeIslemleri(m, R, ps, lk) {
   }
   // 5) Çekmece rayı hizası: kasanın alt kenarı (ray türüne göre delikler ayrıca işaretlenir)
   // Ray vidası işaretleri (kütüphanedeki düzen): ön kenardan rayOn ve rayOn + rayAralik, çekmece önünün alt kenarından rayYuk yukarıda
-  const onler = ps.filter(q => q.ad === 'Çekmece önü');
+  const onler = ps.filter(q => q.ad === 'Çekmece önü' || q.ad === 'İç çekmece önü');
   for (const c of ps.filter(q => q.ad === 'Çekmece kasası')) for (const S of yanlar.filter(S => S.u === 'y' && Math.min(Math.abs(S.q.x + S.q.sx - c.x), Math.abs(c.x + c.sx - S.q.x)) < 45)) {
     const x = yuv(c.y - S.q.y), yz = c.x + c.sx / 2 > S.q.x + S.q.sx / 2 ? 1 : -1, l = liste(S, yz);
     if (x > 0 && x < S.boy && !l.some(i => i.t === 'cizgi' && Math.abs(i.x - x) < 1)) l.push({ t: 'cizgi', x, ac: 'çekmece rayı hizası (kasa altı)' });

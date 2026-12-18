@@ -1,5 +1,5 @@
 // Teknik çizim: 3B modelden ölçülü plan, duvar görünüşleri ve modül listesi üretir (SVG, yazdırılabilir).
-import { TANIM, TEZGAH_K, BAZA, KAPAK_K, projeAyarla, donanimAdi, ozelYerlesim, ozelOnCizgileri, ISARETLER, KALKAR_OLUR } from './moduller.js';
+import { TANIM, TEZGAH_K, BAZA, KAPAK_K, projeAyarla, donanimAdi, ozelYerlesim, ozelOnCizgileri, ISARETLER, KALKAR_OLUR, AGACLI } from './moduller.js';
 import { kulpSecimAdi } from './kulpsuz.js';
 import { kutu, yerelKutu, yerelNokta, duvarBoyu, DUVARLAR, DUVAR_LISTE, xEksenli, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
 import { tezgahlar, adaEkleri, egimCizgisi, egimGorunus, BAR_KOTU } from './ortak.js';
@@ -130,7 +130,7 @@ function icDuzen(m, x, Y) {
   const y0 = m.y + baza, y1 = m.y + m.h;
   let s = baza ? cz(x, m.y + baza, x + m.w, m.y + baza) : '';
   const yatay = (xa, xb, n) => { let o = ''; for (let i = 1; i < n; i++) { const yy = y0 + (y1 - y0) * i / n; o += cz(xa, yy, xb, yy); } return o; };
-  if (m.tip.startsWith('ozel_')) { // özel modül: bölme sınırları, çift kapakta orta çizgi, çekmece çizgileri; açık bölmede raflar ya da çapraz
+  if (AGACLI.has(m.tip)) { // özel modül: bölme sınırları, çift kapakta orta çizgi, çekmece çizgileri; açık bölmede raflar ya da çapraz
     for (const c of ozelOnCizgileri(m)) s += cz(x + c.x1, m.y + c.y1, x + c.x2, m.y + c.y2, c.kesik ? 'ince kesik' : 'ince');
     return s;
   }
@@ -201,7 +201,7 @@ function modulKarti(m, n, p) {
   const sv = `<svg viewBox="${-pay} ${-pay} ${m.w + 2 * pay} ${m.h + 2 * pay}" xmlns="http://www.w3.org/2000/svg">
     <rect x="0" y="0" width="${m.w}" height="${m.h}" class="g-dolap ${m.tip}"/>${icDuzen(m, 0, Y)}</svg>`;
   const oz = [];
-  if (m.tip.startsWith('ozel_')) oz.push(`${ozelYerlesim(m).hucreler.length} bölme`);
+  if (AGACLI.has(m.tip)) oz.push(`${ozelYerlesim(m).hucreler.length} bölme`);
   else if (m.cekmece) oz.push(`${m.cekmece} çekmece`);
   else if (m.kapak) oz.push(((m.bolme || 0) + 1) * m.kapak + ' kapak');
   if (m.bolme) oz.push(`${m.bolme} dikme`);
