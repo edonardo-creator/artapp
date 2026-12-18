@@ -3,8 +3,10 @@
 // Her modül gerçek panellerden (yan, tabla, raf, kapak...) kurulur; ileride
 // kesim listesi doğrudan bu parçalardan çıkarılabilir.
 
-import { KAPAK_MODELLERI, kapakParcalari, kapakStili, camliMi, kulpsuzMu, camAyari } from './kapaklar.js';
-import { kulpParcaliMi, kulpParcalari } from './kulplar.js';
+import { KAPAK_MODELLERI, kapakParcalari, kapakStili, camliMi, aluminyumMu, kulpsuzMu, camAyari } from './kapaklar.js';
+import { kulpParcaliMi, kulpParcalari, kulpBilgisi } from './kulplar.js';
+import { yerBul, kulpKonumu, noktasalMi } from './kulpyer.js';
+import { golaAyari, golaRengi, golaSecimi, golaAralari, golaKertme, GOLA_DIKEY, GOLA_YAN_PAY, KAPAK_SARKMA, SARKIK_OLUR, kendinAyari, kendindenMi, kendinKenari, kendinYeri, kendinKaydi, kendinAlani } from './kulpsuz.js';
 import { aksesuarModeli, aksesuarParcalari } from './aksesuarmodel.js';
 
 // Atölye standartları. Projeye göre değişebilir: standartAyarla() ile güncellenir ve bu dosyayı
@@ -77,7 +79,8 @@ export let RAY = 'teleskopik'; // projenin ray türü (ayar.uretim.ray); projeAy
 // modül de kendi modelini seçebilir. Stil listesi kapaklar.js içindedir.
 export { KAPAK_MODELLERI };
 export let KAPAK_MODEL = 'duz';
-let KAPAK_MODEL_UST = '', KAPAK_MODEL_BOY = '', CAM_AYAR = camAyari(null);
+let KAPAK_MODEL_UST = '', KAPAK_MODEL_BOY = '', CAM_AYAR = camAyari(null), KULP_YER = null; // KULP_YER: projenin kulp yerleri ({ alt, ust, boy }; kulpyer.js)
+export let GOLA = golaAyari(null), KENDIN = kendinAyari(null); // gola profilinin ve kendinden kulpun proje ayarları (kulpsuz.js)
 
 // Projenin ayarlarını (atölye standartları, kapak modelleri, cam ve alüminyum seçimi) etkin kılar.
 // Çizim, teknik çizim ve aktarım bunu çağırır.
@@ -86,6 +89,7 @@ export function projeAyarla(ayar) {
   KAPAK_MODEL_UST = KAPAK_MODELLERI[ayar?.kapakModelUst] ? ayar.kapakModelUst : '';
   KAPAK_MODEL_BOY = KAPAK_MODELLERI[ayar?.kapakModelBoy] ? ayar.kapakModelBoy : '';
   CAM_AYAR = camAyari(ayar);
+  KULP_YER = ayar?.kulpYer || null; GOLA = golaAyari(ayar); KENDIN = kendinAyari(ayar);
   RAY = RAY_OLCU[ayar?.uretim?.ray] ? ayar.uretim.ray : 'teleskopik';
   return standartAyarla(ayar?.std, ayar?.olcu);
 }
@@ -325,13 +329,13 @@ export function ozelYerlesim(m) {
       const mentese = s.mentese === 'sol' || s.mentese === 'sag' ? s.mentese : null;
       if (alt.length >= 2 && derin < OZEL_SINIR.derin && hucre + alt.length <= OZEL_SINIR.hucre) {
         const on = !ortulu && OZEL_ON.has(s.onYuz) ? s.onYuz : null;
-        if (on) ogeler.push({ on: true, x0: C.x0, x1: C.x1, y0: C.y0, y1: C.y1, tur: on, kapak: ozelKapakSayisi(on, C.x1 - C.x0), mentese, yol: ad });
+        if (on) ogeler.push({ on: true, x0: C.x0, x1: C.x1, y0: C.y0, y1: C.y1, tur: on, kapak: ozelKapakSayisi(on, C.x1 - C.x0), mentese, yol: ad, kulpYer: s.kulpYer });
         gez(alt, dik ? 'x' : 'y', C, y, derin + 1, ortulu || !!on);
       } else {
         hucre++;
         const tur = OZEL_TURLER[s.tur] ? s.tur : 'acik';
         ogeler.push({ hucre: true, x0: C.x0, x1: C.x1, y0: C.y0, y1: C.y1, ic: { x0: C.x0 + C.kl, x1: C.x1 - C.kr, y0: C.y0 + C.kb, y1: C.y1 - C.kt },
-          tur, kapak: ortulu ? 0 : ozelKapakSayisi(tur, C.x1 - C.x0), yol: ad, ortulu,
+          tur, kapak: ortulu ? 0 : ozelKapakSayisi(tur, C.x1 - C.x0), yol: ad, ortulu, kulpYer: s.kulpYer,
           raf: tur === 'cekmece' && !ortulu ? 0 : Math.max(0, Math.min(8, Math.round(Number(s.raf) || 0))), aski: (tur !== 'cekmece' || ortulu) && !!s.aski,
           adet: tur === 'cekmece' && !ortulu ? Math.max(1, Math.min(5, Math.round(Number(s.adet) || 1))) : 0, mentese });
       }
@@ -341,10 +345,12 @@ export function ozelYerlesim(m) {
   const kok = ozelCocuk(m.satirlar), R = { x0: 0, x1: m.w, y0: taban, y1: Math.max(m.h, taban + 100), kl: T, kr: T, kb: T, kt: T };
   bolgeler[''] = R;
   const on = OZEL_ON.has(m.onYuz) ? m.onYuz : null;
-  if (on) ogeler.push({ on: true, x0: 0, x1: m.w, y0: taban, y1: R.y1, tur: on, kapak: ozelKapakSayisi(on, m.w), mentese: null, yol: '' });
+  if (on) ogeler.push({ on: true, x0: 0, x1: m.w, y0: taban, y1: R.y1, tur: on, kapak: ozelKapakSayisi(on, m.w), mentese: null, yol: '', kulpYer: m.kulpYer });
   gez(kok.length ? kok : [{ tur: 'kapak1' }], 'y', R, [], 1, !!on);
   return { taban, ogeler, bolgeler, hucreler: ogeler.filter(o => o.hucre), bolucular: ogeler.filter(o => o.bolucu), onler: ogeler.filter(o => o.on) };
 }
+// Modülün kulpları ve durdukları yerler (kulp yeri menüsü için); kulpsuz, gola ve kendinden kulplu kapakta boştur
+export function kulpYerleri(m) { const l = []; parcalar(m, l); return l; }
 // Özel modülün ön yüzündeki çizgiler (görünüş ve DXF için; modülün ön yüzü ölçüsünde): bölme sınırları, çift kapakta orta çizgi,
 // çekmece araları; açık bölmede raflar ya da (rafsızsa) çapraz (kesik: true). Örtülen bölmelerin çizgileri çizilmez.
 export function ozelOnCizgileri(m) {
@@ -391,7 +397,8 @@ export function aksesuarBagla(p) {
 // Bir modülün tüm parçalarını üretir.
 // Parça: { ad, x, y, z, sx, sy, sz, mat, tur }  veya silindir: { sekil:'sil', x, y, z, r, h, mat, tur }
 // mat: govde | kapak | baza | inox | siyah | koyu | cam | kulp     tur: govde | kapak | kulp | cihaz
-export function parcalar(m) {
+// kayit: dizi verilirse modülün kulplarının yerleri içine yazılır (kulpYerleri)
+export function parcalar(m, kayit = null) {
   const donanimli = !!donanimAdi(m);
   if (donanimli && m.raf) m = { ...m, raf: 0 }; // donanım rafların yerini alır
   const P = [];
@@ -400,11 +407,24 @@ export function parcalar(m) {
     if (sx > 0 && sy > 0 && sz > 0) P.push({ ad, x, y, z, sx, sy, sz, mat, tur });
   };
   const sil = (ad, x, y, z, r, hh, mat) => P.push({ ad, sekil: 'sil', x, y, z, r, h: hh, mat, tur: 'cihaz' });
-  // Kulp: cubuk | boy (boydan boya) | gola (kulpsuz, üstte kanal) | yok
+  // Kulp: cubuk | boy (boydan boya) | gola (kulpsuz, kanal profili) | jkulp, pah, oyma (kapağın kendinden) | yok
   const kulpTip = m.kulp || 'cubuk';
   const kulpYeni = kulpTip !== 'cubuk' && kulpParcaliMi(kulpTip); // katalogdan ya da yeni genel modellerden seçilmiş kulp
   const kulpVar = kulpTip === 'cubuk' || kulpTip === 'boy' || kulpYeni;
-  const gola = kulpTip === 'gola';
+  const gola = kulpTip === 'gola', golaY = gola && GOLA.yeni, golaRenk = gola ? golaRengi(m, GOLA) : null; // golaY: gerçek ölçülü profil; değilse önceki projelerin şerit çizimi
+  if (golaY && TANIM[m.tip]?.sinif === 'boy') { const l = dikeyGola(); if (l) return l; }
+  // Gola profili parçası. tip: L | C; y0…y1: ön yüzler arasında görünen boşluk. Profil gövdeye bağlıdır, kapakla birlikte açılmaz.
+  const serit = (tip, x, ww, y0, y1, zOn = d) => {
+    k('Gola kanalı', x, y0, zOn - GOLA.der, ww, y1 - y0, GOLA.der + 1, golaRenk.mat, 'cihaz');
+    Object.assign(P[P.length - 1], { gola: tip, der: GOLA.der, kert: golaKertme(tip, y0, y1, GOLA), renk: golaRenk.renk });
+  };
+  // Önden tutulan sıranın üstündeki profil: gövdenin en üstünde L, iki ön yüzün arasında C. Dönen: ön yüzün üstünde kalacak boşluk
+  const golaTepe = (ust, x, ww, tip = ust >= (m.tip === 'alt_tv' ? h - T : h) - 1 || m.tip === 'boy_vestiyer' ? 'L' : 'C') => {
+    if (tip === 'L') { serit('L', x, ww, ust - GOLA.ust, ust); return GOLA.ust; }
+    serit('C', x, ww, ust - GOLA.ara, ust + B); return GOLA.ara;
+  };
+  // Kulpun alışılmış yeri. tur: kapak | kalkar | cekmece | makine; el: alışılmış kenar (ust | alt | orta). Kullanıcının seçtiği yer en sonda uygulanır.
+  const kulpK = (tur, el, x, y, z, sx, sy, sz) => { const n = P.length; k('Kulp', x, y, z, sx, sy, sz, 'kulp', 'kulp'); if (P.length > n) P[n].ky = { tur, el }; };
 
   // Gövde (kasa): y0 kotundan başlayan hh yüksekliğinde kutu
   // Arkalık: çakmada gövdenin arkasına çakılır (dış ölçüde). Kanallıda yanların ve tablaların kanalına girer (kanalın dibine kadar);
@@ -462,6 +482,24 @@ export function parcalar(m) {
   const yanPanel = (ad, x, y, z, pd, ph) => {
     for (const q of kapakParcalari(model, { ad, x: z, y, pw: pd, ph, d: x, K: KK, altKulp: ustSira, cam: CAM_AYAR })) P.push({ ...q, x: q.z, z: q.x, sx: q.sz, sz: q.sx });
   };
+  // Ön yüzü kurar; kulp kapağın kendindense tutma kenarı işlenir ve 45° pahta ölçü parmak boşluğu kadar kısalır. Öbür kulplarda yalnızca paneldir.
+  // tur: kapak | kalkar | cekmece | makine; el: dolabın alışılmış tutma kenarı; ham: kapak modeli uygulanmayan düz ön (makine önü gibi);
+  // yana: L köşenin ikinci kolu (önden bakışta sol uç z'nin büyük tarafıdır)
+  const kendin = kendindenMi(kulpTip);
+  const onKur = (ad, tur, el, mentese, x, y, pw, ph, { on = d, pay = B, bolen = 1, ham = false, yana = false } = {}) => {
+    const K = ham ? KAPAK_K : KK, olur = kendin && (ham || (!kulpsuzMu(model) && !aluminyumMu(model) && !camliMi(model)));
+    const kenar = olur ? kendinKenari(m.kendin, tur, el, mentese) : '', n = P.length;
+    if (olur) {
+      const r = kendinYeri(kulpTip, kenar, { x: yana ? -(x + pw) : x, y, w: pw, h: ph }, KENDIN, pay, bolen);
+      ({ y, w: pw, h: ph } = r); x = yana ? -(r.x + pw) : r.x;
+    }
+    if (ham) k(ad, x, y, on, pw, ph, K, 'kapak', 'kapak'); else if (yana) yanPanel(ad, on, y, x, pw, ph); else onPanel(ad, x, y, pw, ph, on);
+    if (!olur || P.length === n) return;
+    const q = P[n]; q.kendin = kendinKaydi(kulpTip, kenar, KENDIN);
+    if (kulpTip === 'pah') return; // pah arkadadır, önden görünmez
+    const [ax, ay, aw, ah] = kendinAlani(q.kendin, pw, ph, K); // çizgi görünüşlerde tutamağın yeri; 3B çizim gerçek biçimi çizer (sahne.js)
+    P.push({ ad: ad + ' tutamağı', ...(yana ? { x: on + K, z: x + pw - ax - aw, sx: 0.6, sz: aw } : { x: x + ax, z: on + K, sx: aw, sz: 0.6 }), y: y + ay, sy: ah, mat: 'kapak', tur: 'kapak', sus: true, ton: kulpTip === 'oyma' ? 0.4 : 0.62, ...(q.kabartma ? null : { kab: 1 }) });
+  };
   // yon: tek kapağın menteşe yönü (özel modülün bölmesine verilmişse); yoksa modülün ayarı
   const kapaklar = (x0, y0, ww, hh, n, kulpKot, cam = false, yon = null) => {
     const citali = !cam && model === 'cita'; // cam çıtalı: camlı kapak + ortadan artı biçiminde çıta
@@ -469,10 +507,13 @@ export function parcalar(m) {
     const kalkar = !!m.kalkar && KALKAR_OLUR.has(m.tip); // yukarı açılan tek kapak: menteşe üstte, kulp altta yatay
     if (kalkar) n = 1;
     const ara = YENI_KURAL ? 2 * B : B, dw = (ww - 2 * B - ara * (n - 1)) / n; // yeni kuralda her kapak kendi yerinden 2 × boşluk küçüktür
-    const g = gola && kulpKot === 'ust' ? 30 : 0; // gola kanalı alt dolap kapağının üstünde
-    if (g) k('Gola kanalı', x0 + B, y0 + hh - B - g, d, ww - 2 * B, g, 5, 'koyu', 'kapak');
+    const g = gola && !golaY && kulpKot === 'ust' ? 30 : 0; // önceki projelerde gola: alt dolap kapağının üstünde şerit
+    if (g) golaEski(x0 + B, y0 + hh - B - g, ww - 2 * B, g);
+    const tepe = golaY && kulpKot === 'ust' ? golaTepe(y0 + hh, x0, ww) : B + g;
+    // üst dolapta kapak alttan tutulacaksa gövdenin altına iner; değilse bas-aç açılır
+    const sarkik = golaY && kulpKot === 'alt' && y0 < 1 && SARKIK_OLUR.has(m.tip) && golaSecimi(m, GOLA, 'ustKapak') === 'sarkik', dip = sarkik ? -KAPAK_SARKMA : B;
     for (let i = 0; i < n; i++) {
-      const x = x0 + B + i * (dw + ara), y = y0 + B, kh = hh - 2 * B - g;
+      const x = x0 + B + i * (dw + ara), y = y0 + dip, kh = hh - dip - tepe;
       const menteseYan = kalkar ? 'ust' : n === 1 ? (yon || m.mentese) : i === 0 ? 'sol' : 'sag';
       const ilk = P.length; // bu kapağa ait parçalar (kapak, çerçeve, cam, kulp) birlikte açılır
       if (cam && !camliMi(model)) { // camlı dolabın kendi çerçevesi; model camlıysa çerçeve ve cam katalogdan gelir
@@ -488,12 +529,13 @@ export function parcalar(m) {
         k('Kapak camı', x, y, d + 6, dw, kh, 5, 'cam', 'kapak');
         P[P.length - 1].mentese = menteseYan; // açılış yönü gösterimi için
       } else {
-        onPanel('Kapak', x, y, dw, kh);
+        onKur('Kapak', kalkar ? 'kalkar' : 'kapak', kulpKot, menteseYan, x, y, dw, kh, n > 1 ? { bolen: kendinYanda(kulpKot) ? 2 : 1, pay: kendinYanda(kulpKot) ? ara : B } : undefined);
         P[ilk].mentese = menteseYan; // ilk parça tam boy panel
       }
+      if (sarkik) P[ilk].sarkma = KAPAK_SARKMA;
       if (kulpTak && kalkar) {
         const boy = kulpTip === 'boy' ? dw - 24 : Math.min(200, dw - 120);
-        k('Kulp', x + dw / 2 - boy / 2, y + 28, d + KK, boy, 12, 26, 'kulp', 'kulp');
+        kulpK('kalkar', 'alt', x + dw / 2 - boy / 2, y + 28, d + KK, boy, 12, 26);
       } else if (kulpTak) {
         // tek kapakta menteşenin karşı tarafına, çift kapakta ortaya
         const sagda = menteseYan === 'sol';
@@ -501,7 +543,7 @@ export function parcalar(m) {
         const uzun = kulpTip === 'boy';
         const boy = uzun ? kh - 24 : Math.min(160, kh - 60);
         const ky = uzun ? y + 12 : kulpKot === 'ust' ? y + kh - 40 - boy : kulpKot === 'alt' ? y + 40 : y + kh / 2 - boy / 2;
-        k('Kulp', kx, ky, d + KK, 12, boy, 26, 'kulp', 'kulp');
+        kulpK('kapak', kulpKot === 'ust' ? 'ust' : kulpKot === 'alt' ? 'alt' : 'orta', kx, ky, d + KK, 12, boy, 26);
       }
       const ac = kalkar ? { x, y: y + kh, z: d, yon: 'ust' } : { x: menteseYan === 'sol' ? x : x + dw, z: d, yon: menteseYan };
       for (let j = ilk; j < P.length; j++) P[j].ac = ac;
@@ -514,24 +556,40 @@ export function parcalar(m) {
     // Yeni kuralda üç çekmecenin alttaki yüksek (1/2), üsttekiler alçaktır (1/4 + 1/4); her ön kendi yerinden 2 × boşluk küçüktür.
     const oran = YENI_KURAL && n === 3 ? [0.5, 0.25, 0.25] : Array(n).fill(1 / n), esit = (hh - B * (n + 1)) / n;
     let yer = y0;
+    const yerler = golaY ? golaCekmece(y0, hh, n, x0, ww, oran) : null, duz = YENI_KURAL ? 2 * B : B; // duz: iki ön arasındaki normal boşluk
     for (let i = 0; i < n; i++) {
-      const ch = YENI_KURAL ? hh * oran[i] - 2 * B : esit, y = YENI_KURAL ? yer + B : y0 + B + i * (esit + B);
+      const ch = yerler ? yerler[i].ch : YENI_KURAL ? hh * oran[i] - 2 * B : esit, y = yerler ? yerler[i].y : YENI_KURAL ? yer + B : y0 + B + i * (esit + B);
       yer += hh * oran[i];
-      const g = gola ? 24 : 0;
+      const g = gola && !golaY ? 24 : 0;
       const ilk = P.length;
-      onPanel('Çekmece önü', x0 + B, y, ww - 2 * B, ch - g);
-      if (g) k('Gola kanalı', x0 + B, y + ch - g, d, ww - 2 * B, g, 5, 'koyu', 'kapak');
+      onKur('Çekmece önü', 'cekmece', 'ust', '', x0 + B, y, ww - 2 * B, ch - g, { pay: (m.kendin?.cekmece === 'alt' ? i === 0 : i === n - 1) ? B : duz });
+      if (g) golaEski(x0 + B, y + ch - g, ww - 2 * B, g);
       if (YENI_KURAL) { // kutu: yan boşluk ray türüne göre (teleskopik her yanda 13 mm), yükseklik önden 57 mm az, derinlik ray boyuna (50 mm adım) iner
         const bos = d - IC - 40, kd = bos >= 250 ? Math.floor(bos / 50) * 50 : bos, yb = RAY_OLCU[RAY].bosluk / 2;
         k('Çekmece kasası', ix + yb, y + 20, d - 10 - kd, iw - 2 * yb, Math.max(40, ch - 57), kd, 'govde');
       } else k('Çekmece kasası', ix + 12, y + 20, IC + 30, iw - 24, Math.max(40, ch - 60), d - IC - 40, 'govde');
       if (kulpTak) {
         const boy = kulpTip === 'boy' ? ww - 2 * B - 24 : Math.min(200, ww - 120);
-        k('Kulp', x0 + ww / 2 - boy / 2, y + ch - 45, d + KK, boy, 12, 26, 'kulp', 'kulp');
+        kulpK('cekmece', 'ust', x0 + ww / 2 - boy / 2, y + ch - 45, d + KK, boy, 12, 26);
       }
       // açık gösterimde çekmece öne çekilir; üstteki daha az, alttaki daha çok
       for (let j = ilk; j < P.length; j++) P[j].cek = 140 + (n - 1 - i) * 90;
     }
+  };
+  const kendinYanda = el => kendin && kendinKenari(m.kendin, 'kapak', el, 'sol') === 'sag'; // çift kapakta tutamaklar ortada karşılıklı mı
+  const golaEski = (x, y, ww, hh) => { k('Gola kanalı', x, y, d, ww, hh, 5, golaRenk ? golaRenk.mat : 'koyu', 'kapak'); if (golaRenk) P[P.length - 1].renk = golaRenk.renk; };
+  // Golalı çekmece takımı: ön yüzlerin yükseklikleri profil boşlukları düşüldükten sonra alışılmış oranla bölünür
+  const golaCekmece = (y0, hh, n, x0, ww, oran) => {
+    const tepe = golaTepe(y0 + hh, x0, ww), C = golaAralari(n, golaSecimi(m, GOLA, 'cekmece')), duz = YENI_KURAL ? 2 * B : B;
+    const net = hh - B - tepe - C.size * GOLA.ara - (n - 1 - C.size) * duz, out = [];
+    let y = y0 + B;
+    for (let i = 0; i < n; i++) {
+      const ch = net * oran[i];
+      out.push({ y, ch }); y += ch;
+      if (C.has(i)) serit('C', x0, ww, y, y + GOLA.ara);
+      y += C.has(i) ? GOLA.ara : duz;
+    }
+    return out;
   };
   // Ankastre fırın veya mikrodalga önü
   const cihazOnu = (y0, hh, ad) => {
@@ -612,15 +670,16 @@ export function parcalar(m) {
     }
     case 'alt_bulasik':
       baza(); kasa(BAZA, h - BAZA, false, 0);
-      k('Makine önü', B, BAZA + B, d, w - 2 * B, h - BAZA - 2 * B - 60, KAPAK_K, 'kapak', 'kapak');
+      if (golaY) { k('Makine önü', B, BAZA + B, d, w - 2 * B, h - BAZA - B - golaTepe(h, 0, w), KAPAK_K, 'kapak', 'kapak'); break; } // tam boy ön: kumanda makinenin üst kenarında, profilin arkasındadır
+      onKur('Makine önü', 'makine', 'ust', '', B, BAZA + B, w - 2 * B, h - BAZA - 2 * B - 60, { ham: true });
       k('Kontrol paneli', B, h - 60, d, w - 2 * B, 60 - B, KAPAK_K, 'inox', 'cihaz');
-      if (kulpVar) k('Kulp', w / 2 - 100, h - 120, d + KAPAK_K, 200, 12, 26, 'kulp', 'kulp');
+      if (kulpVar) kulpK('makine', 'ust', w / 2 - 100, h - 120, d + KAPAK_K, 200, 12, 26);
       break;
     case 'alt_kose': {
       baza(); kasa(BAZA, h - BAZA, false, m.raf);
       const kw = Math.min(450, w - 300), kor = w - kw; // kör bölüm komşu duvarın dolabının arkasında kalır
       const solKor = m.korYon === 'sol';
-      k('Kör panel', solKor ? 0 : kw, BAZA, d, kor, h - BAZA, KAPAK_K, 'govde');
+      k('Kör panel', solKor ? 0 : kw, BAZA, d, kor, h - BAZA - (golaY ? golaTepe(h, solKor ? 0 : kw, kor) : 0), KAPAK_K, 'govde');
       const eski = m.mentese;
       m.mentese = solKor ? 'sol' : 'sag';
       kapaklar(solKor ? kor : 0, BAZA, kw, h - BAZA, 1, 'ust');
@@ -670,10 +729,19 @@ export function parcalar(m) {
         if (LKOSE_KURAL) Object.assign(P[P.length - 1], { lRaf: 'B', lRafNo: no });
       };
       for (let i = 1; i <= (m.raf || 0); i++) lRaf(y0 + T + (hh - 2 * T) * i / (m.raf + 1));
-      const ky = y0 + B, kh = hh - 2 * B, aBas = P.length;
-      onPanel('Kapak', kd + KAPAK_K, ky, w - kd - KAPAK_K - B, kh, kd);
+      const golaL = golaY && !ust; // tezgâh altında L profil iki kol boyunca köşede birleşir
+      if (golaL) {
+        const D = GOLA.der, [yanA, yanB] = P.filter(q => q.ad === 'Yan'), [ta, tb] = P.filter(q => q.ad === 'Üst tabla');
+        serit('L', kd - D, w - kd + D, h - GOLA.ust, h, kd);
+        P.push({ ...P[P.length - 1], z: kd - D, sx: D + 1, sz: d - kd + D, bakis: 'x+' });
+        const [a, b] = P[P.length - 1].kert;
+        yanA.oyuk = { yon: 'z', l: [{ y0: a - yanA.y, y1: b - yanA.y, der: D }] }; yanB.oyuk = { yon: 'x+', l: [{ y0: a - yanB.y, y1: b - yanB.y, der: D }] };
+        ta.sz -= D; Object.assign(tb, { z: tb.z - D, sz: tb.sz + D, sx: tb.sx - D }); // üst tablanın ön kenarı profil kadar geride
+      }
+      const ky = y0 + B, kh = hh - B - (golaL ? GOLA.ust : B), aBas = P.length, elL = ust ? 'alt' : 'ust';
+      onKur('Kapak', 'kapak', elL, LKOSE_KURAL ? 'sag' : '', kd + KAPAK_K, ky, w - kd - KAPAK_K - B, kh, { on: kd });
       const bBas = P.length;
-      yanPanel('Kapak', kd, ky, kd, d - kd - B, kh);
+      onKur('Kapak', 'kapak', elL, LKOSE_KURAL ? 'sol' : '', kd, ky, d - kd - B, kh, { on: kd, yana: true });
       const bSon = P.length;
       for (let j = bBas; j < bSon; j++) P[j].bakis = 'x+'; // yana bakan kapak: 3B çizimde kabartması ve açılış işareti yan yüzdedir
       // L köşe kuralında her kapak kendi yan paneline (köşenin karşısındaki uca) menteşelenir; kulp köşe tarafındadır. A kapağı sağ ucundan
@@ -687,9 +755,9 @@ export function parcalar(m) {
       }
       if (kulpVar) {
         const boy = Math.min(160, kh - 60), kyy = ust ? ky + 40 : ky + kh - 40 - boy;
-        k('Kulp', LKOSE_KURAL ? kd + KAPAK_K + 44 : w - 45, kyy, kd + KAPAK_K, 12, boy, 26, 'kulp', 'kulp'); // yeni kuralda kulbun ortası kapağın köşe kenarından 50 mm
+        kulpK('kapak', ust ? 'alt' : 'ust', LKOSE_KURAL ? kd + KAPAK_K + 44 : w - 45, kyy, kd + KAPAK_K, 12, boy, 26); // yeni kuralda kulbun ortası kapağın köşe kenarından 50 mm
         if (acA) P[P.length - 1].ac = acA;
-        k('Kulp', kd + KAPAK_K, kyy, LKOSE_KURAL ? kd + KAPAK_K + 44 : d - 57, 26, boy, 12, 'kulp', 'kulp'); // B kapağının görünen yüzü A kapağının önünden başlar
+        kulpK('kapak', ust ? 'alt' : 'ust', kd + KAPAK_K, kyy, LKOSE_KURAL ? kd + KAPAK_K + 44 : d - 57, 26, boy, 12); // B kapağının görünen yüzü A kapağının önünden başlar
         P[P.length - 1].bakis = 'x+'; // yana bakan kulp: 3B çizimde gerçek biçimi yana döndürülür
         if (acB) P[P.length - 1].ac = acB;
       }
@@ -765,13 +833,15 @@ export function parcalar(m) {
         // kulp: alçak bölmede üstte, yüksek bölmede altta. Tasarım tahtasında düzenlenmiş modülde (ozelSurum 2) 1,5 m'den uzun ve el hizasını
         // (900–1300 mm) kaplayan kapağın kulbu ortadadır; önceki özel modüller eski kuralla kalır.
         const bw = o.x1 - o.x0, bh = o.y1 - o.y0, ya = m.y + o.y0, yb = m.y + o.y1, kot = m.ozelSurum >= 2 && bh > 1500 && ya < 900 && yb > 1300 ? 'orta' : (ya + yb) / 2 < 1100 ? 'ust' : 'alt';
-        if (o.on) { kapaklar(o.x0, o.y0, bw, bh, o.kapak, kot, o.tur.startsWith('cam'), o.mentese); continue; }
+        const ilk = P.length, yerli = () => { for (let j = ilk; j < P.length; j++) if (P[j].ky) Object.assign(P[j].ky, { yol: o.yol, sahip: o.kulpYer }); }; // kulp yeri bölmede saklanır
+        if (o.on) { kapaklar(o.x0, o.y0, bw, bh, o.kapak, kot, o.tur.startsWith('cam'), o.mentese); yerli(); continue; }
         const { ic } = o;
         for (let i = 1; i <= o.raf; i++) rafKoy(ic.y0 + (ic.y1 - ic.y0) * i / (o.raf + 1) - T / 2, ic.x0, ic.x1);
         if (o.aski && ic.y1 - ic.y0 > 300) k('Askı borusu', ic.x0, ic.y1 - 85, d / 2, ic.x1 - ic.x0, 25, 25, 'inox', 'cihaz');
         if (o.ortulu) continue; // ön yüzü üstteki bölmenin kapağıdır
         if (o.tur === 'cekmece') cekmeceler(o.y0, bh, o.adet, o.x0, bw, { x0: ic.x0, w: ic.x1 - ic.x0 });
         else if (o.kapak) kapaklar(o.x0, o.y0, bw, bh, o.kapak, kot, o.tur.startsWith('cam'), o.mentese);
+        yerli();
       }
       break;
     }
@@ -888,7 +958,7 @@ export function parcalar(m) {
       if (!acik) {
         if (a >= 150) {
           onPanel('Kapak', B, ky, a - 2 * B, kh);
-          if (kulpVar) { const boy = Math.min(160, kh - 60); k('Kulp', 28, altMi ? ky + kh - 40 - boy : ky + 40, d + KAPAK_K, 12, boy, 26, 'kulp', 'kulp'); }
+          if (kulpVar) { const boy = Math.min(160, kh - 60); kulpK('kapak', altMi ? 'ust' : 'alt', 28, altMi ? ky + kh - 40 - boy : ky + 40, d + KAPAK_K, 12, boy, 26); }
         } else k('Dolgu', 0, ky, d, a, kh, KAPAK_K, 'kapak', 'kapak');
         cey('Kavisli kapak', ky, kh, R + 2, R + KAPAK_K, 'kapak', 'kapak');
         // Kapak modeli kavisli yüzeyde: çerçeveli modellerde alt ve üst kuşak ile iki uçta dikme, kanallıda dikey kanallar
@@ -932,8 +1002,8 @@ export function parcalar(m) {
         k('Üst tabla', T, h - T, GZ, w - 2 * T, T, gd - GZ, 'govde');
         const n = w >= 700 ? 2 : 1, ara = YENI_KURAL ? 2 * B : B, dw = (w - 2 * B - ara * (n - 1)) / n; // yeni kuralda iki kapak arası 2 × boşluk
         for (let i = 0; i < n; i++) {
-          k('Kapak', B + i * (dw + ara), 40 + B, gd, dw, h - 40 - 2 * B, KAPAK_K, 'kapak', 'kapak');
-          if (kulpVar) k('Kulp', n === 1 ? B + dw - 40 : i === 0 ? B + dw - 40 : B + ara + dw + 28, 40 + B + 40, gd + KAPAK_K, 12, 160, 26, 'kulp', 'kulp');
+          onKur('Kapak', 'kapak', 'alt', n === 1 || i === 1 ? 'sag' : 'sol', B + i * (dw + ara), 40 + B, dw, h - 40 - 2 * B, { on: gd, ham: true });
+          if (kulpVar) kulpK('kapak', 'alt', n === 1 ? B + dw - 40 : i === 0 ? B + dw - 40 : B + ara + dw + 28, 40 + B + 40, gd + KAPAK_K, 12, 160, 26);
         }
         k('Aspiratör', 20, 0, 30, w - 40, 40, gd - 10, 'inox', 'cihaz');
         k('Filtre', 50, -4, 60, w - 100, 4, gd - 80, 'koyu', 'cihaz');
@@ -971,8 +1041,8 @@ export function parcalar(m) {
       baza(); kasa(BAZA, h - BAZA, true, 0);
       // kule: ikili (fırın + mikrodalga) | firin (yalnız fırın) | cift (iki fırın)
       const altH = m.kule === 'cift' ? 420 : 620, fh = 595, mh = m.kule === 'firin' ? 0 : m.kule === 'cift' ? 595 : 390;
-      k('Çekmece önü', B, BAZA + B, d, w - 2 * B, altH - 2 * B, KAPAK_K, 'kapak', 'kapak');
-      if (kulpVar) k('Kulp', w / 2 - 100, BAZA + altH - 50, d + KAPAK_K, 200, 12, 26, 'kulp', 'kulp');
+      onKur('Çekmece önü', 'cekmece', 'ust', '', B, BAZA + B, w - 2 * B, altH - B - (golaY ? golaTepe(BAZA + altH, 0, w, 'L') : B), { ham: true });
+      if (kulpVar) kulpK('cekmece', 'ust', w / 2 - 100, BAZA + altH - 50, d + KAPAK_K, 200, 12, 26);
       k('Ara raf', T, BAZA + altH - T, IC, w - 2 * T, T, d - IC, 'govde');
       cihazOnu(BAZA + altH, fh, 'Fırın');
       if (mh) cihazOnu(BAZA + altH + fh, mh, m.kule === 'cift' ? 'Üst fırın' : 'Mikrodalga');
@@ -1123,20 +1193,102 @@ export function parcalar(m) {
     }
   }
   if (donanimli) { const bas = P.length, urun = AKS_BAG.get(m.id), ozel = urun ? urunDonanimi(urun) : null; if (ozel) urunHareketi(ozel, bas); else { donanim(); donanimHareketi(bas); } }
+  if (golaY) golaGovde();
+  const kulpKayit = kulpleriYerlestir();
   // Katalogdan seçilmiş kulp: önce standart çubuk yerine konur, sonra o çubuğun durduğu yere göre seçilen modelin parçalarıyla
   // değiştirilir. Kulpun kapağı, aynı açılış (ya da çekilme) bilgisini taşıyan ön panel parçalarından bulunur.
   if (kulpYeni) for (let i = 0; i < P.length; i++) {
     const q = P[i];
     if (q.tur !== 'kulp' || q.mat !== 'kulp' || q.sekil || q.kulpKod || q.kulpEk || q.sz !== 26) continue; // yana bakan kapağın kulpu olduğu gibi kalır
-    const es = P.filter(r => r !== q && r.tur === 'kapak' && (q.ac ? r.ac === q.ac : q.cek != null && r.cek === q.cek));
+    const es = P.filter(r => r !== q && r.tur === 'kapak' && (q.ac ? r.ac === q.ac : q.cek != null && r.cek === q.cek)), ozelYer = kulpKayit.get(q), sb = ozelYer?.ayar ? ozelYer : null;
+    if (sb) { // yeri kullanıcı seçmiş: kendi kapağının sınırlarıyla kurulur
+      const yeni = kulpParcalari(kulpTip, { a0: q.x, b0: q.y, a1: q.x + q.sx, b1: q.y + q.sy, ...sb.panel, z: q.z, serbest: true }).map(r => ({ ...r, ...(q.ac ? { ac: q.ac } : null), ...(q.cek != null ? { cek: q.cek } : null) }));
+      gercekYer(sb, yeni); P.splice(i, 1, ...yeni); i += yeni.length - 1; continue;
+    }
     const X0 = es.length ? Math.min(...es.map(r => r.x)) : q.x - 200, X1 = es.length ? Math.max(...es.map(r => r.x + r.sx)) : q.x + q.sx + 200;
     const Y0 = es.length ? Math.min(...es.map(r => r.y)) : q.y - 200, Y1 = es.length ? Math.max(...es.map(r => r.y + r.sy)) : q.y + q.sy + 200;
     const yeni = kulpParcalari(kulpTip, { a0: q.x, b0: q.y, a1: q.x + q.sx, b1: q.y + q.sy, X0, Y0, X1, Y1, z: q.z })
       .map(r => ({ ...r, ...(q.ac ? { ac: q.ac } : null), ...(q.cek != null ? { cek: q.cek } : null) }));
+    if (ozelYer) gercekYer(ozelYer, yeni);
     P.splice(i, 1, ...yeni);
     i += yeni.length - 1;
   }
+  if (Array.isArray(kayit)) kayit.push(...kulpKayit.values());
   return P;
+
+  // Boy dolabın dikey gola profili. 'sol' | 'sag': 30 mm'lik profil bu dolabın o yanında, iki dolabın arasında durur ve dolabın eninden alınır;
+  // 'k-sol' | 'k-sag': profil komşu dolaptadır. İkisinde de o taraftaki yan panel önden 12 mm kısalır, parmak kapağın arkasına girer.
+  function dikeyGola() {
+    const s = /^(k-)?(sol|sag)$/.exec(m.gola?.dikey || ''), pay = s && !s[1] ? GOLA_DIKEY : 0;
+    if (!s || w - pay < 250) return null;
+    const sol = s[2] === 'sol', l = parcalar({ ...m, w: w - pay, gola: { ...m.gola, dikey: '' } }, kayit), eksen = new Set();
+    for (const q of l) {
+      if (sol && pay) { q.x += pay; if (q.ac) eksen.add(q.ac); }
+      if (q.ad === (sol ? 'Sol yan' : 'Sağ yan')) q.sz -= GOLA_YAN_PAY;
+      if (q.ad === 'Baza' && pay) { q.sx += pay; if (sol) q.x -= pay; }
+    }
+    for (const a of eksen) a.x += pay;
+    const r = golaRengi(m, GOLA);
+    if (pay) l.push({ ad: 'Gola kanalı', x: sol ? 0 : w - pay, y: BAZA, z: d - GOLA.der, sx: pay, sy: h - BAZA, sz: GOLA.der + 1, mat: r.mat, tur: 'cihaz', gola: 'D', der: GOLA.der, renk: r.renk });
+    return l;
+  }
+  // Golanın gövdedeki yeri: yan yana bölmelerin profilleri tek parça olur; profilin geçtiği yükseklikteki tabla, kayıt ve raf ön kenarı profil
+  // kadar geri çekilir (ön kayıt geriye kayar); yan panel ve dikmelere oyuk yazılır (3B çizim; CNC kertmesini isleme.js hesaplar)
+  function golaGovde() {
+    if (String(m.tip).endsWith('_lkose')) return; // köşede gövde kendi kurulumunda işlenir
+    const l = P.filter(q => q.gola).sort((a, b) => a.y - b.y || a.x - b.x), son = [];
+    for (const g of l) {
+      const o = son.find(e => e.gola === g.gola && Math.abs(e.y - g.y) < 0.5 && Math.abs(e.sy - g.sy) < 0.5 && Math.abs(e.x + e.sx - g.x) < 1);
+      if (o) { o.sx = g.x + g.sx - o.x; P.splice(P.indexOf(g), 1); } else son.push(g);
+    }
+    for (const q of P) {
+      if (q.mat !== 'govde' || q.sekil || q.ad === 'Çekmece kasası' || q.ad === 'Kör panel') continue;
+      const dik = q.sx < q.sy && q.sx < q.sz, yatik = q.sy < q.sx && q.sy < q.sz;
+      for (const g of son) {
+        const [a, b] = g.kert, tasan = q.z + q.sz - g.z;
+        if (tasan < 0.5 || q.x > g.x + g.sx - 1 || q.x + q.sx < g.x + 1 || q.y > b - 0.5 || q.y + q.sy < a + 0.5) continue;
+        if (yatik) { if (q.ad === 'Ön kayıt') q.z -= tasan; else q.sz -= tasan; }
+        else if (dik) (q.oyuk ||= { yon: 'z', l: [] }).l.push({ y0: Math.max(0, a - q.y), y1: Math.min(q.sy, b - q.y), der: g.der });
+      }
+    }
+  }
+
+  // Kulpun çizildiği yer kayda geçer (kenar profili kenara oturur, uzun model kapağın içinde kayar)
+  function gercekYer(e, yeni) { const s = yeni[0]?.kulpYer; if (s) Object.assign(e.kulp, { cx: s.dikey ? s.cv : s.cu, cy: s.dikey ? s.cu : s.cv, L: s.L }); }
+
+  // Kullanıcının seçtiği kulp yerleri (kulpyer.js). Kulpun ön yüzü: aynı açılışı paylaşan ve kulpu içine alan en büyük ön parça. Yer, modülün
+  // parçaları bittikten sonra uygulanır; yan yana aynalanan köşe dolaplarında da doğru kenara düşer. Ayar yoksa kutu olduğu gibi kalır.
+  // Dönen: Map (kulp parçası → { anahtar, tur, yol, el, solda, bakis, panel, kulp, ayar, kaynak })
+  function kulpleriYerlestir() {
+    const harita = new Map(), say = {}, sinif = TANIM[m.tip]?.sinif;
+    for (const q of P) {
+      if (!q.ky) continue;
+      const { tur, el, yol = '', sahip = m.kulpYer } = q.ky, yana = !!q.bakis, ax = yana ? 'z' : 'x', as = yana ? 'sz' : 'sx';
+      delete q.ky;
+      const cx = q[ax] + q[as] / 2, cy = q.y + q.sy / 2, dikey = q.sy > q[as], sira = say[yol + '|' + tur] = (say[yol + '|' + tur] ?? -1) + 1, anahtar = tur + sira;
+      let on = null;
+      for (const r of P) if (r.tur === 'kapak' && !r.sekil && r.mat !== 'kulp' && r.bakis === q.bakis && r.ac === q.ac && r.cek === q.cek && r[ax] <= cx && r[ax] + r[as] >= cx && r.y <= cy && r.y + r.sy >= cy
+        && (!on || r[as] * r.sy > on[as] * on.sy + 1)) on = r;
+      if (!on) continue;
+      const panel = { X0: on[ax], Y0: on.y, X1: on[ax] + on[as], Y1: on.y + on.sy };
+      if (yana) { // L köşede yana bakan kapağın köşedeki ucu öbür kapağın kalınlığı kadar örtülüdür: yer görünen yüzde aranır
+        const komsu = P.find(r => r.ad === 'Kapak' && r.tur === 'kapak' && !r.bakis);
+        if (komsu) panel.X0 = Math.max(panel.X0, Math.min(panel.X1 - 60, komsu.z + komsu.sz));
+      }
+      const solda = on.mentese === 'sol' ? false : on.mentese === 'sag' ? true : cx < (panel.X0 + panel.X1) / 2, bulunan = kulpTip === 'gola' ? null : yerBul(tur, anahtar, sahip, m.kulpYer, KULP_YER?.[sinif]);
+      const e = { anahtar, tur, yol, el, solda: yana ? cx < (panel.X0 + panel.X1) / 2 : solda, bakis: q.bakis || '', mentese: on.mentese || '', panel, kulp: { cx, cy, L: Math.max(q[as], q.sy), dikey, nokta: noktasalMi(kulpTip) }, ayar: bulunan?.yer || null, kaynak: bulunan?.kaynak || '' };
+      if (yana && kulpYeni) e.kulp.L = noktasalMi(kulpTip) ? e.kulp.L : Math.min(kulpBilgisi(kulpTip).boy || 160, e.kulp.L + 120); // yana bakan katalog kulpunun çizimdeki boyu
+      if (bulunan) {
+        const n = kulpKonumu(bulunan.yer, { tur, kod: kulpTip, dikey, panel, el, solda: e.solda }), boyu = noktasalMi(kulpTip) ? 12 : n.L;
+        const a = n.dikey ? 12 : boyu, b = n.dikey ? boyu : 12;
+        Object.assign(q, { [ax]: n.cx - a / 2, [as]: a, y: n.cy - b / 2, sy: b });
+        if (yana) q.kulpL = n.L; // 3B çizim yana bakan kulpun boyunu buradan okur
+        Object.assign(e.kulp, { cx: n.cx, cy: n.cy, L: n.L, dikey: n.dikey });
+      }
+      harita.set(q, e);
+    }
+    return harita;
+  }
 
   // Katalogdan takılmış ürün: gerçek biçimi (aksesuarmodel.js). Ürünün düzeni dolabın iç donanım türüne uymuyorsa null (genel biçim çizilir).
   function urunDonanimi(urun) {
@@ -1263,6 +1415,8 @@ export function parcalar(m) {
       else p.x = w - p.x - p.sx;
       if (p.mentese === 'sol' || p.mentese === 'sag') p.mentese = p.mentese === 'sol' ? 'sag' : 'sol';
       if (p.bakis) p.bakis = p.bakis === 'x+' ? 'x-' : 'x+';
+      if (p.oyuk && p.oyuk.yon !== 'z') p.oyuk = { ...p.oyuk, yon: p.oyuk.yon === 'x+' ? 'x-' : 'x+' };
+      if (p.kendin && (p.kendin.kenar === 'sol' || p.kendin.kenar === 'sag')) p.kendin = { ...p.kendin, kenar: p.kendin.kenar === 'sol' ? 'sag' : 'sol' };
       if (p.ac) eksenler.add(p.ac);
     }
     for (const a of eksenler) { a.x = w - a.x; if (a.yon === 'sol' || a.yon === 'sag') a.yon = a.yon === 'sol' ? 'sag' : 'sol'; if (a.aci != null) a.aci = -a.aci; }

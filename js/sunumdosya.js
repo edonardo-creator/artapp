@@ -4,13 +4,13 @@
 import { TANIM, KAPAK_MODELLERI, projeAyarla, donanimAdi } from './moduller.js';
 import { tezgahlar } from './ortak.js';
 import { tacAyari } from './tac.js';
-import { kulpAdi } from './kulplar.js';
+import { kulpSecimAdi } from './kulpsuz.js';
 import { planSvg } from './teknik.js';
 
 const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const DESEN = { duz: 'düz renk', ahsap: 'ahşap desenli', mermer: 'mermer desenli', parke: 'parke', karo: 'karo', beton: 'beton', metro: 'metro fayans',
   fayans: 'kare fayans', mozaik: 'mozaik', tugla: 'tuğla', kagit: 'çizgili duvar kağıdı' };
-const KULP = { cubuk: 'Çubuk kulp', boy: 'Boy kulp', gola: 'Gola (kulpsuz kanal)', yok: 'Kulpsuz' };
+const KULP = { cubuk: 'Çubuk kulp', boy: 'Boy kulp', yok: 'Kulpsuz' };
 const EVYE = { tek: 'tek gözlü', genis: 'tek geniş gözlü', bucuk: 'bir buçuk gözlü', cift: 'çift gözlü', damla: 'damlalıklı', damlaSol: 'damlalıklı', yuvarlak: 'yuvarlak' };
 const EVYE_MAT = { inox: 'paslanmaz çelik', granit: 'granit', beyaz: 'seramik' };
 const OCAK = { gaz4: 'gazlı, 4 gözlü', gaz5: 'gazlı, 5 gözlü', cam4: 'cam / indüksiyon, 4 gözlü', gaz2: 'domino gazlı', cam2: 'domino cam' };
@@ -87,7 +87,7 @@ export function sunumDosyasi(p, odalar, firma = {}) {
   const renkler = [['Alt kapaklar', r.kapak, DESEN[ds.kapak]], ['Üst kapaklar', r.ustKapak, DESEN[ds.ustKapak]], ['Gövde', r.govde, ''],
     ['Tezgah', r.tezgah, DESEN[ds.tezgah]], ['Tezgah arası', (p.ayar?.arasi ?? 1) ? (r.arasi || '#e4e8e2') : null, ds.arasi && ds.arasi !== 'duz' ? DESEN[ds.arasi] : ''], ['Baza', r.baza, ''],
     ['Duvar', r.duvar, ds.duvar && ds.duvar !== 'duz' ? DESEN[ds.duvar] : ''], ['Zemin', r.zemin, DESEN[ds.zemin]]].filter(x => x[1]);
-  const ayrinti = [['Kapak modeli', KAPAK_MODELLERI[p.ayar?.kapakModel] || KAPAK_MODELLERI.duz], ['Kulp', KULP[p.ayar?.kulp] || kulpAdi(p.ayar?.kulp || 'cubuk')]];
+  const ayrinti = [['Kapak modeli', KAPAK_MODELLERI[p.ayar?.kapakModel] || KAPAK_MODELLERI.duz], ['Kulp', KULP[p.ayar?.kulp] || kulpSecimAdi(p.ayar?.kulp || 'cubuk', p.ayar)]];
   if (KAPAK_MODELLERI[p.ayar?.kapakModelUst]) ayrinti.splice(1, 0, ['Üst kapak modeli', KAPAK_MODELLERI[p.ayar.kapakModelUst]]);
   if (KAPAK_MODELLERI[p.ayar?.kapakModelBoy]) ayrinti.splice(1, 0, ['Boy kapak modeli', KAPAK_MODELLERI[p.ayar.kapakModelBoy]]);
   if (p.ayar?.led) ayrinti.push(['Tezgah ışığı', 'LED şerit']);

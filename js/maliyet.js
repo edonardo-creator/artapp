@@ -3,6 +3,7 @@
 // Birim fiyatları kullanıcı girer (fiyat listesi bütün projelerde ortaktır); işçilik, kâr ve KDV projeye yazılır.
 import { TANIM, parcalar, projeAyarla, donanimAdi } from './moduller.js';
 import { kulpAdi } from './kulplar.js';
+import { golaAyari, golaRengi, kendinBoyu, KENDIN_TURLERI } from './kulpsuz.js';
 import { menteseSayisi } from './isleme.js';
 export { menteseSayisi };
 import { kesimListesi } from './kesim.js';
@@ -53,7 +54,11 @@ export function hirdavatListesi(p) {
       if (q.tur === 'kulp' && q.mat === 'kulp' && !q.kulpEk) vida += 2;
       if (q.tur === 'kulp' && q.mat === 'kulp' && !q.kulpEk) { const kod = o.kulp || 'cubuk'; ekle('kulp|' + kod, kulpAdi(kod), 'adet', 1); } // çok parçalı kulp bir kez sayılır
     }
-    if (o.kulp === 'gola' && ps.some(q => q.mat === 'kapak')) ekle('gola', 'Gola profili', 'm', o.w / 1000 * (ps.filter(q => q.ad === 'Çekmece önü').length > 1 ? 2 : 1));
+    for (const q of ps) if (q.gola) { // gerçek ölçülü gola: kesite ve renge göre metre
+      const r = golaRengi(o, golaAyari(p.ayar));
+      ekle(`gola|${q.gola}|${r.kod}`, `Gola ${{ L: 'L profil (tezgah altı)', C: 'C profil (ara)', D: 'dikey profil' }[q.gola]} · ${r.kod}`, 'm', (q.gola === 'D' ? q.sy : q.bakis ? q.sz : q.sx) / 1000);
+    }
+    if (o.kulp === 'gola' && !golaAyari(p.ayar).yeni && ps.some(q => q.mat === 'kapak')) ekle('gola', 'Gola profili', 'm', o.w / 1000 * (ps.filter(q => q.ad === 'Çekmece önü').length > 1 ? 2 : 1));
     const baza = ps.filter(q => q.ad === 'Baza').length;
     if (baza && govdeli) { ekle('ayak', 'Dolap ayağı', 'adet', baza > 1 || o.w > 900 ? 6 : 4); ekle('bazaklips', 'Baza klipsi', 'adet', 2); }
     if (sinif === 'ust' && govdeli) ekle('aski', 'Üst dolap askısı', 'adet', 2);
@@ -102,6 +107,7 @@ export function maliyet(p, fiyat = {}) {
   }
   const bant = new Map(), diger = { tezgah: 0, tezgahSup: 0, cam: 0 }, hazirTac = new Map();
   let islemeli = 0, kapakAlan = 0, boyaliAlan = 0, laminatAlan = 0; // fason işleme, pres ve boya hesabı için
+  const kendin = new Map(); // kapağın kendinden kulpu: J oluk ve pah metreyle, parmak oyması adetle
   let mtul = 0, agirlik = 0, hacim = 0; // proje analizi: dolap metresi, levha ve cam ağırlığı (kg), toplanmış dolapların hacmi (m³)
   for (const g of odaGorunumleri(p)) {
     for (const o of g.proje.moduller) if (dolapMi(o) && TANIM[o.tip].grup !== 'Bitiş parçaları' && !['buzdolabi', 'davlumbaz', 'davlumbaz_ada'].includes(o.tip)) { mtul += o.w / 1000; hacim += o.w * o.h * o.d / 1e9; }
@@ -115,6 +121,10 @@ export function maliyet(p, fiyat = {}) {
       if (s.malzeme !== 'Tezgah') agirlik += s.boy * s.en * s.adet / 1e6 * s.kalinlik / 1000 * (s.malzeme === 'Cam' ? CAM_YOGUNLUK : LEVHA_YOGUNLUK);
     }
     projeAyarla(g.proje.ayar);
+    for (const o of g.proje.moduller) if (dolapMi(o)) for (const q of parcalar(o)) if (q.kendin) {
+      const t = q.kendin.tip;
+      kendin.set(t, (kendin.get(t) || 0) + (t === 'oyma' ? 1 : kendinBoyu(q.kendin, q.bakis ? q.sz : q.sx, q.sy) / 1000));
+    }
     const tc = taclar(g.proje); // hazır (lake) taç: koşular ve yan dönüşlerin toplam boyu
     if (tc.ayar.hazir && tc.metre > 0) {
       const a = 'tac|' + tc.ayar.kod, e = hazirTac.get(a) || hazirTac.set(a, { ad: `Hazır taç · ${tc.ayar.ad} (${tc.ayar.yuk} mm)`, metre: 0 }).get(a);
@@ -131,6 +141,7 @@ export function maliyet(p, fiyat = {}) {
   ekle('Fason', 'fason|kesim', 'Fason kesim (ebatlama)', plan.levha, 'levha');
   ekle('Fason', 'fason|bant', 'Fason bantlama', Math.round([...bant.values()].reduce((t, m) => t + m, 0) * 10) / 10, 'm');
   ekle('Fason', 'fason|isleme', 'Fason delik ve işleme', islemeli, 'parça');
+  for (const [t, n] of kendin) ekle('Fason', 'fason|' + t, `${KENDIN_TURLERI[t]} işleme`, Math.round(n * 10) / 10, t === 'oyma' ? 'adet' : 'm');
   if (laminatAlan > 0) ekle('Fason', 'fason|pres', 'Laminat pres (iki yüz)', Math.round(laminatAlan * 2 * 100) / 100, 'm²');
   // Lake boya: boyalı kapakların iki yüzü ve kenarları (alanın 2,1 katı)
   const boyaAlan = boyaliAlan * 2.1, kg = n => Math.round(n * 100) / 100;

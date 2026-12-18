@@ -8,14 +8,15 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '15.12.2026 12:39';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '18.12.2026 10:21';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
   <link rel="stylesheet" href="css/stil.css">
   <link rel="stylesheet" href="css/duzen.css">
+  <link rel="stylesheet" href="css/masaustu.css">
   <link rel="stylesheet" href="css/kagit.css">
-  <script>try { var t = localStorage.getItem('kurgu.tema.v1'), r = { gece: '#17191e', lacivert: '#121a30', kum: '#fffdf9', mavi: '#ffffff' }; if (t === 'koyu') t = 'gece'; if (r[t]) { document.documentElement.dataset.tema = t; document.querySelector('meta[name=theme-color]').content = r[t]; } if (localStorage.getItem('kurgu.duzen.v1') === 'klasik') document.documentElement.dataset.duzen = 'klasik'; } catch (e) {}</script>
+  <script>try { var t = localStorage.getItem('kurgu.tema.v1'), r = { gece: '#17191e', lacivert: '#121a30', kum: '#fffdf9', mavi: '#ffffff' }; if (t === 'koyu') t = 'gece'; if (r[t]) { document.documentElement.dataset.tema = t; document.querySelector('meta[name=theme-color]').content = r[t]; } var d = localStorage.getItem('kurgu.duzen.v1'); if (d === 'klasik' || d === 'sade') document.documentElement.dataset.duzen = d; else if (innerWidth >= 1200 && innerHeight >= 600) document.documentElement.classList.add('genis'); } catch (e) {}</script>
   <script type="importmap">
   { "imports": {
       "three": "./vendor/three/three.module.js",
@@ -63,6 +64,8 @@
   </defs></svg>
   <header>
     <div class="marka"><img class="logo" src="simge.svg" alt="" width="28" height="28"><strong>ART<span>APP</span></strong></div>
+    <!-- Masaüstü düzeni: menü çubuğu (içeriği masaustu.js'te) -->
+    <nav id="menuCubuk" aria-label="Menüler"></nav>
     <input id="projeAd" aria-label="Proje adı" spellcheck="false" title="Proje adı (değiştirmek için tıklayın)">
     <div id="vitrinCubuk" role="toolbar" aria-label="Müşteri gösterimi">
       <span class="vt-etiket">Müşteri gösterimi</span>
@@ -226,8 +229,18 @@
       </div>
     </section>
 
+    <!-- Masaüstü düzeni: 3B çizimin altında canlı plan ve duvar görünüşü; sürüklenen panel kenarları (masaustu.js) -->
+    <section id="iki" aria-label="Plan ve duvar görünüşleri">
+      <div class="cz" data-cz="0"><div class="cz-bas"><div class="secici" role="group" aria-label="Birinci çizimde gösterilen"></div><button type="button" class="mini" data-cz-sigdir="1" title="Çizimin tamamını gösterir (çift tıklama)">Sığdır</button></div><div class="cz-alan"></div></div>
+      <div class="cz" data-cz="1"><div class="cz-bas"><div class="secici" role="group" aria-label="İkinci çizimde gösterilen"></div><button type="button" class="mini" data-cz-sigdir="1" title="Çizimin tamamını gösterir (çift tıklama)">Sığdır</button></div><div class="cz-alan"></div></div>
+    </section>
+    <div class="bolucu" data-b="sol" role="separator" aria-orientation="vertical" aria-label="Sol panelin genişliği" tabindex="0"></div>
+    <div class="bolucu" data-b="alt" role="separator" aria-orientation="horizontal" aria-label="Plan ve görünüş şeridinin yüksekliği" tabindex="0"></div>
+    <div class="bolucu" data-b="sag" role="separator" aria-orientation="vertical" aria-label="Sağ panelin genişliği" tabindex="0"></div>
     <aside id="sag">
       <div class="sayfa-bas"><button class="tutamak" aria-label="Paneli büyüt ya da küçült; sürükleyerek yüksekliğini ayarlayın"></button><b class="sayfa-ad"></b><button class="ikon sayfa-kapat" aria-label="Paneli kapat"><svg class="ik" aria-hidden="true"><use href="#i-kapat"/></svg></button></div>
+      <div id="mListe" role="region" aria-label="Modül listesi"></div>
+      <div class="bolucu" data-b="liste" role="separator" aria-orientation="horizontal" aria-label="Modül listesinin yüksekliği" tabindex="0"></div>
       <div id="ozellik" class="form"></div>
     </aside>
   </main>
@@ -288,7 +301,7 @@
       <h2>Arayüz teması ve düzeni</h2>
       <p class="ipucu">Tıkladığınız tema hemen uygulanır ve bu cihazda hatırlanır. Çizimleriniz, teknik çizim ve çıktılar değişmez.</p>
       <div class="temaIzgara" id="temaListe"></div>
-      <p class="ipucu kisa"><b>Düzen.</b> Yeni düzende paneller ve çizim alanı ayrı kartlardır, başlık düğmeleri çerçevesizdir. Klasik düzen önceki görünümdür; renk teması iki düzende de geçerlidir.</p>
+      <p class="ipucu kisa"><b>Düzen.</b> Masaüstü düzeni geniş ekran içindir: menü çubuğu, 3B çizimin altında canlı plan ve duvar görünüşü, modül listesi ve çizimi örtmeden yanda açılan kataloglar. Küçük ekranda ve telefonda kendiliğinden sade düzene döner. Sade düzende yalnızca iki panel ve çizim vardır; klasik düzen en eski görünümdür.</p>
       <div class="secici" id="duzenListe"></div>
       <div class="dugmeler"><button value="kapat">Kapat</button></div>
     </form>
@@ -390,7 +403,7 @@
         <div class="th-cizim" id="thCizim"></div>
         <div class="th-panel form" id="thPanel"></div>
       </div>
-      <p class="ipucu kisa th-ipucu">Bölmeye tıklayıp seçin; sağdan ön yüzünü, rafını, ölçüsünü verin ya da bölün. Bölmeler arasındaki çizgiyi sürükleyerek ölçüyü değiştirin.</p>
+      <p class="ipucu kisa th-ipucu">Bölmeye tıklayıp seçin; sağdan ön yüzünü, rafını, ölçüsünü verin ya da bölün. Bölmeler arasındaki çizgiyi sürükleyerek ölçüyü, kulpu sürükleyerek yerini değiştirin.</p>
       <h3>Teknik resim</h3>
       <div class="th-teknik" id="thTeknik"></div>
       <div class="dugmeler">

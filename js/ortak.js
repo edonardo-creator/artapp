@@ -3,7 +3,7 @@
 import { TANIM, TEZGAH_TASMA, TEZGAH_K, KAPAK_K, T, YENI_KURAL, parcalar } from './moduller.js';
 import { yerelKutu, yon, kutu } from './yerlesim.js';
 
-export const SABIT = { inox: '#b9bec4', siyah: '#1b1c20', koyu: '#3b3d42', cam: '#a9d3e8', kulp: '#8a8f96',
+export const SABIT = { inox: '#b9bec4', siyah: '#1b1c20', koyu: '#3b3d42', cam: '#a9d3e8', kulp: '#8a8f96', krom: '#C9CCCF',
   dograma: '#fafafa', ahsap: '#b08a5e', gok: '#cfe6f5', isik: '#fff3c4', ayna: '#e8edf0', seramik: '#fbfbf9',
   mavi: '#2f7fd6', kirmizi: '#d64545', sari: '#e2b93b', tul: '#ffffff', kumas: '#e9e4da' };
 

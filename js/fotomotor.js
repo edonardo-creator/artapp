@@ -124,6 +124,8 @@ export function makeTracer(SC){
   else if(mat==1){sp=.05;rough=.22}
   else if(mat==4){metal=1;rough=.16}
   else if(mat==11){metal=1;rough=.33}
+  else if(mat==29){sp=.42;rough=.04}/* ARTAPP eki: krom ve (30) inox gola profili. Dar kanalda tam metal, yansımaları yuta yuta kararır; burada ışığın bir bölümünü kendisi dağıtır */
+  else if(mat==30){sp=.16;rough=.09}
   else if(mat==6){sp=.1;rough=.03}
   else if(mat==15||mat==16){const fl=mat==15,u=fl?px:px+pz,v=fl?pz:py,n=vn(u*.013,v*.013,(fl?0:pz)*.013)*.65+vn(u*.06,v*.06,py*.06)*.35;
    let tid=0;if(fl){const tx=Math.floor(px/120),tz=Math.floor(pz/60);tid=hsh(tx,tz,3);const fu=px/120-tx,fv=pz/60-tz;if(fu<.004||fu>.996||fv<.008||fv>.992){ar*=.82;ag*=.8;ab*=.78;sp=.02;rough=.6;M[0]=ar;M[1]=ag;M[2]=ab;M[3]=sp;M[4]=rough;M[5]=0;return}}

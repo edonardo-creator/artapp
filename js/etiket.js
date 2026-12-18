@@ -44,7 +44,7 @@ function yazi(t, x, y, boyut, { kalin = false, en = 0, hiza = 'start', renk = '#
   const sik = en && t.length * harf > en ? ` textLength="${en}" lengthAdjust="spacingAndGlyphs"` : '';
   return `<text x="${x}" y="${y}" font-size="${boyut}"${kalin ? ' font-weight="700"' : ''}${hiza !== 'start' ? ` text-anchor="${hiza}"` : ''}${renk !== '#000' ? ` fill="${renk}"` : ''}${sik}>${kac(t)}</text>`;
 }
-const BANT_YAZISI = b => { const n = b.filter(Boolean).length; return n >= 4 ? '4 kenar' : n ? '1 boy kenarı' : 'yok'; };
+const BANT_YAZISI = b => { const n = b.filter(Boolean).length; return n >= 4 ? '4 kenar' : n === 3 ? '3 kenar' : n ? '1 boy kenarı' : 'yok'; };
 
 // Tek etiketin çizimi (ölçüler mm; 70 × 70). logo: 'tanim' (resim bu etikette tanımlanır), 'kullan' (ilk etiketteki resim kullanılır) ya da boş (firma adı yazılır)
 export function etiketSvg(e, bilgi = {}, logo = '') {

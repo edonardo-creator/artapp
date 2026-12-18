@@ -1,7 +1,9 @@
 // Ergonomi denetimi: çizimi yaygın mutfak tasarım ölçülerine göre kontrol eder.
 // Sonuçlar öneridir; çizimi engellemez. Eşikler genel kabul gören değerlerdir, atölye tercihine göre değişebilir.
-import { TANIM, TEZGAH_K, KAPAK_K } from './moduller.js';
+import { TANIM, TEZGAH_K, KAPAK_K, parcalar } from './moduller.js';
 import { kutu } from './yerlesim.js';
+import { kulpOnleri, kulpSorunu } from './kulpmenu.js';
+import { golaAyari } from './kulpsuz.js';
 
 const merkez = (m, oda) => { const k = kutu(m, oda); return { x: (k.x0 + k.x1) / 2, z: (k.z0 + k.z1) / 2 }; };
 const uzaklik = (a, b) => Math.round(Math.hypot(a.x - b.x, a.z - b.z));
@@ -15,18 +17,28 @@ function aralik(a, b) {
   return null;
 }
 
+// Elle yerleştirilen kulplar (kulpyer.js): vida deliği menteşe yuvasına ya da kapağın kenarına denk geliyorsa, kulp o yönde sığmıyorsa
+function kulpMaddeleri(p) {
+  const ters = p.moduller.filter(m => m.kulp === 'gola' && golaAyari(p.ayar).yeni && m.gola?.dikey && TANIM[m.tip]?.sinif === 'boy' && m.gola.dikey.endsWith(m.mentese || 'sol') && parcalar(m).some(q => q.mentese === m.mentese));
+  return [...ters.map(m => ({ tur: 'uyari', mesaj: `${TANIM[m.tip].ad}: dikey gola profili kapağın menteşe yanında. Menteşeyi öbür yana alın.`, id: m.id })), ...elleKulplar(p)];
+}
+function elleKulplar(p) {
+  const elle = m => m.kulpYer || p.ayar?.kulpYer?.[TANIM[m.tip]?.sinif] || (Array.isArray(m.satirlar) && JSON.stringify(m.satirlar).includes('"kulpYer"'));
+  return p.moduller.filter(elle).flatMap(m => [...new Set(kulpOnleri(m).filter(e => e.kaynak).map(e => kulpSorunu(m, e, p)).filter(Boolean))].map(s => ({ tur: 'uyari', mesaj: `${TANIM[m.tip].ad}: ${s}`, id: m.id })));
+}
+
 // { maddeler: [{ tur: 'uyari' | 'iyi' | 'bilgi', mesaj, id? }], ucgen: [{x,z}, {x,z}, {x,z}] | null, kenarlar: [mm, mm, mm] }
 export function denetle(p) {
-  const { oda, moduller } = p, M = [];
+  const { oda, moduller } = p, M = kulpMaddeleri(p), tek = mesaj => ({ maddeler: [...M, { tur: 'bilgi', mesaj }], ucgen: null, kenarlar: [] });
   const ekle = (tur, mesaj, id) => M.push({ tur, mesaj, id });
   const evye = moduller.find(m => m.tip === 'alt_evye');
   const ocakMi = m => (m.tip === 'alt_ocak' || m.tip === 'alt_firin' || m.tip === 'alt_solo') && m.ocakTip !== 'yok';
   const ocak = moduller.find(ocakMi);
   const buz = moduller.find(m => m.tip === 'buzdolabi');
-  if (!moduller.some(dolap)) return { maddeler: [{ tur: 'bilgi', mesaj: 'Denetlenecek dolap yok.' }], ucgen: null, kenarlar: [] };
+  if (!moduller.some(dolap)) return tek('Denetlenecek dolap yok.');
 
   // Mutfak öğesi hiç yoksa (gardırop, banyo, TV ünitesi) mutfak denetimleri uygulanmaz
-  if (!evye && !ocak && !buz) return { maddeler: [{ tur: 'bilgi', mesaj: 'Mutfak öğesi yok; ergonomi denetimi mutfaklar içindir.' }], ucgen: null, kenarlar: [] };
+  if (!evye && !ocak && !buz) return tek('Mutfak öğesi yok; ergonomi denetimi mutfaklar içindir.');
   if (!evye) ekle('bilgi', 'Evye dolabı yok.');
   if (!ocak) ekle('bilgi', 'Ocak yok.');
   if (!buz) ekle('bilgi', 'Buzdolabı yok.');

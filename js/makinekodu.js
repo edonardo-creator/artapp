@@ -174,7 +174,7 @@ export function levhaProgrami(lv, o = {}) {
       if (i.t === 'delik') {
         const adi = `Ø${String(i.cap).replace('.', ',')} ${String(i.ac || 'delik').split(':')[0]}`;
         if (i.x < -0.5 || i.y < -0.5 || i.x > P.boy + 0.5 || i.y > P.en + 0.5 || (P.dis && !icinde(hat, i.x, i.y))) { atlanan.push({ parca: pi, ad: adi, neden: 'parçanın dışında' }); continue; }
-        if (kertmede(i.x, i.y)) { atlanan.push({ parca: pi, ad: adi, neden: 'kertmenin (gola oyuğu) içinde kalıyor' }); continue; }
+        if (kertmede(i.x, i.y)) { atlanan.push({ parca: pi, ad: adi, neden: 'kertmenin (gola ya da parmak oyuğu) içinde kalıyor' }); continue; }
         const yuva = menteseYuvasi(i);
         if (yuva && o.mentese === false) { atlanan.push({ parca: pi, ad: adi, neden: 'CNC\'de açılmıyor (işleme kuralı); yeri işleme föyünde, elde ya da menteşe makinesinde açılır' }); continue; }
         const der = !i.der || i.der >= lv.lz ? lv.lz : i.der, nokta = T(i.x, i.y), mt = M.matkaplar.find(m => Math.abs(m.cap - i.cap) < 0.05);
@@ -190,6 +190,7 @@ export function levhaProgrami(lv, o = {}) {
         if (gen < M.freze.cap - 0.5) atlanan.push({ parca: pi, ad: 'kanal', neden: `kanal ${gen} mm geniş, freze ${M.freze.cap} mm: kanal ${M.freze.cap} mm açıldı` });
         kanallar.push({ a: yatay ? T(bas, orta[0]) : T(orta[0], bas), gecis: orta.map(b => ({ a: yatay ? T(bas, b) : T(b, bas), son: yatay ? T(son, b) : T(b, son), z: M.yaklasma + der })) });
         sayim.kanal += orta.length;
+      } else if (i.t === 'kenar') { atlanan.push({ parca: pi, ad: String(i.ac).split(':')[0], neden: 'özel bıçak ister; yeri ve ölçüsü işleme föyünde' });
       } else if (i.t === 'cizgi') { /* ray hizası işaret çizgisi: kesilmez */ }
     }
     for (const i of P.arka?.islem || []) if (i.t === 'delik') atlanan.push({ parca: pi, ad: `Ø${String(i.cap).replace('.', ',')} ${String(i.ac || 'delik').split(':')[0]}`, neden: `parçanın öbür yüzünde (${P.arka.yuz}): parça çevrilip işleme föyüne göre delinir` });

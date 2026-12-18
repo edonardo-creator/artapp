@@ -413,6 +413,7 @@ dialog .form { margin-top: 4px; }
 .th-sinir:hover, .th-sinir.surukle { fill: rgba(31, 122, 224, .38); }
 .th-sinir.levhasiz:hover, .th-sinir.levhasiz.surukle { fill: rgba(224, 123, 31, .38); }
 .th-panel { max-height: min(60vh, 620px); overflow: auto; padding-right: 2px; }
+.th-panel { outline: 0; }
 .th-panel .blok { margin-bottom: 10px; }
 .th-panel .alan { margin: 5px 0; }
 .th-panel .onay { margin: 6px 0; font-size: 12.5px; }
@@ -436,6 +437,83 @@ dialog .form { margin-top: 4px; }
   .th-teknik { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .th-teknik svg { height: 170px; }
 }
+/* Özellik panelinin sekmeleri: ölçü | malzeme | kulp */
+.ozSekme { position: sticky; top: 0; z-index: 2; margin: 0 0 12px; }
+.ozSekme button { min-height: 30px; }
+.ozKisim[hidden] { display: none; }
+.mlz-blok > h3, .ky-blok > h3 { display: none; } /* sekmenin adı zaten yazıyor */
+.ozKisim > .blok:first-child > h3 { margin-top: 0; padding-top: 0; border-top: 0; }
+/* Modülün malzemesi: örnekli seçim satırları (tıklayınca katalog açılır), son kullanılanlar şeridi */
+.mlz { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.mlzSec { flex: 1; min-width: 0; display: grid; grid-template-columns: 44px 76px minmax(0, 1fr); align-items: center; justify-content: stretch; gap: 9px; height: auto; min-height: 44px; padding: 3px 8px 3px 4px; text-align: left; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--yuzey); }
+.mlzSec:hover { border-color: var(--vurgu); }
+.mlzSec i { display: grid; place-items: center; width: 44px; height: 36px; border-radius: 7px; border: 1px solid rgba(0, 0, 0, .14); overflow: hidden; }
+.mlzSec i.cizim { background: #fff; padding: 2px; }
+.mlzSec i.cizim img, .mlzSec i.cizim svg { width: 100%; height: 100%; object-fit: contain; display: block; }
+.mlzSec i.karisik { background: repeating-linear-gradient(45deg, var(--panel-2) 0 6px, var(--cizgi) 6px 12px); }
+.mlzSec span { color: var(--soluk); font-size: 12px; font-weight: 400; }
+.mlzSec b { font-weight: 500; font-size: 12.5px; line-height: 1.25; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mlz .mini { flex: none; }
+.mlzSon { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 6px; }
+.mlzSon > span { color: var(--soluk); font-size: 12px; }
+.mlzSon .secici button { min-height: 22px; font-size: 12px; }
+.mlzSerit { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 5px; margin-bottom: 8px; }
+.mlzSerit button { min-width: 0; min-height: 0; height: 32px; padding: 0; border: 1px solid rgba(0, 0, 0, .16); border-radius: 7px; }
+.mlzSerit button:hover { border-color: var(--vurgu); }
+.mlzSerit button.aktif { box-shadow: 0 0 0 2px var(--yuzey), 0 0 0 4px var(--vurgu); }
+.mlzEk summary { cursor: pointer; color: var(--soluk); font-size: 12.5px; padding: 6px 0; }
+.kkCip button.ozel { border-color: var(--vurgu); }
+#renkKatalog.yanda .rkRenk, dialog.yanda .kkKart { cursor: grab; }
+/* Kulp yeri menüsü: solda modülün küçük çizimi (kulp sürüklenir), sağda dokuz nokta ve duruş */
+.ky { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 10px; align-items: center; margin: 8px 0; }
+.ky.ky-tahta { grid-template-columns: 1fr; }
+/* Kulp türü, gola ve kendinden kulp ayarları */
+.kt-tur { margin-bottom: 10px; }
+.kt-tur button, .ky-blok .secici button { padding: 0 6px; white-space: normal; line-height: 1.2; }
+.kt-satir { margin: 10px 0; }
+.kt-satir > span { display: block; margin-bottom: 4px; font-size: 12px; color: var(--soluk); }
+.kt-renk { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.kt-renk button { display: grid; justify-items: center; gap: 5px; min-width: 0; height: auto; padding: 6px; }
+.kt-renk button.aktif { border-color: var(--vurgu); background: var(--vurgu-acik); font-weight: 600; }
+.kt-renk i { width: 100%; height: 20px; border-radius: 4px; background: var(--r); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18); }
+.kt-renk i.kt-inox { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .22) 0 1px, transparent 1px 3px), var(--r); }
+.kt-renk i.kt-krom { background: linear-gradient(180deg, #fdfefe 0 18%, #9ea5ab 42%, #eef1f3 58%, #b9bfc4); }
+.kt-olcu { margin: 10px 0; }
+.kt-olcu summary { cursor: pointer; padding: 4px 0; font-size: 12.5px; }
+.kt-olcu .secici { margin: 6px 0 8px; }
+.ky-cizim { display: grid; place-items: center; min-height: 112px; padding: 6px; background: #fff; border: 1px solid var(--cizgi); border-radius: 10px; user-select: none; -webkit-user-select: none; }
+.ky-svg { display: block; max-width: 100%; max-height: 250px; width: 100%; }
+.ky-govde { fill: #eef0f2; stroke: #b6bec6; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.ky-parca { stroke: #6c7782; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.ky-on { fill: transparent; cursor: pointer; stroke: #6c7782; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.ky-on:hover { stroke: #1f7ae0; stroke-width: 2px; }
+.ky-on.secili { stroke: #1f7ae0; stroke-width: 2.5px; }
+.ky-cubuk { fill: #39414a; stroke: #fff; stroke-width: 1.2px; vector-effect: non-scaling-stroke; pointer-events: none; }
+.ky-kulp.secili .ky-cubuk { fill: #1f7ae0; }
+.ky-tut { fill: transparent; cursor: grab; touch-action: none; }
+.ky-kulp.secili .ky-tut:hover { fill: rgba(31, 122, 224, .16); }
+.ky-orta { stroke: #e07b1f; stroke-width: 1.4px; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+.ky-sag { display: grid; gap: 8px; }
+.ky-tahta .ky-sag { grid-template-columns: 112px 1fr; align-items: center; }
+.ky-izgara { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 5px; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--panel-2); }
+.ky-izgara button { display: grid; place-items: center; min-width: 0; min-height: 0; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; }
+.ky-izgara button i { width: 8px; height: 8px; border-radius: 50%; background: var(--soluk-2); }
+.ky-izgara button:hover { background: var(--yuzey); border-color: var(--cizgi-koyu); }
+.ky-izgara button.aktif { background: var(--vurgu-acik); border-color: var(--vurgu); }
+.ky-izgara button.aktif i { background: var(--vurgu); width: 10px; height: 10px; }
+.ky-yon button { padding: 0 4px; }
+.ky-kapsam { margin-bottom: 8px; }
+.ky-kapsam button { padding: 0 6px; white-space: normal; line-height: 1.2; }
+.ky-pay { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.form .ky-pay .alan { grid-template-columns: auto minmax(0, 1fr) auto; margin: 0 0 8px; }
+.ky-pay .alan input { grid-column: auto; }
+.ky-pay .alan em { min-width: 0; }
+.ky-dugme { flex-wrap: wrap; justify-content: flex-start; margin: 4px 0 8px; }
+.ky-dugme button { flex: 1 1 auto; min-width: 0; }
+.th-kulp { fill: transparent; cursor: grab; touch-action: none; }
+.th-kulp:hover { fill: rgba(224, 123, 31, .22); stroke: #d0700f; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.th-kulp.secili { fill: rgba(224, 123, 31, .14); stroke: #d0700f; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+@media (pointer: coarse) { .ky-izgara button { height: 34px; } .mlzSerit { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); } .mlzSerit button { height: 38px; } }
 #aksKatalog h3 { font-size: 12.5px; margin: 12px 0 4px; }
 #akAra { width: 100%; height: 34px; margin: 6px 0; padding: 0 10px; font: inherit; color: inherit; background: var(--yuzey); border: 1px solid var(--cizgi-koyu); border-radius: 8px; }
 #akAra[hidden], #akGrup[hidden] { display: none; }
@@ -764,7 +842,7 @@ img[data-ciz] { opacity: 0; } /* deseni henüz çizilmemiş kart: arkadaki düz 
 @media (max-width: 900px), (max-height: 520px) {
   /* Telefonda katalog: açıklama gizlenir, yüzey ve bölüm satırları tek satırda yana kayar; listeye yer kalır */
   #renkKatalog > form > .ipucu:first-of-type { display: none; }
-  #rkHedef, #rkGrup { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #rkHedef, #rkGrup { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; outline: 0; }
   #rkHedef::-webkit-scrollbar, #rkGrup::-webkit-scrollbar { display: none; }
   #rkHedef button, #rkGrup button { flex: none; }
   #renkKatalog { height: calc(100dvh - 20px); max-height: none; }

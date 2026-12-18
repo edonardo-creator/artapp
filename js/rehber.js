@@ -10,6 +10,10 @@ const ADIMLAR = [
   { sec: '#katalog', sekme: 'modul', baslik: 'Modül ekleyin', metin: 'Bir modüle, sonra çizimde koymak istediğiniz duvara ya da zemine tıklayın: modül oraya oturur, sığmıyorsa ölçü önerir.' },
   { sec: '#tuval', baslik: 'Çizimde çalışın', metin: 'Modüle tıklayıp sürükleyerek taşıyın; komşusuna yapışır. Boş yerde sürükleyince görüş döner, tekerlek yakınlaştırır.',
     metinDar: 'Tek parmakla görüşü çevirin, iki parmakla yakınlaştırın. Modüle dokununca seçilir; seçili modülü sürükleyerek taşırsınız. Uzun basınca kopyalama menüsü açılır.' },
+  // Masaüstü düzeninin bölümleri: öbür ekranlarda görünmedikleri için bu adımlar atlanır
+  { sec: '#iki', baslik: 'Plan ve duvar görünüşü', metin: 'Ölçülü plan ve duvarın karşıdan görünüşü siz çizerken yenilenir. Modüle burada da tıklayın, sürükleyin; tekerlek yakınlaştırır. Aradaki çizgiyi sürükleyerek büyütün.' },
+  { sec: '#mListe', baslik: 'Modül listesi', metin: 'Bütün modüller duvar duvar, çizimdeki numarasıyla. Satıra tıklayınca modül seçilir; göz simgesi onu çizimde gizler.' },
+  { sec: '#menuCubuk', baslik: 'Menüler', metin: 'Teklif, kesim listesi, kataloglar ve dışa aktarma konusuna göre bu menülerde. Katalog açınca mutfak yanında görünmeye devam eder. “Düzen” menüsü panelleri açıp kapatır.' },
   { sec: '#sag', panel: 'ozellik', baslik: 'Özellikleri değiştirin', metin: 'Seçili modülün ölçüsü, kapak ve çekmece düzeni, kulpu, rengi ve notu burada.' },
   { sec: '.ust-arac', baslik: 'Görünümü seçin', metin: 'Gerçekçi, çizgili, şeffaf ya da tel görünüm; kapakları açma, ölçüler, akşam görünümü ve bakış yönü.',
     metinDar: 'Üstte bakış yönü: 3B, iç, ön, yan, plan. Yanındaki “Gösterim” düğmesi görünüm modunu, kapakları açmayı, ölçüleri, akşam görünümünü ve ölçü çizmeyi açar.' },

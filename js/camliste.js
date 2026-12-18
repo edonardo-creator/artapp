@@ -97,7 +97,7 @@ export function camParcalari(p) {
       const tek = new Map();
       for (const s of modulKesimi(m, g.proje).parcalar) {
         if (s.malzeme === 'Cam') continue;
-        const a = [s.malzeme, s.tur || '', s.renk, s.kalinlik, s.ad, s.boy, s.en, s.bant].join('|'), k = tek.get(a);
+        const a = [s.malzeme, s.tur || '', s.renk, s.kalinlik, s.ad, s.boy, s.en, s.bant, s.kb ?? ''].join('|'), k = tek.get(a);
         if (k) k.adet += s.adet; else tek.set(a, { ...s });
       }
       const l = [...tek.values()];
@@ -126,7 +126,7 @@ export function camParcaBilgisi(s, yon, ur = null) {
   const doner = yon === 'serbest' || (yon === 'kapak' && !['Kapak', 'Baza'].includes(s.malzeme)) || s.malzeme === 'Arkalık'; // baza da kapak gibi desen yönlüdür (örnek CAM listesi)
   const dort = s.malzeme === 'Kapak' && s.bant > 0, tek = s.malzeme !== 'Kapak' && s.bant > 0; // kapakta dört kenar, gövde parçasında öne bakan kenar
   const bol = l.length > 1 && s.adet % l.length === 0;
-  return { adlar: (bol ? l : [l[0]]).map(e => [e, bol ? s.adet / l.length : s.adet]), malzeme, doner, bant: [dort || tek ? 1 : 0, dort ? 1 : 0, dort ? 1 : 0, dort ? 1 : 0], kapak };
+  return { adlar: (bol ? l : [l[0]]).map(e => [e, bol ? s.adet / l.length : s.adet]), malzeme, doner, bant: [dort || tek ? 1 : 0, dort ? 1 : 0, dort ? 1 : 0, dort ? 1 : 0].map((v, i) => i === s.kb ? 0 : v), kapak };
 }
 
 export function camListesi(p) {

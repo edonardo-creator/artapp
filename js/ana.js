@@ -21,7 +21,6 @@ const GORUNUMLER = {
 const EVYELER = { tek: 'Tek gözlü', genis: 'Tek geniş göz', bucuk: 'Bir buçuk gözlü', cift: 'Çift gözlü', damla: 'Damlalıklı (sağda)', damlaSol: 'Damlalıklı (solda)', yuvarlak: 'Yuvarlak' };
 const OCAKLAR = { gaz4: 'Gazlı, 4 gözlü', gaz5: 'Gazlı, 5 gözlü (geniş)', cam4: 'Cam / indüksiyon, 4 gözlü', gaz2: 'Domino gazlı, 2 gözlü', cam2: 'Domino cam, 2 gözlü', yok: 'Ocak yok' };
 import { KULP_GENEL, KULP_KATALOG, KULP_GRUPLARI, KULP_BICIMLERI, KULP_RENKLERI, kulpAdi, kulpOnizleme } from './kulplar.js';
-const KULPLAR = Object.fromEntries(KULP_GENEL.map(k => [k[0], k[1]]));
 import * as sahne from './sahne.js';
 import { YERLESIMLER, mutfakOlustur } from './sablon.js';
 import { teknikSayfa } from './teknik.js';
@@ -51,11 +50,14 @@ import { kapakResmi, aksesuarResmi } from './katalogresim.js';
 import { kulpResmi } from './kulpresim.js';
 import { AKSESUAR_RENK } from './aksesuarmodel.js';
 import { montajSayfa } from './montaj.js';
-import { tahtaSvg, tahtaPanel, teknikOnizleme, tahtaSayfa, bol, sil as bolmeSil, birlestir, boyVer, ozellikVer, sinirSurukle, ozeleCevir, cevrilirMi, ozelMi, TAHTA_SINIF } from './tasarim.js';
+import { tahtaSvg, tahtaPanel, teknikOnizleme, tahtaSayfa, bol, sil as bolmeSil, birlestir, boyVer, ozellikVer, sinirSurukle, ozeleCevir, cevrilirMi, ozelMi, TAHTA_SINIF, kulpTekTasi } from './tasarim.js';
+import { kulpMenu, kulpPayHtml, kulpCizimi, kulpOnleri, kulpSecili as kyBul, kulpKapsamlari, gecerliKapsam, kulpYeriYaz, sinifaYaz, yeniYer, cizimdenKonum, kulpCoklu, kulpTurMenu, kulpTurYaz, kulpTuru, golaHazirla, kulpHepsineYaz } from './kulpmenu.js';
+import { GOLA_RENKLERI, GOLA_HAZIR, GOLA_SURUM, golaAyari, golaRengi, kulpSecimAdi } from './kulpsuz.js';
+import { konumdanYer } from './kulpyer.js';
 import { islemeSayfa, cncPaketi } from './islemefoy.js';
 import { makinePaketi } from './makinekodu.js';
 import { camListesiCsv, modulKodListesiCsv, modulKodu } from './camliste.js';
-import { islemeKurali, islemeVarsayilanKoy, ISLEME_KURAL } from './isleme.js';
+import { islemeKurali, islemeTemeli, islemeVarsayilanKoy } from './isleme.js';
 // bu cihazın işleme ölçüleri (yeni projelerin başlangıç ölçüsü)
 try { islemeVarsayilanKoy(JSON.parse(localStorage.getItem('kurgu.isleme.v1') || '{}')); } catch { /* depolama kapalı ya da bozuk kayıt: uygulamanın ölçüleri */ }
 import { DEKOR_GRUPLARI, dekorAyari } from './dekor.js';
@@ -63,6 +65,7 @@ import { RENK_GRUPLARI, renkAra, renkAdi } from './renkler.js';
 import { MALZEME_BOLUMLERI, malzemeAra, malzemeMarkalari, malzemeRenkten, malzemeOnizleme, malzemeKartResmi, malzemeYazisi, dekorMarkasi } from './malzemeler.js';
 import { resimAlani, desenleriDoldur } from './desen-ciz.js';
 import { KAPAK_GRUPLARI, KAPAK_STILLERI, kapakOnizleme, camOnizleme, camOpak, kapakStili, camAyari, camTuru, alRengi, CAM_TURLERI, CAM_YUZEYLERI, AL_RENKLERI } from './kapaklar.js';
+import { masaustuKur, masaustuCiz, masaustuYenile, genisMi, katalogAc, katalogKapat, yandaki, panoDegis, hayaletCiz } from './masaustu.js';
 import { esitKur, esitle, esitPlanla, esitSilindi, esitAyarDegisti, esitDurum, sonrakiTarih } from './esit.js';
 
 const ANAHTAR = 'kurgu.proje.v1';
@@ -92,7 +95,7 @@ function bosProje() {
     oda: { w: 4000, d: 3000, h: 2700 },
     renk: { govde: '#eceae4', kapak: '#3b3f42', ustKapak: '#eceae4', tezgah: '#d9d5cc', baza: '#3b3f42', duvar: '#f4f1ea', zemin: '#c9a77c', arasi: '#e4e8e2' },
     desen: { kapak: 'duz', ustKapak: 'duz', tezgah: 'mermer', zemin: 'parke' },
-    ayar: { adaTasma: 250, kulp: 'cubuk', arasi: 1, olcu: OLCU_SURUM, ...(kayitliStandart() ? { std: kayitliStandart() } : {}) },
+    ayar: { adaTasma: 250, kulp: 'cubuk', arasi: 1, olcu: OLCU_SURUM, gola: { olcu: GOLA_SURUM }, ...(kayitliStandart() ? { std: kayitliStandart() } : {}) },
     moduller: [],
   };
 }
@@ -347,7 +350,7 @@ function yerSeritCiz() {
   if (bekleyen) s.innerHTML = `<span><b>${kacis(bekleyen.ad)}</b> seçildi: koymak istediğiniz duvara ya da zemine tıklayın.</span>
     <span class="yerDugme"><button type="button" data-yer="oto" title="Ekleme yeri olarak seçili duvardaki ilk boş yere koyar (karta ikinci kez tıklamak da aynısını yapar)">Boş yere koy</button><button type="button" data-yer="vazgec" title="Esc">Vazgeç</button></span>`;
 }
-function yerlestirBitir() { bekleyen = null; sahne.yerIste(null); yerSeritCiz(); katalogIsaretle(); }
+function yerlestirBitir() { bekleyen = null; sahne.yerIste(null); hayaletCiz(null); yerSeritCiz(); katalogIsaretle(); }
 function yerlestirBasla(k) {
   if (bekleyen?.anahtar === k.anahtar) { const b = bekleyen; yerlestirBitir(); b.otomatik(); return; } // aynı karta ikinci tıklama: ilk boş yere koyar
   bekleyen = k;
@@ -356,12 +359,15 @@ function yerlestirBasla(k) {
   document.body.classList.remove('sayfa-tam'); // telefonda panel tam boydaysa yarıya iner: çizim görünsün
   yerSeritCiz(); katalogIsaretle();
 }
-// İşaretçi gezerken: modülün oturacağı yer yarı saydam kutuyla gösterilir (yeşil: olduğu gibi, turuncu: ölçü ya da yer değişecek)
+// İşaretçi gezerken: modülün oturacağı yer yarı saydam kutuyla gösterilir (yeşil: olduğu gibi, turuncu: ölçü ya da yer değişecek).
+// Oturacağı yeri de döndürür: masaüstü düzenindeki plan ve görünüş aynı kutuyu çizer ({ kutu, duvar, degisir } ya da null)
 function yerOnizle(nokta) {
-  if (!bekleyen || !nokta) { sahne.hayalet(null); return; }
+  if (!bekleyen || !nokta) { sahne.hayalet(null); return null; }
   const m = bekleyen.sablon(), r = oturt(P, m, nokta), s = r.secenekler[0];
-  if (!s) { sahne.hayalet(null); return; }
-  sahne.hayalet(kutu({ ...m, ...s.deg }, P.oda), r.durum ? 0xd9a400 : 0x1f9d55); // sarı: ölçü ya da yer değişecek (turuncu artık vurgu rengi)
+  if (!s) { sahne.hayalet(null); return null; }
+  const yeni = { ...m, ...s.deg }, k = kutu(yeni, P.oda);
+  sahne.hayalet(k, r.durum ? 0xd9a400 : 0x1f9d55); // sarı: ölçü ya da yer değişecek (turuncu artık vurgu rengi)
+  return { kutu: k, duvar: yeni.duvar, degisir: !!r.durum };
 }
 function yerTiklandi(nokta) {
   if (!bekleyen) return;
@@ -637,6 +643,7 @@ function aynaKopya() {
     for (const m of liste) {
       const k = { ...JSON.parse(JSON.stringify(m)), id: yeniKimlik(), mentese: ters(m.mentese), korYon: ters(m.korYon) };
       if (Array.isArray(k.bolmeIc)) { const n = (k.bolme || 0) + 1; k.bolmeIc = Array.from({ length: n }, (_, i) => m.bolmeIc[n - 1 - i] ?? null); }
+      kulpTekTasi(m, k, true); // kulp yerleri de aynalanır
       if (k.evye === 'damla') k.evye = 'damlaSol'; else if (k.evye === 'damlaSol') k.evye = 'damla';
       Object.assign(k, bosYerBul(k, P.moduller, P.oda));
       P.moduller.push(k);
@@ -731,11 +738,13 @@ function guncelle() {
   sahne.ciz(P, { secili, secililer, uyari: new Set(uy.map(u => u.id)), ...gorunum,
     ucgen: gorunum.ucgen && den.ucgen ? { noktalar: den.ucgen, kenarlar: den.kenarlar } : null });
   denetimCiz(den);
+  sonDenetim = den;
   $('#projeAd').value = P.ad;
   $('#dekor').checked = dekorAyari(P).acik;
   $('#geri').disabled = !gecmis.length;
   $('#ileri').disabled = !ileri.length;
   odaSekmeCiz(); bakisCiz(); odaCiz(); duvarCiz(uy); ozellikCiz(uy); ozetCiz(); gorunurlukCiz();
+  masaustuCiz(uy); yandaTazele();
 }
 
 const sayi = (id, etiket, deger, ek = '') =>
@@ -807,8 +816,10 @@ function tahtaAc(kaynak) {
   }
   tahtaGoster();
 }
+const tahtaAcik = () => !!tahta && $('#tahta').open;
 function tahtaGoster() {
   if (!tahta) return;
+  katalogKapat(); // yanda açık katalog tahtanın altında kalır: tahtadan yeniden açılır
   tahtaCiz();
   if (!$('#tahta').open) $('#tahta').showModal();
 }
@@ -816,9 +827,12 @@ function tahtaGoster() {
 function tahtaCiz(yalnizCizim = false) {
   const t = tahta;
   projeAyarla(P.ayar);
-  $('#thCizim').innerHTML = tahtaSvg(t.m, t.secili, P.renk);
+  const ky = kyBul(kulpOnleri(t.m), t.kulp, t.secili);
+  $('#thCizim').innerHTML = tahtaSvg(t.m, t.secili, P.renk, ky && (t.secili === '' || ky.yol === t.secili) ? ky.id : '');
   if (yalnizCizim) return;
-  $('#thPanel').innerHTML = tahtaPanel(t.m, t.secili, { yeni: !t.hedef, notlar: t.notlar });
+  const sekme = t.sekme || 'bolme', kisim = (k, ic) => `<div class="ozKisim"${k === sekme ? '' : ' hidden'}>${ic}</div>`;
+  $('#thPanel').innerHTML = `<div class="secici ozSekme" role="tablist">${[['bolme', 'Bölme'], ['malzeme', 'Malzeme'], ['kulp', 'Kulp']].map(([k, ad]) => `<button type="button" role="tab" data-th-sekme="${k}" aria-selected="${k === sekme}" class="${k === sekme ? 'aktif' : ''}">${ad}</button>`).join('')}</div>`
+    + kisim('bolme', tahtaPanel(t.m, t.secili, { yeni: !t.hedef, notlar: t.notlar })) + kisim('malzeme', malzemeBlok([t.m], t.m)) + kisim('kulp', kulpBlok([t.m], t.m));
   $('#thTeknik').innerHTML = teknikOnizleme(t.m);
   projeAyarla(P.ayar);
   $('#thBaslik').textContent = t.hedef ? (t.cevrildi ? 'Hazır dolap özel modüle çevrildi: “Çizime uygula” deyince çizimdeki dolabın yerine geçer.' : 'Çizimdeki modül: değişiklikler “Çizime uygula” deyince yazılır.')
@@ -1390,7 +1404,194 @@ function odaCiz() {
     secim('ayar.supurgelik', 'Oda süpürgeliği', P.ayar.supurgelik || 0, { 0: 'Yok', 80: '8 cm', 120: '12 cm' }) +
     `<label class="alan"><span>Taç</span><button type="button" class="kapakSec" data-tac-ac="1" title="Taç kataloğunu açar: üst ve boy dolapların üstündeki taç">${P.ayar.kornis ? kacis(tacAyari(P).ad) : 'Yok'}</button></label>` +
     secim('ayar.bant', 'Işık bandı', P.ayar.bant ? 1 : 0, { 0: 'Yok', 1: 'Var' }) +
-    `<label class="alan"><span>Tüm kulplar</span><button type="button" class="kapakSec" data-kulp="ayar" title="Kulp kataloğunu açar">${kulpAdi(P.ayar.kulp || 'cubuk')}</button></label></div>`;
+    `<label class="alan"><span>Tüm kulplar</span><button type="button" class="kapakSec" data-kulp="ayar" title="Kulp kataloğunu açar">${kulpSecimAdi(P.ayar.kulp || 'cubuk', P.ayar)}</button></label></div>`;
+}
+
+// Katalogların "seçili dolap" hedefi: tasarım tahtası açıkken tahtadaki modül, değilse çizimde seçili dolaplar
+const hedefModul = () => tahtaAcik() ? tahta.m : seciliModul();
+const hedefModuller = () => tahtaAcik() ? [tahta.m] : seciliModuller();
+function hedefDegistir(fn) { // fn: hedef modüllerin listesiyle çağrılır; tek geri alma adımıdır
+  if (tahtaAcik()) tahtaDegistir(m => { fn([m]); return true; });
+  else degistir(() => { fn(seciliModuller()); $('#ozellik').dataset.id = ''; });
+}
+const panelTazele = () => { if (tahtaAcik()) return tahtaCiz(); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); };
+
+// ---- Modülün malzemesi: seçim satırları (örneğiyle), son kullanılanlar, başka dolaplara uygulama ----
+const renkIsmi = r => { const md = malzemeRenkten(r); return md ? md.ad : !r ? 'seçilmedi' : (renkAdi(r) || r).startsWith('#') ? `Özel renk (${r})` : renkAdi(r); };
+const MODUL_MALZEME = ['kapakRenk', 'govdeRenk', 'kapakModel', 'kapakMalzeme', 'govdeMalzeme'], SINIF_ADI = { alt: 'alt', ust: 'üst', boy: 'boy' };
+const kapakModelliMi = o => { const a = alanlar(o); return !!(a.kapak || a.cekmece || a.ozel); };
+const malzemeAlani = (o, k) => k === 'kapakModel' ? kapakModelliMi(o) : !!alanlar(o)[k.replace('Malzeme', 'Renk')]; // bu alan bu modülde var mı
+const projeRengi = (alan, m) => alan === 'govdeRenk' ? P.renk.govde : m && TANIM[m.tip].sinif === 'ust' ? P.renk.ustKapak : P.renk.kapak;
+const SON_MALZEME = 'artapp.sonMalzeme.v1';
+let mlzHedef = 'kapakRenk', mlzEkAcik = false; // mlzHedef: son kullanılanlar şeridinin uygulanacağı yer
+const sonSecilenler = () => { try { const l = JSON.parse(localStorage.getItem(SON_MALZEME) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
+function sonMalzemeEkle(renk) {
+  try { localStorage.setItem(SON_MALZEME, JSON.stringify([renk, ...sonSecilenler().filter(r => r !== renk)].slice(0, 12))); } catch { /* depolama kapalı olabilir */ }
+}
+// Öneriler: levha dekorlarından desenli olanların aralıklı bir seçkisi (şerit hiç boş kalmasın)
+let oneriDekor = null;
+const onerilenler = () => { if (!oneriDekor) { const l = renkAra('Panel', '').map(r => r[2]).filter(r => malzemeKartResmi(malzemeRenkten(r))), adim = Math.max(1, Math.floor(l.length / 12)); oneriDekor = l.filter((_, i) => i % adim === 0); } return oneriDekor; };
+// Bu projede kullanılanlar, katalogdan son seçilenler, sonra öneriler
+function sonMalzemeler() {
+  const say = new Map();
+  for (const m of P.moduller) for (const r of [m.kapakRenk, m.govdeRenk]) if (r) say.set(r.toLowerCase(), (say.get(r.toLowerCase()) || 0) + 1);
+  return [...new Set([P.renk.kapak, P.renk.ustKapak, P.renk.govde, ...[...say].sort((a, b) => b[1] - a[1]).map(e => e[0]), ...sonSecilenler(), ...onerilenler()].map(r => String(r || '').toLowerCase()).filter(r => /^#[0-9a-f]{6}$/.test(r)))].slice(0, 14);
+}
+const secSatir = (etiket, ornek, ad, veri, ipucu, sifirla) => `<div class="mlz"><button type="button" class="mlzSec" ${veri} title="${kacis(ipucu)}">${ornek}<span>${etiket}</span><b>${kacis(ad)}</b></button>${
+  sifirla ? `<button type="button" class="mini" data-mlz="sifirla.${sifirla}" title="Proje ayarına dön" aria-label="${etiket}: proje ayarına dön">↺</button>` : ''}</div>`;
+// liste: ayarı değişecek modüller, m: birincil modül; ek: bloğun sonundaki ayrıntılar (levha türü, serbest renk)
+function malzemeBlok(liste, m, ek = '') {
+  const ortak = k => { const v = new Set(liste.filter(o => malzemeAlani(o, k)).map(o => String(o[k] || ''))); return v.size > 1 ? null : [...v][0] || ''; }; // null: karışık
+  const renkler = [['kapakRenk', 'Kapak'], ['govdeRenk', 'Gövde']].filter(([k]) => liste.some(o => malzemeAlani(o, k))), sinif = TANIM[m.tip].sinif;
+  if (!renkler.length) return '';
+  let h = renkler.map(([k, ad]) => {
+    const r = ortak(k), goster = r || projeRengi(k, m);
+    return secSatir(ad, r === null ? '<i class="karisik"></i>' : `<i style="${rkSwatch(goster, malzemeRenkten(goster))}"></i>`, r === null ? 'Karışık' : r ? renkIsmi(r) : 'Proje: ' + renkIsmi(goster),
+      `data-renk-ac="1" data-renk-hedef="m:${k}"`, `${ad} malzemesini katalogdan seçin`, r === '' ? '' : k);
+  }).join('');
+  if (liste.some(kapakModelliMi)) {
+    const k = ortak('kapakModel'), proje = P.ayar[{ ust: 'kapakModelUst', boy: 'kapakModelBoy' }[sinif]] || P.ayar.kapakModel || 'duz', kod = KAPAK_MODELLERI[k] ? k : KAPAK_MODELLERI[proje] ? proje : 'duz', resim = kapakResmi(kod);
+    h += secSatir('Kapak modeli', k === null ? '<i class="karisik"></i>' : `<i class="cizim">${resim ? `<img src="${resim}" alt="">` : kapakOnizleme(kod, { renk: m.kapakRenk || projeRengi('kapakRenk', m), cam: camAyari(P.ayar) })}</i>`,
+      k === null ? 'Karışık' : (k ? '' : 'Proje: ') + KAPAK_MODELLERI[kod], 'data-kapak="modul"', 'Kapak kataloğunu açar', k === '' ? '' : 'kapakModel');
+  }
+  if (!renkler.some(([k]) => k === mlzHedef)) mlzHedef = renkler[0][0];
+  const simdi = String(ortak(mlzHedef) || '').toLowerCase();
+  h += `<div class="mlzSon"><span>Son kullanılanlar ve öneriler</span>${renkler.length > 1 ? `<div class="secici">${renkler.map(([k, ad]) => `<button type="button" data-mlz="hedef.${k}" class="${k === mlzHedef ? 'aktif' : ''}" title="Aşağıdaki örneğe tıklayınca ${ad.toLocaleLowerCase('tr')} değişir">${ad}</button>`).join('')}</div>` : ''}</div>
+    <div class="mlzSerit">${sonMalzemeler().map(r => `<button type="button" data-mlz="renk.${r}" class="${r === simdi ? 'aktif' : ''}" style="${rkSwatch(r, malzemeRenkten(r))}" title="${kacis(renkIsmi(r))}" aria-label="${kacis(renkIsmi(r))}"></button>`).join('')}</div>`;
+  if (liste[0] !== tahta?.m && liste.length === 1 && SINIF_ADI[sinif] && MODUL_MALZEME.some(k => m[k])) h += `<label class="alan"><span>Aynısını</span><select data-mlz-uygula aria-label="Aynı malzemeyi başka dolaplara uygula"><option value="">Başka dolaplara da ver…</option>${
+    m.duvar !== 'ada' ? `<option value="duvar">${DUVARLAR[m.duvar]}: bütün dolaplar</option>` : ''}<option value="sinif">Bütün ${SINIF_ADI[sinif]} dolaplar</option><option value="hepsi">Odadaki bütün dolaplar</option></select></label>`;
+  return `<div class="blok mlz-blok"><h3>Malzeme</h3>${h}${ek ? `<details class="mlzEk"${mlzEkAcik ? ' open' : ''}><summary>Levha türü ve serbest renk</summary>${ek}</details>` : ''}</div>`;
+}
+function malzemeIslem(is) {
+  const i = is.indexOf('.'), tur = is.slice(0, i), deger = is.slice(i + 1);
+  if (tur === 'hedef') { mlzHedef = deger; panelTazele(); }
+  else if (tur === 'sifirla') hedefDegistir(l => { for (const o of l) if (deger === 'kapakModel') delete o.kapakModel; else o[deger] = null; });
+  else if (tur === 'renk') hedefDegistir(l => { for (const o of l) if (malzemeAlani(o, mlzHedef)) o[mlzHedef] = deger; });
+}
+// Seçili dolabın malzemesini (kapak, gövde, kapak modeli, levha türü) başka dolaplara da verir
+function malzemeYay(kime) {
+  const m = seciliModul();
+  if (!m) return;
+  const sinif = o => TANIM[o.tip].sinif, hedef = P.moduller.filter(o => o.id !== m.id && SINIF_ADI[sinif(o)] && MODUL_MALZEME.some(k => malzemeAlani(m, k) && malzemeAlani(o, k)) && (kime === 'hepsi' || (kime === 'duvar' ? o.duvar === m.duvar : sinif(o) === sinif(m))));
+  if (!hedef.length) { bildir('Uygulanacak başka dolap yok.', 4000); panelTazele(); return; }
+  degistir(() => {
+    for (const o of hedef) for (const k of MODUL_MALZEME) if (malzemeAlani(m, k) && malzemeAlani(o, k)) { if (m[k]) o[k] = m[k]; else delete o[k]; }
+    $('#ozellik').dataset.id = '';
+  });
+  bildir(`Malzeme ${hedef.length} dolaba daha verildi. Geri almak için Ctrl + Z.`, 5000);
+}
+
+// Özellik panelinin sekmeleri: ölçü ve düzen | malzeme | kulp. Seçilen sekme başka dolaba geçince de açık kalır (dolap dolap gezerek seçilebilsin)
+let ozSekme = 'olcu';
+const ozSekmeler = (ilk, malzeme, kulp) => {
+  const l = [['olcu', ilk], malzeme && ['malzeme', 'Malzeme'], kulp && ['kulp', 'Kulp']].filter(Boolean);
+  if (l.length < 2) return '';
+  const acik = l.some(([k]) => k === ozSekme) ? ozSekme : 'olcu';
+  return `<div class="secici ozSekme" role="tablist">${l.map(([k, ad]) => `<button type="button" role="tab" data-oz="${k}" aria-selected="${k === acik}" class="${k === acik ? 'aktif' : ''}">${ad}</button>`).join('')}</div>`;
+};
+const ozKisim = (ad, ic, sekme) => ic ? `<div class="ozKisim"${!sekme || (sekme.includes(`data-oz="${ozSekme}"`) ? ozSekme : 'olcu') === ad ? '' : ' hidden'}>${ic}</div>` : '';
+
+// ---- Kulp yeri menüsü (kulpmenu.js): panelde, çoklu seçimde ve tasarım tahtasında ----
+let kyDurum = { modul: '', secili: '', kapsam: 'tur', tur: '' }; // tur: çoklu seçimde ayarlanan ön yüzler (kapak, çekmece…)
+const kyKimin = (liste, m) => liste.length > 1 ? liste.map(o => o.id).join() : m.id; // seçim değişince menünün durumu baştan başlar
+function kyBaglam() { // menünün çalıştığı modül ve seçili ön yüz
+  const t = tahtaAcik(), liste = hedefModuller(), ilk = hedefModul();
+  if (!ilk) return null;
+  if (!t && kyDurum.modul !== kyKimin(liste, ilk)) kyDurum = { modul: kyKimin(liste, ilk), secili: '', kapsam: 'tur', tur: '' };
+  const d = t ? tahta : kyDurum, coklu = liste.length > 1 ? kulpCoklu(liste, ilk, d.tur) : null, m = coklu ? coklu.m : ilk, onler = kulpOnleri(m), S = kyBul(coklu ? onler.filter(e => e.tur === coklu.tur) : onler, d.kulp ?? d.secili, t ? tahta.secili : null);
+  return { t, m, d, coklu, onler, S, kapsam: S ? gecerliKapsam(kulpKapsamlari(m, onler, S, coklu), d.kapsam || 'bolme') : 'tur' };
+}
+const kyIcerik = (liste, m) => {
+  if (m === tahta?.m) return kulpMenu(m, P, { secili: tahta.kulp, kapsam: tahta.kapsam || 'bolme', tahta: true, yol: tahta.secili });
+  const d = kyDurum.modul === kyKimin(liste, m) ? kyDurum : {}, coklu = liste.length > 1 ? kulpCoklu(liste, m, d.tur) : null;
+  return kulpMenu(coklu ? coklu.m : m, P, { secili: d.secili, kapsam: d.kapsam, coklu });
+};
+function kulpBlok(liste, m) {
+  const kulplu = liste.filter(o => alanlar(o).kulp && SINIF_ADI[TANIM[o.tip].sinif]);
+  if (!kulplu.length) return '';
+  const kodlar = new Set(kulplu.map(o => o.kulp || 'cubuk')), kod = kodlar.size > 1 ? null : [...kodlar][0], resim = kod && kulpResmi(kod);
+  const tur = kod ? kulpTuru(kod) : new Set(kulplu.map(o => kulpTuru(o.kulp))).size > 1 ? '' : kulpTuru(kulplu[0].kulp), menu = kulpTurMenu(kulplu, P, { tahta: m === tahta?.m, acik: ktAcik });
+  if (tur && tur !== 'kulp') return `<div class="blok ky-blok"><h3>Kulp</h3>${menu}</div>`;
+  return '<div class="blok ky-blok"><h3>Kulp</h3>' + menu + secSatir('Model', kod ? `<i class="cizim">${resim ? `<img src="${resim}" alt="">` : kulpOnizleme(kod, P.renk.kulp || '#8a8f96')}</i>` : '<i class="karisik"></i>', kod ? kulpAdi(kod) : 'Karışık', 'data-kulp="modul"', 'Kulp kataloğunu açar', '')
+    + `<div class="ky-icerik">${kyIcerik(liste, m)}</div></div>`;
+}
+// Kulp türü, gola ve kendinden kulp ayarları: dolabın seçimi seçili dolaplara, ölçüler projeye yazılır
+let ktAcik = false; // ölçü bölümü açık mı
+function kulpTurIslem(is, deger) {
+  const uyan = m => alanlar(m).kulp && SINIF_ADI[TANIM[m.tip].sinif], [a, b] = is.split('.');
+  if (a === 'golaYeni') { degistir(() => { P.ayar.gola = { ...(P.ayar.gola || {}), olcu: GOLA_SURUM }; $('#ozellik').dataset.id = ''; }); return bildir('Gola gerçek profil ölçüsüyle çiziliyor: kapak ve çekmece önü ölçüleri değişti. Geri almak için Ctrl + Z.', 6000); }
+  if (a === 'hepsi') {
+    const m = hedefModuller().find(uyan);
+    if (!m) return;
+    degistir(() => { kulpHepsineYaz(P, m); $('#ozellik').dataset.id = ''; });
+    return bildir(`Bütün dolaplar: ${kulpSecimAdi(m.kulp, P.ayar, m)}. Yeni eklenenler de böyle gelir. Geri almak için Ctrl + Z.`, 6000);
+  }
+  if (a === 'hazir') return degistir(() => { P.ayar.gola = { ...(P.ayar.gola || {}), ...GOLA_HAZIR[b][1] }; $('#ozellik').dataset.id = ''; });
+  if (a === 'olcu') { const k = is.split('.')[2]; return degistir(() => { P.ayar[b] = { ...(P.ayar[b] || {}), [k]: deger }; $('#ozellik').dataset.id = ''; }); }
+  if (is === 'tur.gola' && tahtaAcik()) { golaHazirla(P); projeAyarla(P.ayar); }
+  hedefDegistir(l => { if (is === 'tur.gola') golaHazirla(P); for (const m of l) if (uyan(m)) kulpTurYaz(m, is, P); });
+}
+function kulpIslem(is, deger) {
+  const b = kyBaglam();
+  if (!b?.S) return;
+  const { m, S, kapsam, d } = b, sinif = TANIM[m.tip].sinif;
+  if (is.startsWith('tur.')) { d.tur = is.slice(4); d.secili = ''; return panelTazele(); }
+  if (is.startsWith('kapsam.')) { d.kapsam = is.slice(7); if (b.t) d.kulp = S.id; else d.secili = S.id; return panelTazele(); }
+  if (is === 'sinif') {
+    degistir(() => { sinifaYaz(P, sinif, S.tur, S.ayar); $('#ozellik').dataset.id = ''; });
+    return bildir(`Kulp yeri projedeki bütün ${SINIF_ADI[sinif]} dolaplara uygulandı; yeni eklenenler de böyle gelir. Geri almak için Ctrl + Z.`, 6000);
+  }
+  if (is === 'projeSil') return degistir(() => { sinifaYaz(P, sinif, S.tur, null); $('#ozellik').dataset.id = ''; });
+  const sil = is === 'sifirla', yer = sil ? null : yeniYer(S, is, deger);
+  if (sil) kulpYaz(b, null, S.kaynak === kapsam ? kapsam : 'tur');
+  else if (yer) kulpYaz(b, yer, kapsam);
+}
+function kulpYaz({ m, S }, yer, kapsam) {
+  const { tur, yol, anahtar } = S;
+  hedefDegistir(l => { for (const o of l) if (o.id === m.id) kulpYeriYaz(o, { tur, yol, anahtar }, yer, kapsam); else if (kulpOnleri(o).some(e => e.tur === tur)) kulpYeriYaz(o, { tur, yol: '' }, yer, 'tur'); });
+}
+// Kulpu sürükleme: menüdeki küçük çizimde ya da tahtada. Sürüklerken yalnızca çizim ve ölçüler yenilenir, bırakınca tek adımda yazılır
+let kySurukle = null;
+function kulpSurukleBasla(e, el, kap) {
+  const b = kyBaglam(), ctm = el.ownerSVGElement?.getScreenCTM(), id = el.dataset.kyKulp || el.dataset.thKulp, S = b?.onler.find(o => o.id === id);
+  if (!S || !ctm) return;
+  e.preventDefault();
+  const ters = ctm.inverse(), n = new DOMPoint(e.clientX, e.clientY).matrixTransform(ters), k = cizimdenKonum(b.m, S, n.x, n.y);
+  if (b.t) { tahta.kulp = id; tahta.secili = S.yol; if (tahta.sekme !== 'kulp') { tahta.sekme = 'kulp'; tahtaCiz(); } } else b.d.secili = id;
+  kySurukle = { ...b, S, kapsam: gecerliKapsam(kulpKapsamlari(b.m, b.onler, S, b.coklu), b.d.kapsam || 'bolme'), kap, ters, dx: S.kulp.cx - k.cx, dy: S.kulp.cy - k.cy, x: e.clientX, y: e.clientY, yer: null };
+  try { kap.setPointerCapture(e.pointerId); } catch { /* işaretçi bırakılmış olabilir */ }
+}
+function kulpSurukleOynat(e) {
+  const s = kySurukle;
+  if (!s || (!s.yer && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 3)) return;
+  const n = new DOMPoint(e.clientX, e.clientY).matrixTransform(s.ters), k = cizimdenKonum(s.m, s.S, n.x, n.y), kopya = JSON.parse(JSON.stringify(s.m));
+  s.yer = konumdanYer(s.S, k.cx + s.dx, k.cy + s.dy);
+  kulpYeriYaz(kopya, s.S, s.yer, s.kapsam);
+  s.kap.innerHTML = s.t ? tahtaSvg(kopya, tahta.secili, P.renk, s.S.id) : kulpCizimi(kopya, s.S.id, P.renk, { kilavuz: true });
+  const simdi = kulpOnleri(kopya).find(o => o.id === s.S.id), pay = $(s.t ? '#thPanel' : '#ozellik').querySelector('.ky-pay');
+  if (simdi && pay) pay.outerHTML = kulpPayHtml(kopya, simdi); // kenar uzaklıkları canlı yazılır
+}
+function kulpSurukleBirak(e) {
+  const s = kySurukle;
+  if (!s) return;
+  if (s.yer && e?.type !== 'pointercancel') kulpYaz(s, s.yer, s.kapsam); else panelTazele();
+  setTimeout(() => { kySurukle = null; }); // bırakmanın ardından gelen tıklama seçim sayılmasın
+}
+
+// Katalogdan seçim yapılınca: pencere kapanır; çizimin yanında açıksa açık kalır (art arda denenebilsin), yalnızca işaretler yenilenir
+const secimSonu = (sec, ciz) => { if (yandaki() === $(sec)) ciz(); else $(sec).close(); };
+// Yanda açık katalog, çizimde seçim ya da renk değişince güncel durumu gösterir
+let yandaIz = '';
+function yandaTazele() {
+  const d = yandaki();
+  if (!d) { yandaIz = ''; return; }
+  const m = seciliModul(), iz = JSON.stringify([d.id, P.id, P.aktifOda, secili, [...secililer], d.id === 'aksKatalog' ? 0 : [P.renk, P.desen, P.ayar, m?.kulp, m?.kapakModel, m?.kapakRenk, m?.govdeRenk]]);
+  if (iz === yandaIz) return;
+  yandaIz = iz;
+  const modulIcin = { kapakKatalog: kkHedef, kulpKatalog: kuHedef, aksKatalog: akHedef }[d.id] === 'modul';
+  if (modulIcin && !m) { katalogKapat(); return; } // seçili dolap için açılmıştı, seçim bırakıldı
+  ({ renkKatalog: () => renkKatalogCiz(false), kapakKatalog: kapakKatalogCiz, kulpKatalog: kulpKatalogCiz, tezgahKatalog: tezgahKatalogCiz, tacKatalog: tacKatalogAc, dekorAyar: dekorPencereCiz,
+    aksKatalog: () => { if (modulIcin) aksKatalogAc('modul'); } })[d.id]?.();
 }
 
 // ---- Kapak kataloğu: küçük resimli seçim penceresi ----
@@ -1400,12 +1601,12 @@ const kapakDugme = (alan, etiket) => {
   return `<label class="alan"><span>${etiket}</span><button type="button" class="kapakSec" data-kapak="${alan}" title="Kapak kataloğunu açar: ${ad}">${ad}</button></label>`;
 };
 let kkHedef = 'kapakModel', kkGrup = 'temel';
-const kapakSecili = h => h === 'modul' ? (seciliModul()?.kapakModel || '') : (P.ayar[h] || (h === 'kapakModel' ? 'duz' : ''));
+const kapakSecili = h => h === 'modul' ? (hedefModul()?.kapakModel || '') : (P.ayar[h] || (h === 'kapakModel' ? 'duz' : ''));
 const kkSecili = () => kapakSecili(kkHedef);
 function kapakModelKoy(hedef, kod) {
+  if (hedef === 'modul') return hedefDegistir(l => { for (const m of l) if (kod) m.kapakModel = kod; else delete m.kapakModel; });
   degistir(() => {
-    if (hedef === 'modul') { for (const m of seciliModuller()) { if (kod) m.kapakModel = kod; else delete m.kapakModel; } $('#ozellik').dataset.id = ''; }
-    else if (kod) P.ayar[hedef] = kod; else if (hedef === 'kapakModel') P.ayar.kapakModel = 'duz'; else delete P.ayar[hedef];
+    if (kod) P.ayar[hedef] = kod; else if (hedef === 'kapakModel') P.ayar.kapakModel = 'duz'; else delete P.ayar[hedef];
   });
 }
 const camKoy = (alan, deger) => degistir(() => { P.ayar.cam = { ...camAyari(P.ayar), [alan]: deger }; });
@@ -1416,10 +1617,10 @@ function kapakKatalogAc(hedef) {
   $('#kkBaslik').textContent = { kapakModel: 'Alt dolap kapakları. Üst ve boy dolaplara ayrı model seçilmediyse onlara da uygulanır.', kapakModelUst: 'Üst dolap kapakları.',
     kapakModelBoy: 'Boy dolap kapakları.', modul: 'Seçili modülün kapak ve çekmece önleri.' }[hedef];
   kapakKatalogCiz();
-  if (!$('#kapakKatalog').open) $('#kapakKatalog').showModal();
+  katalogAc($('#kapakKatalog'));
 }
 function kapakKatalogCiz() {
-  const secili = kkSecili(), cam = camAyari(P.ayar), m = kkHedef === 'modul' ? seciliModul() : null;
+  const secili = kkSecili(), cam = camAyari(P.ayar), m = kkHedef === 'modul' ? hedefModul() : null;
   const renk = m ? (m.kapakRenk || (TANIM[m.tip].sinif === 'ust' ? P.renk.ustKapak : P.renk.kapak)) : kkHedef === 'kapakModelUst' ? P.renk.ustKapak : P.renk.kapak;
   $('#kkGrup').innerHTML = KAPAK_GRUPLARI.map(([k, ad]) => `<button type="button" data-kk-grup="${k}" class="${k === kkGrup ? 'aktif' : ''}">${ad}</button>`).join('');
   const bos = kkHedef === 'kapakModel' ? '' : `<button type="button" class="kkKart${secili ? '' : ' secili'}" data-kk=""><span class="kkBos">—</span><b>${kkHedef === 'modul' ? 'Proje ayarı' : 'Alt kapakla aynı'}</b></button>`;
@@ -1436,7 +1637,7 @@ function kapakKatalogTik(e) {
   if (c) { const [alan, deger] = c.dataset.kkCam.split(':'); camKoy(alan, deger); kapakKatalogCiz(); return; }
   if (!k) return;
   kapakModelKoy(kkHedef, k.dataset.kk);
-  $('#kapakKatalog').close();
+  secimSonu('#kapakKatalog', kapakKatalogCiz);
 }
 
 // ---- Taç kataloğu: eB Creator'daki taç modelleri. Seçim projeye yazılır (ayar.kornis: var / yok, ayar.tacModel: model) ----
@@ -1452,7 +1653,7 @@ function tacKatalogAc() {
     + TAC_MODELLERI.map(t => `<button type="button" class="kkKart${A.var && A.kod === t[0] ? ' secili' : ''}" data-tac="${t[0]}" title="${t[4]}">${tacResmi(t[0]) ? `<img src="${tacResmi(t[0])}" alt="" loading="lazy">` : tacOnizleme(t[0])}<b>${t[1]} · ${t[2] || duzYuk} mm</b></button>`).join('');
   const secenek = [['', 'Üst kapak rengi', P.renk.ustKapak || P.renk.kapak], ['kapak', 'Alt ve boy kapak rengi', P.renk.kapak]], simdi = P.ayar.tacRenk === 'kapak' ? 'kapak' : '';
   $('#tacRenk').innerHTML = `<h3>Taç rengi</h3><div class="kkCip">${secenek.map(([k, ad, renk]) => `<button type="button" data-tac-renk="${k}" class="${k === simdi ? 'aktif' : ''}"><i style="background:${kacis(renk || tacRengi(P))}"></i>${ad}</button>`).join('')}</div>`;
-  if (!$('#tacKatalog').open) $('#tacKatalog').showModal();
+  katalogAc($('#tacKatalog'));
 }
 function tacKatalogTik(e) {
   const c = e.target.closest('[data-tac-renk]');
@@ -1461,17 +1662,25 @@ function tacKatalogTik(e) {
   if (!k) return;
   const kod = k.dataset.tac;
   degistir(() => { if (kod) { P.ayar.kornis = 1; P.ayar.tacModel = kod; } else P.ayar.kornis = 0; });
-  $('#tacKatalog').close();
+  secimSonu('#tacKatalog', tacKatalogAc);
 }
 
 // ---- Kulp kataloğu: genel modeller ve katalog (biçime göre süzülür). hedef: 'ayar' (bütün kulplar) ya da 'modul' (seçili modüller) ----
 let kuHedef = 'ayar', kuGrup = 'Temel', kuBicim = '';
-const kulpSecili = h => h === 'modul' ? (seciliModul()?.kulp || 'cubuk') : (P.ayar.kulp || 'cubuk');
+// Seçili kulp kodu; golada rengiyle: 'gola:siyah' (katalogda her renk ayrı seçenektir)
+const kulpSecili = h => { const m = h === 'modul' ? hedefModul() : null, kod = (h === 'modul' ? m?.kulp : P.ayar.kulp) || 'cubuk'; return kod === 'gola' ? 'gola:' + (golaRengi(m, golaAyari(P.ayar))?.kod || '') : kod; };
+const golaKartlari = GOLA_RENKLERI.map(([k, ad, r]) => ['gola:' + k, 'Gola profil · ' + ad, r]);
+const kulpKartAdi = kod => kod.startsWith('gola') ? golaKartlari.find(g => g[0] === kod)?.[1] || 'Gola profil' : kulpAdi(kod);
+const kulpKartCizimi = kod => kulpOnizleme(kod.split(':')[0], P.renk.kulp || '#8a8f96', golaKartlari.find(g => g[0] === kod)?.[2]);
 const kuSecili = () => kulpSecili(kuHedef);
-function kulpKoy(hedef, kod) {
+function kulpKoy(hedef, secim) {
+  const [kod, renk] = secim.split(':');
+  if (kod === 'gola' && hedef === 'modul' && tahtaAcik()) { golaHazirla(P); projeAyarla(P.ayar); }
+  if (hedef === 'modul') return hedefDegistir(l => { if (kod === 'gola') golaHazirla(P); for (const m of l) { m.kulp = kod; if (renk) kulpTurYaz(m, 'renk.' + renk, P); } });
   degistir(() => {
-    if (hedef === 'modul') for (const m of seciliModuller()) m.kulp = kod;
-    else { P.ayar.kulp = kod; for (const m of P.moduller) m.kulp = kod; }
+    if (kod === 'gola') { golaHazirla(P); if (renk) { P.ayar.gola = { ...(P.ayar.gola || {}), renk }; for (const m of P.moduller) if (m.gola) kulpTurYaz(m, 'renk.' + renk, P); } }
+    P.ayar.kulp = kod; for (const m of P.moduller) m.kulp = kod;
+    if (renk) for (const m of P.moduller) if (m.gola) kulpTurYaz(m, 'renk.' + renk, P); // dolabın kendi rengi kalkar, projenin rengi geçer
     $('#ozellik').dataset.id = '';
   });
 }
@@ -1481,17 +1690,17 @@ function kulpKatalogAc(hedef) {
   kuGrup = k ? k[3] : 'Temel';
   $('#kuBaslik').textContent = hedef === 'modul' ? 'Seçili modülün kulpu.' : 'Projedeki bütün kulplar. Modüllere ayrı kulp seçildiyse onlar da değişir.';
   kulpKatalogCiz();
-  if (!$('#kulpKatalog').open) $('#kulpKatalog').showModal();
+  katalogAc($('#kulpKatalog'));
 }
 function kulpKatalogCiz() {
-  const secili = kuSecili(), renk = P.renk.kulp || '#8a8f96';
+  const secili = kuSecili();
   $('#kuGrup').innerHTML = ['Temel', ...KULP_GRUPLARI].map(g => `<button type="button" data-ku-grup="${g}" class="${g === kuGrup ? 'aktif' : ''}">${g === 'Temel' ? 'Temel modeller' : g}</button>`).join('');
-  const liste = kuGrup === 'Temel' ? KULP_GENEL.map(k => [k[0], k[2], k[3], 'Temel', k[1], '']) : KULP_KATALOG.filter(k => k[3] === kuGrup);
+  const liste = kuGrup === 'Temel' ? KULP_GENEL.flatMap(k => k[0] === 'gola' ? golaKartlari.map(g => [g[0], 'gola', 0, 'Temel', g[1], '']) : [[k[0], k[2], k[3], 'Temel', k[1], '']]) : KULP_KATALOG.filter(k => k[3] === kuGrup);
   const bicimler = [...new Set(liste.map(k => k[1]))].filter(b => KULP_BICIMLERI[b]);
   if (kuBicim && !bicimler.includes(kuBicim)) kuBicim = '';
   $('#kuBicim').innerHTML = kuGrup === 'Temel' ? '' : [['', 'Hepsi'], ...bicimler.map(b => [b, KULP_BICIMLERI[b]])].map(([b, ad]) => `<button type="button" data-ku-bicim="${b}" class="${b === kuBicim ? 'aktif' : ''}">${ad}</button>`).join('');
   $('#kuListe').innerHTML = liste.filter(k => !kuBicim || k[1] === kuBicim).map(k =>
-    `<button type="button" class="kkKart${k[0] === secili ? ' secili' : ''}" data-ku="${k[0]}">${kulpResmi(k[0]) ? `<img src="${kulpResmi(k[0])}" alt="" loading="lazy" width="70" height="70">` : kulpOnizleme(k[0], renk)}<b>${kulpAdi(k[0])}</b></button>`).join(''); // katalog satırında resim, temel modellerde çizim
+    `<button type="button" class="kkKart${k[0] === secili ? ' secili' : ''}" data-ku="${k[0]}">${kulpResmi(k[0]) ? `<img src="${kulpResmi(k[0])}" alt="" loading="lazy" width="70" height="70">` : kulpKartCizimi(k[0])}<b>${kulpKartAdi(k[0])}</b></button>`).join(''); // katalog satırında resim, temel modellerde çizim
   // "Kendi rengi": her kulp katalogdaki kendi kaplamasıyla çizilir (kulpmodel.js); bir renk seçilirse bütün kulplar o renge döner
   $('#kuRenk').innerHTML = `<button type="button" data-ku-renk="" class="${P.renk.kulp ? '' : 'aktif'}" title="Her kulp katalogdaki kendi kaplamasıyla çizilir"><i style="background:linear-gradient(135deg,#D2D5D8 0 34%,#8E6E3E 34% 67%,#1A1A1C 67%)"></i>Kendi rengi</button>` + KULP_RENKLERI.map(r => `<button type="button" data-ku-renk="${r[2]}" class="${r[2].toLowerCase() === String(P.renk.kulp || '').toLowerCase() ? 'aktif' : ''}"><i style="background:${r[2]}"></i>${r[1]}</button>`).join('');
 }
@@ -1502,7 +1711,7 @@ function kulpKatalogTik(e) {
   if (r) { degistir(() => { P.renk.kulp = r.dataset.kuRenk; }); kulpKatalogCiz(); return; }
   if (!k) return;
   kulpKoy(kuHedef, k.dataset.ku);
-  $('#kulpKatalog').close();
+  secimSonu('#kulpKatalog', kulpKatalogCiz);
 }
 
 // ---- Sahne dekoru: eşyalar odanın düzenine göre kendiliğinden yerleşir (dekor.js); burada yalnızca açılıp kapatılır ve ayarlanır ----
@@ -1516,17 +1725,24 @@ function dekorPencereCiz() {
   $('#dkGrup').innerHTML = DEKOR_GRUPLARI.map(([k, ad, acik]) => `<label class="onay duz" title="${acik}"><input type="checkbox" data-dk="${k}"${a[k] ? ' checked' : ''}> <span><b>${ad}</b><small>${acik}</small></span></label>`).join('');
   $('#dkYogunluk').innerHTML = [[1, 'Az'], [2, 'Orta'], [3, 'Çok']].map(([k, ad]) => `<button type="button" data-dk-yogunluk="${k}" class="${a.yogunluk === k ? 'aktif' : ''}">${ad}</button>`).join('');
 }
-function dekorPencereAc() { dekorPencereCiz(); if (!$('#dekorAyar').open) $('#dekorAyar').showModal(); }
+function dekorPencereAc() { dekorPencereCiz(); katalogAc($('#dekorAyar')); }
 
 // ---- Renk kataloğu: temel renkler, RAL ve levha dekorları. Önce hangi yüzeye uygulanacağı seçilir, sonra renk ----
 const RENK_HEDEFLERI = [['kapak', 'Alt kapak'], ['ustKapak', 'Üst kapak'], ['govde', 'Gövde'], ['baza', 'Baza'], ['arasi', 'Tezgah arası'], ['duvar', 'Duvar'], ['zemin', 'Zemin'], ['tezgah', 'Tezgah']];
 // Seçili dolap(lar)a özel hedefler: renk ya da malzeme yalnızca o dolabın kapağına ya da gövdesine uygulanır (dolabın "özel renk" alanı)
-const MODUL_HEDEFLERI = [['m:kapakRenk', 'Seçili dolap: kapak'], ['m:govdeRenk', 'Seçili dolap: gövde']];
+const MODUL_HEDEFLERI = [['m:kapakRenk', 'kapak'], ['m:govdeRenk', 'gövde']];
 // Katalog: renkler (temel, RAL, dekor adları; yaklaşık ton) ve gerçek malzemeler (rkGrup 'M:bölüm'; doku resimleriyle).
 // Gerçek malzeme seçilince yüzeyin rengi malzemenin imza rengi olur; çizim dokuyu o renkten tanır (malzemeler.js).
 let rkHedef = 'kapak', rkGrup = 'Panel', rkYazi = '', rkMarka = '', rkSinir = 240;
-const rkSeciliModuller = () => P.moduller.filter(m => (secililer.has(m.id) || m.id === secili) && ['alt', 'ust', 'boy'].includes(TANIM[m.tip]?.sinif));
-const rkHedefler = () => { const ms = rkSeciliModuller(); return ms.length ? [...RENK_HEDEFLERI, ...MODUL_HEDEFLERI.filter(([k]) => ms.some(m => alanlar(m)[k.slice(2)]))] : RENK_HEDEFLERI; };
+const rkSeciliModuller = () => hedefModuller().filter(m => SINIF_ADI[TANIM[m.tip]?.sinif]);
+// Seçili dolabın hedefleri başta gelir. Dolap için açılmış katalogda seçim bırakılırsa hedef değişmez: yeni bir dolaba tıklanınca ona uygulanır
+const rkHedefler = () => {
+  const ms = rkSeciliModuller(), t = tahtaAcik(), kim = t ? 'Bu modül' : ms.length > 1 ? `Seçili ${ms.length} dolap` : 'Seçili dolap';
+  const ozel = MODUL_HEDEFLERI.filter(([k]) => ms.length ? ms.some(m => alanlar(m)[k.slice(2)]) : k === rkHedef).map(([k, ad]) => [k, `${kim}: ${ad}`]);
+  return t ? ozel : [...ozel, ...RENK_HEDEFLERI];
+};
+const modulHedefi = () => tahtaAcik() ? 'Bu modül' : 'Seçili dolap'; // ürün bölümlerindeki düğmenin adı
+const rkGorunen = h => rkHedefRengi(h) || (h.startsWith('m:') ? String(projeRengi(h.slice(2), hedefModul()) || '').toLowerCase() : ''); // dolabın kendi malzemesi yoksa projeninki
 const rkHedefRengi = h => String((h.startsWith('m:') ? rkSeciliModuller().find(m => m[h.slice(2)])?.[h.slice(2)] : P.renk[h]) || '').toLowerCase();
 // Aynı pencerede ürün katalogları: tezgah plakası, kapak camı, lake kapak, kulp. Bunların uygulanacağı yer renk hedeflerinden ayrıdır;
 // seçim kendi penceresindeki seçimle aynı alanı değiştirir. baslik: düğme; suzgec: marka ya da grup listesi; bos: süzgeçsiz seçenek
@@ -1541,36 +1757,39 @@ const URUN_BOLUMLERI = {
       { bolum: 'Alüminyum çerçeve rengi' }, ...AL_RENKLERI.map(a => ({ kod: 'al:' + a[0], ad: a[1], renk: a[2] }))]; },
     secili: () => Object.entries(camAyari(P.ayar)).map(([k, v]) => k + ':' + v), koy: kod => camKoy(...kod.split(':')) },
   kapak: { baslik: 'Lake kapak', bos: 'Bütün kapak modelleri', ara: 'Model adı ya da numarası ara (ör. 2004, hasır, camlı)',
-    hedefler: () => [['kapakModel', 'Alt kapak'], ['kapakModelUst', 'Üst kapak'], ['kapakModelBoy', 'Boy kapak'], ...(rkSeciliVar(a => a.kapak || a.cekmece || a.ozel) ? [['modul', 'Seçili dolap']] : [])],
+    hedefler: () => [...(rkSeciliVar(a => a.kapak || a.cekmece || a.ozel) ? [['modul', modulHedefi()]] : []), ...(tahtaAcik() ? [] : [['kapakModel', 'Alt kapak'], ['kapakModelUst', 'Üst kapak'], ['kapakModelBoy', 'Boy kapak']])],
     suzgec: () => [...KAPAK_GRUPLARI.slice(1), KAPAK_GRUPLARI[0]], liste: () => [...KAPAK_STILLERI.filter(s => s[2] !== 'temel'), ...KAPAK_STILLERI.filter(s => s[2] === 'temel')]
       .map(s => ({ kod: s[0], ad: s[1], grup: s[2], resim: kapakResmi(s[0]), cizim: kapakResmi(s[0]) ? '' : kapakOnizleme(s[0], { renk: P.renk.kapak, cam: camAyari(P.ayar) }) })),
     secili: h => [kapakSecili(h)], koy: (kod, h) => kapakModelKoy(h, kod) },
-  kulp: { baslik: 'Kulp', bos: 'Bütün kulplar', ara: 'Kulp adı ya da kodu ara', hedefler: () => [['ayar', 'Tüm kulplar'], ...(rkSeciliVar(a => a.kulp) ? [['modul', 'Seçili dolap']] : [])],
-    suzgec: () => KULP_GRUPLARI.map(g => [g, g]), liste: () => [...KULP_KATALOG.map(k => ({ kod: k[0], ad: kulpAdi(k[0]), grup: k[3], resim: kulpResmi(k[0]), cizim: kulpResmi(k[0]) ? '' : kulpOnizleme(k[0], P.renk.kulp || '#8a8f96') }))],
+  kulp: { baslik: 'Kulp', bos: 'Bütün kulplar', ara: 'Kulp adı ya da kodu ara', hedefler: () => [...(rkSeciliVar(a => a.kulp) ? [['modul', modulHedefi()]] : []), ...(tahtaAcik() ? [] : [['ayar', 'Tüm kulplar']])],
+    suzgec: () => [...KULP_GRUPLARI.map(g => [g, g]), ['kendin', 'Gola ve kendinden kulp']], liste: () => [...[...golaKartlari.map(g => g[0]), 'jkulp', 'pah', 'oyma'].map(k => ({ kod: k, ad: kulpKartAdi(k), grup: 'kendin', resim: '', cizim: kulpKartCizimi(k) })), ...KULP_KATALOG.map(k => ({ kod: k[0], ad: kulpAdi(k[0]), grup: k[3], resim: kulpResmi(k[0]), cizim: kulpResmi(k[0]) ? '' : kulpOnizleme(k[0], P.renk.kulp || '#8a8f96') }))],
     secili: h => [kulpSecili(h)], koy: (kod, h) => kulpKoy(h, kod) },
 };
 const rkUrun = () => rkGrup.startsWith('K:') ? rkGrup.slice(2) : '';
 const rkSwatch = (renk, md) => { const on = malzemeOnizleme(md); return `background:${renk || '#fff'}${on ? ` url(${on}) center/cover` : ''}`; };
-function renkKatalogAc() {
+function renkKatalogAc(yuzey = '') {
   rkYazi = ''; $('#rkAra').value = ''; rkSinir = 240;
-  if (!rkHedefler().some(h => h[0] === rkHedef)) rkHedef = 'kapak';
-  const md = malzemeRenkten(rkHedefRengi(rkHedef)); // yüzeyde gerçek malzeme varsa katalog onun bölümünde ve markasında açılır
+  if (yuzey) { rkHedef = yuzey; if (rkUrun()) { rkGrup = 'Panel'; rkMarka = ''; } }
+  if (!rkHedefler().some(h => h[0] === rkHedef)) rkHedef = tahtaAcik() ? rkHedefler()[0][0] : 'kapak';
+  if (tahtaAcik() && ['tezgah', 'cam'].includes(rkUrun())) rkGrup = 'Panel';
+  const md = malzemeRenkten(rkGorunen(rkHedef)); // yüzeyde gerçek malzeme varsa katalog onun bölümünde ve markasında açılır
   if (md && !rkUrun()) { rkGrup = md.dekor ? md.bolum : 'M:' + md.bolum; rkMarka = md.dekor ? '' : md.marka; }
   renkKatalogCiz();
-  if (!$('#renkKatalog').open) $('#renkKatalog').showModal();
+  katalogAc($('#renkKatalog'));
 }
 // liste false ise kartlar yeniden kurulmaz, yalnızca seçim işareti ve üstteki yazılar güncellenir (seçince liste zıplamasın)
 function renkKatalogCiz(liste = true) {
   const urun = rkUrun(), U = URUN_BOLUMLERI[urun], hedefler = U ? U.hedefler() : rkHedefler(), bolum = rkGrup.startsWith('M:') ? rkGrup.slice(2) : '';
-  if (U) { if (!hedefler.some(h => h[0] === rkUrunHedef[urun])) rkUrunHedef[urun] = hedefler[0][0]; } else if (!hedefler.some(h => h[0] === rkHedef)) rkHedef = 'kapak';
+  if (U) { if (!hedefler.some(h => h[0] === rkUrunHedef[urun])) rkUrunHedef[urun] = (hedefler.find(h => h[0] !== 'modul') || hedefler[0])[0]; } else if (!hedefler.some(h => h[0] === rkHedef)) rkHedef = tahtaAcik() ? hedefler[0][0] : 'kapak';
   const hedef = U ? rkUrunHedef[urun] : rkHedef, simdiki = U ? '' : rkHedefRengi(rkHedef), secili = U ? U.secili(hedef) : [simdiki];
-  $('#rkHedef').innerHTML = hedefler.map(([k, ad]) => { const r = U ? '' : rkHedefRengi(k); return `<button type="button" data-rk-hedef="${k}" class="${k === hedef ? 'aktif' : ''}">${U ? '' : `<i style="${rkSwatch(r, malzemeRenkten(r))}"></i>`}${ad}</button>`; }).join('');
-  $('#rkGrup').innerHTML = [...RENK_GRUPLARI, ...Object.entries(URUN_BOLUMLERI).map(([k, u]) => ['K:' + k, u.baslik]), ...MALZEME_BOLUMLERI.map(([k, ad]) => ['M:' + k, ad + ' · tüm markalar'])]
+  $('#rkHedef').innerHTML = hedefler.map(([k, ad]) => { const r = U ? '' : rkGorunen(k); return `<button type="button" data-rk-hedef="${k}" class="${k === hedef ? 'aktif' : ''}${k === 'modul' || k.startsWith('m:') ? ' ozel' : ''}">${U ? '' : `<i style="${rkSwatch(r, malzemeRenkten(r))}"></i>`}${ad}</button>`; }).join('');
+  $('#rkGrup').innerHTML = [...RENK_GRUPLARI, ...Object.entries(URUN_BOLUMLERI).filter(([k]) => !tahtaAcik() || (k !== 'tezgah' && k !== 'cam')).map(([k, u]) => ['K:' + k, u.baslik]), ...MALZEME_BOLUMLERI.filter(([k]) => !tahtaAcik() || k === 'levha').map(([k, ad]) => ['M:' + k, ad + ' · tüm markalar'])]
     .map(([k, ad]) => `<button type="button" data-rk-grup="${k}" class="${k === rkGrup ? 'aktif' : ''}">${ad}</button>`).join('');
   for (const k of ['#rkHedef', '#rkGrup']) $(k).querySelector('.aktif')?.scrollIntoView({ block: 'nearest', inline: 'center' }); // telefonda yana kayan satırda seçili düğme görünsün
   if (!liste) $('#rkListe').querySelectorAll('[data-rk], [data-rk-urun]').forEach(b => b.classList.toggle('secili', secili.includes(b.dataset.rk ?? b.dataset.rkUrun)));
   else rkListeCiz(U, bolum, secili);
-  $('#rkDurum').innerHTML = U ? urunDurumu(urun, hedef) : renkDurumu(hedefler.find(h => h[0] === rkHedef)[1], simdiki);
+  $('#rkDurum').innerHTML = (U ? urunDurumu(urun, hedef) : renkDurumu(hedefler.find(h => h[0] === rkHedef)[1], simdiki, rkGorunen(rkHedef)))
+    + (genisMi() && !tahtaAcik() && (!U || urun === 'kapak' || urun === 'kulp') ? ' <b>Kartı tutup çizimdeki dolabın üstüne de bırakabilirsiniz.</b>' : '');
 }
 // Üstteki süzgeç (marka, grup) ve kartlar
 function rkListeCiz(U, bolum, secili) {
@@ -1603,7 +1822,8 @@ function rkListeCiz(U, bolum, secili) {
   desenleriDoldur($('#rkListe'));
 }
 const aramaSade = s => String(s).toLocaleLowerCase('tr').replace(/[çğıöşü]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' }[c]));
-function renkDurumu(ad, simdiki) {
+function renkDurumu(ad, simdiki, gorunen = '') {
+  if (!simdiki && gorunen) return kacis(`${ad}: proje ayarı (${renkIsmi(gorunen)}). Bir ürüne tıklayınca yalnızca bu dolapta değişir.`);
   const md = malzemeRenkten(simdiki);
   if (!md) return kacis(`${ad}: ${renkAdi(simdiki) || simdiki || 'seçilmedi'}. Ekrandaki ton yaklaşıktır; kesin renk için kartelaya bakın.`);
   return kacis(`${ad}: ${malzemeYazisi(md)}. `) + (md.dekor
@@ -1617,7 +1837,7 @@ function urunDurumu(urun, hedef) {
   const ad = URUN_BOLUMLERI[urun].hedefler().find(h => h[0] === hedef)[1];
   if (urun === 'kapak') { const k = kapakSecili(hedef); return kacis(`${ad}: ${k ? KAPAK_MODELLERI[k] : hedef === 'modul' ? 'proje ayarı' : 'alt kapakla aynı'}. Kapağın rengi renk bölümlerinden seçilir.`)
     + (k && hedef !== 'kapakModel' ? ` <button type="button" class="baglanti" data-rk-kaldir="1">${hedef === 'modul' ? 'Proje ayarına dön' : 'Alt kapakla aynı yap'}</button>` : ''); }
-  return `${kacis(ad + ': ' + kulpAdi(kulpSecili(hedef)))}. Kulp rengi ve temel modeller: <button type="button" class="baglanti" data-kulp="${hedef}">Kulp kataloğu</button>`;
+  return `${kacis(ad + ': ' + kulpKartAdi(kulpSecili(hedef)))}. Kulp rengi ve temel modeller: <button type="button" class="baglanti" data-kulp="${hedef}">Kulp kataloğu</button>`;
 }
 function renkKatalogTik(e) {
   const h = e.target.closest('[data-rk-hedef]'), g = e.target.closest('[data-rk-grup]'), r = e.target.closest('[data-rk]'), u = e.target.closest('[data-rk-urun]'), urun = rkUrun();
@@ -1628,17 +1848,72 @@ function renkKatalogTik(e) {
   if (urun && u) { const yer = $('#rkListe').scrollTop; URUN_BOLUMLERI[urun].koy(u.dataset.rkUrun, rkUrunHedef[urun]); renkKatalogCiz(urun === 'cam'); $('#rkListe').scrollTop = yer; return; } // cam örnekleri seçilen tür ve yüzeyle yeniden çizilir
   if (!r) return;
   const renk = r.dataset.rk;
-  degistir(() => {
-    if (rkHedef.startsWith('m:')) { const alan = rkHedef.slice(2); for (const m of rkSeciliModuller()) if (alanlar(m)[alan]) m[alan] = renk; $('#ozellik').dataset.id = ''; }
-    else { P.renk[rkHedef] = renk; if (rkHedef === 'tezgah') delete P.ayar.tezgahSec; }
-    $('#oda').dataset.yenile = '1';
-  });
+  if (rkHedef.startsWith('m:')) {
+    const alan = rkHedef.slice(2);
+    if (!rkSeciliModuller().length) { bildir('Önce çizimde bir dolaba tıklayın; malzeme ona uygulanır.', 4500); return; }
+    hedefDegistir(() => { for (const m of rkSeciliModuller()) if (alanlar(m)[alan]) m[alan] = renk; });
+  } else degistir(() => { P.renk[rkHedef] = renk; if (rkHedef === 'tezgah') delete P.ayar.tezgahSec; $('#oda').dataset.yenile = '1'; });
+  sonMalzemeEkle(renk);
   renkKatalogCiz(false);
+}
+// Çizimin yanında açık katalogdan bir kartı tutup dolabın üstüne bırakma: malzeme, kapak modeli ya da kulp yalnızca o dolaba uygulanır
+let malzemeTasinan = null; // { alan, deger }
+const kartinYuku = b => b.dataset.rk != null ? { alan: /govde/i.test(rkHedef) ? 'govdeRenk' : 'kapakRenk', deger: b.dataset.rk }
+  : b.dataset.rkUrun != null ? { kapak: { alan: 'kapakModel', deger: b.dataset.rkUrun }, kulp: { alan: 'kulp', deger: b.dataset.rkUrun } }[rkUrun()]
+  : b.dataset.kk ? { alan: 'kapakModel', deger: b.dataset.kk } : b.dataset.ku ? { alan: 'kulp', deger: b.dataset.ku } : null;
+function malzemeBirakKur() {
+  const tuval = $('#tuval');
+  for (const k of ['#renkKatalog', '#kapakKatalog', '#kulpKatalog']) {
+    $(k).addEventListener('pointerdown', e => { const b = e.target.closest('.rkRenk, .kkKart'); if (b) b.draggable = yandaki() === $(k) && !!kartinYuku(b); });
+    $(k).addEventListener('dragstart', e => {
+      const b = e.target.closest?.('.rkRenk, .kkKart'), y = b && kartinYuku(b);
+      if (!y) { e.preventDefault(); return; }
+      malzemeTasinan = y; e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('text/plain', b.textContent.trim());
+    });
+    $(k).addEventListener('dragend', () => { malzemeTasinan = null; sahne.hayalet(null); });
+  }
+  const altindaki = e => {
+    const m = malzemeTasinan && P.moduller.find(o => o.id === sahne.modulKimligi(e));
+    return m && SINIF_ADI[TANIM[m.tip].sinif] && (malzemeTasinan.alan === 'kulp' ? alanlar(m).kulp : malzemeAlani(m, malzemeTasinan.alan)) ? m : null;
+  };
+  tuval.addEventListener('dragover', e => {
+    if (!malzemeTasinan) return;
+    const m = altindaki(e);
+    sahne.hayalet(m ? kutu(m, P.oda) : null); // hangi dolaba bırakılacağı vurgulanır
+    if (m) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }
+  });
+  tuval.addEventListener('dragleave', () => sahne.hayalet(null));
+  tuval.addEventListener('drop', e => {
+    const m = altindaki(e), y = malzemeTasinan;
+    sahne.hayalet(null); malzemeTasinan = null;
+    if (!m) return;
+    e.preventDefault();
+    degistir(() => { m[y.alan] = y.deger; secili = m.id; secililer = new Set([m.id]); $('#ozellik').dataset.id = ''; });
+    if (y.alan.endsWith('Renk')) sonMalzemeEkle(y.deger);
+  });
 }
 // Görünüm panelinde: gerçek malzeme atanmış yüzeylerin kısa özeti (ad ve önizleme)
 function malzemeOzeti() {
   const s = RENK_HEDEFLERI.map(([k, ad]) => [ad, malzemeRenkten(P.renk[k])]).filter(e => e[1]);
   return s.length ? `<p class="malzOzet">${s.map(([ad, m]) => `<span title="${kacis(malzemeYazisi(m))}"><i style="${rkSwatch(m.renk, m)}"></i><b>${ad}</b> ${kacis(m.ad)}</span>`).join('')}</p>` : '';
+}
+
+// Masaüstü düzeninde hiçbir şey seçili değilken sağ panel: yüzeylerin malzemesi, kapak ve kulp seçimi, denetim sonucu
+let sonDenetim = null;
+function projeOzeti() {
+  const plaka = tezgahSecimi(P);
+  const satir = ([k, ad]) => {
+    const r = rkHedefRengi(k), md = malzemeRenkten(r), isim = k === 'tezgah' && plaka ? tezgahAdi(P, { kodlu: false }) : renkIsmi(r);
+    const zemin = k === 'tezgah' && plaka?.resim ? `background:${plaka.renk} url(${plaka.resim}) center/cover` : rkSwatch(r, md);
+    return `<button type="button" class="poRenk" data-renk-ac="1" data-renk-hedef="${k}" title="${kacis(`${ad}: ${isim}. Değiştirmek için tıklayın`)}"><i style="${zemin}"></i><span>${ad}</span><b>${kacis(isim)}</b></button>`;
+  };
+  const im = { uyari: '⚠', iyi: '✓', bilgi: 'ℹ' }, den = sonDenetim?.maddeler || [];
+  return `<h2>Proje özeti</h2><p class="parca">Bir modüle tıklayınca özellikleri burada açılır.</p>
+    <div class="blok"><h3>Renk ve malzeme</h3>${RENK_HEDEFLERI.map(satir).join('')}</div>
+    <div class="blok"><h3>Kapak ve kulp</h3>${kapakDugme('kapakModel', 'Alt kapak')}${kapakDugme('kapakModelUst', 'Üst kapak')}${kapakDugme('kapakModelBoy', 'Boy kapak')}
+      <label class="alan"><span>Kulplar</span><button type="button" class="kapakSec" data-kulp="ayar" title="Kulp kataloğunu açar">${kulpSecimAdi(P.ayar.kulp || 'cubuk', P.ayar)}</button></label>
+      <label class="alan"><span>Taç</span><button type="button" class="kapakSec" data-tac-ac="1" title="Taç kataloğunu açar">${P.ayar.kornis ? kacis(tacAyari(P).ad) : 'Yok'}</button></label></div>
+    ${den.length ? `<div class="blok"><h3>Denetim</h3><ul class="poDen">${den.map(m => `<li class="d-${m.tur}"${m.id ? ` data-sec="${m.id}" tabindex="0" role="button" title="Çizimde seç"` : ''}><i>${im[m.tur]}</i>${m.mesaj}</li>`).join('')}</ul></div>` : ''}`;
 }
 
 // ---- Tezgah kataloğu: temel renkler ve iki üreticinin plakaları. Plaka seçilince yüzey ve kalınlık aynı pencerede seçilir ----
@@ -1651,7 +1926,7 @@ function tezgahKatalogAc() {
   const s = tezgahSecimi(P);
   tzMarka = s ? s.marka : 'temel'; tzGrup = s ? s.grup : '';
   tezgahKatalogCiz();
-  if (!$('#tezgahKatalog').open) $('#tezgahKatalog').showModal();
+  katalogAc($('#tezgahKatalog'));
 }
 function tezgahKatalogCiz() {
   const s = tezgahSecimi(P), renk = String(P.renk.tezgah || '').toLowerCase(), desen = P.desen?.tezgah || 'duz';
@@ -1693,7 +1968,7 @@ function aksKatalogAc(hedef) {
   $('#akBaslik').textContent = m ? `Seçili dolap: ${TANIM[m.tip].ad}. Yalnızca bu dolaba takılabilen ürünler listelenir. Eklediğiniz ürün dolabın iç donanımı olur; “kapaklar açık” gösterimde açılışı görünür, teklifte kodu ve fiyatıyla yer alır.`
     : 'Eklediğiniz ürünler teklif dosyasında adet ve fiyatla yer alır. Fiyatlar katalogdaki liste fiyatıdır: güncelliğini denetleyin, gerekirse teklif ayarlarında değiştirin.';
   aksKatalogCiz();
-  if (!$('#aksKatalog').open) $('#aksKatalog').showModal();
+  katalogAc($('#aksKatalog'));
 }
 function aksKatalogCiz() {
   const m = akHedef === 'modul' ? seciliModul() : null, uygun = m ? Object.keys(donanimSecenekleri(m.tip) || {}) : null;
@@ -1755,7 +2030,8 @@ function paletKomutlari() {
     dugme('teknikAc', 'Teknik çizim', 'plan, görünüş, liste'), { tur: 'Komut', ad: 'Modül tasarım tahtası', ek: 'yeni modül tasarla, bölme, teknik resim', calistir: () => { const m = seciliModul(); if (cevrilirMi(m)) tahtaAc(m); else tahtaAc('alt'); } }, dugme('dosyaAc', 'Sunum PDF', 'müşteri dosyası'), dugme('gorsel', 'Görsel al', 'resim kaydet'),
     dugme('aktarAc', 'Dışa aktar', 'DXF, AutoCAD, SketchUp'), dugme('sunumAc', 'Sunum modu', 'tam ekran, döner'), dugme('vitrinAc', 'Müşteri gösterimi', 'çizim kilitli; renk, kapak, akşam, fotoğraf'),
     dugme('indir', 'Dosyaya kaydet', 'proje dosyası indir'), dugme('ac', 'Dosyadan aç', 'proje dosyası yükle'), dugme('paylas', 'Paylaş', 'proje dosyasını WhatsApp ya da e-postayla gönder'), dugme('ornek', 'Örnek mutfak'),
-    dugme('standartAc', 'Atölye standartları ve firma bilgisi', 'levha, baza, logo'), dugme('temaDegis', 'Arayüz teması ve düzeni', 'grafit, gece, kum, lacivert, klasik mavi; yeni ya da klasik düzen'), dugme('yardimAc', 'Yardım ve kısayollar'),
+    dugme('standartAc', 'Atölye standartları ve firma bilgisi', 'levha, baza, logo'), dugme('temaDegis', 'Arayüz teması ve düzeni', 'grafit, gece, kum, lacivert, klasik mavi; masaüstü, sade ya da klasik düzen'), dugme('yardimAc', 'Yardım ve kısayollar'),
+    ...(genisMi() ? [['iki', 'Plan ve duvar görünüşünü göster / gizle'], ['liste', 'Modül listesini göster / gizle'], ['sol', 'Sol paneli göster / gizle'], ['sag', 'Sağ paneli göster / gizle']].map(([k, ad]) => ({ tur: 'Panel', ad, ek: 'masaüstü düzeni', calistir: () => panoDegis(k) })) : []),
     dugme('geri', 'Geri al', 'Ctrl Z'), dugme('ileri', 'Yinele', 'Ctrl Y'),
     dugme('doldur', 'Boş yerleri doldur', duvarAdi), dugme('bitis', 'Bitiş parçalarını ekle'), dugme('spotDiz', 'Tavana spot diz'),
     dugme('genelHiza', 'Genel yüksekliğe hizala'), dugme('tavan', 'Dolapları tavana tamamla'), dugme('olcuCiz', 'Ölçü çiz', 'iki nokta'),
@@ -1825,6 +2101,7 @@ function vitrinCiz() {
 }
 function vitrinAyarla(acik) {
   if (acik === vitrinde()) return;
+  katalogKapat();
   const esitle = (sec, deger) => { if ($(sec).checked !== !!deger) $(sec).click(); };
   if (acik) {
     if (bekleyen) yerlestirBitir();
@@ -1896,11 +2173,13 @@ function temaAyarla(kod) {
   temaSahneyeYansit();
   temaPencereCiz();
 }
-// Arayüz düzeni: 'yeni' (varsayılan; css/duzen.css) ya da 'klasik' (2026-11-23 öncesi görünüm). Seçim cihazda saklanır.
-const duzenOku = () => document.documentElement.dataset.duzen === 'klasik' ? 'klasik' : 'yeni';
+// Arayüz düzeni: 'yeni' (varsayılan: geniş ekranda masaüstü düzeni, küçük ekranda sade düzen), 'sade' (her ekranda iki panel ve çizim; css/duzen.css)
+// ya da 'klasik' (2026-11-23 öncesi görünüm). Seçim cihazda saklanır.
+const duzenOku = () => ['klasik', 'sade'].includes(document.documentElement.dataset.duzen) ? document.documentElement.dataset.duzen : 'yeni';
 function duzenAyarla(kod) {
-  if (kod === 'klasik') document.documentElement.dataset.duzen = 'klasik'; else delete document.documentElement.dataset.duzen;
-  try { localStorage.setItem('kurgu.duzen.v1', kod === 'klasik' ? 'klasik' : 'yeni'); } catch { /* depolama kapalı olabilir */ }
+  if (kod === 'klasik' || kod === 'sade') document.documentElement.dataset.duzen = kod; else { delete document.documentElement.dataset.duzen; kod = 'yeni'; }
+  try { localStorage.setItem('kurgu.duzen.v1', kod); } catch { /* depolama kapalı olabilir */ }
+  masaustuYenile();
   window.dispatchEvent(new Event('resize')); // çizim alanının ölçüsü değişir
   temaPencereCiz();
 }
@@ -1915,7 +2194,7 @@ function temaPencereCiz() {
       <span class="temaOn" style="background:${zemin}" aria-hidden="true"><span><i style="background:${yazi};opacity:.75;width:60%"></i><i style="background:${panel}"></i><i style="background:${vurgu}"></i></span><span style="background:${panel};border:1px solid ${vurgu}"></span></span>
       <b>${ad}${kod === 'grafit' ? ' (varsayılan)' : ''}</b><small>${aciklama}</small></button>`).join('');
   const d = duzenOku();
-  if ($('#duzenListe')) $('#duzenListe').innerHTML = [['yeni', 'Yeni düzen'], ['klasik', 'Klasik düzen']].map(([kod, ad]) =>
+  if ($('#duzenListe')) $('#duzenListe').innerHTML = [['yeni', 'Masaüstü düzeni'], ['sade', 'Sade düzen'], ['klasik', 'Klasik düzen']].map(([kod, ad]) =>
     `<button type="button" data-duzen-sec="${kod}" class="${kod === d ? 'aktif' : ''}"${kod === d ? ' aria-pressed="true"' : ''}>${ad}</button>`).join('');
 }
 
@@ -2032,6 +2311,7 @@ function ozellikCiz(uy) {
   }
   if (!m) {
     kap.dataset.id = '';
+    if (genisMi() && !vitrinde()) { const kay = kap.scrollTop; kap.innerHTML = projeOzeti(); kap.scrollTop = kay; return; }
     kap.innerHTML = `<p class="ipucu">Bir modüle tıklayıp özelliklerini değiştirin, sürükleyerek taşıyın.<br><br>
       Yeni modül için soldan modüle, sonra çizimde koymak istediğiniz duvara ya da zemine tıklayın.<br><br>
       Boş duvara ya da tavana tıklayıp göz düğmesiyle gizleyebilirsiniz.</p>`;
@@ -2041,35 +2321,34 @@ function ozellikCiz(uy) {
     kap.dataset.id = 'toplu';
     const liste = seciliModuller();
     const ortak = (alan) => { const v = new Set(liste.map(o => o[alan])); return v.size === 1 ? [...v][0] : ''; };
-    kap.innerHTML = `<h2>${liste.length} öğe seçili${gozHtml()}</h2>
-      <p class="ipucu kisa">Shift + tıklama ile seçime ekleyin ya da çıkarın. Ok tuşları hepsini birlikte kaydırır.</p>
-      <div class="blok"><h3>Toplu değiştir</h3>` +
-      secim('toplu.kulp', 'Kulp', ortak('kulp') || '', { '': 'Karışık', ...KULPLAR }) +
+    const mlz = malzemeBlok(liste, m,
       ozelRenk('toplu.kapakRenk', 'Kapak', ortak('kapakRenk'), P.renk.kapak) +
       ozelRenk('toplu.govdeRenk', 'Gövde', ortak('govdeRenk'), P.renk.govde) +
-      secim('toplu.govdeMalzeme', 'Gövde malzemesi', 'ayni', { ayni: 'Değiştirme', '': `Proje ayarı (${uretimAyari(P).govde})`, ...Object.fromEntries(URETIM_SECENEK.govde.map(x => [x, x])) }) +
-      secim('toplu.kapakMalzeme', 'Kapak malzemesi', 'ayni', { ayni: 'Değiştirme', '': `Proje ayarı (${uretimAyari(P).kapak})`, ...Object.fromEntries(URETIM_SECENEK.kapak.map(x => [x, x])) }) + `</div>
-      <div class="blok"><h3>Hizala</h3><div class="dugmeler iki">
+      secim('toplu.govdeMalzeme', 'Gövde levhası', 'ayni', { ayni: 'Değiştirme', '': `Proje ayarı (${uretimAyari(P).govde})`, ...Object.fromEntries(URETIM_SECENEK.govde.map(x => [x, x])) }) +
+      secim('toplu.kapakMalzeme', 'Kapak levhası', 'ayni', { ayni: 'Değiştirme', '': `Proje ayarı (${uretimAyari(P).kapak})`, ...Object.fromEntries(URETIM_SECENEK.kapak.map(x => [x, x])) })), klp = kulpBlok(liste, m), sekme = ozSekmeler('Hizala', mlz, klp);
+    kap.innerHTML = `<h2>${liste.length} öğe seçili${gozHtml()}</h2>${sekme}` + ozKisim('malzeme', mlz, sekme) + ozKisim('kulp', klp, sekme) + ozKisim('olcu', `
+      <p class="ipucu kisa">Shift + tıklama ile seçime ekleyin ya da çıkarın. Ok tuşları hepsini birlikte kaydırır.</p><div class="blok"><h3>Hizala</h3><div class="dugmeler iki">
         <button data-is="bitistir" title="Aynı duvardaki seçili modülleri ilkinden başlayarak aralıksız dizer">Yan yana diz</button>
         <button data-is="dagit" title="İki uçtaki modül yerinde kalır, aradakiler eşit aralıkla dağıtılır">Eşit dağıt</button>
         <button data-is="altHizala" title="Alt kotlarını son seçilen modüle eşitler">Altları hizala</button>
         <button data-is="ustHizala" title="Üst kotlarını son seçilen modüle eşitler">Üstleri hizala</button>
       </div></div>
       <p class="parca">${liste.map(o => TANIM[o.tip].ad).slice(0, 6).join(', ')}${liste.length > 6 ? '…' : ''}</p>
-      ${odayaTasiHtml()}<div class="dugmeler"><button data-is="cogalt">Çoğalt</button><button data-is="sil" class="tehlike">Sil</button></div>`;
+      ${odayaTasiHtml()}`, sekme) + '<div class="dugmeler"><button data-is="cogalt">Çoğalt</button><button data-is="sil" class="tehlike">Sil</button></div>';
     return;
   }
   const aktif = document.activeElement;
   if (kap.dataset.id === m.id && aktif && kap.contains(aktif) && aktif.tagName === 'INPUT' && aktif.type === 'number') {
     // yazılan alan dışındakileri güncelle
-    kap.querySelectorAll('input[type=number]').forEach(i => { if (i !== aktif && !i.dataset.a.startsWith('satir.')) i.value = Math.round(alanOku(m, i.dataset.a)); });
+    const kic = kap.querySelector('.ky-icerik'); // ölçü yazılırken kulp çizimi de yenilenir
+    if (kic && !kic.contains(aktif)) kic.innerHTML = kyIcerik([m], m);
+    kap.querySelectorAll('input[type=number]').forEach(i => { if (i !== aktif && i.dataset.a && !i.dataset.a.startsWith('satir.')) i.value = Math.round(alanOku(m, i.dataset.a)); });
     return;
   }
   kap.dataset.id = m.id;
   const t = TANIM[m.tip], a = alanlar(m);
   const sorun = uy.filter(u => u.id === m.id).map(u => u.mesaj);
-  let h = `<h2>${t.ad}${gozHtml()}</h2>`;
-  if (sorun.length) h += `<p class="sorun">⚠ ${sorun.join(', ')}</p>`;
+  let h = '', mlz = '', klp = ''; // h: ölçü ve düzen sekmesi
   h += `<div class="blok"><h3>Konum</h3>` + secim('duvar', 'Yer', m.duvar, DUVARLAR);
   if (m.duvar === 'ada') {
     h += sayi('x', 'Soldan', m.x) + sayi('z', 'Arkadan', m.z) +
@@ -2098,7 +2377,6 @@ function ozellikCiz(uy) {
   if (a.cekmece) ic += secim('cekmece', 'Çekmece', m.cekmece, { 1: '1', 2: '2', 3: '3', 4: '4', 5: '5' });
   if (a.raf) ic += secim('raf', 'Raf', m.raf, { 0: 'Yok', 1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6' });
   if (a.korYon) ic += secim('korYon', m.tip.includes('kavis') ? 'Kavis' : m.tip === 'alt_kose' ? 'Kör taraf' : 'Köşe', m.korYon, { sol: 'Solda', sag: 'Sağda' });
-  if (a.kulp) ic += `<label class="alan"><span>Kulp</span><button type="button" class="kapakSec" data-kulp="modul" title="Kulp kataloğunu açar">${kulpAdi(m.kulp || 'cubuk')}</button></label>`;
   if (a.ozel) { // bölme düzeni: alttan üste, her satırda tür ve yükseklik
     const st = ozelListe(m);
     ic += `<p class="ipucu kisa">Bölmeler alttan üste sıralıdır. Yüksekliği boş bırakılanlar kalan yeri eşit paylaşır.${m.onYuz ? ' Bütün bölmeleri tek ön yüz örtüyor; buradaki türler görünmez (tasarım tahtasından değişir).' : ''}</p>` + st.map((s, i) =>
@@ -2107,7 +2385,6 @@ function ozellikCiz(uy) {
       <button class="mini" data-satir-sil="${i}" title="Bölmeyi sil"${st.length < 2 ? ' disabled' : ''}>×</button></div>`).join('')
       + (st.length < 8 ? `<button data-is="satirEkle" class="tam">+ Bölme ekle (üste)</button>` : '');
   }
-  if (a.kapak || a.cekmece || a.ozel) ic += `<label class="alan"><span>Kapak modeli</span><button type="button" class="kapakSec" data-kapak="modul" title="Kapak kataloğunu açar">${m.kapakModel && KAPAK_MODELLERI[m.kapakModel] ? KAPAK_MODELLERI[m.kapakModel] : 'Proje ayarı'}</button></label>`;
   if (P.ayar.egim?.duvar && EGIK_OLUR.has(m.tip)) ic += secim('egikKes', 'Eğimli tavanda', m.egikKes ? 1 : 0, { 0: 'Üstü düz', 1: 'Üstü tavana göre eğik kesilir' });
   if (a.donanim) ic += secim('donanim', 'İç donanım', m.donanim || '', { '': 'Yok', ...a.donanim })
     + `<button type="button" class="tam" data-aks-ac="modul" title="Bu dolaba takılabilen ürünleri katalogdan seçer: ürün teklifte kodu ve fiyatıyla yer alır">Katalogdan donanım seç…</button>`;
@@ -2129,17 +2406,17 @@ function ozellikCiz(uy) {
       + (m.tip === 'kapi' && m.kapiTip !== 'balkon' ? ozelRenk('kanatRenk', 'Kanat', m.kanatRenk, SABIT.ahsap) : '') + `</div>`;
   }
   if (a.kapakRenk || a.govdeRenk) {
-    h += `<div class="blok"><h3>Renk</h3>`;
-    if (a.kapakRenk) h += ozelRenk('kapakRenk', 'Kapak', m.kapakRenk, t.sinif === 'ust' ? P.renk.ustKapak : P.renk.kapak);
-    if (a.govdeRenk) h += ozelRenk('govdeRenk', 'Gövde', m.govdeRenk, P.renk.govde);
-    h += `</div>`;
+    let ek = '';
+    if (a.kapakRenk) ek += ozelRenk('kapakRenk', 'Kapak', m.kapakRenk, t.sinif === 'ust' ? P.renk.ustKapak : P.renk.kapak);
+    if (a.govdeRenk) ek += ozelRenk('govdeRenk', 'Gövde', m.govdeRenk, P.renk.govde);
     if (['alt', 'ust', 'boy'].includes(t.sinif)) { // malzeme türü: bu dolap projenin türünden ayrı kesilir (kesim listesi, plan, maliyet, CNC)
       const U = uretimAyari(P), tur = (liste, proje) => ({ '': `Proje ayarı (${proje})`, ...Object.fromEntries(liste.map(x => [x, x])) });
-      h += `<div class="blok"><h3>Malzeme</h3>`
-        + (a.govdeRenk ? secim('govdeMalzeme', 'Gövde', URETIM_SECENEK.govde.includes(m.govdeMalzeme) ? m.govdeMalzeme : '', tur(URETIM_SECENEK.govde, U.govde)) : '')
-        + (a.kapakRenk ? secim('kapakMalzeme', 'Kapak', URETIM_SECENEK.kapak.includes(m.kapakMalzeme) ? m.kapakMalzeme : '', tur(URETIM_SECENEK.kapak, U.kapak)) : '') + `</div>`;
+      ek += (a.govdeRenk ? secim('govdeMalzeme', 'Gövde levhası', URETIM_SECENEK.govde.includes(m.govdeMalzeme) ? m.govdeMalzeme : '', tur(URETIM_SECENEK.govde, U.govde)) : '')
+        + (a.kapakRenk ? secim('kapakMalzeme', 'Kapak levhası', URETIM_SECENEK.kapak.includes(m.kapakMalzeme) ? m.kapakMalzeme : '', tur(URETIM_SECENEK.kapak, U.kapak)) : '');
     }
+    mlz = malzemeBlok([m], m, ek);
   }
+  if (a.kulp) klp = kulpBlok([m], m);
   if (m.tip === 'not_yazi') h += `<div class="blok"><h3>Yazı</h3>${metin('not', 'Not', m.not, 'Çizimde, teknik çizimde ve DXF’te görünür')}</div>`;
   if (!['yapi', 'dekor', 'tesisat'].includes(t.sinif)) h += `<div class="blok"><h3>Not</h3>${metin('not', 'Modül notu', m.not, 'Listede ve ayrıntı kartında görünür')}</div>`;
   if (['alt', 'ust', 'boy'].includes(t.sinif)) { const oneri = modulKodu({ ...m, adk: '' }); h += `<div class="blok"><h3>Çizim kütüphanesi</h3>${metin('adk', 'Modül kodu', m.adk, oneri ? 'Otomatik: ' + oneri : 'Öneri yok: kütüphane listesinden yazın')}</div>`; }
@@ -2148,10 +2425,12 @@ function ozellikCiz(uy) {
     : t.sinif === 'tesisat' ? 'Tesisat noktası: teknik çizimde ölçüleriyle görünür.' : parcaSayisi + ' parça'}</p>
     ${kertmeOlculeri(m, P).map(k => `<p class="kertmeNotu"><b>Kertme:</b> ${k.metin}</p>`).join('')}
     ${m.tip === 'buzdolabi' ? '<button data-is="buzUstu" class="tam" title="Buzdolabının üstünü genel yüksekliğe kadar dolapla kapatır; dolap varsa ölçüsünü hizalar">Üstüne dolap ekle</button>' : ''}
-    ${odayaTasiHtml()}<div class="dugmeler"><button data-is="cogalt">Çoğalt</button><button data-is="sil" class="tehlike">Sil</button></div>
+    ${odayaTasiHtml()}
     ${cevrilirMi(m) ? `<button data-is="tahta" class="tam ana" title="${ozelMi(m) ? 'Bölmeleri çizerek düzenler; teknik resmini verir' : 'Dolabı özel modüle çevirip bölmelerini çizerek düzenler (çizime uygulayınca)'}">Tasarım tahtasında aç</button>` : ''}
     ${['yapi', 'dekor', 'tesisat'].includes(t.sinif) ? '' : '<button data-is="kaydet" class="tam" title="Bu modülü ayarlarıyla kütüphanenize ekler; başka projelerde de kullanabilirsiniz">Kütüphaneme kaydet</button>'}`;
-  kap.innerHTML = h;
+  const sekme = ozSekmeler('Ölçü', mlz, klp);
+  kap.innerHTML = `<h2>${t.ad}${gozHtml()}</h2>${sorun.length ? `<p class="sorun">⚠ ${sorun.join(', ')}</p>` : ''}${sekme}` + ozKisim('olcu', h, sekme) + ozKisim('malzeme', mlz, sekme) + ozKisim('kulp', klp, sekme)
+    + '<div class="dugmeler"><button data-is="cogalt">Çoğalt</button><button data-is="sil" class="tehlike">Sil</button></div>';
 }
 
 // Özel modülün bölme listesi (kopya): değişiklikler bunun üzerinde yapılıp modüle yazılır
@@ -2235,7 +2514,6 @@ function alanDegisti(el) {
     $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P));
     return;
   }
-  if (a === 'toplu.kulp') { if (el.value) degistir(() => { for (const m of seciliModuller()) m.kulp = el.value; }); return; }
   let v = el.type === 'number' ? Number(el.value) : el.value;
   if (el.type === 'number' && (!Number.isFinite(v) || v < Number(el.min || 0))) { guncelle(); return; }
   if (a.startsWith('oda.')) return degistir(() => { P.oda[a.slice(4)] = v; });
@@ -2272,7 +2550,7 @@ function alanDegisti(el) {
     return;
   }
   if (a === 'ayar.arasi') return degistir(() => { P.ayar.arasi = Number(v); $('#oda').dataset.yenile = '1'; });
-  if (a === 'ayar.kulp') return degistir(() => { P.ayar.kulp = v; for (const m of P.moduller) m.kulp = v; $('#ozellik').dataset.id = ''; });
+  if (a === 'ayar.kulp') return degistir(() => { if (v === 'gola') golaHazirla(P); P.ayar.kulp = v; for (const m of P.moduller) m.kulp = v; $('#ozellik').dataset.id = ''; });
   if (a === 'odayaTasi') { if (v !== '') odayaTasi(Number(v)); return; }
   const m = seciliModul();
   if (!m) return;
@@ -2331,12 +2609,47 @@ function olaylar() {
   $('#katalogAra').addEventListener('input', () => { katalogCiz(); katalogIsaretle(); });
   // tasarım tahtası
   $('#thCizim').addEventListener('pointerdown', e => { const s = e.target.closest('[data-sinir]'); if (s) tahtaSinirBasla(e, s); });
-  $('#thCizim').addEventListener('click', e => { const h = e.target.closest('[data-yol]'); if (h && tahta && !tahtaSurukle) { tahta.secili = h.dataset.yol; tahtaCiz(); } });
+  $('#thCizim').addEventListener('click', e => { const h = e.target.closest('[data-yol]'); if (h && tahta && !tahtaSurukle && !kySurukle) { tahta.secili = h.dataset.yol; tahta.kulp = ''; tahtaCiz(); } });
   document.addEventListener('pointermove', tahtaSinirOynat);
+  // kulp yeri menüsü ve modül malzemesi: panelde ve tahtada ortak
+  for (const k of ['#ozellik', '#thPanel']) {
+    $(k).addEventListener('click', e => {
+      const kt = e.target.closest('[data-kt]');
+      if (kt) return kulpTurIslem(kt.dataset.kt);
+      const ky = e.target.closest('[data-ky-is]'), on = e.target.closest('[data-ky-on], [data-ky-kulp]'), mz = e.target.closest('[data-mlz]');
+      if (ky) kulpIslem(ky.dataset.kyIs);
+      else if (mz) malzemeIslem(mz.dataset.mlz);
+      else if (on && !kySurukle) { const b = kyBaglam(); if (b) { b.d.secili = on.dataset.kyOn || on.dataset.kyKulp; panelTazele(); } }
+    });
+    $(k).addEventListener('change', e => {
+      const el = e.target, alan = el.dataset?.ky, olcu = el.dataset?.ktOlcu;
+      if (el.dataset?.ktSec) { if (el.value !== '-') kulpTurIslem(el.dataset.ktSec + '.' + el.value); return; }
+      if (olcu) {
+        const v = Number(el.value), odak = document.activeElement === el;
+        if (el.value !== '' && Number.isFinite(v)) kulpTurIslem('olcu.' + olcu, Math.min(Number(el.max), Math.max(Number(el.min), v))); else panelTazele();
+        if (odak) $(k).querySelector(`[data-kt-olcu="${olcu}"]`)?.focus();
+        return;
+      }
+      if (alan) {
+        const v = Number(el.value), odak = document.activeElement === el;
+        if (el.value !== '' && Number.isFinite(v) && v >= 0) kulpIslem(alan, v); else panelTazele();
+        if (odak) $(k).querySelector(`[data-ky="${alan}"]`)?.focus(); // panel yeniden çizildi: yazılan alana dönülür
+      } else if (el.matches?.('[data-mlz-uygula]') && el.value) malzemeYay(el.value);
+    });
+    $(k).addEventListener('toggle', e => { if (e.target.matches?.('.kt-olcu')) ktAcik = e.target.open; if (e.target.matches?.('.mlzEk')) mlzEkAcik = e.target.open; }, true);
+  }
+  $('#ozellik').addEventListener('pointerdown', e => { const t = e.target.closest('[data-ky-kulp]'); if (t && e.button === 0) kulpSurukleBasla(e, t, t.closest('.ky-cizim')); });
+  $('#thCizim').addEventListener('pointerdown', e => { const t = e.target.closest('[data-th-kulp]'); if (t && tahta && e.button === 0) kulpSurukleBasla(e, t, $('#thCizim')); });
+  // parmakla sürüklerken sayfa kaymasın (çizim her adımda yenilendiği için yalnızca touch-action yetmiyor)
+  for (const k of ['#ozellik', '#thCizim']) $(k).addEventListener('touchstart', e => { if (e.target.closest?.('[data-ky-kulp], [data-th-kulp], [data-sinir]')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('pointermove', kulpSurukleOynat);
+  document.addEventListener('pointerup', kulpSurukleBirak);
+  document.addEventListener('pointercancel', kulpSurukleBirak);
+  malzemeBirakKur();
   document.addEventListener('pointerup', tahtaSinirBirak);
   document.addEventListener('pointercancel', tahtaSinirBirak);
   $('#thPanel').addEventListener('change', e => { if (e.target.dataset?.th && tahta) tahtaAlan(e.target); });
-  $('#thPanel').addEventListener('click', e => { const b = e.target.closest('[data-th-is]'); if (b && tahta) tahtaIs(b.dataset.thIs); });
+  $('#thPanel').addEventListener('click', e => { const b = e.target.closest('[data-th-is]'), s = e.target.closest('[data-th-sekme]'); if (b && tahta) tahtaIs(b.dataset.thIs); if (s && tahta) { tahta.sekme = s.dataset.thSekme; tahtaCiz(); $('#thPanel').scrollTop = 0; } });
   $('#thGeri').onclick = () => { if (tahta?.gecmis.length) { tahta.m = JSON.parse(tahta.gecmis.pop()); tahtaCiz(); } };
   $('#thYazdir').onclick = () => { if (!tahta) return; $('#tahta').close(); kagitAc('tahta'); };
   $('#thKaydet').onclick = () => { if (!tahta) return; const ad = modulKaydet(tahta.m, tahta.ad); if (ad) { tahta.ad = ad; if (!tahta.hedef) tahta.kirli = false; bildir(`“${ad}” kütüphanenize kaydedildi (Modüller › Kayıtlı modüllerim).`, 5000); } };
@@ -2365,7 +2678,9 @@ function olaylar() {
   });
   $('#uyarilar').addEventListener('click', e => { if (e.target.closest('[data-gider]')) return hepsiniGider(); const b = e.target.closest('[data-sec]'); if (b) { secili = b.dataset.sec; guncelle(); } });
   $('#ozellik').addEventListener('click', e => {
-    const is = e.target.closest('[data-is]')?.dataset.is;
+    const is = e.target.closest('[data-is]')?.dataset.is, od = e.target.closest('.poDen [data-sec]'), oz = e.target.closest('[data-oz]');
+    if (oz) { ozSekme = oz.dataset.oz; panelTazele(); $('#ozellik').scrollTop = 0; return; }
+    if (od) { cizimIs.sec(od.dataset.sec, false); return; } // proje özetindeki denetim satırı
     if (is === 'sil') modulSil();
     if (is === 'cogalt') modulCogalt();
     if (is === 'goz') gozDugmesi();
@@ -2414,6 +2729,7 @@ function olaylar() {
   $('#aktarSu').onclick = () => { indir(new Blob([sketchupBetigi(P)], { type: 'text/plain' }), dosyaAdi('rb')); $('#aktar').close(); };
   // Sunum modu
   const sunumAyarla = acik => {
+    katalogKapat();
     document.body.classList.toggle('sunum', acik);
     sahne.sunum(acik);
     if (acik) { secili = null; yapiSecili = null; guncelle(); document.documentElement.requestFullscreen?.().catch(() => {}); }
@@ -2485,7 +2801,7 @@ function olaylar() {
   $('#tuval').addEventListener('pointerup', uzunIptal);
   $('#tuval').addEventListener('pointercancel', uzunIptal);
   $('#yardimAc').onclick = () => $('#yardim').showModal();
-  $('#turBaslat').onclick = () => { $('#yardim').close(); rehberBaslat(sayfaAc); };
+  $('#turBaslat').onclick = () => { $('#yardim').close(); if (genisMi()) { katalogKapat(); for (const ad of ['sol', 'sag', 'liste']) panoDegis(ad, true); } rehberBaslat(sayfaAc); };
   $('#denetimAc').onclick = () => { denetimAcik = !denetimAcik; guncelle(); };
   $('#denetim').addEventListener('click', e => { const li = e.target.closest('[data-sec]'); if (li) { secili = li.dataset.sec; guncelle(); } });
   $('#denetim').addEventListener('change', e => { if (e.target.id === 'ucgen') { gorunum.ucgen = e.target.checked; guncelle(); } });
@@ -2511,7 +2827,7 @@ function olaylar() {
   document.addEventListener('click', e => { if (e.target.closest('[data-tezgah-ac]')) tezgahKatalogAc(); });
   $('#tezgahKatalog').addEventListener('click', tezgahKatalogTik);
   $('#tezgahAc').onclick = tezgahKatalogAc;
-  document.addEventListener('click', e => { if (e.target.closest('[data-renk-ac]')) renkKatalogAc(); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-renk-ac]'); if (b) renkKatalogAc(b.dataset.renkHedef); });
   $('#renkKatalog').addEventListener('click', renkKatalogTik);
   $('#rkAra').addEventListener('input', e => { rkYazi = e.target.value; rkSinir = 240; renkKatalogCiz(); });
   $('#rkMarka').addEventListener('change', e => { rkMarka = e.target.value; rkSinir = 240; renkKatalogCiz(); $('#rkListe').scrollTop = 0; });
@@ -2548,7 +2864,7 @@ function olaylar() {
     if (e.target.closest('[data-teklif="gorsel"]')) { teklifGorsel = teklifGorselAl(true); kagitYenidenKur(); }
     const is = e.target.closest('[data-isleme-is]')?.dataset.islemeIs;
     if (is === 'varsayilan') { // projedeki ölçüler bu cihazın başlangıç ölçüsü olur
-      const k = islemeKurali(P), fark = Object.fromEntries(Object.entries(k).filter(([a, v]) => ISLEME_KURAL[a] !== v));
+      const k = islemeKurali(P), temel = islemeTemeli(P), fark = Object.fromEntries(Object.entries(k).filter(([a, v]) => temel[a] !== v));
       try { localStorage.setItem('kurgu.isleme.v1', JSON.stringify(fark)); } catch { /* depolama kapalı olabilir */ }
       islemeVarsayilanKoy(fark); bildir('İşleme ölçüleri bu cihazda varsayılan yapıldı.'); kagitYenidenKur();
     } else if (is === 'sifirla') {
@@ -2598,7 +2914,7 @@ function olaylar() {
   window.addEventListener('drop', e => {
     if (!dosyaSuruklemesi(e) || e.target?.matches?.('input[type=file]')) return;
     e.preventDefault(); // tarayıcı dosyayı sayfanın yerine açmasın
-    if (!$('#teknik').hidden || document.querySelector('dialog[open]')) { bildir('Proje dosyasını açmak için önce açık pencereyi kapatın.'); return; }
+    if (!$('#teknik').hidden || document.querySelector('dialog[open]:not(.yanda)')) { bildir('Proje dosyasını açmak için önce açık pencereyi kapatın.'); return; }
     const f = [...e.dataTransfer.files].find(d => /\.(json|txt)$/i.test(d.name));
     if (f) projeDosyasiAc(f); else bildir('Buraya yalnızca ARTAPP proje dosyası (.json ya da .txt) bırakılabilir.');
   });
@@ -2693,9 +3009,11 @@ function olaylar() {
   });
   document.addEventListener('pointerdown', e => { if (!e.target.closest('#sagMenu') && e.target.id !== 'tuval') $('#sagMenu').hidden = true; });
 
+  const pencereVar = () => document.querySelector('dialog[open]:not(.yanda)'); // yanda açık katalog çizimi kilitlemez
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && yandaki() && !pencereVar() && $('#teknik').hidden && !(document.activeElement?.type === 'search' && document.activeElement.value)) { e.preventDefault(); katalogKapat(); return; } // Esc önce yandaki kataloğu kapatır
     if (vitrinde()) { // müşteri gösterimi: yalnızca bakış kısayolları (1–5) ve Esc çalışır; çizim kısayolları kapalıdır
-      const yaz = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName), pencere = document.querySelector('dialog[open]');
+      const yaz = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName), pencere = pencereVar();
       if (e.key === 'Escape' && !pencere) { vitrinAyarla(false); return; }
       if (!yaz && !pencere && !e.ctrlKey && !e.metaKey && !e.altKey && ['1', '2', '3', '4', '5'].includes(e.key)) sahne.kamera(['3b', 'ic', 'on', 'sol', 'ust'][Number(e.key) - 1]);
       if (!yaz && (e.ctrlKey || e.metaKey) && ['k', 'z', 'y', 'd', 'a', 'v'].includes(e.key.toLowerCase())) e.preventDefault();
@@ -2705,7 +3023,7 @@ function olaylar() {
     if ($('#palet').open) return; // palet açıkken çizim kısayolları çalışmasın
     const yazi = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName);
     if (e.key === 'Escape') digerKapat();
-    if (!yazi && !e.ctrlKey && !e.metaKey && !e.altKey && $('#teknik').hidden && !document.querySelector('dialog[open]') && ['1', '2', '3', '4', '5'].includes(e.key)) {
+    if (!yazi && !e.ctrlKey && !e.metaKey && !e.altKey && $('#teknik').hidden && !pencereVar() && ['1', '2', '3', '4', '5'].includes(e.key)) {
       sahne.kamera(['3b', 'ic', 'on', 'sol', 'ust'][Number(e.key) - 1]); return; // 1–5: bakış yönü
     }
     if (!yazi && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !window.getSelection()?.toString()) { if (modulKopyala()) e.preventDefault(); return; }
@@ -2713,7 +3031,7 @@ function olaylar() {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? yinele() : geriAl(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); yinele(); return; }
     if (yazi) return;
-    if (document.querySelector('dialog[open]')) return; // pencere açıkken çizim kısayolları çalışmasın
+    if (pencereVar() || document.activeElement?.closest?.('.yanda')) return; // pencere açıkken ya da odak katalogdayken çizim kısayolları çalışmasın
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); modulCogalt(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
       e.preventDefault();
@@ -2756,9 +3074,8 @@ function indir(blob, ad) {
 // ---- Başlat -----------------------------------------------------------------------------------
 
 let tasimaOnce = null;
-sahne.kur($('#tuval'), {
-  cizildi: kameraOynadi => canliCizildi(kameraOynadi),
-  durgun: () => canliDurgun(),
+// Seçme ve sürükleyerek taşıma: 3B sahne ile masaüstü düzenindeki plan ve görünüş aynı işlevleri kullanır
+const cizimIs = {
   sec(id, ekle, yuzey) { // yuzey: modüle denk gelmeyen tıklamada duvar ya da tavan; aynı yüzeye yeniden tıklayınca seçim bırakılır
     if (ekle && id) { // Shift + tıklama: seçime ekle ya da çıkar
       if (secililer.has(id) && secililer.size > 1) { secililer.delete(id); secili = [...secililer][secililer.size - 1]; }
@@ -2796,9 +3113,16 @@ sahne.kur($('#tuval'), {
     guncelle();
     if (h) tasimaOner(h); // bırakılan yere göre ölçü önerileri (varsa)
   },
-});
+};
+sahne.kur($('#tuval'), { cizildi: kameraOynadi => canliCizildi(kameraOynadi), durgun: () => canliDurgun(), ...cizimIs });
 katalogCiz();
 olaylar();
+masaustuKur({
+  proje: () => P, secim: () => ({ secili, secililer, gizli: gizliler() }), ...cizimIs, yenile: guncelle,
+  goz: id => goz([id], TANIM[P.moduller.find(m => m.id === id)?.tip]?.ad || 'Modül'),
+  bekliyor: () => !!bekleyen, yerOnizle, yerTiklandi, sagMenu: sagMenuAc,
+  katalog: ad => ({ renk: () => renkKatalogAc(), kapak: () => kapakKatalogAc('kapakModel'), kulp: () => kulpKatalogAc('ayar'), tac: tacKatalogAc })[ad]?.(),
+});
 guncelle();
 sahne.kamera('3b');
 temaSahneyeYansit(); // seçim çerçevesi açılışta da temanın vurgu renginde olsun

@@ -1,6 +1,6 @@
 // Teknik çizim: 3B modelden ölçülü plan, duvar görünüşleri ve modül listesi üretir (SVG, yazdırılabilir).
 import { TANIM, TEZGAH_K, BAZA, KAPAK_K, projeAyarla, donanimAdi, ozelYerlesim, ozelOnCizgileri, ISARETLER, KALKAR_OLUR } from './moduller.js';
-import { kulpAdi } from './kulplar.js';
+import { kulpSecimAdi } from './kulpsuz.js';
 import { kutu, yerelKutu, yerelNokta, duvarBoyu, DUVARLAR, DUVAR_LISTE, xEksenli, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
 import { tezgahlar, adaEkleri, egimCizgisi, egimGorunus, BAR_KOTU } from './ortak.js';
 import { taclar, tacCizgileri } from './tac.js';
@@ -10,6 +10,16 @@ import { odaGorunumleri } from './odalar.js';
 const kac = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dolapMi = m => ['alt', 'ust', 'boy'].includes(TANIM[m.tip].sinif);
 const YAZI = 'font-family="system-ui,Segoe UI,sans-serif"';
+
+// Canlı çizimde (masaüstü düzenindeki plan ve görünüş, canliCizim) yazılar ekranda okunur kalsın diye ölçeğe göre büyür ya da küçülür.
+// Yazdırılan sayfalarda YK hep 1'dir: sayfa çizimleri değişmez.
+let YK = 1, canli = false;
+const altPay = () => 14 + 78 * YK; // ölçü çizgisinin altındaki yazının çizgiye uzaklığı (YK 1 iken 92)
+const olcuYazisi = (u, x, y, dondur = '') => {
+  const sigar = u / (String(u).length * 45 * YK); // yazı iki çentiğin arasına sığıyor mu (1: tam boy sığar)
+  if (canli && sigar < 0.67) return ''; // üst üste binmesin; yakınlaştırınca görünür
+  return `<text x="${x}" y="${y}"${dondur} class="olcuYazi${(canli ? sigar < 1 : u < 260) ? ' dar' : ''}">${u}</text>`;
+};
 
 // Ölçü zincirleri -------------------------------------------------------------------
 const tekil = a => [...new Set(a.map(v => Math.round(v)))].sort((p, q) => p - q);
@@ -22,7 +32,7 @@ function olcuYatay(kenarlar, y, yaziUstte = true) {
   for (let i = 1; i < k.length; i++) {
     const u = k[i] - k[i - 1];
     if (u < 1) continue;
-    s += `<text x="${(k[i] + k[i - 1]) / 2}" y="${yaziUstte ? y - 32 : y + 92}" class="olcuYazi${u < 260 ? ' dar' : ''}">${u}</text>`;
+    s += olcuYazisi(u, (k[i] + k[i - 1]) / 2, yaziUstte ? y - 32 : y + altPay());
   }
   return s;
 }
@@ -34,8 +44,8 @@ function olcuDusey(kenarlar, x, yaziSolda = true) {
   for (let i = 1; i < k.length; i++) {
     const u = k[i] - k[i - 1];
     if (u < 1) continue;
-    const tx = yaziSolda ? x - 34 : x + 92, ty = (k[i] + k[i - 1]) / 2;
-    s += `<text x="${tx}" y="${ty}" transform="rotate(-90 ${tx} ${ty})" class="olcuYazi${u < 260 ? ' dar' : ''}">${u}</text>`;
+    const tx = yaziSolda ? x - 34 : x + altPay(), ty = (k[i] + k[i - 1]) / 2;
+    s += olcuYazisi(u, tx, ty, ` transform="rotate(-90 ${tx} ${ty})"`);
   }
   return s;
 }
@@ -47,7 +57,7 @@ export function egikNotu(m, p) {
   const aci = Math.round(Math.atan2(Math.abs(d.h1 - d.h0), boy) * 180 / Math.PI * 10) / 10;
   return `Eğik kesim: ${d.eksen === 'x' ? `solda ${a}, sağda ${b}` : `arkada ${a}, önde ${b}`} mm; açı ${String(aci).replace('.', ',')}°`;
 }
-const numara = (x, y, n) => n == null ? '' : `<text x="${x}" y="${y + 26}" class="no">${n}</text>`;
+const numara = (x, y, n) => n == null ? '' : `<text x="${x}" y="${y + 26 * YK}" class="no">${n}</text>`;
 
 // Plan --------------------------------------------------------------------------------
 function plan(p, no) {
@@ -156,9 +166,10 @@ function adaGorunusleri(p, no) {
     const genis = Math.min(100, Math.round((L + 2 * pad) / 60));
     let s = `<svg viewBox="${-pad} ${-pad / 2} ${L + 2 * pad} ${H + pad * 1.6}" xmlns="http://www.w3.org/2000/svg" ${YAZI} style="max-width:${genis}%;margin:0 auto">`;
     s += `<line x1="${-200}" y1="${H}" x2="${L + 200}" y2="${H}" class="olcu" style="stroke:#1b2530"/>`;
-    const kenar = [], yuk = [0];
+    const kenar = [], yuk = [0], alanlar = [];
     for (const m of grup.sort((p1, p2) => X(p1) - X(p2))) {
       const x = X(m);
+      alanlar.push({ id: m.id, x, y: Y(m.y + m.h), w: m.w, h: m.h });
       s += `<rect x="${x}" y="${Y(m.y + m.h)}" width="${m.w}" height="${m.h}" class="g-dolap"/>` + icDuzen(m, x, Y);
       if (TANIM[m.tip].tezgah) { s += `<rect x="${x}" y="${Y(m.h + TEZGAH_K)}" width="${m.w}" height="${TEZGAH_K}" class="tezgah"/>`; yuk.push(m.h + TEZGAH_K); }
       s += numara(x + m.w / 2, Y(m.y + m.h / 2), no[m.id]);
@@ -179,7 +190,7 @@ function adaGorunusleri(p, no) {
       i = j + 1;
     }
     s += olcuYatay(kenar, H + 190, false) + olcuDusey(yuk.map(Y), L + 190, false);
-    out.push({ ad: 'Ada — ' + YON[y], svg: s + '</svg>' });
+    out.push({ ad: 'Ada — ' + YON[y], svg: s + '</svg>', yon: y, L, H, alanlar });
   }
   return out;
 }
@@ -195,7 +206,7 @@ function modulKarti(m, n, p) {
   else if (m.kapak) oz.push(((m.bolme || 0) + 1) * m.kapak + ' kapak');
   if (m.bolme) oz.push(`${m.bolme} dikme`);
   if (donanimAdi(m)) oz.push(donanimAdi(m)); else if (m.raf) oz.push(`${m.raf} raf`);
-  if (m.kulp && m.kulp !== 'cubuk') oz.push({ boy: 'boy kulp', gola: 'gola', yok: 'kulpsuz' }[m.kulp] || kulpAdi(m.kulp));
+  if (m.kulp && m.kulp !== 'cubuk') oz.push({ boy: 'boy kulp', gola: kulpSecimAdi('gola', p.ayar, m).replace('Gola profil', 'gola'), yok: 'kulpsuz' }[m.kulp] || kulpSecimAdi(m.kulp, p.ayar, m));
   const kert = kertmeOlculeri(m, p);
   // kertme ön yüz çiziminde taralı dikdörtgen olarak gösterilir
   const kertSvg = kert.map(k => `<rect x="${k.soldan}" y="${m.h - k.ust}" width="${k.genislik}" height="${k.ust - k.alt}" class="kertme"/>`).join('');
@@ -294,6 +305,52 @@ function gorunus(p, duvar, no) {
   return s + '</svg>';
 }
 
+// Dolapların çizimdeki sıra numaraları (modül kimliği → numara): arka, sol, sağ, ön duvar ve ada sırasıyla. Teknik çizim, canlı çizim ve modül listesi aynı numarayı gösterir
+export function modulNumaralari(p) {
+  const no = {}, sirali = [];
+  let n = 0;
+  for (const d of [...DUVAR_LISTE, 'ada']) {
+    for (const m of p.moduller.filter(o => o.duvar === d && dolapMi(o)).sort((a, b) => a.y - b.y || a.x - b.x)) { no[m.id] = ++n; sirali.push(m); }
+  }
+  return { no, sirali };
+}
+
+// Canlı çizim (masaüstü düzeni): ad 'plan', duvar adı ya da 'ada0'…'ada3' (adanın o yöne bakan yüzü). gen × yuk ekrandaki piksel ölçüsü, yakin yakınlaştırma.
+// Sonuç: ic (svg içeriği), kutu ([x, y, en, boy], mm), olcek (mm / piksel, yakınlaştırmasız), yazi (YK), alanlar (modül dikdörtgenleri: tıklama ve sürükleme için)
+export function canliCizim(p, ad, gen, yuk, yakin = 1) {
+  const no = modulNumaralari(p).no, { w: W, d: D, h: H } = p.oda, YAZI_PX = 11.5;
+  const ada = ad.startsWith('ada') ? () => adaGorunusleri(p, no).find(a => a.yon === Number(ad.slice(3))) : null, ilkAda = ada?.();
+  if (ada && !ilkAda) return null;
+  const L = ada ? ilkAda.L : ad === 'plan' ? W : duvarBoyu(ad, p.oda);
+  const var_ = d => p.moduller.some(m => m.duvar === d && m.y === 0);
+  const ust = p.moduller.some(m => m.duvar === ad && m.y > 0 && dolapMi(m));
+  const cerceve = () => { // ölçü zincirleriyle birlikte çizimin kapladığı yer
+    const z = altPay() + 24, u = 34 + 78 * YK;
+    const [sol, tepe, sag, alt] = ad === 'plan' ? [470 + u, 470 + u, var_('sag') ? 200 + z : 60, var_('on') ? 200 + z : 60]
+      : ada ? [60, 60, 190 + z, 190 + z] : [60, ust ? 150 + u : 60, 190 + z, 430 + z];
+    const boy = ad === 'plan' ? D : ada ? ilkAda.H : H;
+    return [-sol, -tepe, L + sol + sag, boy + tepe + alt];
+  };
+  try {
+    canli = true;
+    let k, olcek;
+    for (let i = 0; i < 3; i++) { // yazı büyüklüğü ölçeğe, ölçek yazının kapladığı yere bağlı: birkaç adımda oturur
+      k = cerceve(); olcek = Math.max(k[2] / Math.max(1, gen), k[3] / Math.max(1, yuk));
+      YK = Math.min(2.2, Math.max(0.3, YAZI_PX * olcek / yakin / 78));
+    }
+    k = cerceve(); olcek = Math.max(k[2] / Math.max(1, gen), k[3] / Math.max(1, yuk));
+    const a = ada ? ada() : null, svg = a ? a.svg : ad === 'plan' ? plan(p, no) : gorunus(p, ad, no);
+    const sira = m => ({ dekor: 0, alt: 1, boy: 1, yapi: 2, ust: 3, tesisat: 4 }[TANIM[m.tip].sinif] ?? 1);
+    const cevir = ad === 'sol' || ad === 'on';
+    const alanlar = a ? a.alanlar : ad === 'plan'
+      ? [...p.moduller].sort((q, r) => sira(q) - sira(r)).flatMap(m => (m.tip.endsWith('_lkose') ? lKollar(m, p.oda) : [kutu(m, p.oda)]).map(b => ({ id: m.id, x: b.x0, y: b.z0, w: b.x1 - b.x0, h: b.z1 - b.z0 })))
+      : p.moduller.filter(m => m.duvar === ad).sort((q, r) => sira(q) - sira(r)).map(m => ({ id: m.id, x: cevir ? L - m.x - m.w : m.x, y: H - m.y - m.h, w: m.w, h: m.h }));
+    return { ic: svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, ''), kutu: k, olcek, yazi: YK, alanlar };
+  } finally { YK = 1; canli = false; }
+}
+// Adada hangi yönlere bakan dolap var ([0…3])
+export const adaYonleri = p => [0, 1, 2, 3].filter(y => p.moduller.some(m => m.duvar === 'ada' && dolapMi(m) && (m.rot || 0) === y));
+
 // Sunum dosyası için numarasız, sade plan
 export function planSvg(p) {
   projeAyarla(p.ayar);
@@ -315,13 +372,7 @@ export function teknikSayfa(p) {
 
 function odaSayfalari(p, odaAdi) {
   projeAyarla(p.ayar); // projenin atölye standartlarıyla çiz
-  // Dolapları sırayla numarala: arka, sol, sağ, ada
-  const no = {};
-  let n = 0;
-  const sirali = [];
-  for (const d of [...DUVAR_LISTE, 'ada']) {
-    for (const m of p.moduller.filter(o => o.duvar === d && dolapMi(o)).sort((a, b) => a.y - b.y || a.x - b.x)) { no[m.id] = ++n; sirali.push(m); }
-  }
+  const { no, sirali } = modulNumaralari(p);
   const tarih = new Date().toLocaleDateString('tr-TR');
   const bilgi = p.bilgi || {};
   const kimlik = [bilgi.musteri, bilgi.adres].filter(Boolean).map(kac).join(' · ');

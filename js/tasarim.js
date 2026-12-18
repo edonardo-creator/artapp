@@ -4,14 +4,15 @@
 //   Çizimler        tahtadaki ölçülü ön görünüş (bölmeye tıklanır, sınırlar sürüklenir) ve teknik resim: ön görünüş, iç düzen
 //                   (kapaksız), yan kesit, üst kesit. Hepsi 3B çizimle aynı parça üreticisinden (parcalar) gelir; ekran kartı gerekmez (SVG).
 //   Dönüştürme      hazır dolabı (alt, üst, boy dolap, kiler, gardırop, açık raf, şişelik) aynı düzende özel modüle çevirir.
-import { TANIM, parcalar, ozelYerlesim, OZEL_TURLER, OZEL_SINIR, BOLMELI, BAZA, T, projeAyarla, donanimAdi } from './moduller.js';
+import { TANIM, parcalar, ozelYerlesim, OZEL_TURLER, OZEL_SINIR, BOLMELI, BAZA, T, projeAyarla, donanimAdi, kulpYerleri } from './moduller.js';
+import { yerYaz, yerAyna } from './kulpyer.js';
 import { modulKesimi } from './kesim.js';
 import { hirdavatListesi } from './maliyet.js';
 import { parcaRengi } from './ortak.js';
 
 const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const YAZI = 'font-family="system-ui,Segoe UI,sans-serif"';
-const YAPRAK = ['tur', 'raf', 'aski', 'adet', 'mentese'];
+const YAPRAK = ['tur', 'raf', 'aski', 'adet', 'mentese', 'kulpYer'];
 const listeAnahtari = derin => derin % 2 === 0 ? 'satirlar' : 'sutunlar'; // derin: listenin ağaçtaki derinliği (0: modülün satırları)
 const boyAnahtari = derin => derin % 2 === 0 ? 'h' : 'w';
 const kopya = o => JSON.parse(JSON.stringify(o));
@@ -187,7 +188,30 @@ export function ozeleCevir(m) {
   const { kapak, cekmece, raf: _r, bolme: _b, bolmeIc, donanim, kalkar, ...kalan } = kopya(m);
   const modul = { ...kalan, tip: TAHTA_SINIF[sinif], satirlar, ozelSurum: 2 };
   if (onYuz) modul.onYuz = onYuz;
+  kulpTekTasi(m, modul);
   return { modul, notlar };
+}
+
+// Tek tek verilmiş kulp yerlerini bir modülden öbürüne taşır: hazır dolap özel modüle çevrilirken (kapaklar bölmelere dağılır) ve ayna kopyada
+// (kapakların sırası ters döner). Her yer, aynı türde ve aynı konumdaki kapağa yazılır; modülün bütününe verilmiş yerler olduğu gibi kalır.
+export function kulpTekTasi(kaynak, hedef, ayna = false) {
+  const tekler = kulpYerleri(kaynak).filter(e => e.kaynak === 'tek');
+  if (ayna) kulpYerAyna(hedef);
+  if (ayna && hedef.gola?.dikey) hedef.gola = { ...hedef.gola, dikey: hedef.gola.dikey.replace(/sol|sag/, y => y === 'sol' ? 'sag' : 'sol') }; // dikey gola profili öbür yana geçer
+  if (!tekler.length) return;
+  const temizle = l => { for (const s of l || []) { if (s.kulpYer?.tek) { const { tek, ...k } = s.kulpYer; if (Object.keys(k).length) s.kulpYer = k; else delete s.kulpYer; } temizle(s.satirlar); temizle(s.sutunlar); } };
+  temizle([hedef]);
+  const orta = e => [(e.panel.X0 + e.panel.X1) / 2, (e.panel.Y0 + e.panel.Y1) / 2], yerler = kulpYerleri(hedef);
+  for (const t of tekler) {
+    const [x, y] = orta(t), ax = ayna && !t.bakis ? kaynak.w - x : x;
+    const e = yerler.filter(o => o.tur === t.tur && !!o.bakis === !!t.bakis).map(o => [o, Math.hypot(orta(o)[0] - ax, orta(o)[1] - y)]).sort((a, b) => a[1] - b[1])[0]?.[0];
+    if (e) yerYaz(e.yol === '' ? hedef : dugumBul(hedef, e.yol).dugum, 'tek.' + e.anahtar, ayna ? yerAyna(t.ayar) : t.ayar);
+  }
+}
+function kulpYerAyna(o) {
+  const k = o.kulpYer;
+  if (k) o.kulpYer = { ...Object.fromEntries(Object.entries(k).filter(([a]) => a !== 'tek').map(([a, y]) => [a, yerAyna(y)])), ...(k.tek ? { tek: Object.fromEntries(Object.entries(k.tek).map(([a, y]) => [a, yerAyna(y)])) } : null) };
+  for (const s of [...(o.satirlar || []), ...(o.sutunlar || [])]) kulpYerAyna(s);
 }
 
 // Çizim yardımcıları -----------------------------------------------------------------------------------------------------------
@@ -248,18 +272,23 @@ const svgAc = (x0, y0, w, h, ek = '') => `<svg viewBox="${n1(x0)} ${n1(y0)} ${n1
 
 // Tahtadaki ön görünüş: gerçek renkleriyle parçalar, üstünde tıklanan bölmeler ve sürüklenen sınırlar, ölçü zincirleri.
 // secili: seçili bölmenin yolu ('' modülün tamamı); r: projenin renkleri (p.renk)
-export function tahtaSvg(m, secili = '', r = {}) {
-  const L = ozelYerlesim(m), ps = parcalar(m), H = m.h, S = Math.max(m.w, m.h), fs = olcuYazi(S, 0.034), pad = fs * 5.2, kalin = n1(Math.max(1, S / 700));
+// kulp: kulp yeri menüsünde seçili ön yüz (yol|anahtar)
+export function tahtaSvg(m, secili = '', r = {}, kulp = '') {
+  const L = ozelYerlesim(m), ky = [], ps = parcalar(m, ky), H = m.h, S = Math.max(m.w, m.h), fs = olcuYazi(S, 0.034), pad = fs * 5.2, kalin = n1(Math.max(1, S / 700));
   let s = svgAc(-pad, -pad, m.w + 2 * pad, H + 2 * pad, ' class="th-svg"');
-  s += onParcalar(m, ps, q => q.mat === 'cam' ? '#bcd3dc' : q.mat === 'inox' ? '#b9bec4' : q.mat === 'siyah' || q.mat === 'koyu' ? '#3a3d42' : q.mat === 'kulp' ? (r.kulp || '#8a8f96') : parcaRengi(q, m, r) || '#aab2ba', kalin);
+  s += onParcalar(m, ps, q => q.gola && q.renk ? q.renk : q.mat === 'cam' ? '#bcd3dc' : q.mat === 'inox' ? '#b9bec4' : q.mat === 'siyah' || q.mat === 'koyu' ? '#3a3d42' : q.mat === 'kulp' ? (r.kulp || '#8a8f96') : parcaRengi(q, m, r) || '#aab2ba', kalin);
   // seçili bölünmüş bölme (ya da modül): kesik çerçeve
   const bs = secili != null && L.bolgeler[secili] && !L.hucreler.some(h => h.yol === secili) ? L.bolgeler[secili] : null;
+  const kulpKutu = ky.map(({ kulp: { cx, cy, L: b, dikey, nokta } }) => { const w = (dikey || nokta ? 24 : b) / 2 + 8, h = (dikey && !nokta ? b : 24) / 2 + 8; return [cx - w, H - cy - h, cx + w, H - cy + h]; });
   for (const o of L.hucreler) {
     const x = o.x0, y = H - o.y1, w = o.x1 - o.x0, h = o.y1 - o.y0;
     s += `<rect class="th-hucre${o.yol === secili ? ' secili' : ''}${o.ortulu ? ' ortulu' : ''}" data-yol="${o.yol}" x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}"><title>${kac(hucreAdi(o))} · ${Math.round(w)} × ${Math.round(h)} mm</title></rect>`;
     const yz = Math.min(fs * 1.05, w / Math.max(6.2, hucreAdi(o).length * 0.56 + 1), h / 3.2);
     if (yz >= fs * 0.42) {
-      const cx = n1(x + w / 2), cy = n1(y + h / 2), en = Math.min(w * 0.96, Math.max(hucreAdi(o).length * 0.56, 5.2) * yz + yz * 0.8); // yazının altındaki açık plaka: koyu kapakta da okunur
+      const cx = n1(x + w / 2), en = Math.min(w * 0.96, Math.max(hucreAdi(o).length * 0.56, 5.2) * yz + yz * 0.8); // yazının altındaki açık plaka: koyu kapakta da okunur
+      // kulp yazının altında kalmasın: ortada kulp varsa yazı boş yere (aşağıya, yukarıya) kayar
+      const orta = y + h / 2, cakisan = c => kulpKutu.filter(([a, b, c2, d]) => a < x + w / 2 + en / 2 && c2 > x + w / 2 - en / 2 && b < c + yz * 1.4 && d > c - yz * 1.3).length;
+      const cy = n1([orta, y + h * 0.72, y + h * 0.28, y + h - yz * 1.8, y + yz * 1.8].filter(c => c - yz * 1.3 >= y && c + yz * 1.4 <= y + h).find(c => !cakisan(c)) ?? orta);
       s += `<rect class="th-plaka" x="${n1(x + w / 2 - en / 2)}" y="${n1(cy - yz * 1.3)}" width="${n1(en)}" height="${n1(yz * 2.7)}" rx="${n1(yz * 0.35)}"/>`
         + `<text class="th-etiket" x="${cx}" y="${n1(cy - yz * 0.25)}" font-size="${n1(yz)}" text-anchor="middle">${kac(hucreAdi(o))}</text>`
         + `<text class="th-etiket ince" x="${cx}" y="${n1(cy + yz * 1.05)}" font-size="${n1(yz * 0.85)}" text-anchor="middle">${Math.round(w)} × ${Math.round(h)}</text>`;
@@ -271,6 +300,10 @@ export function tahtaSvg(m, secili = '', r = {}) {
     s += o.bolucu === 'yatay'
       ? `<rect class="th-sinir y${o.levha ? '' : ' levhasiz'}" data-sinir="${o.yol}" x="${n1(o.x0)}" y="${n1(H - o.y - tut / 2)}" width="${n1(o.x1 - o.x0)}" height="${n1(tut)}"><title>Sürükleyin: bölme yüksekliği</title></rect>`
       : `<rect class="th-sinir d${o.levha ? '' : ' levhasiz'}" data-sinir="${o.yol}" x="${n1(o.x - tut / 2)}" y="${n1(H - o.y1)}" width="${n1(tut)}" height="${n1(o.y1 - o.y0)}"><title>Sürükleyin: bölme genişliği</title></rect>`;
+  }
+  for (const e of ky) { // kulp: tutup sürüklenir (kulp yeri)
+    const { cx, cy, L: boy, dikey, nokta } = e.kulp, pay = Math.max(tut, 26), w = (dikey || nokta ? 24 : boy) + pay, h = (dikey && !nokta ? boy : 24) + pay, id = e.yol + '|' + e.anahtar;
+    s += `<rect class="th-kulp${id === kulp ? ' secili' : ''}" data-th-kulp="${id}" data-kulp-yol="${e.yol}" x="${n1(cx - w / 2)}" y="${n1(H - cy - h / 2)}" width="${n1(w)}" height="${n1(h)}" rx="${n1(pay / 3)}"><title>Kulp: sürükleyerek yerini değiştirin</title></rect>`;
   }
   const xs = [0, m.w, ...L.hucreler.flatMap(o => [o.x0, o.x1])], ys = [0, H, L.taban, ...L.hucreler.flatMap(o => [o.y0, o.y1])].map(v => H - v);
   s += olcuYatay(xs, -fs * 1.6, fs) + olcuYatay([0, m.w], H + fs * 2.2, fs, false) + olcuDusey(ys, -fs * 1.6, fs) + olcuDusey([0, H], m.w + fs * 2.2, fs, false);

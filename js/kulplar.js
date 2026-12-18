@@ -6,9 +6,10 @@
 export const KULP_RENKLERI = [['inox', 'Inox', '#AEB2B5'], ['krom', 'Krom', '#C9CCCF'], ['siyah', 'Siyah', '#161616'], ['pirinc', 'Pirinç', '#B8943F']];
 // Biçim sınıfları
 export const KULP_BICIMLERI = { bar: 'çubuk', bow: 'kavisli', u: 'köşeli', flat: 'yassı profil', classic: 'porselenli klasik', knob: 'düğme', ring: 'halka', cup: 'kepçe', tir: 'kenar profil' };
-// Genel modeller: [kod, ad, biçim, boy (mm)]. 'boy', 'gola' ve 'yok' kulp parçası üretmez ya da kendi kuralıyla üretir (moduller.js).
+// Genel modeller: [kod, ad, biçim, boy (mm)]. 'boy', 'gola', 'kendin' ve 'yok' kulp parçası üretmez ya da kendi kuralıyla üretir (moduller.js).
 export const KULP_GENEL = [['cubuk', 'Çubuk kulp 16 cm', 'bar', 160], ['c32', 'Uzun çubuk 32 cm', 'bar', 320], ['dug', 'Düğme kulp', 'knob', 26], ['tir', 'Kenar profil (tırnak)', 'tir', 200],
-  ['boy', 'Boy kulp', 'boy', 0], ['gola', 'Gola (kulpsuz kanal)', 'gola', 0], ['yok', 'Kulpsuz', 'yok', 0]];
+  ['boy', 'Boy kulp', 'boy', 0], ['gola', 'Gola profil', 'gola', 0],
+  ['jkulp', 'J kulp (kapağın kendinden)', 'kendin', 0], ['pah', '45° pahlı kenar (kapağın kendinden)', 'kendin', 0], ['oyma', 'Parmak oyması (kapağın kendinden)', 'kendin', 0], ['yok', 'Kulpsuz (bas-aç)', 'yok', 0]];
 // Katalog grupları (eB Creator'daki adlarıyla)
 export const KULP_GRUPLARI = ['Adlı modeller', 'Numaralı modeller', 'Seri kodlu', 'Genel'];
 // Katalog: [kod, biçim, boy (mm), grup, aile adı, ölçü etiketi]
@@ -146,35 +147,47 @@ export const kulpAdi = kod => kulpBilgisi(kod).ad;
 // Katalog satırı ([kod, biçim, boy, grup, aile, ölçü etiketi]); genel modellerde null
 export const kulpSatiri = kod => KAT[kod] || null;
 // Parça üreten model mi (boy, gola ve kulpsuz dışındakiler)
-export const kulpParcaliMi = kod => !['boy', 'gola', 'yok'].includes(kulpBilgisi(kod).bicim);
+export const kulpParcaliMi = kod => !['boy', 'gola', 'kendin', 'yok'].includes(kulpBilgisi(kod).bicim);
+
+// Kulbun eni (düğme ve halkada çapı), mm
+const EN = { bar: 12, bow: 14, u: 14, flat: 24, classic: 18, cup: 34, tir: 12, boy: 12 };
+export function kulpEni(kod) { const b = kulpBilgisi(kod); return b.bicim === 'knob' || b.bicim === 'ring' ? Math.min(45, Math.max(22, b.boy)) : EN[b.bicim] || 14; }
+// Vida deliklerinin aralığı (mm); 0: tek delik. uzun: kulbun çizimdeki boyu
+const ARALIKLAR = [96, 128, 160, 192, 224, 256, 288, 320, 480, 640];
+export function kulpAraligi(kod, uzun) {
+  const bilgi = kulpBilgisi(kod), yazili = Number(/(\d{2,4})\s*mm/.exec(bilgi?.ad || '')?.[1]) || 0;
+  if (kod === 'dug' || bilgi?.bicim === 'knob' || uzun < 60) return 0;
+  const tam = bilgi?.boy > 0 ? bilgi.boy : uzun; // kulbun tam boyu (katalogdan); çok parçalı kulpta çizimdeki ana parça daha kısadır
+  return yazili ? yazili : [...ARALIKLAR].reverse().find(a => a <= tam - 16) || Math.max(32, tam - 32);
+}
 
 // Kulpun parçaları. (a0, b0)–(a1, b1): standart 16 cm çubuğun kapak üstündeki yeri (dikey ya da yatay); (X0, Y0)–(X1, Y1): kapak;
 // z: kapağın ön yüzü. Kulp bu yerin ortasına göre kendi boyunda kurulur; kapağa sığmazsa kısalır, kenar profili kapağın kenarına oturur.
 // Dönen parçalar: { ad: 'Kulp', x, y, z, sx, sy, sz, mat, tur: 'kulp' }; ilk parçada kulpKod, sonrakilerde kulpEk (hırdavat sayımı için).
 // İlk parçada ayrıca kulpYer bulunur ({ cu, cv, L, dikey, z }: kulpun ortası (boyunca ve enine), boyu ve duruşu): 3B çizim kulpu bu
 // yere gerçek biçimiyle (kulpmodel.js) koyar; kutular teknik çizimde, işleme föyünde ve hırdavat sayımında kullanılmaya devam eder.
-export function kulpParcalari(kod, { a0, b0, a1, b1, X0, Y0, X1, Y1, z }) {
+// serbest: yerini kullanıcı seçmiştir (kulpyer.js): kenarlara 30 mm'den yakın olabilir, yalnızca kapağın dışına taşmaz
+export function kulpParcalari(kod, { a0, b0, a1, b1, X0, Y0, X1, Y1, z, serbest = false }) {
   const b = kulpBilgisi(kod), s = b.bicim, dikey = b1 - b0 > a1 - a0, mx = (a0 + a1) / 2, my = (b0 + b1) / 2, P = [];
   const son = yer => { if (P.length) P[0].kulpYer = { ...yer, z }; return P; };
   const k = (x, y, dz, sx, sy, sz, mat = 'kulp', ek = null) => { if (sx > 0 && sy > 0 && sz > 0) P.push({ ad: 'Kulp', x, y, z: z + dz, sx, sy, sz, mat, tur: 'kulp', ...(P.length ? { kulpEk: true } : { kulpKod: b.kod }), ...ek }); };
-  const sinirla = (c, L, lo, hi) => Math.min(Math.max(c, lo + L / 2 + 30), hi - L / 2 - 30);
+  const uc = serbest ? 0 : 30, kisa = serbest ? 10 : 80, sinirla = (c, L, lo, hi) => Math.min(Math.max(c, lo + L / 2 + uc), hi - L / 2 - uc);
   // u: kulp boyunca, v: enine. Kutuyu kapak düzleminde (u, v) ölçüleriyle, ortası (cu, cv) olacak biçimde koyar
   const koy = (cu, cv, L, T, dz, sz, mat, ek) => dikey ? k(cv - T / 2, cu - L / 2, dz, T, L, sz, mat, ek) : k(cu - L / 2, cv - T / 2, dz, L, T, sz, mat, ek);
   if (s === 'knob' || s === 'ring') { // düğme: sap ve baş; halka: rozet ve sarkan halka
-    const d = Math.min(45, Math.max(22, b.boy));
+    const d = kulpEni(kod);
     if (s === 'knob') { k(mx - d * 0.3, my - d * 0.3, 0, d * 0.6, d * 0.6, 12); k(mx - d / 2, my - d / 2, 10, d, d, 14); }
     else { k(mx - d / 2, my - d / 2, 0, d, d, 8); k(mx - d * 0.42, my - d * 0.95, 8, d * 0.84, d * 0.9, 6, 'kulp'); k(mx - d * 0.24, my - d * 0.8, 8.5, d * 0.48, d * 0.6, 6, 'koyu'); }
     return son({ cu: mx, cv: my, L: b.boy, dikey: false });
   }
   const uzun = dikey ? Y1 - Y0 : X1 - X0;
   if (s === 'tir') { // kenar profil: kapağın en yakın kenarına oturan 12 mm'lik profil
-    const L = Math.max(40, Math.min(b.boy, uzun - 80));
+    const L = Math.max(40, Math.min(b.boy, uzun - kisa));
     if (dikey) { const c = sinirla(my, L, Y0, Y1), solda = mx < (X0 + X1) / 2; k(solda ? X0 : X1 - 12, c - L / 2, 0, 12, L, 12); return son({ cu: c, cv: solda ? X0 + 6 : X1 - 6, L, dikey }); }
     const c = sinirla(mx, L, X0, X1), altta = my < (Y0 + Y1) / 2; k(c - L / 2, altta ? Y0 : Y1 - 12, 0, L, 12, 12);
     return son({ cu: c, cv: altta ? Y0 + 6 : Y1 - 6, L, dikey });
   }
-  const T = { bar: 12, bow: 14, u: 14, flat: 24, classic: 18, cup: 34 }[s] || 14;
-  const L = Math.max(30, Math.min(b.boy, uzun - 80)), cu = dikey ? sinirla(my, L, Y0, Y1) : sinirla(mx, L, X0, X1), cv = dikey ? mx : my;
+  const T = kulpEni(kod), L = Math.max(30, Math.min(b.boy, uzun - kisa)), cu = dikey ? sinirla(my, L, Y0, Y1) : sinirla(mx, L, X0, X1), cv = dikey ? mx : my;
   const yer = { cu, cv, L, dikey };
   if (s === 'flat') { koy(cu, cv, L, T, 0, 14); return son(yer); } // yassı profil: kapağa yapışık geniş şerit
   if (s === 'cup') { // kepçe: yarım kabuk; altı (dikeyde yanı) oyuk görünür
@@ -202,10 +215,16 @@ export function kulpParcalari(kod, { a0, b0, a1, b1, X0, Y0, X1, Y1, z }) {
 }
 
 // Kulpun küçük resmi: ön görünüş (yatay duruşta), kendi çizimimiz
-export function kulpOnizleme(kod, renk = '#8a8f96') {
+// golaRenk: gola profilinin rengi (kesit çiziminde)
+export function kulpOnizleme(kod, renk = '#8a8f96', golaRenk = '#3b3d42') {
   const b = kulpBilgisi(kod);
   if (b.bicim === 'boy') return `<svg viewBox="0 0 120 40" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="16" width="108" height="8" rx="3" fill="${renk}"/></svg>`;
-  if (b.bicim === 'gola') return `<svg viewBox="0 0 120 40" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="6" width="108" height="28" fill="none" stroke="#9aa3ad"/><rect x="6" y="6" width="108" height="7" fill="#3b3d42"/></svg>`;
+  // yandan kesit: solda dolabın içi, sağda önü
+  const kesit = ic => `<svg viewBox="0 0 120 40" xmlns="http://www.w3.org/2000/svg">${ic}</svg>`, ahsap = 'fill="#d9cdb8" stroke="#8c7a5c" stroke-width=".8"';
+  if (b.bicim === 'gola') return kesit(`<path d="M22 3H78V7H22Z" fill="#c9ced3" stroke="#7d8791" stroke-width=".8"/><path d="M48 9H68V12H51V29H65V24H68V32H48Z" fill="${golaRenk}" stroke="#4a525a" stroke-width=".7"/><path d="M71 22H80V39H71Z" ${ahsap}/>`);
+  if (kod === 'jkulp') return kesit(`<path d="M50 39V4H58V17H66V12H70V39Z" ${ahsap}/>`);
+  if (kod === 'pah') return kesit(`<path d="M50 39V22L66 5H70V39Z" ${ahsap}/>`);
+  if (kod === 'oyma') return kesit('<path d="M18 5H46V14Q46 18 50 18H70Q74 18 74 14V5H102V37H18Z" ' + ahsap + '/>');
   if (b.bicim === 'yok') return `<svg viewBox="0 0 120 40" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="6" width="108" height="28" fill="none" stroke="#9aa3ad" stroke-dasharray="4 3"/></svg>`;
   const G = 340, Y = 110, P = kulpParcalari(kod, { a0: G / 2 - 80, b0: Y / 2 - 6, a1: G / 2 + 80, b1: Y / 2 + 6, X0: -400, Y0: 0, X1: G + 400, Y1: Y, z: 0 }).sort((p, q) => (p.z + p.sz) - (q.z + q.sz));
   const sabit = { koyu: '#2a2c30', seramik: '#F1EDE3' };
