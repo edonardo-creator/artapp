@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '19.12.2026 23:10';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '20.12.2026 00:51';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
@@ -137,7 +137,8 @@
           <hr>
           <button id="standartKisayol" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-ayar"/></svg>Atölye standartları ve firma</button>
           <button id="temaDegis" role="menuitem" title="Arayüzün renk teması: Grafit, Gece, Kum, Lacivert, Klasik mavi"><svg class="ik" aria-hidden="true"><use href="#i-ay"/></svg><span>Arayüz teması</span></button>
-          <button id="yardimAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-yardim"/></svg>Yardım ve kısayollar</button>
+          <button id="kilavuzAc" role="menuitem" title="Adım adım anlatım ve bütün özellikler (F1)"><svg class="ik" aria-hidden="true"><use href="#i-yardim"/></svg>Kullanım kılavuzu</button>
+          <button id="yardimAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-yardim"/></svg>Tanıtım turu ve kısayollar</button>
         </div>
       </div>
       <input id="dosya" type="file" accept=".json,.txt,application/json,text/plain" hidden>
@@ -290,6 +291,7 @@
       <span class="ipucu">Yazdır penceresinde hedef olarak "PDF olarak kaydet" seçilebilir.</span>
       <button id="kesimCsvIndir" hidden title="Excel'e ya da kesim programına aktarmak için">Tablo indir (CSV)</button>
       <button id="teknikYazdir" class="ana">Yazdır / PDF</button>
+      <button id="teknikKilavuz" type="button" title="Bu sayfanın anlatımı (F1)">Nasıl kullanılır?</button>
       <button id="teknikKapat">Kapat</button>
     </div>
     <div id="teknikIcerik"></div>
@@ -518,6 +520,7 @@
         <tr><th>Ara</th><td>Üstteki büyüteç: her komut ve modül adıyla bulunur</td></tr>
       </table>
       <table class="kisayol klavye">
+        <tr><th>Kullanım kılavuzu</th><td><kbd>F1</kbd> · açık sayfanın anlatımını getirir</td></tr>
         <tr><th>Komut paleti</th><td><kbd>Ctrl</kbd> + <kbd>K</kbd> · her komut, modül ve oda adıyla aranır</td></tr>
         <tr><th>Modül ekle</th><td>Soldan yeri seçin, modüle tıklayın</td></tr>
         <tr><th>Seç</th><td>Modüle tıklayın</td></tr>
@@ -537,7 +540,7 @@
       </table>
       <div class="yardim-baglar">
         <button type="button" id="turBaslat">Tanıtım turunu başlat</button>
-        <a class="dugme" href="kilavuz.html" target="_blank" rel="noopener">Kullanım kılavuzu</a>
+        <button type="button" id="kilavuzDugme">Kullanım kılavuzu</button>
       </div>
       <div class="dugmeler"><button value="kapat" class="ana">Tamam</button></div>
     </form>

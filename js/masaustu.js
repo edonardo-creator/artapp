@@ -23,7 +23,7 @@ export const genisMi = () => typeof document !== 'undefined' && document.documen
 // ---- Menü çubuğu ----
 // Öğe: düğme kimliği (adı ve simgesi o düğmeden alınır), '-' (çizgi) ya da { ad, ikon, tikla: seçici } / { ad, pano } (aç–kapa işaretli)
 export const MENULER = [
-  ['Proje', ['yeni', 'projelerAc', '-', 'indir', 'ac', 'paylas', 'ornek', '-', 'standartKisayol', 'temaDegis', 'yardimAc']],
+  ['Proje', ['yeni', 'projelerAc', '-', 'indir', 'ac', 'paylas', 'ornek', '-', 'standartKisayol', 'temaDegis', '-', 'kilavuzAc', 'yardimAc']],
   ['Müşteri', ['teklifAc', 'dosyaAc', '-', 'vitrinAc', 'sunumAc']],
   ['Üretim', ['teknikAc', '-', 'kesimAc', 'planAc', 'etiketAc', 'islemeAc', 'montajAc', '-', 'maliyetAc', 'aktarAc']],
   ['Katalog', [{ ad: 'Renk ve malzeme', ikon: 'renk', katalog: 'renk' }, 'tezgahAc', { ad: 'Kapak modelleri', ikon: 'modul', katalog: 'kapak' }, { ad: 'Kulplar', ikon: 'ayar', katalog: 'kulp' }, 'aksAc', { ad: 'Taç modelleri', ikon: 'katman', katalog: 'tac' }, '-', 'dekorAc']],
@@ -66,10 +66,11 @@ function oku() {
 const yaz = () => { try { localStorage.setItem(ANAHTAR, JSON.stringify(D)); } catch { /* depolama kapalı olabilir */ } };
 // Kullanıcı seçmediyse: alçak ya da dar ekranda (küçük dizüstü) çizim şeridi kapalı başlar, 3B çizime yer kalır
 const kapaliMi = ad => ad === 'ara' ? false : odak && (ad === 'sol' || ad === 'sag') ? true : D.kapali[ad] ?? (ad === 'iki' && (innerHeight < 760 || innerWidth < 1400));
-const panelEn = ad => D[ad] ? sinir(D[ad], 250, Math.round(innerWidth * 0.34)) : Math.round(sinir(innerWidth * 0.175, 290, 345));
+const alanEn = () => innerWidth - (document.documentElement.classList.contains('kilavuz-acik') && innerWidth >= 1100 ? 430 : 0); // kılavuz yanda açıkken çizime kalan en (stil.css ile aynı)
+const panelEn = ad => D[ad] ? sinir(D[ad], 250, Math.round(alanEn() * 0.34)) : Math.round(sinir(alanEn() * 0.175, alanEn() < 1100 ? 250 : 290, 345));
 
 const alanAdi = () => kapaliMi('iki') ? 'tek' : D.alan;
-const ortaEn = () => innerWidth - (kapaliMi('sol') ? 0 : panelEn('sol') + 10) - (kapaliMi('sag') ? 0 : panelEn('sag') + 10) - 20;
+const ortaEn = () => alanEn() - (kapaliMi('sol') ? 0 : panelEn('sol') + 10) - (kapaliMi('sag') ? 0 : panelEn('sag') + 10) - 20;
 const pay = ad => sinir(D[ALANLAR[D.alan][ad][0]], ...ALAN_SINIR[ad]);
 
 function yerlestir() {

@@ -4,37 +4,478 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ARTAPP — Kullanım Kılavuzu</title>
+  <link rel="icon" href="simge.svg" type="image/svg+xml">
   <style>
-    :root { --yazi: #1b2530; --soluk: #66727f; --cizgi: #dfe3e8; --vurgu: #1f7ae0; }
+    :root { --yazi: #1b2530; --soluk: #5d6874; --cizgi: #dfe3e8; --vurgu: #c2410c; --zemin: #f3f4f6; }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--yazi); background: #f6f7f9; line-height: 1.6; font-size: 15.5px; }
-    main { max-width: 760px; margin: 0 auto; padding: 28px 18px 60px; background: #fff; min-height: 100vh; }
-    h1 { font-size: 26px; margin: 0 0 4px; }
-    h2 { font-size: 19px; margin: 34px 0 8px; padding-top: 14px; border-top: 1px solid var(--cizgi); }
-    h3 { font-size: 15.5px; margin: 18px 0 4px; }
+    html { scroll-padding-top: 74px; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--yazi); background: #fff; line-height: 1.6; font-size: 16px; }
+    a { color: var(--vurgu); }
+    .ust { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 18px; background: #fff; border-bottom: 1px solid var(--cizgi); }
+    .ust strong { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .ust input { flex: 1; min-width: 0; max-width: 560px; height: 42px; padding: 0 12px; font: inherit; border: 1px solid #b9c1ca; border-radius: 8px; background: #fff; color: inherit; }
+    button { font: inherit; font-size: 15px; padding: 7px 14px; min-height: 40px; border: 1px solid #b9c1ca; border-radius: 8px; background: #fff; color: inherit; cursor: pointer; }
+    button:hover { background: var(--zemin); }
+    :focus-visible { outline: 3px solid #f0a37c; outline-offset: 1px; }
+    .yerlesim { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+    #icindekiler { position: sticky; top: 63px; align-self: start; max-height: calc(100vh - 63px); overflow: auto; padding: 18px 10px 30px 18px; font-size: 14.5px; border-right: 1px solid var(--cizgi); }
+    #icindekiler summary { display: none; }
+    #icindekiler b { display: block; margin: 14px 0 2px; }
+    #icindekiler a { display: block; padding: 3px 0; color: var(--yazi); text-decoration: none; }
+    #icindekiler a:hover { color: var(--vurgu); text-decoration: underline; }
+    main { padding: 22px 28px 70px; min-width: 0; }
+    #govde > p, #govde > ul, #govde > ol { max-width: 75ch; }
+    h1 { font-size: 28px; line-height: 1.25; margin: 0 0 6px; }
+    h2 { font-size: 22px; margin: 44px 0 8px; }
+    h3 { font-size: 17px; margin: 26px 0 6px; }
     p, li { margin: 6px 0; }
-    ul, ol { padding-left: 22px; }
-    .giris { color: var(--soluk); margin-bottom: 18px; }
-    nav { background: #f6f7f9; border-radius: 10px; padding: 12px 16px; font-size: 14.5px; }
-    nav a { color: var(--vurgu); text-decoration: none; margin-right: 14px; white-space: nowrap; }
-    kbd { font: inherit; font-size: 13px; background: #eef1f4; border: 1px solid #cfd6dd; border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px; }
-    table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 8px 0; }
-    th, td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
-    th { white-space: nowrap; font-weight: 600; }
-    .not { background: #fff8e8; border-left: 3px solid #e0a82e; padding: 8px 12px; border-radius: 4px; font-size: 14.5px; }
-    @media print { body { background: #fff; } nav { display: none; } h2 { break-after: avoid; } }
+    ul, ol { padding-left: 24px; }
+    .giris { color: var(--soluk); margin: 0 0 16px; }
+    .yetenek { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 26px; margin: 10px 0; }
+    .yetenek a { display: block; padding: 10px 0; border-top: 1px solid var(--cizgi); color: inherit; text-decoration: none; font-size: 15px; line-height: 1.45; }
+    .yetenek b { display: block; color: var(--vurgu); }
+    .yetenek a:hover b { text-decoration: underline; }
+    .ekran { position: relative; margin: 12px 0; max-width: 960px; }
+    img { max-width: 100%; height: auto; border: 1px solid var(--cizgi); border-radius: 8px; display: block; }
+    .ekran i { position: absolute; transform: translate(-50%, -50%); width: 28px; height: 28px; border-radius: 50%; background: var(--vurgu); color: #fff; font: 700 15px/28px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 3px #fff; }
+    .is, .soru { border-bottom: 1px solid var(--cizgi); }
+    .is > summary, .soru > summary { cursor: pointer; padding: 12px 30px 12px 2px; list-style: none; position: relative; }
+    .is > summary::-webkit-details-marker, .soru > summary::-webkit-details-marker { display: none; }
+    .is > summary::after, .soru > summary::after { content: "+"; position: absolute; right: 6px; top: 10px; font-size: 22px; line-height: 1.2; color: var(--soluk); }
+    .is[open] > summary::after, .soru[open] > summary::after { content: "−"; }
+    .is > summary:hover b, .soru > summary:hover { color: var(--vurgu); }
+    .is > summary span { display: block; color: var(--soluk); font-size: 15px; }
+    .soru > summary { font-weight: 600; }
+    .soru p { margin: 0 0 14px; max-width: 75ch; }
+    .is-ic { padding: 0 0 22px; }
+    .is-ic > div { max-width: 75ch; }
+    .is-ic ol { margin: 4px 0 10px; }
+    .is-ic figure { margin: 14px 0 0; display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+    .resim { display: block; cursor: zoom-in; }
+    .is-ic figure img { max-height: 560px; width: auto; }
+    .is-ic.dar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 24px; align-items: start; }
+    .is-ic.dar figure { margin: 4px 0 0; }
+    .baglar { display: flex; align-items: center; gap: 16px; }
+    .baglar:empty, body:not(.icte) [data-ac] { display: none; }
+    [data-ac] { background: var(--vurgu); border-color: var(--vurgu); color: #fff; }
+    [data-ac]:hover { background: #9a3412; }
+    kbd { font: inherit; font-size: 13.5px; background: #eef1f4; border: 1px solid #cfd6dd; border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px; }
+    table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 8px 0; }
+    th, td { text-align: left; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
+    th { width: 190px; font-weight: 600; }
+    td { max-width: 75ch; overflow-wrap: anywhere; }
+    .not { background: #fff6e5; padding: 9px 13px; border-radius: 8px; font-size: 15px; }
+    #sonuc { margin: 0 0 30px; }
+    #sonuc a { display: block; padding: 10px 2px; border-bottom: 1px solid var(--cizgi); color: inherit; text-decoration: none; }
+    #sonuc a:hover b { text-decoration: underline; }
+    #sonuc b { color: var(--vurgu); }
+    #sonuc small { display: block; color: var(--soluk); font-size: 14.5px; }
+    mark { background: #ffe08a; color: inherit; }
+    .bulundu { animation: bulundu 2.4s ease-out; }
+    @keyframes bulundu { from { background: #ffe9b0; } }
+    @media (max-width: 860px) {
+      .yerlesim { display: block; }
+      #icindekiler { position: static; max-height: none; border: 0; border-bottom: 1px solid var(--cizgi); padding: 4px 16px; }
+      #icindekiler summary { display: block; padding: 10px 0; font-weight: 600; cursor: pointer; }
+      #icindekiler a { padding: 8px 0; }
+      .ust { padding: 8px 14px; } .ust strong span, .ust #yazdir { display: none; }
+      main { padding: 16px 16px 60px; }
+      h1 { font-size: 24px; }
+      .is-ic.dar { display: block; } .is-ic.dar figure { margin-top: 14px; }
+      .is-ic figure img { max-height: 70vh; }
+      .ekran i { width: 22px; height: 22px; line-height: 22px; font-size: 12px; box-shadow: 0 0 0 2px #fff; }
+      table, tbody, tr, th, td { display: block; width: auto; }
+      tr { padding: 10px 0; border-bottom: 1px solid var(--cizgi); } th, td { padding: 0; border: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { .bulundu { animation: none; background: #ffe9b0; } }
+    @media print { .ust, #icindekiler, .baglar, #sonuc { display: none !important; } .yerlesim { display: block; } main { padding: 0; } .is, tr, figure { break-inside: avoid; } .is > summary::after, .soru > summary::after { display: none; } h2, h3 { break-after: avoid; } }
   </style>
 </head>
 <body>
+<div class="ust"><strong><img src="simge.svg" alt="" width="28" height="28" style="border:0"><span>ARTAPP Kılavuzu</span></strong>
+  <input id="ara" type="search" placeholder="Ne yapmak istiyorsunuz? Örnek: kulp, etiket, teklif" aria-label="Kılavuzda ara" autocomplete="off">
+  <button type="button" id="yazdir">Yazdır / PDF</button></div>
+<div class="yerlesim">
+<details id="icindekiler"><summary>İçindekiler</summary><div></div></details>
 <main>
-  <h1><img src="simge.svg" alt="" width="30" height="30" style="vertical-align:-6px;margin-right:8px;border-radius:8px">ARTAPP Kullanım Kılavuzu</h1>
-  <p class="giris">Mobilya ve mutfak çizimi. Tüm ölçüler milimetredir.</p>
-  <nav>
-    <a href="#baslangic">Başlangıç</a><a href="#oda">Oda</a><a href="#modul">Modüller</a><a href="#mobilya">Gardırop, vestiyer, banyo</a><a href="#tvunitesi">TV ünitesi</a><a href="#duzenle">Düzenleme</a>
-    <a href="#gorunum">Görünüm</a><a href="#denetim">Denetim</a><a href="#cikti">Çıktı</a><a href="#proje">Projeler</a><a href="#kisayol">Kısayollar</a>
-  </nav>
-
-  <h2 id="baslangic">1. Başlangıç</h2>
+<div id="sonuc" hidden></div>
+<div id="govde">
+  <h1>ARTAPP nasıl kullanılır?</h1>
+  <p class="giris">Odayı ölçüsüyle çizin, dolapları yerleştirin, müşteriye gösterin, kesim ve CNC dosyasını alın. Bütün ölçüler milimetredir. Menü adları bilgisayar ekranı içindir; telefonda aynı işler <b>⋯</b> menüsündedir.</p>
+  <h2 id="yetenekler">Programla neler yapılır</h2>
+  <div class="yetenek"><a href="#is-ilk"><b>Çizim</b>Mutfak, gardırop, vestiyer, banyo ve TV ünitesi. Hazır düzenle başlar, ölçüye göre değişir.</a>
+    <a href="#is-tahta"><b>Kendi dolabınız</b>Tasarım tahtasında bölme bölme çizilen özel dolap.</a>
+    <a href="#is-renk"><b>Gerçek malzeme</b>Levha, tezgah, zemin, kapak ve kulp katalogları kendi desenleriyle.</a>
+    <a href="#is-aksesuar"><b>Aksesuar</b>Dolaba uyan ürünler, çalışırken gösterim.</a>
+    <a href="#is-gosterim"><b>Müşteri sunumu</b>Kilitli gösterim, fotoğraf gibi görüntü, video, sunum ve teklif dosyası.</a>
+    <a href="#is-kesim"><b>Üretim</b>Teknik çizim, kesim listesi, levha planı, işleme föyü, karekodlu etiket.</a>
+    <a href="#is-cnc"><b>CNC ve CAM</b>Makine programı, parça DXF’leri, CAM parça listesi.</a>
+    <a href="#is-maliyet"><b>Maliyet</b>Levha, kenar bandı ve hırdavat çizimden sayılır; fiyatı siz yazarsınız.</a>
+    <a href="#is-telefon"><b>Her cihazda</b>Bilgisayar, tablet ve telefon; ilk açılıştan sonra internetsiz de çalışır.</a></div>
+  <h2 id="ekran">Ekranı tanıyın</h2>
+  <div class="ekran"><a class="resim" href="img/kilavuz/ana.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/ana.webp" alt="ARTAPP ana ekranı, bölümleri numaralı" width="1440" height="860" loading="lazy"></a><i style="left:13%;top:22%" aria-hidden="true">1</i><i style="left:30%;top:3.3%" aria-hidden="true">2</i><i style="left:52%;top:40%" aria-hidden="true">3</i><i style="left:64%;top:12%" aria-hidden="true">4</i><i style="left:50%;top:83%" aria-hidden="true">5</i><i style="left:90%;top:22%" aria-hidden="true">6</i><i style="left:90%;top:62%" aria-hidden="true">7</i></div>
+  <ol><li><b>Sol panel:</b> modül ekleme, oda ölçüleri, renkler</li>
+    <li><b>Menüler:</b> Proje, Müşteri, Üretim, Katalog, Görüntü, Düzen</li>
+    <li><b>Çizim alanı:</b> dolabı tıklayın, sürükleyin</li>
+    <li><b>Gösterim düğmeleri:</b> açık kapak, ölçüler, bakış yönü</li>
+    <li><b>Plan ve duvar görünüşü:</b> ölçüleriyle, siz çizerken yenilenir</li>
+    <li><b>Modül listesi:</b> bütün dolaplar duvar duvar</li>
+    <li><b>Özellikler:</b> seçili dolabın ölçüsü, malzemesi, kulpu</li></ol>
+  <p>Aradığınızı bulamazsanız <kbd>Ctrl</kbd> + <kbd>K</kbd> ile (telefonda büyüteç) işin adını yazın: “kesim listesi”, “çekmece”, “yeni gardırop”.</p>
+  <h2 id="grup1" class="grup">Başlarken</h2>
+  <details class="is" id="is-ilk">
+    <summary><b>İlk mutfağınızı kurun</b><span>Oda ölçüsünü girin, dolaplar kendiliğinden yerleşsin.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Proje</b> menüsünden <b>Yeni</b>’yi açın.</li>
+        <li>Yerleşimi seçin: Düz, L, U ya da Paralel.</li>
+        <li>Arka duvar, yan duvar ve tavan ölçüsünü milimetre olarak yazın (5 metre = 5000).</li>
+        <li>İsterseniz <b>Yeni pencere ve kapı ekle</b> satırını açıp yerlerini girin. Evye pencerenin altına, dolaplar kapıdan uzağa yerleşir.</li>
+        <li><b>Oluştur</b> deyin. Beğenmezseniz <kbd>Ctrl</kbd> + <kbd>Z</kbd> önceki çizimi geri getirir.</li></ol>
+      <p class="not">Açık projeyi bozmadan başka bir oda eklemek için “Açık projeye yeni oda olarak ekle” kutusunu işaretleyin.</p><p class="baglar"><button type="button" data-ac="yeni">Uygulamada aç</button></p></div>
+      <figure><a class="resim" href="img/kilavuz/yeni.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/yeni.webp" alt="Yeni çizim penceresi" width="480" height="723" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <details class="is" id="is-oda">
+    <summary><b>Odayı ölçüsüne göre hazırlayın</b><span>Duvar, kapı, pencere, kolon ve eğimli tavan.</span></summary>
+    <div class="is-ic">
+      <div><ol><li>Soldaki <b>Oda</b> sekmesinde duvar ve tavan ölçülerini yazın.</li>
+        <li>Tavan eğimliyse ya da asma tavan varsa aynı sekmede seçin.</li>
+        <li>Kapı, pencere, kolon ve kiriş için <b>Modüller</b> sekmesinde “Oda öğeleri” grubunu açın; öğeye, sonra duvardaki yerine tıklayın.</li>
+        <li>Öğe seçiliyken sağdaki panelden genişliğini, yüksekliğini ve duvardaki yerini milimetre olarak düzeltin.</li>
+        <li>Müşteri adını, adresi ve proje notunu da <b>Oda</b> sekmesine yazın; teknik çizimin başlığında çıkar.</li></ol>
+      <p class="baglar"><button type="button" data-ac="sekme:oda">Uygulamada aç</button><a href="#oda">Ayrıntısı</a></p></div>
+      
+    </div>
+  </details>
+  <details class="is" id="is-ekle">
+    <summary><b>Dolap ekleyin, taşıyın, silin</b><span>Kütüphaneden seçip duvara tıklayın.</span></summary>
+    <div class="is-ic">
+      <div><ol><li>Soldaki <b>Modüller</b> sekmesinde dolaba tıklayın. Arama kutusuna “çekmece”, “köşe” gibi yazarak da bulabilirsiniz.</li>
+        <li>Çizimde koymak istediğiniz duvara tıklayın. Yeşil kutu sığdığını, sarı kutu ölçüsünün ya da yerinin değişeceğini gösterir.</li>
+        <li>Sığmazsa “Ölçü önerileri” kutusu açılır; uygun seçeneğe tıklayın.</li>
+        <li>Taşımak için dolabı sürükleyin, komşusuna yapışır. Başka duvara almak için zeminde o duvarın dibine sürükleyin.</li>
+        <li>Çoğaltmak için <kbd>Ctrl</kbd> + <kbd>D</kbd>, silmek için <kbd>Delete</kbd>.</li></ol>
+      <p class="not">Telefonda önce dolaba dokunup seçin, sonra sürükleyin. Seçili olmayan dolabın üstünde sürüklemek yalnızca görüşü çevirir.</p><p class="baglar"><button type="button" data-ac="sekme:modul">Uygulamada aç</button><a href="#modul">Ayrıntısı</a></p></div>
+      
+    </div>
+  </details>
+  <details class="is" id="is-olcu">
+    <summary><b>Dolabın ölçüsünü ve içini değiştirin</b><span>Genişlik, yükseklik, çekmece, raf ve kapak sayısı.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li>Çizimde dolaba tıklayın.</li>
+        <li>Sağdaki panelde <b>Ölçü</b> sekmesini açın.</li>
+        <li>Konum, genişlik, yükseklik ve derinlik kutularına ölçüyü yazın.</li>
+        <li>“İç düzen” bölümünden çekmece, raf ve kapak sayısını seçin.</li>
+        <li>Aynı ayarı birkaç dolaba vermek için <kbd>Shift</kbd> ile hepsini seçin; panelde “3 öğe seçili” gibi yazar, yaptığınız seçim hepsine uygulanır.</li></ol>
+      <p class="not">Ok tuşları dolabı 10 mm, Shift ile birlikte 1 mm kaydırır.</p><p class="baglar"><a href="#duzenle">Ayrıntısı</a></p></div>
+      <figure><a class="resim" href="img/kilavuz/olcu.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/olcu.webp" alt="Özellik panelinin Ölçü sekmesi" width="290" height="548" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <details class="is" id="is-bak">
+    <summary><b>Çizime farklı açılardan bakın</b><span>Çevirme, yakınlaştırma, dolap içi ve gizleme.</span></summary>
+    <div class="is-ic">
+      <div><ol><li>Boş yerde sürükleyince görüş döner, tekerlek yakınlaştırır, sağ tuşla sürüklemek kaydırır.</li>
+        <li>Üstteki <b>3B</b>, <b>İç</b>, <b>Ön</b>, <b>Yan</b>, <b>Plan</b> düğmeleri hazır bakışlardır.</li>
+        <li><b>Açık</b> kapakları açar, <b>Kapaksız</b> kapakları gizler, <b>Ölçüler</b> ölçü çizgilerini gösterir.</li>
+        <li>Önünüzü kapatan duvarı ya da dolabı seçip <kbd>H</kbd>’ye basın: gizlenir. <kbd>Shift</kbd> + <kbd>H</kbd> hepsini geri getirir.</li>
+        <li>Çizimi büyütmek için fareyi üstüne getirip <kbd>F</kbd>’ye, yan panelleri kapatmak için <kbd>G</kbd>’ye basın.</li></ol>
+      <p class="baglar"><a href="#gorunum">Ayrıntısı</a></p></div>
+      <figure><a class="resim" href="img/kilavuz/acik.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/acik.webp" alt="Kapakları açık gösterilen mutfak" width="820" height="502" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <details class="is" id="is-otomatik">
+    <summary><b>Boşlukları program doldursun</b><span>Boş yer, bitiş paneli, yükseklik ve tavan.</span></summary>
+    <div class="is-ic">
+      <div><ol><li><b>Modüller</b> sekmesinin üstünden duvarı seçin.</li>
+        <li><b>… boş yerlerini doldur</b> o duvardaki boşluklara alt ve üst dolap koyar.</li>
+        <li><b>Bitiş parçaları</b> açıkta kalan uçlara yan panel, dar boşluklara dolgu ekler.</li>
+        <li><b>Yüksekliğe hizala</b> üst ve boy dolapları aynı hatta toplar; <b>Tavana tamamla</b> üstlerini tepe dolabıyla kapatır.</li></ol>
+      <p class="baglar"><button type="button" data-ac="sekme:modul">Uygulamada aç</button><a href="#modul">Ayrıntısı</a></p></div>
+      
+    </div>
+  </details>
+  <details class="is" id="is-denetim">
+    <summary><b>Hataları denetleyin</b><span>Çakışma, sığmama ve kullanım uyarıları.</span></summary>
+    <div class="is-ic">
+      <div><ol><li>Çizimin altındaki <b>Denetim</b> düğmesine basın.</li>
+        <li>Bir öneriye tıklayınca ilgili dolap seçilir.</li>
+        <li>Kırmızı çerçeveli dolap çakışıyor ya da sığmıyor demektir. <b>Çakışmaları gider</b> düğmesi dolabı daraltır, taşır ya da yer yoksa kaldırır; yaptıklarını listeler.</li>
+        <li>Sonucu beğenmezseniz geri alın.</li></ol>
+      <p class="baglar"><a href="#denetim">Ayrıntısı</a></p></div>
+      <figure><a class="resim" href="img/kilavuz/denetim.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/denetim.webp" alt="Denetim kutusu" width="820" height="502" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <h2 id="grup2" class="grup">Tasarım</h2>
+  <details class="is" id="is-renk">
+    <summary><b>Renk ve malzeme seçin</b><span>Gerçek levha, tezgah, zemin ve duvar desenleri.</span></summary>
+    <div class="is-ic">
+      <div><ol><li><b>Katalog › Renk ve malzeme</b>’yi açın.</li>
+        <li>Önce yüzeyi seçin: alt kapak, üst kapak, gövde, baza, tezgah, duvar ya da zemin.</li>
+        <li>Bölümü ve isterseniz markayı seçin ya da adını, kodunu arayın (“ceviz”, “7016”).</li>
+        <li>Karta tıklayın; çizim hemen değişir. Katalog açık kalır, art arda deneyebilirsiniz.</li>
+        <li>Tek bir dolabı farklı yapmak için önce dolabı seçin, sonra “Seçili dolap: kapak” ya da “Seçili dolap: gövde” düğmesine basıp malzemeyi seçin.</li></ol>
+      <p class="not">Hızlı başlangıç için Görünüm sekmesindeki “Hazır görünüm” bütün renkleri tek seçimle değiştirir.</p><p class="baglar"><button type="button" data-ac="katalog:renk">Uygulamada aç</button><a href="#dolapmalzeme">Ayrıntısı</a></p></div>
+      <figure><a class="resim" href="img/kilavuz/renk.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/renk.webp" alt="Renk ve malzeme kataloğu mutfağın yanında açık" width="1440" height="860" loading="lazy"></a><a class="resim" href="img/kilavuz/malzeme-sekme.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/malzeme-sekme.webp" alt="Seçili dolabın Malzeme sekmesi" width="290" height="548" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <details class="is" id="is-kapak">
+    <summary><b>Kapak modeli seçin</b><span>Düz, lake, camlı ve alüminyum çerçeveli modeller.</span></summary>
+    <div class="is-ic">
+      <div><ol><li><b>Katalog › Kapak modelleri</b>’ni açın.</li>
+        <li>Üstteki gruplardan birini seçin (Temel, Lake, Cam ve alüminyum çerçeve).</li>
+        <li>Modele tıklayın.</li>
+        <li>Üst ve boy dolaplara ayrı model vermek için <b>Görünüm</b> sekmesindeki “Kapak modeli” bölümünü kullanın.</li>
+        <li>Tek dolap için dolabı seçip <b>Malzeme</b> sekmesinde <b>Kapak modeli</b> satırına tıklayın.</li></ol>
+      <p class="baglar"><button type="button" data-ac="katalog:kapak">Uygulamada aç</button></p></div>
+      <figure><a class="resim" href="img/kilavuz/kapak.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/kapak.webp" alt="Kapak kataloğu" width="1440" height="860" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <details class="is" id="is-kulp">
+    <summary><b>Kulpu seçin ve yerini ayarlayın</b><span>Kulp, gola profil, kendinden kulp ya da kulpsuz.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li>Dolabı seçin, sağda <b>Kulp</b> sekmesini açın.</li>
+        <li>Üstten açılış şeklini seçin: <b>Kulp</b>, <b>Gola</b>, <b>Kendinden</b> ya da <b>Kulpsuz</b>.</li>
+        <li>Küçük çizimde kulpu sürükleyin ya da dokuz noktadan birine tıklayın.</li>
+        <li>Yönünü <b>Dikey</b> / <b>Yatay</b> ile, tam yerini mm kutusuyla verin. Altında vida deliklerinin yeri yazar.</li>
+        <li><b>Bütün alt dolaplara uygula</b> aynı yeri öbür dolaplara da verir.</li></ol>
+      <p class="not">Golada inox, siyah ve krom renk vardır. Aldığınız profilin ölçüsünü girin; kapak boyu ve kertme ona göre değişir.</p><p class="baglar"><button type="button" data-ac="katalog:kulp">Uygulamada aç</button><a href="#kulpyeri">Ayrıntısı</a></p></div>
+      <figure><a class="resim" href="img/kilavuz/kulp.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/kulp.webp" alt="Özellik panelinin Kulp sekmesi" width="290" height="548" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <details class="is" id="is-tezgah">
+    <summary><b>Tezgah, süpürgelik ve taç</b><span>Tezgah plakası, kenarı ve üst bitiş.</span></summary>
+    <div class="is-ic">
+      <div><ol><li><b>Katalog › Tezgah kataloğu</b>’ndan plakayı, altta yüzeyini ve kalınlığını seçin.</li>
+        <li><b>Görünüm</b> sekmesinin “Ayrıntılar” bölümünde tezgah kenarını ve tezgah süpürgeliğini seçin.</li>
+        <li><b>Katalog › Taç modelleri</b>’nden üst dolapların tacını seçin.</li>
+        <li>Tezgah ışığı ve ışık bandı da aynı “Ayrıntılar” bölümündedir.</li></ol>
+      <p class="not">Çizimdeki tezgah kalınlığı Atölye standartları’ndan gelir.</p><p class="baglar"><button type="button" data-ac="tezgahAc">Uygulamada aç</button><a href="#gorunum">Ayrıntısı</a></p></div>
+      
+    </div>
+  </details>
+  <details class="is" id="is-tahta">
+    <summary><b>Kendi dolabınızı tasarlayın</b><span>Bölmeleri çizerek ölçüye özel dolap kurun.</span></summary>
+    <div class="is-ic">
+      <div><ol><li><b>Modüller</b> sekmesinde <b>+ Yeni modül tasarla</b>’ya basın.</li>
+        <li>Türünü (alt, üst, boy) ve dış ölçülerini yazın.</li>
+        <li>Çizimde bir bölmeye tıklayın. <b>Üst üste böl</b> araya tabla, <b>Yan yana böl</b> araya dikme koyar.</li>
+        <li>Her bölmenin ön yüzünü seçin: açık, kapak, camlı kapak, çekmece, düşer ya da kalkar kapak.</li>
+        <li>Bölme ölçüsü için aradaki çizgiyi sürükleyin ya da ölçüyü yazın.</li>
+        <li><b>Çizime ekle</b> deyip duvara tıklayın. Dolap kesim listesine ve teklife kendiliğinden girer.</li></ol>
+      <p class="not">“Kütüphaneme kaydet” derseniz aynı dolabı başka projelerde de kullanırsınız.</p><p class="baglar"><button type="button" data-ac="tahta">Uygulamada aç</button><a href="#modul">Ayrıntısı</a></p></div>
+      <figure><a class="resim" href="img/kilavuz/tahta.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/tahta.webp" alt="Modül tasarım tahtası" width="1440" height="860" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <details class="is" id="is-mobilya">
+    <summary><b>Gardırop, vestiyer ve banyo</b><span>Hazır düzenle başlayın, içini değiştirin.</span></summary>
+    <div class="is-ic">
+      <div><ol><li><b>Proje › Yeni</b>’de <b>Gardırop</b>, <b>Vestiyer</b> ya da <b>Banyo</b>’yu seçin.</li>
+        <li><b>Düzen</b> kutusundan çeşidini seçin (örneğin kapaklı, sürgülü ya da köşeli gardırop).</li>
+        <li>İç aksesuarlar takılı gelsin isterseniz <b>Aksesuarlı kur</b> kutusunu işaretleyin.</li>
+        <li>Oda ölçüsünü yazıp <b>Oluştur</b> deyin.</li>
+        <li>İçini değiştirmek için dolabı seçip <b>Tasarım tahtasında aç</b>’a basın.</li></ol>
+      <p class="baglar"><button type="button" data-ac="yeni">Uygulamada aç</button><a href="#mobilya">Ayrıntısı</a></p></div>
+      <figure><a class="resim" href="img/kilavuz/gardirop.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/gardirop.webp" alt="Aksesuarları açılmış gardırop" width="820" height="502" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <details class="is" id="is-tv">
+    <summary><b>TV ünitesi</b><span>Asma dolap, çıtalı panel, şömineli ünite.</span></summary>
+    <div class="is-ic">
+      <div><ol><li><b>Proje › Yeni</b>’de <b>TV ünitesi</b>’ni seçin ve <b>Düzen</b> kutusundan çeşidini belirleyin.</li>
+        <li><b>Oluştur</b> deyin; dolap, panel ve televizyon ortalanmış gelir.</li>
+        <li>Televizyona tıklayıp <b>Ekran boyu</b>’nu seçin (43–85 inç).</li>
+        <li>Panele tıklayıp düz ya da çıtalı yapın; çıta enini ve arasını ayarlayın.</li></ol>
+      <p class="not">Kesmeden önce televizyonun kendi ölçüsünü girin; hazır ölçüler yaklaşıktır.</p><p class="baglar"><button type="button" data-ac="yeni">Uygulamada aç</button><a href="#tvunitesi">Ayrıntısı</a></p></div>
+      <figure><a class="resim" href="img/kilavuz/tv.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/tv.webp" alt="TV ünitesi" width="820" height="502" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <details class="is" id="is-aksesuar">
+    <summary><b>Dolaba aksesuar takın</b><span>Pantolonluk, sepet, çöp kovası, kiler, köşe mekanizması.</span></summary>
+    <div class="is-ic">
+      <div><ol><li>Dolabı seçin.</li>
+        <li>Mutfak dolabında <b>Katalogdan donanım seç…</b>, gardırop, vestiyer ve banyoda <b>İç aksesuarlar</b> bölümünden kataloğu açın.</li>
+        <li>Yalnızca o dolaba uyan ürünler listelenir. Gardıropta önce küçük çizimde bölmeye dokunun.</li>
+        <li>Ürünü takın. Dolabın ölçüsü değişirse uygun ürün koduna kendiliğinden geçer, uyanı yoksa denetim uyarır.</li>
+        <li>Çizimin üstündeki <b>▶ Aksesuar</b> düğmesi takılı ürünleri çalışırken gösterir.</li></ol>
+      <p class="baglar"><button type="button" data-ac="aksAc">Uygulamada aç</button><a href="#mobilya">Ayrıntısı</a></p></div>
+      
+    </div>
+  </details>
+  <h2 id="grup3" class="grup">Müşteriye sunma</h2>
+  <details class="is" id="is-gosterim">
+    <summary><b>Müşterinin yanında gösterin</b><span>Çizim kilitlenir, yalnızca renk ve model denenir.</span></summary>
+    <div class="is-ic">
+      <div><ol><li><b>Müşteri › Müşteri gösterimi</b>’ni açın.</li>
+        <li>Görüntüyü çevirin; <b>Kapakları aç</b>, <b>Aksesuarları göster</b>, <b>Akşam</b> ve <b>Fotoğraf</b> düğmelerini kullanın.</li>
+        <li>Renk, kapak modeli ve kulpu müşteriyle birlikte deneyin. Beğenilen seçim projede kalır.</li>
+        <li><b>Gösterimden çık</b> ile çizime dönün. Seçimlerden vazgeçerseniz geri alın.</li></ol>
+      <p class="baglar"><button type="button" data-ac="vitrinAc">Uygulamada aç</button></p></div>
+      <figure><a class="resim" href="img/kilavuz/gosterim.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/gosterim.webp" alt="Müşteri gösterimi ekranı" width="1440" height="860" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <details class="is" id="is-foto">
+    <summary><b>Resim ve fotoğraf gibi görüntü alın</b><span>Hızlı görselden fotoğraf gerçekliğine.</span></summary>
+    <div class="is-ic">
+      <div><ol><li>Çizimde bakışı ayarlayın.</li>
+        <li><b>Görsel al</b> ekrandakini hemen resim olarak kaydeder.</li>
+        <li><b>Görüntü › Yüksek kalite görüntü</b> daha yumuşak gölgeli resmi birkaç saniyede hazırlar.</li>
+        <li><b>Görüntü › Fotoğrafik görüntü</b>’de kaliteyi ve ışığı seçip <b>Başlat</b> deyin. Yarım dakika ile birkaç dakika sürer, sonra <b>Kaydet</b>.</li>
+        <li>Bitki, halı, tablo gibi eşyalar için çizimin üstündeki <b>Dekor</b>’u açın.</li></ol>
+      <p class="baglar"><button type="button" data-ac="fotoAc">Uygulamada aç</button></p></div>
+      
+    </div>
+  </details>
+  <details class="is" id="is-video">
+    <summary><b>Sunum videosu hazırlayın</b><span>WhatsApp’tan gönderilebilen gezinti videosu.</span></summary>
+    <div class="is-ic">
+      <div><ol><li><b>Görüntü › Sunum videosu</b>’nu açın.</li>
+        <li>Yatay ya da dikey biçimi seçin; videoda neler görüneceğini işaretleyin.</li>
+        <li><b>Videoyu hazırla</b> deyin. Bitene kadar pencereyi açık tutun.</li>
+        <li><b>Kaydet</b> ya da <b>Paylaş</b> deyin.</li></ol>
+      <p class="baglar"><button type="button" data-ac="videoAc">Uygulamada aç</button></p></div>
+      
+    </div>
+  </details>
+  <details class="is" id="is-sunum">
+    <summary><b>Sunum PDF’i hazırlayın</b><span>Kapak, 3B görüntüler, plan ve malzeme özeti.</span></summary>
+    <div class="is-ic">
+      <div><ol><li>Göstermek istediğiniz açıya gelin, çizimin üstündeki <b>Bakışlar</b>’dan “Bu bakışı kaydet” deyin (oda başına en çok dört).</li>
+        <li><b>Müşteri › Sunum PDF</b>’i açın.</li>
+        <li><b>Yazdır / PDF</b>’e basın, hedef olarak “PDF olarak kaydet”i seçin.</li></ol>
+      <p class="not">Firma adı ve logo “Atölye standartları ve firma” penceresinden gelir.</p><p class="baglar"><button type="button" data-ac="dosyaAc">Uygulamada aç</button></p></div>
+      
+    </div>
+  </details>
+  <details class="is" id="is-teklif">
+    <summary><b>Teklif hazırlayın</b><span>Metre fiyatını yazın, teklif kendiliğinden hesaplansın.</span></summary>
+    <div class="is-ic">
+      <div><ol><li><b>Müşteri › Teklif dosyası</b>’nı açın.</li>
+        <li>Üstteki <b>Teklif ayarları</b>’nda birim satış fiyatlarını yazın: dolap ve tezgah metreyle, cihaz ve aksesuar adetle.</li>
+        <li>Montaj, nakliye, iskonto ve KDV’yi, geçerlilik süresini ve teslim bilgisini girin.</li>
+        <li>Aşağıdaki sayfaları kontrol edin. Ayarlar bölümü baskıya çıkmaz.</li>
+        <li><b>Yazdır / PDF</b> ile kaydedin.</li></ol>
+      <p class="baglar"><button type="button" data-ac="teklifAc">Uygulamada aç</button><a href="#cikti">Ayrıntısı</a></p></div>
+      <figure><a class="resim" href="img/kilavuz/teklif.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/teklif.webp" alt="Teklif ayarları" width="1440" height="860" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <h2 id="grup4" class="grup">Üretim</h2>
+  <details class="is" id="is-standart">
+    <summary><b>Atölyenizin ölçülerini ve logonuzu girin</b><span>Bir kez ayarlayın, yeni projeler böyle başlasın.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Proje › Atölye standartları ve firma</b>’yı açın.</li>
+        <li>Levha kalınlıkları, baza, tezgah, dolap yükseklikleri ve arkalık bağlantısını yazın.</li>
+        <li>Firma adı, iletişim ve logoyu ekleyin; teklifte, sunumda ve etikette çıkar.</li>
+        <li><b>Yeni projelerde de bu ölçüleri kullan</b>’ı işaretleyip <b>Uygula</b> deyin.</li></ol>
+      <p class="baglar"><button type="button" data-ac="standartKisayol">Uygulamada aç</button></p></div>
+      <figure><a class="resim" href="img/kilavuz/standart.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/standart.webp" alt="Atölye standartları penceresi" width="480" height="827" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <details class="is" id="is-teknik">
+    <summary><b>Teknik çizim alın</b><span>Ölçülü plan, duvar görünüşleri ve modül listesi.</span></summary>
+    <div class="is-ic">
+      <div><ol><li><b>Teknik çizim</b> düğmesine basın.</li>
+        <li>Sayfaları kontrol edin: plan, her duvarın görünüşü, modül ayrıntıları ve liste.</li>
+        <li><b>Yazdır / PDF</b> ile kağıda ya da PDF’e alın.</li></ol>
+      <p class="baglar"><button type="button" data-ac="teknikAc">Uygulamada aç</button></p></div>
+      <figure><a class="resim" href="img/kilavuz/teknik.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/teknik.webp" alt="Teknik çizimin plan sayfası" width="1440" height="860" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <details class="is" id="is-kesim">
+    <summary><b>Kesim listesi ve kesim planı</b><span>Her parçanın ölçüsü ve levhaya yerleşimi.</span></summary>
+    <div class="is-ic">
+      <div><ol><li><b>Üretim › Kesim listesi</b> bütün levha parçalarını ölçüsü, adedi ve kenar bandıyla yazar. Excel için <b>Tablo indir (CSV)</b>.</li>
+        <li>Sondaki <b>Elle bakılacaklar</b> bölümünü mutlaka okuyun: kavisli, kertmeli ve özel parçalar oradadır.</li>
+        <li><b>Üretim › Kesim planı</b> parçaları levhalara yerleştirir.</li>
+        <li>Planın başında levha ölçüsünü, testere payını, kenar payını ve desen yönünü kendi atölyenize göre seçin.</li>
+        <li>Birkaç işi birlikte kesmek için <b>Birlikte planla</b> satırında öbür projeleri işaretleyin.</li></ol>
+      <p class="not">Kesmeden önce ölçüleri bir dolapta kontrol edin.</p><p class="baglar"><button type="button" data-ac="kesimAc">Uygulamada aç</button><a href="#cikti">Ayrıntısı</a></p></div>
+      <figure><a class="resim" href="img/kilavuz/plan.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/plan.webp" alt="Kesim planında bir levha" width="1440" height="860" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <details class="is" id="is-etiket">
+    <summary><b>Parça etiketi basın ve karekodu okutun</b><span>Montajda hangi parça nereye gidecek, telefonda görün.</span></summary>
+    <div class="is-ic">
+      <div><ol><li><b>Üretim › Parça etiketleri</b>’ni açın.</li>
+        <li><b>Yazdır / PDF</b>’e basın: kağıt 70 × 70 mm, ölçek %100, kenar boşluğu yok.</li>
+        <li>Etiketteki numara kesim planındaki parça numarasıdır; kesince yapıştırın.</li>
+        <li>Montajda telefonun kamerasını sağ üstteki karekoda tutup çıkan bağlantıya dokunun. Dolap tel görünüşte açılır, elinizdeki parça <b>kırmızı</b> görünür.</li></ol>
+      <p class="not">Projeyi değiştirirseniz etiketleri yeniden basın; çizim karekodun içindedir.</p><p class="baglar"><button type="button" data-ac="etiketAc">Uygulamada aç</button></p></div>
+      <figure><a class="resim" href="img/kilavuz/etiket.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/etiket.webp" alt="Karekodlu parça etiketleri" width="1440" height="860" loading="lazy"></a><a class="resim" href="img/kilavuz/karekod.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/karekod.webp" alt="Karekodun telefonda açtığı sayfa" width="390" height="780" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <details class="is" id="is-isleme">
+    <summary><b>İşleme föyü ve montaj şablonu</b><span>Delik yerleri ve dolap dolap montaj sayfası.</span></summary>
+    <div class="is-ic">
+      <div><ol><li><b>Üretim › İşleme föyü</b> her parçanın deliklerini, menteşe yuvalarını ve kulp deliklerini koordinatlarıyla çizer.</li>
+        <li>Vida, raf pimi, menteşe ve kulp ölçülerini üstteki <b>İşleme kuralları</b>’ndan kendi atölyenize göre değiştirin.</li>
+        <li>Gövde birleşimini buradan seçin: <b>Yalnız vida</b> ya da <b>Kavela + vida</b>.</li>
+        <li><b>Üretim › Montaj şablonu</b> her dolap için patlatılmış görünüş, parça ve hırdavat listesi verir; paketin içine koyabilirsiniz.</li></ol>
+      <p class="baglar"><button type="button" data-ac="islemeAc">Uygulamada aç</button></p></div>
+      <figure><a class="resim" href="img/kilavuz/montaj.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/montaj.webp" alt="Montaj şablonu" width="1440" height="860" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <details class="is" id="is-cnc">
+    <summary><b>CNC dosyası alın</b><span>Makineye giden program ve CAM dosyaları.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Üretim › Dışa aktar</b>’ı açın.</li>
+        <li>Makineye doğrudan göndermek için <b>CNC makine dosyası — Poyraz Vigor (ZIP)</b>, kendi CAM programınız için <b>CNC — parça DXF’leri</b> ya da <b>CAM — parça listesi</b>’ni seçin.</li>
+        <li>ZIP’i açın, önce içindeki <b>OKU.txt</b>’yi okuyun.</li>
+        <li>Programı makinenin ekranında kontrol edin ve <b>önce bir hurda levhada deneyin</b>.</li>
+        <li>Çizimi AutoCAD ya da SketchUp’a göndermek de aynı penceredendir.</li></ol>
+      <p class="not">Menteşe yuvası başlangıçta CNC’de açılmaz. İsterseniz İşleme föyü › İşleme kuralları’ndan açın.</p><p class="baglar"><button type="button" data-ac="aktarAc">Uygulamada aç</button><a href="#cikti">Ayrıntısı</a></p></div>
+      <figure><a class="resim" href="img/kilavuz/aktar.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/aktar.webp" alt="Dışa aktar penceresi" width="480" height="780" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <details class="is" id="is-maliyet">
+    <summary><b>Hırdavat ve maliyet hesaplayın</b><span>Atölye içi hesap; müşteri görmez.</span></summary>
+    <div class="is-ic">
+      <div><ol><li><b>Üretim › Hırdavat ve maliyet</b>’i açın.</li>
+        <li>Üstten gövde ve kapak malzemesini, menteşeyi ve çekmece rayını seçin.</li>
+        <li>Birim fiyatları yazın; miktarlar çizimden gelir. Fiyatlar öbür projelerde de kalır.</li>
+        <li>İşçilik, nakliye, kâr ve KDV’yi girin. Gider dağılımı ve metre maliyeti altta görünür.</li></ol>
+      <p class="baglar"><button type="button" data-ac="maliyetAc">Uygulamada aç</button><a href="#cikti">Ayrıntısı</a></p></div>
+      <figure><a class="resim" href="img/kilavuz/maliyet.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/maliyet.webp" alt="Hırdavat ve maliyet sayfası" width="1440" height="860" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <h2 id="grup5" class="grup">Projeler ve telefon</h2>
+  <details class="is" id="is-kayit">
+    <summary><b>Projeyi saklayın ve başkasına gönderin</b><span>Otomatik kayıt, yedek ve paylaşma.</span></summary>
+    <div class="is-ic">
+      <div><ol><li>Çizim her değişiklikte kendiliğinden kaydedilir; kaydet düğmesi aramayın.</li>
+        <li><b>Proje › Projeler</b>’den eski projeleri açın, kopyalayın ya da silin.</li>
+        <li>Yedek için <b>Proje › Dosyaya kaydet</b>.</li>
+        <li>Göndermek için <b>Proje › Paylaş</b>. Karşı taraf <b>Dosyadan aç</b> ile açar.</li></ol>
+      <p class="not">Proje dosyasında müşteri adı ve adresi de vardır; kime gönderdiğinize dikkat edin.</p><p class="baglar"><button type="button" data-ac="projelerAc">Uygulamada aç</button><a href="#proje">Ayrıntısı</a></p></div>
+      
+    </div>
+  </details>
+  <details class="is" id="is-telefon">
+    <summary><b>Telefonda kullanın</b><span>Aynı program, küçük ekrana göre düzenlenmiş.</span></summary>
+    <div class="is-ic">
+      <div><ol><li>Alttaki çubuktan <b>Modüller</b>, <b>Oda</b>, <b>Görünüm</b> ve <b>Özellikler</b> açılır.</li>
+        <li>Tek parmak görüşü çevirir, iki parmak yakınlaştırır.</li>
+        <li>Dolaba dokunup seçin, sonra sürükleyin. Altta kaydırma, gizleme, çoğaltma ve silme düğmeleri çıkar.</li>
+        <li>Kılavuzda menü adıyla geçen her iş (kesim listesi, teklif, video…) telefonda <b>⋯</b> menüsündedir.</li>
+        <li>Uygulama gibi açmak için tarayıcının menüsünden <b>Ana ekrana ekle</b> deyin.</li></ol>
+      <p class="baglar"><a href="#telefonAyrinti">Ayrıntısı</a></p></div>
+      <figure><a class="resim" href="img/kilavuz/telefon.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/telefon.webp" alt="Telefonda çizim" width="390" height="780" loading="lazy"></a><a class="resim" href="img/kilavuz/telefon-modul.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/telefon-modul.webp" alt="Telefonda Modüller paneli" width="390" height="780" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <h2 id="sorular">Sık sorulanlar</h2>
+  <details class="soru"><summary>Dolabın çevresi neden kırmızı?</summary><p>Duvardan ya da tavandan taşıyor, başka bir dolapla çakışıyor ya da kapının açılma alanında. Çizimin altındaki uyarıyı okuyun, <b>Çakışmaları gider</b>’e basın ya da dolabı elle taşıyın.</p></details>
+  <details class="soru"><summary>Bir duvar ya da dolap kayboldu. Silindi mi?</summary><p>Büyük olasılıkla gizli. Göz düğmesinin yanında “3 gizli” gibi yazar. <kbd>Shift</kbd> + <kbd>H</kbd> hepsini gösterir. Silindiyse <kbd>Ctrl</kbd> + <kbd>Z</kbd> geri getirir.</p></details>
+  <details class="soru"><summary>Yan paneller gitti, nasıl geri gelir?</summary><p><kbd>G</kbd>’ye basın. Gelmezse <b>Düzen › Başlangıç düzenine dön</b>.</p></details>
+  <details class="soru"><summary>Güncelleme geldi ama yeni özelliği göremiyorum.</summary><p>“Yeni sürüm indirildi” düğmesi çıktıysa ona basın. Çıkmadıysa bilgisayarda <kbd>Ctrl</kbd> + <kbd>F5</kbd>, telefonda uygulamayı kapatıp yeniden açın.</p></details>
+  <details class="soru"><summary>Telefondaki projem bilgisayarda neden yok?</summary><p>İnternet adresinden açılan uygulamada projeler yalnızca o cihazda saklanır. <b>Paylaş</b> ile gönderip öbür cihazda <b>Dosyadan aç</b> deyin. Atölye bilgisayarının kendi adresinden açarsanız liste ortaktır.</p></details>
+  <details class="soru"><summary>Maliyet ya da teklif neden boş çıkıyor?</summary><p>Birim fiyat yazılmamıştır. Fiyatı boş kalan kalemin tutarında “—” görünür.</p></details>
+  <details class="soru"><summary>Bazı parçalar kesim planında neden yok?</summary><p>Tezgah, cam ve kavisli parçalar plana girmez. Levhaya sığmayan parça ilk sayfada ayrıca yazılır.</p></details>
+  <details class="soru"><summary>Eski projemde ölçüler neden yeni projedekinden farklı?</summary><p>Eski projeler kendi ölçü kurallarıyla kalır; böylece kesilmiş bir işin ölçüsü sonradan değişmez. Yeni kurallar yeni açılan projelerde geçerlidir.</p></details>
+  <details class="soru"><summary>Menteşe yuvası CNC’de neden açılmadı?</summary><p>Başlangıç ayarı böyledir: yerinde yalnızca vida işareti durur. <b>İşleme föyü › İşleme kuralları</b>’nda “CNC: menteşe yuvası açılsın” için <b>Evet</b>’i seçin.</p></details>
+  <details class="soru"><summary>Etiket kağıda ortalanmıyor ya da küçük çıkıyor.</summary><p>Yazdır penceresinde kağıt 70 × 70 mm, ölçek %100, kenar boşluğu “yok” olmalı.</p></details>
+  <details class="soru"><summary>Karekodu okutunca sayfa açılmıyor.</summary><p>Telefonda internet olmalı. Okumuyorsa etiketin ölçeğini (%100) ve baskı netliğini kontrol edin; buruşuk ya da silik karekod okunmaz.</p></details>
+  <details class="soru"><summary>İnternet yokken çalışır mı?</summary><p>Evet. İnternet adresindeki uygulama ilk açılıştan sonra internetsiz de açılır. Yalnızca daha önce hiç görmediğiniz katalog resimleri eksik görünür.</p></details>
+  <details class="soru"><summary>Yanlışlıkla her şeyi değiştirdim.</summary><p><kbd>Ctrl</kbd> + <kbd>Z</kbd> adım adım geri alır, <kbd>Ctrl</kbd> + <kbd>Y</kbd> yineler.</p></details>
+  <h2 id="baslangic">Başlangıç</h2>
   <p>En hızlı yol sihirbazdır: üstteki <b>Yeni</b> düğmesine basın, yerleşimi (Düz, L, U, Paralel, Gardırop, Vestiyer, Banyo, TV ünitesi ya da boş oda) ve oda ölçüsünü seçip <b>Oluştur</b> deyin. Dolaplar kendiliğinden yerleşir; sonra istediğiniz gibi değiştirirsiniz.</p>
   <p>Oda sihirbazın seçtiği düzen için darsa program sığan daha küçük düzeni kurar ve bunu bildirir.</p>
   <p>Ekranın bölümleri: solda oda ayarları ve modül kütüphanesi, ortada çizim, sağda seçili modülün özellikleri.</p>
@@ -64,7 +505,7 @@
     <tr><th>Panel boyları</th><td>Panellerin arasındaki çizgiyi sürükleyince boyları değişir, çift tıklayınca panel kapanır; kapalı panelin kenarındaki çizgiye tıklayınca geri gelir. “Düzen” menüsünden de açılıp kapatılır; “Başlangıç düzenine dön” hepsini ilk haline getirir. Ölçüler bu cihazda hatırlanır. Küçük dizüstü ekranında plan ve görünüş şeridi kapalı başlar.</td></tr>
   </table>
 
-  <h2 id="oda">2. Oda</h2>
+  <h2 id="oda">Oda</h2>
   <ul>
     <li><b>Odalar:</b> bir projede birden çok oda olabilir (mutfak, kiler, banyo…). “+ Oda” yeni oda ekler, sekmeye tıklayınca o oda açılır, “Kopyala” açık odayı içindekilerle çoğaltır, “Adlandır” ve “Sil” açık odaya uygulanır. Seçili modülü başka odaya göndermek için özellik panelindeki “Odaya taşı” seçimini kullanın. Renkler ve atölye standartları bütün odalarda ortaktır.</li>
     <li><b>Ölçüler:</b> arka duvar, yan duvar ve tavan yüksekliği.</li>
@@ -76,7 +517,7 @@
   <h3>Oda öğeleri</h3>
   <p>Kütüphanedeki “Oda öğeleri” grubundan kapı, pencere, kolon, kiriş ve oda girintisi eklenir. Kapı ve pencere duvarda gerçek boşluk açar. Kapının tipi (içe açılan, çift kanat, dışa açılan, sürgülü) özellik panelinden seçilir. Kapı kapalı çizilir; “Kapakları aç” seçilince içe açılan kanat da açılır. Kapıda kanat modeli (düz, panelli, camlı), camlı balkon kapısı, kasa ve kanat rengi; pencerede sürme tip, stor, jaluzi ya da tül perde, mermer denizlik ve doğrama rengi seçilebilir.</p>
 
-  <h2 id="modul">3. Modül ekleme</h2>
+  <h2 id="modul">Modül ekleme</h2>
   <ol>
     <li>Kütüphaneden modüle tıklayın. Modül seçilir (kartı mavi çerçeveyle işaretlenir), çizimin altında “… seçildi: koymak istediğiniz duvara ya da zemine tıklayın” yazar.</li>
     <li>Çizimde modülü koymak istediğiniz yere tıklayın: duvara ya da zemine. Modül oraya oturur. Fareyle gezerken oturacağı yer yarı saydam bir kutuyla gösterilir (yeşil: olduğu gibi sığıyor; sarı: ölçüsü ya da yeri değişecek). Bu sırada çizimi sürükleyerek görüşü çevirebilirsiniz; yalnızca sürüklemeden bırakılan tıklama modülü koyar.</li>
@@ -149,7 +590,7 @@
     <tr><th>Denetim</th><td>Ekranın yerden yüksekliği, dolabın ekrandan dar kalması, izleme uzaklığı, büyük düşer ve kalkar kapak, sığ cihaz gözü, uzun ya da derin raf denetlenir.</td></tr>
   </table>
 
-  <h2 id="duzenle">4. Düzenleme</h2>
+  <h2 id="duzenle">Düzenleme</h2>
   <ul>
     <li><b>Seçme:</b> modüle tıklayın. <kbd>Shift</kbd> + tıklama birden çok modül seçer.</li>
     <li><b>Taşıma:</b> sürükleyin. Modül komşusuna yapışır ve başka modülün üstüne binmez.</li>
@@ -197,11 +638,11 @@
   <h3>Uyarılar</h3>
   <p>Duvardan taşan, tavanı aşan, başka modülle çakışan ya da kapının açılma alanında kalan modüller kırmızı çerçeveyle gösterilir ve çizimin altında listelenir.</p>
 
-  <h2 id="gorunum">5. Görünüm</h2>
+  <h2 id="gorunum">Görünüm</h2>
   <ul>
-    <li><b>Katı, Şeffaf, Tel kafes:</b> çizim biçimi.</li>
-    <li><b>Kapakları gizle / aç:</b> iç düzeni görmek için.</li>
-    <li><b>Ölçüler:</b> duvar boyunca ölçü çizgileri. <b>Açılış yönü:</b> kapakların menteşe tarafı.</li>
+    <li><b>Gerçekçi, Çizgili, Şeffaf, Tel, Foto:</b> çizim biçimi (aşağıda “Görünüm modları”).</li>
+    <li><b>Kapaksız / Açık:</b> kapakları gizler ya da açar; iç düzeni görmek için.</li>
+    <li><b>Ölçüler:</b> duvar boyunca ölçü çizgileri. <b>Açılış:</b> kapakların menteşe tarafı.</li>
     <li><b>Akşam:</b> gün ışığı kısılır, lambalar yanar.</li>
     <li><b>3B, İç, Ön, Yan, Plan:</b> hazır bakış açıları.</li>
     <li><b>Sunum:</b> paneller gizlenir, çizim tam ekran olur ve kamera kendiliğinden döner. <kbd>Esc</kbd> ile çıkılır.</li>
@@ -240,7 +681,7 @@
     <tr><th>Ölçü çiz</th><td>Düğmeye basıp duvarda iki noktaya tıklayın; aralarına ölçü çizgisi eklenir. Noktalar dolap kenarlarına yapışır.</td></tr>
   </table>
 
-  <h2 id="denetim">6. Denetim</h2>
+  <h2 id="denetim">Denetim</h2>
   <p>Çizimin sol altındaki <b>Denetim</b> düğmesi ergonomi önerilerini gösterir: evye, ocak ve buzdolabı arasındaki çalışma üçgeni, geçiş genişlikleri, davlumbaz yüksekliği ve tezgah ölçüleri. Öneriler çizimi engellemez; bir öneriye tıklayınca ilgili modül seçilir.</p>
   <h3>Pencere, kapı ve tavan çakışmaları</h3>
   <p>Pencerenin önü (60 cm derinlik), kapının önü ve kanadın açılma alanı boş kalır; dolaplar eğimli ve asma tavana sığmak zorundadır. Buna uymayan dolap kırmızı uyarıyla gösterilir ve uyarıların yanında <b>Çakışmaları gider</b> düğmesi çıkar. Düğme sırasıyla şunu dener: dolabı daraltır ya da kısaltır, olmuyorsa aynı duvarda boş yere taşır (buzdolabı, fırın, evye gibi cihazları gerekirse başka duvara), yer yoksa kaldırır. Yapılan her değişiklik listelenir ve Geri al ile döndürülür.</p>
@@ -250,7 +691,7 @@
   <h3>Eğimli tavana uyan dolap</h3>
   <p>Çatı katında sade dolaplar (üst dolap, boy dolap, gardırop, özel modül) kısaltılmaz; üstü tavanın eğimine göre kesilir. Özellik panelindeki “Eğimli tavanda” seçimiyle açılıp kapatılır. Kesimin iki uçtaki yüksekliği ve açısı teknik çizimde modül listesinde yazar. Cihazlı modüller eğik kesilmez; taşınır ya da kısaltılır.</p>
 
-  <h2 id="cikti">7. Çıktı</h2>
+  <h2 id="cikti">Çıktı</h2>
   <table>
     <tr><th>Müşteri gösterimi</th><td>“⋯ › Müşteri gösterimi”. Müşterinin yanında, özellikle telefonda ve tablette kullanılır: çizim <b>kilitlenir</b> (dolap seçilmez, taşınmaz, silinmez; ekleme ve ölçü düğmeleri gizlenir), ölçü çizgileri ve uyarı işaretleri kalkar. Kalanlar: görüntüyü çevirme ve yaklaştırma, bakış düğmeleri (3B, İç, Ön, Yan, Plan), <b>Görünüm</b> paneli (hazır görünümler, renkler, renk kataloğu, desenler, kapak modeli, kulp, taç), <b>Kapakları aç</b>, <b>Akşam</b> ve <b>Fotoğraf</b>. Bilgisayarda Görünüm paneli solda açık durur, düğmeler başlıktadır; telefonda alt çubuk “Çizim, Görünüm, Kapaklar, Akşam, Fotoğraf” olur. Müşterinin beğendiği renk ve kapak değişikliği projeye işlenir; çıkınca “Geri al” ile geri alınabilir. “Gösterimden çık” ya da <kbd>Esc</kbd> çizime döndürür; ölçüler ve görünüm ayarları girişteki haline gelir. “Sunum modu” ise ayrı bir şeydir: panelsiz, tam ekran, kendiliğinden dönen görüntü.</td></tr>
     <tr><th>Sunum PDF</th><td>Müşteriye verilecek sunum dosyası: kapak, her oda için 3B görüntüler, sade yerleşim planı, cihaz listesi, renk ve malzeme özeti, onay satırları. Görüntüler kayıtlı bakışlarınızdan alınır (çizimin üstündeki “Bakışlar › Bu bakışı kaydet”, oda başına en çok dört); kayıtlı bakış yoksa genel görünüm ve köşeden iç bakış kullanılır. Lamba ya da tezgah ışığı varsa akşam görüntüsü eklenir. Firma adı, iletişim ve logo “Atölye standartları” penceresinden girilir. “Yazdır / PDF” ile PDF'e alınır.</td></tr>
@@ -296,7 +737,7 @@
     <tr><th>Yüksek kalite görüntü</th><td>“⋯ › Yüksek kalite görüntü”. Ekrandaki bakışı gerçekçi görünümde, ölçüsüz ve seçimsiz olarak 48 kez çizip ortalamasını alır: gölgelerin kenarı yumuşar, kenarlardaki tırtık ve gölgelerdeki kumlanma kaybolur. Bilgisayarda 3840 piksel genişliğinde (birkaç saniye ile yarım dakika arası sürer), telefonda 1920 piksel genişliğinde kaydeder. Bu bir fotoğraf gerçekliğinde render değildir; “Görsel al”ın daha temiz ve daha yumuşak ışıklı, hızlı halidir. Fotoğraf gerçekliği için “Fotoğrafik görüntü”yü kullanın.</td></tr>
   </table>
 
-  <h2 id="proje">8. Projeler</h2>
+  <h2 id="proje">Projeler</h2>
   <ul>
     <li>Çizim her değişiklikte kendiliğinden kaydedilir.</li>
     <li><b>Projeler:</b> kayıtlı projeleri listeler; açma, kopyalama ve silme buradan yapılır.</li>
@@ -309,7 +750,7 @@
   </ul>
   <p class="not">Yedek için <code>veri</code> klasörünü kopyalamak yeterlidir. Önemli çizimleri ayrıca “Kaydet” ile dosyaya da alabilirsiniz. Uygulamada parola yoktur: aynı ağdaki herkes projeleri açıp değiştirebilir.</p>
 
-  <h2 id="kisayol">9. Kısayollar</h2>
+  <h2 id="kisayol">Kısayollar</h2>
   <table>
     <tr><th>Çoklu seçim</th><td><kbd>Shift</kbd> + tıklama · <kbd>Ctrl</kbd> + <kbd>A</kbd> tüm dolaplar</td></tr>
     <tr><th>İnce kaydırma</th><td>Ok tuşları 10 mm · <kbd>Shift</kbd> + ok 1 mm</td></tr>
@@ -320,7 +761,7 @@
     <tr><th>Seçimi bırak</th><td><kbd>Esc</kbd> ya da boş yere tıklama (yanda katalog açıksa <kbd>Esc</kbd> önce onu kapatır)</td></tr>
     <tr><th>Görüş</th><td>Boş yerde sürükleme döndürür · tekerlek yakınlaştırır · sağ tuş kaydırır</td></tr>
   </table>
-  <h3 id="telefon">Telefon ve tablette kullanım</h3>
+  <h3 id="telefonAyrinti">Telefon ve tablette kullanım</h3>
   <table>
     <tr><th>Bölümler</th><td>Ekranın altındaki çubuk: <b>Çizim</b>, <b>Modüller</b>, <b>Oda</b>, <b>Görünüm</b>, <b>Özellikler</b>. Bir bölüme dokununca paneli çizimin altında açılır; çizim küçülür ama görünmeye devam eder. Açık bölüme yeniden dokununca ya da ✕ ile kapanır.</td></tr>
     <tr><th>Panel boyu</th><td>Panelin üstündeki tutamağı yukarı ya da aşağı sürükleyin. Çok yukarı çekince tam ekran olur, çok aşağı çekince kapanır. Tutamağa bir kez dokunmak yarım ve tam boy arasında geçer.</td></tr>
@@ -337,6 +778,74 @@
     <tr><th>Ana ekrana ekleme</th><td>Uygulama ana ekrana eklenince ARTAPP simgesiyle, tarayıcı çubukları olmadan açılır. Android (Chrome): ⋮ menüsü › “Ana ekrana ekle” ya da “Uygulamayı yükle”. iPhone (Safari): Paylaş düğmesi › “Ana Ekrana Ekle”.</td></tr>
   </table>
   <p class="not">Projeler ortaktır: bilgisayarda çizdiğiniz proje telefonda “⋯ › Projeler” listesinde görünür. Ayrıntı için “8. Projeler” bölümüne bakın.</p>
+</div>
 </main>
+</div>
+<script>
+  // Uygulamanın içinde (yandaki pencerede) açıldıysa düğmeler uygulamadaki ekranı açar
+  const ICTE = window.parent !== window, $ = s => document.querySelector(s);
+  document.body.classList.toggle('icte', ICTE);
+  const ilet = v => window.parent.postMessage({ kilavuz: v }, location.origin);
+  // ---- İçindekiler: başlıklardan ----
+  const ust = [...document.querySelectorAll('#govde > h2, #govde > .is')];
+  $('#icindekiler div').innerHTML = ust.map(e => e.matches('h2') ? (document.querySelector('#' + e.id + ' ~ .is') && e.classList.contains('grup') ? '<b>' + e.textContent + '</b>' : '<a href="#' + e.id + '">' + e.textContent + '</a>')
+    : '<a href="#' + e.id + '">' + e.querySelector('summary b').textContent + '</a>').join('').replace('<a href="#baslangic">', '<b>Ayrıntılı başvuru</b><a href="#baslangic">');
+  // ---- Bir yere gitme: kapalı tarif açılır, yeri işaretlenir ----
+  function git(e) {
+    if (!e) return;
+    $('#sonuc').hidden = true; $('#govde').hidden = false;
+    const d = e.closest('details'); if (d) d.open = true;
+    if (innerWidth <= 860) $('#icindekiler').open = false;
+    e.scrollIntoView({ block: 'start' });
+    const v = e.matches('details') ? e.querySelector('summary') : e;
+    v.classList.remove('bulundu'); void v.offsetWidth; v.classList.add('bulundu');
+  }
+  const adres = () => { const h = decodeURIComponent(location.hash.slice(1)); if (!h) return; $('#ara').value = ''; git(document.getElementById(h)); };
+  addEventListener('hashchange', adres);
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]'), d = e.target.closest('[data-ac]');
+    if (d) ilet({ ac: d.dataset.ac });
+    if (!a) return;
+    e.preventDefault();
+    if (a.dataset.n) { const el = kayit[a.dataset.n].el; git(el); return; }
+    $('#ara').value = ''; ara();
+    history.replaceState(null, '', a.getAttribute('href')); adres();
+  });
+  // ---- Arama: Türkçe harf ve büyük küçük ayrımı yapmaz, bütün sözcükler geçmeli ----
+  const sade = t => t.toLocaleLowerCase('tr').replace(/[çğıöşü]/g, c => 'cgiosu'['çğıöşü'.indexOf(c)]).replace(/[âîû]/g, c => 'aiu'['âîû'.indexOf(c)]);
+  const duz = el => { const t = document.createElement('template'); t.innerHTML = el.innerHTML.replace(/<\/(?:summary|li|th|td|p|h3)>|<span>/g, '$& '); return t.content.textContent.replace(/\s+/g, ' ').trim(); };
+  const kayit = [...document.querySelectorAll('.is, .soru, #govde > table tr, #govde > h3, #govde > h2 ~ p, #govde > h2 ~ ul > li, #govde > h2 ~ ol > li')].filter(e => !e.matches('.giris')).map(el => {
+    const b = el.querySelector(':scope > summary > b, :scope > th') || (el.matches('.soru') ? el.querySelector('summary') : null);
+    let onc = el.matches('h3') ? el : el.matches('li') ? el.parentElement : el.matches('tr') ? el.closest('table') : el;
+    while (!b && onc && !onc.matches('h2, h3')) onc = onc.previousElementSibling;
+    const baslik = (b || onc || el).textContent.trim(), metin = duz(el);
+    return { el, baslik, metin, sb: sade(baslik), sm: sade(metin), tarif: el.matches('.is') ? 2 : el.matches('.soru') ? 1 : 0 };
+  });
+  const kac = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function ara() {
+    const q = sade($('#ara').value.trim()).split(/\s+/).filter(Boolean), kap = $('#sonuc');
+    $('#govde').hidden = !!q.length; kap.hidden = !q.length;
+    if (!q.length) { kap.innerHTML = ''; return; }
+    const l = kayit.map((k, n) => ({ k, n, p: q.every(s => k.sm.includes(s) || k.sb.includes(s)) ? 1 + k.tarif + q.filter(s => k.sb.includes(s)).length * 4 : 0 })).filter(x => x.p).sort((a, b) => b.p - a.p || a.n - b.n);
+    kap.innerHTML = '<h2>' + (l.length ? l.length + ' sonuç' : 'Sonuç yok') + '</h2>' + (l.length ? '' : '<p>Başka bir sözcük deneyin: “kulp”, “etiket”, “tavan”, “teklif” gibi kısa yazın.</p>') + l.slice(0, 40).map(({ k, n }) => {
+      const i = Math.max(0, k.sm.indexOf(q[0]) - 50), j = k.sm.indexOf(q[0]), ham = k.metin, u = q[0].length;
+      const parca = j < 0 ? kac(ham.slice(0, 150)) : (i ? '… ' : '') + kac(ham.slice(i, j)) + '<mark>' + kac(ham.slice(j, j + u)) + '</mark>' + kac(ham.slice(j + u, j + u + 110));
+      return '<a href="#" data-n="' + n + '"><b>' + kac(k.baslik.slice(0, 90)) + '</b><small>' + parca + (ham.length > j + u + 110 ? ' …' : '') + '</small></a>';
+    }).join('');
+    scrollTo(0, 0);
+  }
+  $('#ara').addEventListener('input', ara);
+    addEventListener('keydown', e => {
+    if (e.key === 'Escape') { if ($('#ara').value) { $('#ara').value = ''; ara(); } else if (ICTE) ilet('kapat'); }
+    else if (e.key === '/' && document.activeElement !== $('#ara')) { e.preventDefault(); $('#ara').focus(); }
+  });
+  // ---- Yazdırma: bütün tarifler açılır ----
+  let kapali = [];
+  addEventListener('beforeprint', () => { kapali = [...document.querySelectorAll('main details:not([open])')]; kapali.forEach(d => { d.open = true; }); document.querySelectorAll('img').forEach(i => { i.loading = 'eager'; }); });
+  addEventListener('afterprint', () => kapali.forEach(d => { d.open = false; }));
+  $('#yazdir').onclick = async () => { const l = [...document.images]; l.forEach(i => { i.loading = 'eager'; }); await Promise.all(l.map(i => i.decode().catch(() => {}))); print(); };
+  if (innerWidth > 860) $('#icindekiler').open = true;
+  adres();
+</script>
 </body>
 </html>

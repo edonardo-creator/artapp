@@ -68,6 +68,7 @@ import { RENK_GRUPLARI, renkAra, renkAdi } from './renkler.js';
 import { MALZEME_BOLUMLERI, malzemeAra, malzemeMarkalari, malzemeRenkten, malzemeOnizleme, malzemeKartResmi, malzemeYazisi, dekorMarkasi } from './malzemeler.js';
 import { resimAlani, desenleriDoldur } from './desen-ciz.js';
 import { KAPAK_GRUPLARI, KAPAK_STILLERI, kapakOnizleme, camOnizleme, camOpak, kapakStili, camAyari, camTuru, alRengi, CAM_TURLERI, CAM_YUZEYLERI, AL_RENKLERI } from './kapaklar.js';
+import { kilavuzKur, kilavuzAc, kilavuzKapat, kilavuzAcik, KONU } from './kilavuz.js';
 import { masaustuKur, masaustuCiz, masaustuYenile, genisMi, katalogAc, katalogKapat, yandaki, panoDegis, hayaletCiz, alanSec, buyut, odakAyarla, alanGeri, alanSifirla, cekmeceAc } from './masaustu.js';
 import { esitKur, esitle, esitPlanla, esitSilindi, esitAyarDegisti, esitDurum, sonrakiTarih } from './esit.js';
 
@@ -2285,7 +2286,7 @@ function paletKomutlari() {
     dugme('teknikAc', 'Teknik çizim', 'plan, görünüş, liste'), { tur: 'Komut', ad: 'Modül tasarım tahtası', ek: 'yeni modül tasarla, bölme, teknik resim', calistir: () => { const m = seciliModul(); if (cevrilirMi(m)) tahtaAc(m); else tahtaAc('alt'); } }, dugme('dosyaAc', 'Sunum PDF', 'müşteri dosyası'), dugme('gorsel', 'Görsel al', 'resim kaydet'),
     dugme('aktarAc', 'Dışa aktar', 'DXF, AutoCAD, SketchUp'), dugme('sunumAc', 'Sunum modu', 'tam ekran, döner'), dugme('vitrinAc', 'Müşteri gösterimi', 'çizim kilitli; renk, kapak, akşam, fotoğraf'),
     dugme('indir', 'Dosyaya kaydet', 'proje dosyası indir'), dugme('ac', 'Dosyadan aç', 'proje dosyası yükle'), dugme('paylas', 'Paylaş', 'proje dosyasını WhatsApp ya da e-postayla gönder'), dugme('ornek', 'Örnek mutfak'),
-    dugme('standartAc', 'Atölye standartları ve firma bilgisi', 'levha, baza, logo'), dugme('temaDegis', 'Arayüz teması ve düzeni', 'grafit, gece, kum, lacivert, klasik mavi; masaüstü, sade ya da klasik düzen'), dugme('yardimAc', 'Yardım ve kısayollar'),
+    dugme('standartAc', 'Atölye standartları ve firma bilgisi', 'levha, baza, logo'), dugme('temaDegis', 'Arayüz teması ve düzeni', 'grafit, gece, kum, lacivert, klasik mavi; masaüstü, sade ya da klasik düzen'), dugme('kilavuzAc', 'Kullanım kılavuzu', 'yardım, nasıl yapılır, adım adım'), dugme('yardimAc', 'Tanıtım turu ve kısayollar', 'yardım'),
     ...(genisMi() ? [['iki', 'Plan ve duvar görünüşünü göster / gizle'], ['liste', 'Modül listesini göster / gizle'], ['sol', 'Sol paneli göster / gizle'], ['sag', 'Sağ paneli göster / gizle']].map(([k, ad]) => ({ tur: 'Panel', ad, ek: 'masaüstü düzeni', calistir: () => panoDegis(k) })) : []),
     ...(genisMi() ? [['tek', 'Yalnız 3B çizim'], ['alt', 'Çizimler altta'], ['yan', 'Çizimler yanda'], ['dort', 'Dört görünüş']].map(([k, ad]) => ({ tur: 'Panel', ad, ek: 'çizim alanının yerleşimi', calistir: () => alanSec(k) })) : []),
     ...(genisMi() ? [{ tur: 'Panel', ad: 'Geniş çizim', ek: 'yan paneller kenara çekilir (G)', calistir: () => odakAyarla() }] : []),
@@ -3090,6 +3091,18 @@ function olaylar() {
   $('#tuval').addEventListener('pointermove', e => { if (uzunBas && Math.hypot(e.clientX - uzunBas.x, e.clientY - uzunBas.y) > 10) uzunIptal(); });
   $('#tuval').addEventListener('pointerup', uzunIptal);
   $('#tuval').addEventListener('pointercancel', uzunIptal);
+  const kilavuzGoster = () => { $('#palet').close(); document.querySelectorAll('dialog[open]:not(.yanda)').forEach(d => { if (d.id === 'yardim') d.close(); }); kilavuzAc($('#teknik').hidden ? '' : KONU[kagit] || ''); };
+  for (const id of ['#kilavuzAc', '#kilavuzDugme', '#teknikKilavuz']) $(id).onclick = kilavuzGoster;
+  kilavuzKur({ ac: ad => {
+    if (document.querySelector('dialog[open]:not(.yanda)')) return;
+    if (!$('#teknik').hidden) $('#teknikKapat').click();
+    if (document.body.classList.contains('vitrin') && ad !== 'vitrinAc') $('#vitrinCubuk [data-vt=cik]').click();
+    const [tur, k] = ad.split(':');
+    if (tur === 'sekme') { if (genisMi()) { cekmeceAc('sol', true); $(`#solSekme [data-sekme=${k}]`).click(); } else sayfaAc(k); }
+    else if (tur === 'katalog') ({ renk: () => renkKatalogAc(), kapak: () => kapakKatalogAc('kapakModel'), kulp: () => kulpKatalogAc('ayar'), tac: tacKatalogAc })[k]();
+    else if (ad === 'tahta') { const m = seciliModul(); if (m && cevrilirMi(m)) tahtaAc(m); else tahtaAc('alt'); }
+    else $('#' + ad).click();
+  } });
   $('#yardimAc').onclick = () => $('#yardim').showModal();
   $('#turBaslat').onclick = () => { $('#yardim').close(); if (genisMi()) { katalogKapat(); alanSifirla(); for (const ad of ['sol', 'sag', 'liste']) panoDegis(ad, true); } rehberBaslat(sayfaAc); };
   $('#denetimAc').onclick = () => { denetimAcik = !denetimAcik; guncelle(); };
@@ -3326,6 +3339,8 @@ function olaylar() {
       return;
     }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); paletAc(); return; }
+    if (e.key === 'F1') { e.preventDefault(); if (!document.querySelector('dialog[open]:not(.yanda):not(#yardim)')) kilavuzGoster(); return; }
+    if (e.key === 'Escape' && kilavuzAcik() && document.activeElement?.closest('#kilavuzPano')) { kilavuzKapat(); return; }
     if ($('#palet').open) return; // palet açıkken çizim kısayolları çalışmasın
     const yazi = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName);
     if (e.key === 'Escape') digerKapat();

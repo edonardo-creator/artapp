@@ -1,0 +1,54 @@
+// Kullanım kılavuzu: kilavuz.html çizimin yanında açılır (geniş ekranda çizim daralır, telefonda tam ekran).
+// Kılavuzdaki “Uygulamada aç” düğmeleri yalnızca ISLER listesindeki ekranları açabilir.
+
+// Açık kağıt görünümüne karşılık gelen tarif
+export const KONU = { tahta: 'is-tahta', teknik: 'is-teknik', kesim: 'is-kesim', plan: 'is-kesim', etiket: 'is-etiket', maliyet: 'is-maliyet', teklif: 'is-teklif', montaj: 'is-isleme', isleme: 'is-isleme', dosya: 'is-sunum' };
+// Doğrudan tıklanabilecek düğmeler (index.html kimlikleri); öbürleri 'sekme:…', 'katalog:…' ve 'tahta'
+export const ISLER = ['yeni', 'projelerAc', 'teknikAc', 'kesimAc', 'etiketAc', 'islemeAc', 'maliyetAc', 'teklifAc', 'aktarAc', 'standartKisayol', 'vitrinAc', 'fotoAc', 'videoAc', 'dosyaAc', 'tezgahAc', 'aksAc'];
+export const SEKMELER = ['modul', 'oda', 'gorunum'], KATALOGLAR = ['renk', 'kapak', 'kulp', 'tac'];
+export const isGecerli = ad => ISLER.includes(ad) || ad === 'tahta' || (ad.startsWith('sekme:') && SEKMELER.includes(ad.slice(6))) || (ad.startsWith('katalog:') && KATALOGLAR.includes(ad.slice(8)));
+
+let pano = null, bag = null, once = null;
+
+export function kilavuzKur(baglam) {
+  bag = baglam;
+  addEventListener('message', e => {
+    if (!pano || e.origin !== location.origin || e.source !== pano.querySelector('iframe').contentWindow) return;
+    const v = e.data?.kilavuz;
+    if (v === 'kapat') kilavuzKapat();
+    else if (typeof v?.ac === 'string' && isGecerli(v.ac)) {
+      if (innerWidth < 1100) kilavuzKapat(); // dar ekranda kılavuz çizimi örter
+      bag.ac(v.ac);
+    }
+  });
+}
+export const kilavuzAcik = () => !!pano && !pano.hidden;
+
+export function kilavuzAc(konu = '') {
+  const adres = 'kilavuz.html' + (konu ? '#' + konu : '');
+  if (!kilavuzAcik()) once = document.activeElement;
+  if (!pano) {
+    pano = document.createElement('section');
+    pano.id = 'kilavuzPano';
+    pano.setAttribute('aria-label', 'Kullanım kılavuzu');
+    pano.innerHTML = `<div class="kl-ust"><strong>Kullanım kılavuzu</strong><a class="dugme" href="kilavuz.html" target="_blank" rel="noopener">Yeni sekmede aç</a><button type="button" class="kl-kapat">Kapat</button></div>
+      <iframe src="${adres}" title="Kullanım kılavuzu"></iframe>`;
+    document.body.append(pano);
+    pano.querySelector('.kl-kapat').onclick = kilavuzKapat;
+  } else if (konu) {
+    const c = pano.querySelector('iframe').contentWindow;
+    c.location.hash = ''; c.location.hash = konu;
+  }
+  pano.hidden = false;
+  document.documentElement.classList.add('kilavuz-acik');
+  pano.querySelector('.kl-kapat').focus({ preventScroll: true });
+  dispatchEvent(new Event('resize'));
+}
+
+export function kilavuzKapat() {
+  if (!kilavuzAcik()) return;
+  pano.hidden = true;
+  document.documentElement.classList.remove('kilavuz-acik');
+  once?.focus?.({ preventScroll: true });
+  dispatchEvent(new Event('resize'));
+}
