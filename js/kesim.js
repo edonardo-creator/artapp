@@ -30,7 +30,7 @@ export function modulNumaralari(p) {
 export function modulKesimi(m, p) {
   const out = [], ozel = [], kavisli = [], mm = modulMalzemesi(m, p), yer = [], kaynak = [];
   let simdi = null; // satırı yazılan çizim parçası
-  const ekle = (malzeme, renk, kalinlik, ad, boy, en, bant = 0, adet = 1) => (yer.push(parcaYerleri(simdi, ps, ad, en, adet)), kaynak.push(simdi), out).push({ malzeme, tur: malzeme === 'Gövde' ? mm.govde : malzeme === 'Kapak' ? mm.kapak : '', renk, kalinlik: yuv(kalinlik), ad, boy: yuv(boy), en: yuv(en), adet, bant: yuv(bant) });
+  const ekle = (malzeme, renk, kalinlik, ad, boy, en, bant = 0, adet = 1) => (yer.push(parcaYerleri(simdi, ps, ad, en, adet, m)), kaynak.push(simdi), out).push({ malzeme, tur: malzeme === 'Gövde' ? mm.govde : malzeme === 'Kapak' ? mm.kapak : '', renk, kalinlik: yuv(kalinlik), ad, boy: yuv(boy), en: yuv(en), adet, bant: yuv(bant) });
   const r = p.renk || {}, ps = parcalar(m);
   for (const q of ps) {
     simdi = q;
@@ -69,7 +69,7 @@ export function modulKesimi(m, p) {
     const enKucuk = Math.min(q.sx, q.sy, q.sz);
     if (q.mat === 'baza') { // çizimde dolu blok; kesilecek olan ön yüzdeki baza levhasıdır
       if (q.sx > 25 && bazaKosuda(m)) continue; // duvara dayalı düz dolap (yeni kural): baza koşu olarak tek parça yazılır (kesimListesi)
-      const bb = q.sx <= 25 ? q.sz : q.sx;
+      const l = bazaLevhasi(q, ps, m), bb = Math.max(l[3], l[5]);
       ekle('Baza', renk, enKucuk <= 25 ? enKucuk : T, 'Baza önü', bb, q.sy, YENI_KURAL ? bb : 0); // yeni kuralda üst kenarı bantlı
       continue;
     }
@@ -130,12 +130,28 @@ export function modulKesimi(m, p) {
     else if (onVar && st.gorunum !== 'duz') ozel.push(`Kapak modeli: ${st.ad}`);
   }
   for (const s of out) if (Math.max(s.boy, s.en) > LEVHA.boy || Math.min(s.boy, s.en) > LEVHA.en) ozel.push(`${s.ad} ${s.boy} × ${s.en} mm levhadan büyük: ekli yapılır`);
-  return { parcalar: out, ozel, yer, kaynak, ps };
+  return { parcalar: out, ozel, yer, kaynak, ps, m };
+}
+
+// Çizimde dolu blok olan bazanın kesilecek levhası, yerinde: [x, y, z, sx, sy, sz]. Düz dolapta bloğun ön yüzü boydan boya.
+// L köşede yalnız görünen iki ön yüz: ana kolun levhası köşede öbürünün arkasına bir levha kalınlığı girer, ikinci kolunki ona dayanır.
+// Kavisli bitişte kavisin arkasındaki blok yandan görünür: levhası yan yüzdedir (kavisin kendisi şablonla kesilir).
+function bazaLevhasi(q, ps, m) {
+  const { x, y, z, sx, sy, sz } = q;
+  if (sx <= 25 || sz <= 25) return [x, y, z, sx, sy, sz];
+  const bloklar = ps.filter(o => o.mat === 'baza' && !o.sekil), sag = m.korYon === 'sag';
+  if (/_lkose$/.test(m.tip) && bloklar.length === 2) {
+    const [a, b] = bloklar, ic = sag ? b.x : b.x + b.sx; // ic: ikinci kolun ön yüzünün yeri
+    if (q === b) return [sag ? ic : ic - T, y, z, T, sy, sz];
+    return sag ? [x, y, z + sz - T, ic + T - x, sy, T] : [ic - T, y, z + sz - T, x + sx - ic + T, sy, T];
+  }
+  if (/kavis/.test(m.tip) && z + sz < m.d - 51) return [m.korYon === 'sol' ? x : x + sx - T, y, z, T, sy, sz];
+  return [x, y, z + sz - T, sx, sy, T];
 }
 
 // Kesim satırındaki her parçanın modüldeki yeri (parça etiketindeki karekod için): adet kadar kutu listesi, [[[x, y, z, sx, sy, sz], …], …].
 // Çizimde tek kutu olan çekmece kasası ve dolu blok olan baza, kesilen parçanın yerine ayrılır; tek parça L raf iki kutudur.
-function parcaYerleri(q, ps, ad, en, adet) {
+function parcaYerleri(q, ps, ad, en, adet, m) {
   const kutu = o => [o.x, o.y, o.z, o.sx, o.sy, o.sz], { x, y, z, sx, sy, sz } = q;
   if (q.lRaf === 'A') return [[kutu(q), kutu(ps.find(o => o.lRaf === 'B' && o.lRafNo === q.lRafNo))]];
   if (q.ad === 'Çekmece kasası') {
@@ -144,7 +160,7 @@ function parcaYerleri(q, ps, ad, en, adet) {
     if (ad === 'Çekmece arkası') return [[[x + RAY_OLCU[RAY].arkaFark / 2, y, z, sx - RAY_OLCU[RAY].arkaFark, en, T]]];
     return [[[x, y, z, sx, ad === 'Çekmece tabanı' && RAY_OLCU[RAY]?.kutu && YENI_KURAL ? T : ARK, sz]]];
   }
-  if (q.mat === 'baza' && sx > 25 && sz > 25) return [[[x, y, z + sz - T, sx, sy, T]]];
+  if (q.mat === 'baza') return [[bazaLevhasi(q, ps, m)]];
   return Array.from({ length: adet }, () => [kutu(q)]);
 }
 // Modülün tel görünüşü, bir parçası ayrılmış: k = modulKesimi(m, p), i: satır, j: o satırın kaçıncı parçası.
@@ -158,7 +174,7 @@ export function telKutulari(k, i, j) {
       continue;
     }
     if (q0.lRaf === 'A' && q.lRaf === 'B' && q.lRafNo === q0.lRafNo) continue;
-    kutular.push({ k: (q.mat === 'baza' ? parcaYerleri(q, k.ps, q.ad, q.sy, 1)[0][0] : [q.x, q.y, q.z, q.sx, q.sy, q.sz]), on: q.tur === 'kapak' });
+    kutular.push({ k: (q.mat === 'baza' ? bazaLevhasi(q, k.ps, k.m) : [q.x, q.y, q.z, q.sx, q.sy, q.sz]), on: q.tur === 'kapak' });
   }
   return { kirmizi: k.yer[i][j], kutular };
 }
@@ -290,7 +306,7 @@ export function kesimSayfa(p) {
 const VARSAYIM = `<p class="aciklama"><b>Hesap varsayımları.</b> Levha kalınlıkları ve baza yüksekliği atölye standartlarından alınır. Tahmini levha sayısı ${LEVHA.boy} × ${LEVHA.en} mm levha ve %${LEVHA.fire * 100} fire payıyla alandan hesaplanır; kesin sayı kesim planıyla belli olur.
   Kenar bandı: kapak, çekmece önü ve bitiş panellerinde dört kenar; gövde parçalarında öne bakan kenar (listede “boy” yazan kenar). Çekmece kasaları gövde levhasından hesaplanır; hazır çekmece sistemi kullanıyorsanız bu satırları çıkarın.
   Arkalık ölçüsü “Atölye standartları”ndaki bağlantıya göredir: kanallıda kanalın dibine kadar girecek ölçüde, çakmada gövdenin dış ölçüsünde.
-  Baza duvara dayalı bitişik dolaplarda tek parça yazılır (2780 mm'den uzunu bölünür) ve üst kenarı bantlıdır; L köşe, kavisli ve ada dolaplarında, ayrıca 22 Kasım 2026'dan önceki projelerde modül başına ayrı yazılır. Taç bitişik dolapların üstünde tek parça yazılır; açıkta kalan uçlara yan dönüş parçası eklenir. Düz MDF taç kapak levhasındandır ve iki parçadır: dört kenarı bantlı ön parça ve dolabın üstüne yatan, bantsız yazılan ${TAC_ALT_EN} mm'lik alt parça; lake taç hazır alınır.
+  Baza duvara dayalı bitişik dolaplarda tek parça yazılır (2780 mm'den uzunu bölünür) ve üst kenarı bantlıdır; L köşe, kavisli ve ada dolaplarında, ayrıca 22 Kasım 2026'dan önceki projelerde modül başına ayrı yazılır. L köşede iki parçadır: görünen iki ön yüz; biri köşede öbürünün arkasına bir levha kalınlığı girer. Taç bitişik dolapların üstünde tek parça yazılır; açıkta kalan uçlara yan dönüş parçası eklenir. Düz MDF taç kapak levhasındandır ve iki parçadır: dört kenarı bantlı ön parça ve dolabın üstüne yatan, bantsız yazılan ${TAC_ALT_EN} mm'lik alt parça; lake taç hazır alınır.
   Menteşe, ray, kulp ve cihazlar bu listede yoktur.</p>`;
 
 // Kesim programlarına ve Excel'e aktarmak için (noktalı virgülle ayrılmış, bütün odalar)
