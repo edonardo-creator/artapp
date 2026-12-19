@@ -167,6 +167,30 @@ export function vurguRengi(hex) { const c = new THREE.Color(hex); VURGU = c.getH
 
 let renderer, scene, cam, ortho, aktifKam, controls, kok, cb;
 let durum = { mod: 'kati', kapakGizle: false };
+// Aksesuar oynatma: çekilen, inen ve dönen parçalar sırayla açılıp kapanır (dolapta bir seferde bir ürün). hareketler: son çizimdeki hareketli gruplar
+let oynuyor = false, oynatSure = 0, hareketler = [];
+const ADIM = 3.4, ACILMA = 1.2, BEKLEME = 1, yumusak = v => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t); };
+function hareketYaz(h, acik) { // acik: 0 kapalı, 1 sonuna kadar açık
+  const { gr, hg } = h, [a, b] = hg.t || [0, 1], s = yumusak((acik - a) / (b - a)), p = hg.don?.p || [0, 0, 0], dur = oynuyor ? 1 : hg.dur ?? 1;
+  gr.position.set(...[0, 1, 2].map(i => p[i] + (hg.ek ? hg.ek[i] * s * dur : 0)));
+  if (hg.don) gr.rotation[hg.don.eksen] = hg.don.aci * s;
+}
+function hareketKur() { // her dolabın ürünleri sıraya girer; kapaklar görünüyorsa önce açılır ve açık kalır
+  const dolap = new Map();
+  for (const h of hareketler) if (!h.kapak) { const l = dolap.get(h.m) || dolap.set(h.m, []).get(h.m); if (!l.includes(h.hg.oge)) l.push(h.hg.oge); }
+  for (const h of hareketler) if (!h.kapak) { const l = dolap.get(h.m); h.no = l.indexOf(h.hg.oge); h.n = l.length; }
+}
+function hareketIlerle() {
+  const sure = oynatSure - 0.3;
+  for (const h of hareketler) {
+    if (h.kapak) { hareketYaz(h, Math.max(0, Math.min(1, sure / 1.1))); continue; }
+    const tur = Math.max(h.n, 1) * ADIM + 0.6, t = sure - (h.kapakli ? 0.9 : 0) < 0 ? 0 : ((sure - (h.kapakli ? 0.9 : 0)) % tur) - h.no * ADIM;
+    hareketYaz(h, t <= 0 ? 0 : t < ACILMA ? t / ACILMA : t < ACILMA + BEKLEME ? 1 : Math.max(0, 1 - (t - ACILMA - BEKLEME) / ACILMA));
+  }
+}
+// Oynatmayı başlatır ya da durdurur; ana.js ardından çizimi yeniler (gruplar çizimde kurulur)
+export function aksesuarOynat(on) { oynuyor = !!on; oynatSure = 0; }
+export const hareketSayisi = () => hareketler.length;
 let proje = null, secili = null, uyariSet = new Set();
 const matOnbellek = new Map();
 const ray = new THREE.Raycaster();
@@ -287,7 +311,7 @@ export function kur(canvas, geriCagri) {
   // Netlik: hareket sırasında ekran çözünürlüğünde, sahne durunca bir kez daha yüksek çözünürlükte (üst örnekleme)
   // çizilir; kenarlardaki tırtıklar ve ince çizgilerdeki kırılma kaybolur. En çok 9 milyon piksel.
   const tabanOran = Math.min(window.devicePixelRatio || 1, 2);
-  let net = false, sonCizim = 0, hareketli = true;
+  let net = false, sonCizim = 0, hareketli = true, sonOynat = 0;
   const netOran = () => {
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
     return Math.max(tabanOran, Math.min(hafif ? 2.5 : 3, tabanOran * (hafif ? 1.25 : 2), Math.sqrt((hafif ? 4e6 : 9e6) / (w * h))));
@@ -296,6 +320,11 @@ export function kur(canvas, geriCagri) {
   const dongu = () => {
     if (renderde) { requestAnimationFrame(dongu); return; } // yüksek kalite görüntü alınırken ekran çizimi bekler
     const oynadi = controls.update(), simdi = performance.now();
+    if (oynuyor && hareketler.length) { // sekme arkadayken geçen süre atlanır
+      oynatSure += Math.min(0.25, (simdi - (sonOynat || simdi)) / 1000); sonOynat = simdi;
+      hareketIlerle();
+      renderer.shadowMap.needsUpdate = kirli = true;
+    } else sonOynat = 0;
     if (oynadi || kirli || controls.autoRotate) {
       if (net) { oranKoy(tabanOran); net = false; }
       kirli = false;
@@ -829,6 +858,7 @@ export function ciz(p, ops = {}) {
   gizliKume = ops.gizli || new Set(); // göz düğmesiyle gizlenen öğeler (gorunurluk.js)
   durum.mod = ops.mod || 'kati';
   durum.kapakGizle = !!ops.kapakGizle;
+  hareketler = [];
   kok.clear();
   for (const g of gecici) g.dispose(); // önceki çizimin tek kullanımlık geometrileri
   gecici.length = 0;
@@ -1013,17 +1043,40 @@ export function ciz(p, ops = {}) {
     aksesuarBagla(p); // katalogdan takılan iç donanım gerçek biçimiyle üretilsin
     const modulParcalari = kertilmisParcalar(m, p);
     aksesuarBagla(null);
-    for (const par of modulParcalari) {
-      if (durum.kapakGizle && (par.tur === 'kapak' || par.tur === 'kulp')) continue;
+    // Hareketli parçanın grubu: dönme merkezine taşınmış dış grup ve onu geri alan iç grup; iç içe hareketlerde (hg.ust) grup grubun içindedir
+    const gM = g, hareketGr = new Map(), eskiHg = new Map();
+    const hareketGrubu = (hg, kapak) => {
+      let ic = hareketGr.get(hg);
+      if (ic) return ic;
+      const dis = new THREE.Group(), p = hg.don?.p || [0, 0, 0];
+      ic = new THREE.Group(); ic.position.set(-p[0], -p[1], -p[2]); dis.add(ic);
+      (hg.ust ? hareketGrubu(hg.ust, kapak) : gM).add(dis);
+      hareketGr.set(hg, ic);
+      const h = { gr: dis, hg, m: m.id, kapak: kapak || (hg.kapak && !durum.kapakGizle), kapakli: !durum.kapakGizle };
+      hareketler.push(h);
+      hareketYaz(h, !oynuyor && ops.kapakAcik ? 1 : 0);
+      return ic;
+    };
+    // Oynatırken eski hareket bilgileri de (çekme, yana kayma, kapak ekseni) aynı düzene çevrilir
+    const hareketeCevir = q => {
+      const a = q.ac, dikey = a && (a.yon === 'ust' || a.yon === 'alt'), anahtar = a ? [a.x, a.y, a.z, a.yon].join('|') : q.cek + '|' + q.kay;
+      if (!eskiHg.has(anahtar)) eskiHg.set(anahtar, a ? { oge: anahtar, don: { p: dikey ? [0, a.y, a.z] : [a.x, 0, a.z], eksen: dikey ? 'x' : 'y', aci: dikey ? (a.yon === 'alt' ? a.aci ?? 0.6 : -1.2) : a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75) } }
+        : { oge: anahtar, ek: [q.kay || 0, 0, q.cek || 0] });
+      return eskiHg.get(anahtar);
+    };
+    for (const hamPar of modulParcalari) {
+      if (durum.kapakGizle && (hamPar.tur === 'kapak' || hamPar.tur === 'kulp')) continue;
+      const cevir = oynuyor && !hamPar.hg && (hamPar.ac || hamPar.cek || hamPar.kay), par = cevir ? { ...hamPar, ac: undefined, cek: 0, kay: 0 } : hamPar;
+      const g = cevir ? hareketGrubu(hareketeCevir(hamPar), !!hamPar.ac && hamPar.ac.yon !== 'don') : par.hg ? hareketGrubu(par.hg) : gM;
       if (ops.acilis && par.mentese && !ops.kapakAcik) {
         // Açılış üçgeni: tepe noktası menteşe tarafında
         const z = par.z + par.sz + 2, ym = par.y + par.sy / 2;
         if (par.bakis) { // yana bakan kapak (L köşenin ikinci kolu): üçgen yan yüzde, tepe menteşe ucunda
           const xf = par.bakis === 'x+' ? par.x + par.sx + 2 : par.x - 2, zh = par.ac ? par.ac.z : par.z, zo = Math.abs(par.z - zh) > Math.abs(par.z + par.sz - zh) ? par.z : par.z + par.sz;
           acilis.push(xf, par.y, zo, xf, ym, zh, xf, ym, zh, xf, par.y + par.sy, zo);
-        } else if (par.mentese === 'ust') { // kalkar kapak: tepe üst kenarın ortasında
-          const xm = par.x + par.sx / 2, yu = par.y + par.sy;
-          acilis.push(par.x, par.y, z, xm, yu, z, xm, yu, z, par.x + par.sx, par.y, z);
+        } else if (par.mentese === 'ust' || par.mentese === 'alt') { // kalkar ve düşer kapak: tepe menteşeli kenarın ortasında
+          const xm = par.x + par.sx / 2, [yu, ya] = par.mentese === 'ust' ? [par.y + par.sy, par.y] : [par.y, par.y + par.sy];
+          acilis.push(par.x, ya, z, xm, yu, z, xm, yu, z, par.x + par.sx, ya, z);
         } else {
           const xh = par.mentese === 'sol' ? par.x : par.x + par.sx, xo = par.mentese === 'sol' ? par.x + par.sx : par.x;
           acilis.push(xo, par.y, z, xh, ym, z, xh, ym, z, xo, par.y + par.sy, z);
@@ -1045,7 +1098,7 @@ export function ciz(p, ops = {}) {
             if (!eksen) {
               eksen = new THREE.Group();
               eksen.position.set(ust ? 0 : a.x, ust ? a.y : 0, a.z);
-              if (ust) eksen.rotation.x = a.yon === 'alt' ? 0.6 : -1.2; else eksen.rotation.y = a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75);
+              if (ust) eksen.rotation.x = a.yon === 'alt' ? a.aci ?? 0.6 : -1.2; else eksen.rotation.y = a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75);
               eksenler.set(anahtar, eksen);
               g.add(eksen);
             }
@@ -1063,7 +1116,7 @@ export function ciz(p, ops = {}) {
           if (!eksen) {
             eksen = new THREE.Group();
             eksen.position.set(ust ? 0 : a.x, ust ? a.y : 0, a.z);
-            if (ust) eksen.rotation.x = a.yon === 'alt' ? 0.6 : -1.2; else eksen.rotation.y = a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75);
+            if (ust) eksen.rotation.x = a.yon === 'alt' ? a.aci ?? 0.6 : -1.2; else eksen.rotation.y = a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75);
             eksenler.set(anahtar, eksen);
             g.add(eksen);
           }
@@ -1138,7 +1191,7 @@ export function ciz(p, ops = {}) {
         if (!eksen) {
           eksen = new THREE.Group();
           eksen.position.set(ust ? 0 : a.x, ust ? a.y : 0, a.z);
-          if (ust) eksen.rotation.x = a.yon === 'alt' ? 0.6 : -1.2; // kalkar kapak üst kenarı etrafında yukarı kalkar
+          if (ust) eksen.rotation.x = a.yon === 'alt' ? a.aci ?? 0.6 : -1.2; // kalkar kapak üst kenarı etrafında yukarı kalkar
           else eksen.rotation.y = a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75);
           eksenler.set(anahtar, eksen);
           g.add(eksen);
@@ -1326,6 +1379,8 @@ export function ciz(p, ops = {}) {
     ul.renderOrder = 8; ul.raycast = () => {};
     kok.add(ul);
   }
+  hareketKur();
+  if (oynuyor) hareketIlerle();
   dekorCiz(p);
   orthoAyarla();
   kok.updateMatrixWorld(true); // sonraki kare beklenmeden tıklama/sürükleme doğru çalışsın
@@ -1879,7 +1934,7 @@ export function png(genislik = 2560, tur = 'image/png') {
 // Ekranda çizili sahneyi yol izleyicinin (fotomotor.js) anladığı biçime çevirir: eksenlere paralel kutular (santimetre),
 // malzeme kodları, ışıklar ve kamera. Dolap parçaları çizilmiş ağlardan okunur; ekranda ne varsa fotoğrafta da o olur.
 // Duvar, zemin ve tavan proje verisinden kalınlıklı kutular olarak kurulur (ekranda bunlar kalınlıksız yüzeylerdir).
-const FOTO_KOD = { camnervur: 26, camsatina: 27, cambuzlu: 28, govde: 1, kapak: 1, baza: 1, dograma: 1, seramik: 1, tezgah: 3, inox: 11, krom: 4, kulp: 4, ayna: 4, siyah: 6, arasi: 6, koyu: 8, cam: 5, isik: 9, duvar: 10, ahsap: 2, tul: 17, kumas: 17 };
+const FOTO_KOD = { camnervur: 26, camsatina: 27, cambuzlu: 28, govde: 1, kapak: 1, baza: 1, dograma: 1, seramik: 1, tezgah: 3, inox: 11, krom: 4, kulp: 4, ayna: 4, siyah: 6, arasi: 6, koyu: 8, cam: 5, isik: 9, alev: 9, duvar: 10, ahsap: 2, tul: 17, kumas: 17 };
 // Parçanın malzeme türü ve deseni → motorun malzeme kodu (0: fotoğrafa girmez; tesisat ve not işaretleri)
 // Tezgah arası ve duvar desenlerinin motordaki kodları (fotomotor.js, 19–25: ARTAPP eki); desensiz arası parlak yüzey (6), desensiz duvar 10
 const FOTO_ARASI = { mermer: 16, metro: 24, fayans: 20, mozaik: 21, tugla: 25 }, FOTO_DUVAR = { kagit: 22, tugla: 19, beton: 23, fayans: 20 };

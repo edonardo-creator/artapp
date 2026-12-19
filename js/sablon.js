@@ -1,6 +1,7 @@
 // Otomatik mutfak kurulumu: oda ölçüsü ve yerleşim tipinden hazır bir mutfak üretir.
 // Kullanıcı sonucu başlangıç olarak alır, sonra istediği gibi değiştirir.
 import { yeniModul, surguUyarla, UST_HAT, ALT_DERIN } from './moduller.js';
+import { TV_INC, IZLEME, tvKotu, ustKotu, panelOtur } from './tvunite.js';
 import { yukseklikHizala, hizalamayiUygula } from './yerlesim.js';
 
 export const YERLESIMLER = {
@@ -12,9 +13,11 @@ export const DUZENLER = {
   gardirop: { kapakli: 'Kapaklı', surgu: 'Sürgülü', kose: 'Köşeli (L)' },
   vestiyer: { dolapli: 'Portmanto (dolap, askılık, oturak)', oturak: 'Oturak ve askılık paneli' },
   banyo: { etajer: 'Etajerli lavabo', canak: 'Tezgah üstü çanak lavabo', cift: 'Çift lavabo', makine: 'Lavabo ve çamaşır makinesi dolabı' },
+  tvunite: { asma: 'Asma dolap ve çıtalı panel', yerde: 'Yere oturan dolap ve raflar', duvar: 'Duvar ünitesi (boy dolaplar ve üst dolap)', somine: 'Şömineli, düz panelli' },
 };
 const MUTFAK = new Set(['duz', 'l', 'u', 'paralel']);
 
+const PANEL_RENK = '#8c664d'; // TV arka paneli: ceviz (L031 Açık Ceviz); renk kataloğundan değiştirilir
 const KOSE = 900, UST_KOSE = 650; // L köşe dolaplarının kol boyu
 
 // p: odası ayarlanmış boş proje. Modülleri p.moduller'e ekler; kullanıcıya gösterilecek notları döndürür.
@@ -189,14 +192,33 @@ export function mutfakOlustur(sec, p) {
       if (W - yan - w >= 600) e('ves_ayna', 'arka', yan + w + 50);
       break;
     }
-    case 'tvunite': { // ortada alçak ünite ve televizyon, iki yanında açık raflar
-      const w = Math.min(2000, Math.max(1200, W - 1400), W), x = Math.round((W - w) / 2 / 10) * 10;
-      e('alt_tv', 'arka', x, { w });
-      const tw = Math.min(1250, W - 100); // dar duvarda televizyon da küçülür (en-boy oranı korunur)
-      e('tv', 'arka', Math.round((W - tw) / 2), { w: tw, h: Math.round(tw * 0.576) });
-      if (x >= 650) {
-        for (const rx of [x - 620, x + w + 20]) for (const y of [1250, 1700]) e('ust_acik', 'arka', rx, { w: 600, h: 350, d: 260, y, raf: 0 });
+    case 'tvunite': { // televizyon göz hizasında; ekran boyu dolaba ve izleme uzaklığına göre seçilir
+      const H = p.oda.h, on = (v, k = 10) => Math.round(v / k) * k;
+      const ekran = (bx, bw, ust, tavan = H) => {
+        const uygun = Object.keys(TV_INC).filter(i => TV_INC[i][0] <= bw - 100 && Math.hypot(...TV_INC[i].slice(0, 2)) * IZLEME.uzaklik <= D - 560 && tvKotu(TV_INC[i][1], ust) + TV_INC[i][1] <= tavan - 60 && Number(i) <= 75);
+        const [w, h] = TV_INC[uygun.length ? uygun[uygun.length - 1] : 43];
+        e('tv', 'arka', bx + (bw - w) / 2, { w, h, y: tvKotu(h, ust) });
+      };
+      let duzen = sec.duzen || 'asma';
+      if (duzen === 'duvar' && W < 2100) { duzen = 'asma'; notlar.push('Duvar ünitesi için duvar dar (en az 2100 mm); asma dolap ve panel kuruldu.'); }
+      if (duzen === 'somine' && W < 1600) { duzen = 'asma'; notlar.push('Şömineli dolap için duvar dar (en az 1600 mm); asma dolap ve panel kuruldu.'); }
+      if (duzen === 'duvar') { // iki yanda boy dolap ve vitrin, altta çekmeceli dolap, üstte kalkar kapaklı dolap, arada düz panel
+        const h = Math.min(2100, on(H - 60)), yan = W >= 3000 ? 500 : 450, w = Math.min(2400, W - 2 * yan), x = on((W - w - 2 * yan) / 2);
+        e('tv_vitrin', 'arka', x, { w: yan, h });
+        const ust = ustKotu(e('tv_cekmece', 'arka', x + yan, { w }));
+        e('tv_panel', 'arka', x + yan, { w, y: ust, h: h - 350 - ust, kapakRenk: PANEL_RENK });
+        e('tv_ust', 'arka', x + yan, { w, y: h - 350 });
+        e('tv_vitrin', 'arka', x + yan + w, { w: yan, h, mentese: 'sag' });
+        ekran(x + yan, w, ust, h - 350);
+        break;
       }
+      const w = duzen === 'yerde' ? Math.min(2000, W >= 2700 ? W - 1300 : W) : Math.min(2400, W >= 1800 ? W - 400 : W), x = on((W - w) / 2), tip = { asma: 'tv_asma', yerde: 'tv_alt', somine: 'tv_somine' }[duzen];
+      const alt = e(tip, 'arka', x, { w }), ust = ustKotu(alt), ph = on(Math.min(1500, H - ust - 200));
+      if (duzen === 'somine') for (const i of [0, 2]) alt.satirlar[0].sutunlar[i].w = Math.min(600, Math.max(300, on((w - 900) / 2))); // ortada şömineye yaklaşık 900 mm kalır
+      if (duzen === 'asma') e('tv_panel', 'arka', x, { w, y: ust, h: ph, d: 54, panelTip: 'cita', arkaIsik: 1, kapakRenk: PANEL_RENK });
+      if (duzen === 'somine') e('tv_panel', 'arka', x, { w, y: ust, h: ph, kapakRenk: PANEL_RENK });
+      ekran(x, w, ust);
+      if (duzen === 'yerde' && x >= 600) for (const rx of [x - 560, x + w + 20]) for (const y of [1150, 1550]) e('tv_raf', 'arka', rx, { w: 540, y });
       break;
     }
     case 'banyo': { // lavabolu dolap, üstünde aynalı dolap, yanında dar boy dolap
@@ -257,5 +279,6 @@ export function mutfakOlustur(sec, p) {
   }
   // Buzdolabının üstü dolapla kapatılır, üst çizgi genel yükseklikte tek hizada biter
   if (MUTFAK.has(sec.tip)) hizalamayiUygula(p, yukseklikHizala(p, yeniModul, Math.min(UST_HAT, p.oda.h)));
+  panelOtur(p);
   return notlar;
 }

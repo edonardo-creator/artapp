@@ -1,7 +1,8 @@
 // Müşteri sunum dosyası: kapak, her oda için 3B görüntüler ve sade plan, renk ve malzeme özeti, kapsam ve onay.
 // Yazdırılabilir HTML üretir (teknik çizimle aynı katmanda gösterilir, "Yazdır / PDF" ile dosyaya çevrilir).
 // Görüntüler dışarıdan verilir; bu dosya 3B kütüphaneye bağlı değildir.
-import { TANIM, KAPAK_MODELLERI, projeAyarla, donanimAdi } from './moduller.js';
+import { TANIM, KAPAK_MODELLERI, projeAyarla, donanimAdi, AGACLI, ozelYerlesim } from './moduller.js';
+import { modulAksesuarlari, aksAdi } from './dolapaksesuar.js';
 import { tezgahlar } from './ortak.js';
 import { tacAyari } from './tac.js';
 import { kulpSecimAdi } from './kulpsuz.js';
@@ -36,6 +37,8 @@ export function cihazListesi(p) {
     if (m.tip === 'boy_ankastre') out.push('Ankastre buzdolabı');
     if (m.tip === 'davlumbaz') out.push(`Davlumbaz: ${DAV[m.davTip] || DAV.baca}, ${m.w} mm`);
     if (m.tip === 'davlumbaz_ada') out.push(`Ada davlumbazı, ${m.w} mm`);
+    if (AGACLI.has(m.tip)) for (const o of ozelYerlesim(m).hucreler) if (o.don === 'makine') out.push('Çamaşır makinesi'); else if (o.don === 'somine') out.push('Elektrikli şömine');
+    if (AGACLI.has(m.tip)) for (const { it } of modulAksesuarlari(m)) out.push('İç donanım: ' + aksAdi(it));
     if (donanimAdi(m)) out.push('İç donanım: ' + donanimAdi(m));
   }
   // aynı satırlar tek satırda adetle

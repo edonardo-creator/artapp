@@ -3,7 +3,7 @@
 // Fiyat: dolaplar sıra (alt, üst, boy) ve kapak modeline göre metre (mtül) fiyatıyla, tezgah metreyle; cihazlar, iç donanım ve
 // aksesuarlar adetle; montaj ve nakliye tek kalem. Ara toplamdan iskonto düşülür, üstüne KDV eklenir.
 // Metre fiyatı girilmemişse ve maliyet sayfasında maliyet + kâr hesabı varsa mobilya tek kalem olarak o tutarla yazılır.
-import { TANIM, projeAyarla, modulKapakStili } from './moduller.js';
+import { TANIM, AGACLI, projeAyarla, modulKapakStili, surguluMu } from './moduller.js';
 import { KAPAK_MODELLERI, camliMi, camAyari, camTuru, camOpak, CAM_YUZEYLERI } from './kapaklar.js';
 import { kulpSecimAdi } from './kulpsuz.js';
 import { kesimListesi } from './kesim.js';
@@ -14,6 +14,7 @@ import { taclar } from './tac.js';
 import { planSvg, gorunusSvg } from './teknik.js';
 import { DUVARLAR, DUVAR_LISTE } from './yerlesim.js';
 import { aksesuarListesi, aksesuarGrubu } from './aksesuarlar.js';
+import { modulAksesuarlari, aksAdi as takiliAdi, aksSira } from './dolapaksesuar.js';
 import { tezgahAdi } from './tezgahkatalog.js';
 import { renkAdi } from './renkler.js';
 import { malzemeRenkten, malzemeOnizleme } from './malzemeler.js';
@@ -24,6 +25,16 @@ const sayi = (n, b = 2) => (Math.round(n * 10 ** b) / 10 ** b).toLocaleString('t
 const SIRA = { alt: 'Alt dolap', ust: 'Üst dolap', boy: 'Boy dolap' };
 // Metre hesabına giren modüller: gövdeli dolaplar (cihaz yuvaları dahil); solo cihazlar, davlumbaz ve bitiş parçaları girmez
 const metreyeGirer = m => { const t = TANIM[m.tip]; return !!t && ['alt', 'ust', 'boy'].includes(t.sinif) && !['Cihazlar', 'Bitiş parçaları'].includes(t.grup) && !['buzdolabi', 'davlumbaz', 'davlumbaz_ada'].includes(m.tip); };
+// Gardırop, vestiyer ve banyo kendi fiyat kalemleriyle yazılır; mutfak dolapları sıraya göre
+const URUN = { gardirop: 'Gardırop', vestiyer: 'Vestiyer', banyo: 'Banyo', tv: 'TV ünitesi' }, DOLAP_GRUPLARI = new Set(['Dolaplar', ...Object.values(URUN)]);
+const urunu = m => /^gar_|^boy_gardirop$/.test(m.tip) ? 'gardirop' : /^ves_|^boy_vestiyer$/.test(m.tip) ? 'vestiyer' : /^ban_|^(alt_banyo|ust_ayna)$/.test(m.tip) ? 'banyo' : /^tv_|^alt_tv$/.test(m.tip) ? 'tv' : '';
+const ADETLE = new Set(['ban_ayna', 'ves_ayna', 'tv_raf']); // dolap olmayan ayna ve duvar rafı: ölçüsüyle, adetle
+const URUN_ADI = { gardirop: { boy: 'Gardırop', ust: 'Yüklük (gardırop üstü)' }, vestiyer: { boy: 'Vestiyer', alt: 'Ayakkabılık ve oturak', ust: 'Askılık paneli' }, banyo: { alt: 'Lavabo dolabı', ust: 'Banyo üst dolabı', boy: 'Banyo boy dolabı' }, tv: { alt: 'TV alt dolabı', ust: 'TV üst dolabı ve kutu raf', boy: 'TV yan dolabı, vitrin ve kitaplık' } };
+const acikMi = m => m.tip === 'gar_acik';
+// Gardırop ve vestiyerin kapak türü ayrı fiyatlanır: sürgülü, aynalı, sürgülü aynalı, açık
+const kapakTuru = m => surguluMu(m) ? (/a$/.test(m.onYuz) ? 'surguayna' : 'surgu') : /^ayna/.test(m.onYuz || '') ? 'ayna' : acikMi(m) ? 'acik' : '';
+const TUR_ADI = { surgu: 'sürgülü', surguayna: 'sürgülü aynalı', ayna: 'aynalı', acik: 'açık' };
+const onMetre = m => (m.tip === 'gar_lkose' ? m.w + m.d - (m.kol || 600) : m.w) / 1000; // köşe gardırop iki duvardaki ön boyuyla
 const aksAdi = x => x.ad + ([x.kod, x.renk].filter(Boolean).length ? ` (${[x.kod, x.renk].filter(Boolean).join(', ')})` : '');
 
 // Teklif numarası: projeye yazılmışsa o, yoksa tarih ve proje kimliğinden türetilir (aynı gün aynı proje için değişmez)
@@ -40,13 +51,22 @@ export function teklifNo(p, tarih = new Date()) {
 // Dönen: { kalemler: [{ grup, anahtar, ad, miktar, birim, fiyat, tutar }], girisler (fiyatı listeden gelen bütün kalemler), aksesuar,
 //          araToplam, iskonto, kdv, genelToplam, ayar, yontem: 'metre' | 'maliyet', fiyatsiz }
 export function teklifVerisi(p, fiyat = {}) {
-  const metre = new Map(), cihaz = new Map(), moduller = new Map(), tac = new Map();
+  const metre = new Map(), urun = new Map(), m2 = maliyetAyari(p).gardBirim === 1, cihaz = new Map(), moduller = new Map(), hepsi = [], tac = new Map();
   let tezgah = 0;
   for (const g of odaGorunumleri(p)) {
     projeAyarla(g.proje.ayar);
     for (const m of g.proje.moduller) {
-      moduller.set(m.id, m);
+      moduller.set(m.id, m); hepsi.push(m);
       if (!metreyeGirer(m)) continue;
+      const u = urunu(m);
+      if (u) {
+        const s = TANIM[m.tip].sinif, stil = modulKapakStili(m), tur = kapakTuru(m), panel = m.tip === 'tv_panel' ? (m.panelTip === 'cita' ? 'çıtalı' : 'düz') : '', alan = !!panel || (m2 && u !== 'banyo' && u !== 'tv');
+        const an = ADETLE.has(m.tip) ? `adet|${m.tip}|${m.w}x${m.h}` : [alan ? 'm2' : 'mtul', u, panel ? (m.panelTip === 'cita' ? 'panelcita' : 'panel') : s, tur, panel ? '' : stil].filter(Boolean).join('|');
+        const e = urun.get(an) || urun.set(an, { grup: URUN[u], m: 0, birim: ADETLE.has(m.tip) ? 'adet' : alan ? 'm²' : 'mtül', yedek: ADETLE.has(m.tip) || alan ? '' : `mtul|${s}|${stil}`,
+          ad: ADETLE.has(m.tip) ? `${TANIM[m.tip].ad}, ${sayi(m.w / 10, 1)} × ${sayi(m.h / 10, 1)} cm` : panel ? `TV arka paneli, ${panel}` : [URUN_ADI[u][s], TUR_ADI[tur], m.tip === 'ves_panel' || acikMi(m) ? '' : `${KAPAK_MODELLERI[stil] || 'Düz'} kapak`].filter(Boolean).join(', ') }).get(an);
+        e.m += ADETLE.has(m.tip) ? 1 : alan ? onMetre(m) * m.h / 1000 : onMetre(m);
+        continue;
+      }
       const a = `mtul|${TANIM[m.tip].sinif}|${modulKapakStili(m)}`;
       metre.set(a, (metre.get(a) || 0) + m.w / 1000);
     }
@@ -62,37 +82,51 @@ export function teklifVerisi(p, fiyat = {}) {
   projeAyarla(p.ayar);
   const a = maliyetAyari(p), aksesuar = aksesuarListesi(p);
   const girisler = [];
-  const ekle = (grup, anahtar, ad, miktar, birim) => {
+  const oku = a => { const f = Number(fiyat[a]); return Number.isFinite(f) && f > 0 ? f : 0; };
+  // yedek: kendi fiyatı boşsa geçerli olan mutfak dolabı fiyatı (ayrı kalem yokken verilmiş teklifler değişmesin)
+  const ekle = (grup, anahtar, ad, miktar, birim, yedek = '') => {
     if (!(miktar > 0)) return;
-    const f = Number(fiyat[anahtar]), bf = Number.isFinite(f) && f > 0 ? f : 0;
-    girisler.push({ grup, anahtar, ad, miktar, birim, fiyat: bf, tutar: yuv(miktar * bf) });
+    const kendi = oku(anahtar), bf = kendi || (yedek ? oku(yedek) : 0);
+    girisler.push({ grup, anahtar, ad, miktar, birim, fiyat: bf, tutar: yuv(miktar * bf), ...(bf && !kendi ? { yedek: true } : {}) });
   };
   for (const s of ['alt', 'ust', 'boy']) for (const [an, m] of metre) { const [, sira, stil] = an.split('|'); if (sira === s) ekle('Dolaplar', an, `${SIRA[s]}, ${KAPAK_MODELLERI[stil] || 'Düz'} kapak`, yuv(m), 'mtül'); }
   ekle('Dolaplar', 'mtul|tezgah', 'Tezgah, ' + tezgahAdi(p), yuv(tezgah), 'mtül');
   for (const [an, e] of tac) ekle('Dolaplar', an, e.ad, yuv(e.m), 'mtül');
+  for (const g of Object.values(URUN)) for (const [an, e] of urun) if (e.grup === g) ekle(g, an, e.ad, yuv(e.m), e.birim, e.yedek);
   for (const [ad, n] of cihaz) ekle('Cihazlar', 'cihaz|' + ad, ad, n, 'adet');
   // katalogdan seçilip dolaba takılmış aksesuar o dolabın iç donanımıdır: genel iç donanım satırında ikinci kez sayılmaz
   const takili = new Map();
   for (const x of aksesuar) { const m = x.modul && moduller.get(x.modul); if (m && x.hareket && m.donanim === x.hareket) takili.set(x.hareket, (takili.get(x.hareket) || 0) + 1); }
-  for (const h of projeHirdavati(p)) if (h.anahtar.startsWith('donanim|')) ekle('İç donanım', 'satis|' + h.anahtar, h.ad, h.miktar - (takili.get(h.anahtar.slice(8)) || 0), h.birim);
+  const hird = projeHirdavati(p);
+  for (const h of hird) if (/^(lavabo\||lavaboTezgah$|batarya$)/.test(h.anahtar)) ekle('Lavabo ve batarya', 'satis|' + h.anahtar, h.ad, h.miktar, h.birim);
+  for (const h of hird) if (h.anahtar.startsWith('donanim|')) ekle('İç donanım', 'satis|' + h.anahtar, h.ad, h.miktar - (takili.get(h.anahtar.slice(8)) || 0), h.birim);
+  for (const h of hird) if (/^(surgu\||icdon\||devrik$)/.test(h.anahtar)) ekle('İç donanım', 'satis|' + h.anahtar, h.anahtar.startsWith('surgu|') ? `Sürgülü kapak takımı (${h.anahtar.slice(6)} kapak, raylarıyla)` : h.ad, h.miktar, h.birim);
   projeAyarla(p.ayar);
   let kalemler = girisler.map(k => ({ ...k })), yontem = 'metre';
-  if (!kalemler.some(k => k.grup === 'Dolaplar' && k.fiyat)) { // metre fiyatı yok: maliyet + kâr hesabı varsa mobilya tek kalem
+  if (!kalemler.some(k => DOLAP_GRUPLARI.has(k.grup) && k.fiyat)) { // metre fiyatı yok: maliyet + kâr hesabı varsa mobilya tek kalem
     const M = maliyet(p, fiyat);
     projeAyarla(p.ayar);
     if (M.araToplam > 0) {
       yontem = 'maliyet';
-      kalemler = [{ grup: 'Dolaplar', anahtar: '', ad: 'Mutfak mobilyası (dolaplar, tezgah, donanım, montaj ve nakliye)', miktar: 1, birim: 'takım', fiyat: M.araToplam, tutar: M.araToplam },
-        ...kalemler.filter(k => k.grup !== 'Dolaplar')];
+      kalemler = [{ grup: 'Dolaplar', anahtar: '', ad: `${urun.size && !metre.size ? 'Mobilya (dolaplar' : 'Mutfak mobilyası (dolaplar'}${tezgah > 0 ? ', tezgah' : ''}, donanım, montaj ve nakliye)`, miktar: 1, birim: 'takım', fiyat: M.araToplam, tutar: M.araToplam },
+        // lavabo ve sürgü takımı maliyete alış fiyatıyla girdiyse ikinci kez yazılmaz
+        ...kalemler.filter(k => !DOLAP_GRUPLARI.has(k.grup) && !(/^satis\|(lavabo|batarya|surgu|icdon|devrik)/.test(k.anahtar) && oku(k.anahtar.slice(6)) > 0))];
     }
   }
-  for (const x of aksesuar) kalemler.push({ grup: 'Aksesuar', anahtar: '', ad: aksAdi(x), miktar: x.adet, birim: 'adet', fiyat: x.fiyat, tutar: yuv(x.adet * x.fiyat) });
-  const aksToplam = aksesuar.reduce((t, x) => t + x.adet * x.fiyat, 0);
+  // dolap bölmelerine takılı ürünler (bütün odalar): aynı kod, renk ve fiyattakiler tek satır
+  const takiliUrun = new Map();
+  for (const m of hepsi) if (AGACLI.has(m.tip)) for (const { it } of modulAksesuarlari(m)) {
+    const an = [it.g, it.kod, it.renk, it.f].join('|');
+    (takiliUrun.get(an) || takiliUrun.set(an, { anahtar: an, g: it.g, kod: it.kod, ad: takiliAdi(it), renk: it.renk, adet: 0, fiyat: it.f, liste: aksesuarGrubu(it.g)[5][aksSira(it)][4] }).get(an)).adet++;
+  }
+  const takilar = [...takiliUrun.values()], aksHepsi = [...aksesuar, ...takilar];
+  for (const x of aksHepsi) kalemler.push({ grup: 'Aksesuar', anahtar: '', ad: aksAdi(x), miktar: x.adet, birim: 'adet', fiyat: x.fiyat, tutar: yuv(x.adet * x.fiyat) });
+  const aksToplam = aksHepsi.reduce((t, x) => t + x.adet * x.fiyat, 0);
   if (a.aksIskonto > 0 && aksToplam > 0) kalemler.push({ grup: 'Aksesuar', anahtar: '', ad: `Aksesuar iskontosu %${sayi(a.aksIskonto)}`, miktar: 1, birim: '', fiyat: -yuv(aksToplam * a.aksIskonto / 100), tutar: -yuv(aksToplam * a.aksIskonto / 100), eksi: true });
   if (yontem === 'metre' && a.nakliye > 0) kalemler.push({ grup: 'Hizmet', anahtar: '', ad: 'Montaj ve nakliye', miktar: 1, birim: 'hizmet', fiyat: a.nakliye, tutar: a.nakliye });
   const araToplam = yuv(kalemler.reduce((t, k) => t + k.tutar, 0)), iskonto = yuv(araToplam * a.iskonto / 100), kdv = yuv((araToplam - iskonto) * a.kdv / 100);
-  return { kalemler, girisler, aksesuar, araToplam, iskonto, kdv, genelToplam: yuv(araToplam - iskonto + kdv), ayar: a, yontem,
-    fiyatsiz: girisler.filter(k => !k.fiyat && (yontem === 'metre' || k.grup !== 'Dolaplar')).length };
+  return { kalemler, girisler, aksesuar, takilar, araToplam, iskonto, kdv, genelToplam: yuv(araToplam - iskonto + kdv), ayar: a, yontem, tezgahVar: tezgah > 0, gardVar: [...urun.values()].some(e => !['Banyo', 'TV ünitesi'].includes(e.grup) && e.birim !== 'adet'),
+    fiyatsiz: girisler.filter(k => !k.fiyat && (yontem === 'metre' || !DOLAP_GRUPLARI.has(k.grup))).length };
 }
 
 // Ölçü listesi satırları: her oda için modüller (yer, ad, ölçü cm, kapak modeli, kapak rengi)
@@ -105,7 +139,7 @@ function olcuSatirlari(p) {
       if (!t || !['alt', 'ust', 'boy'].includes(t.sinif) || t.grup === 'Bitiş parçaları') continue;
       const stil = metreyeGirer(m) ? modulKapakStili(m) : '';
       const renk = stil ? (m.kapakRenk || (t.sinif === 'ust' ? g.proje.renk.ustKapak : g.proje.renk.kapak)) : '';
-      out.push({ yer: (g.ad ? g.ad + ' · ' : '') + String(DUVARLAR[d] || '').replace(' (serbest)', ''), ad: t.ad, olcu: `${sayi(m.w / 10, 1)} × ${sayi(m.h / 10, 1)} × ${sayi(m.d / 10, 1)}`, kapak: stil ? KAPAK_MODELLERI[stil] : '—', renk });
+      out.push({ yer: (g.ad ? g.ad + ' · ' : '') + String(DUVARLAR[d] || '').replace(' (serbest)', ''), ad: t.ad, olcu: `${sayi(m.w / 10, 1)} × ${sayi(m.h / 10, 1)} × ${sayi(m.d / 10, 1)}`, kapak: !stil || ADETLE.has(m.tip) || m.tip === 'ves_panel' ? '—' : acikMi(m) ? 'Açık' : KAPAK_MODELLERI[stil] + (kapakTuru(m) ? ', ' + TUR_ADI[kapakTuru(m)] : ''), renk });
     }
   }
   projeAyarla(p.ayar);
@@ -116,14 +150,19 @@ function olcuSatirlari(p) {
 // Kutular: data-fiyat (ortak fiyat listesi), data-maliyet (projenin teklif ayarı), data-aks="sıra.alan" (projedeki aksesuar)
 export function teklifGiris(p, fiyat = {}) {
   const T = teklifVerisi(p, fiyat), a = T.ayar;
-  const kutu = (tur, ad, deger, etiket, ek = '') => `<input class="fiyatGiris" type="number" inputmode="decimal" min="0" step="any" data-${tur}="${kac(ad)}" value="${deger || ''}" placeholder="0" aria-label="${kac(etiket)}" ${ek}>`;
+  const kutu = (tur, ad, deger, etiket, ek = '', yer = '0') => `<input class="fiyatGiris" type="number" inputmode="decimal" min="0" step="any" data-${tur}="${kac(ad)}" value="${deger || ''}" placeholder="${yer}" aria-label="${kac(etiket)}" ${ek}>`;
   const metin = (ad, etiket, deger, yer, uz) => `<label class="alan genis"><span>${etiket}</span><input type="text" maxlength="${uz}" data-maliyet="${ad}" value="${kac(deger)}" placeholder="${kac(yer)}"></label>`;
   const sayiAlan = (ad, etiket, deger, birim) => `<label class="alan"><span>${etiket}</span><input type="number" min="0" step="any" inputmode="decimal" data-maliyet="${ad}" value="${deger || ''}" placeholder="0"><em>${birim}</em></label>`;
   let satirlar = '', grup = '';
   for (const k of T.girisler) {
     if (k.grup !== grup) { grup = k.grup; satirlar += `<tr class="grupSatir"><th colspan="5">${grup}</th></tr>`; }
-    satirlar += `<tr><td>${kac(k.ad)}</td><td>${sayi(k.miktar)}</td><td>${k.birim}</td><td>${kutu('fiyat', k.anahtar, k.fiyat, k.ad + ' birim satış fiyatı')}</td><td>${k.fiyat ? tl(k.tutar) : '—'}</td></tr>`;
+    satirlar += `<tr><td>${kac(k.ad)}</td><td>${sayi(k.miktar)}</td><td>${k.birim}</td><td>${kutu('fiyat', k.anahtar, k.yedek ? '' : k.fiyat, k.ad + ' birim satış fiyatı', k.yedek ? `data-yedek title="Boş: mutfak dolabının metre fiyatı (${tl(k.fiyat)}) kullanılıyor"` : '', k.yedek ? sayi(k.fiyat) : '0')}</td><td>${k.fiyat ? tl(k.tutar) : '—'}</td></tr>`;
   }
+  if (T.takilar.length) satirlar += '<tr class="grupSatir"><th colspan="5">Dolaplara takılı aksesuarlar</th></tr>' + T.takilar.map(x => {
+    const renkler = aksesuarGrubu(x.g)[3];
+    return `<tr><td>${kac(x.ad)} <small>${kac(x.kod)} · liste ${tl(x.liste)}</small> ${renkler.length > 1 ? `<select data-takili="renk|${kac(x.anahtar)}" aria-label="Renk">${renkler.map(r => `<option${r === x.renk ? ' selected' : ''}>${kac(r)}</option>`).join('')}</select>` : kac(x.renk)}</td>
+      <td title="Adedi dolaplardan sayılır">${x.adet}</td><td>adet</td><td>${kutu('takili', 'f|' + x.anahtar, x.fiyat, x.ad + ' birim fiyatı')}</td><td>${x.fiyat ? tl(x.adet * x.fiyat) : '—'}</td></tr>`;
+  }).join('');
   if (T.aksesuar.length) satirlar += '<tr class="grupSatir"><th colspan="5">Aksesuar</th></tr>' + T.aksesuar.map((x, i) => {
     const renkler = aksesuarGrubu(x.g)?.[3] || [];
     const renk = renkler.length > 1 ? `<select data-aks="${i}.renk" aria-label="Renk">${renkler.map(r => `<option${r === x.renk ? ' selected' : ''}>${kac(r)}</option>`).join('')}</select>` : '';
@@ -134,10 +173,12 @@ export function teklifGiris(p, fiyat = {}) {
     <table class="maliyetTablo"><thead><tr><th>Kalem</th><th>Miktar</th><th>Birim</th><th>Birim satış fiyatı (TL)</th><th>Tutar</th></tr></thead><tbody>${satirlar || '<tr><td colspan="5">Bu projede fiyatlanacak dolap yok.</td></tr>'}</tbody></table>
     <p class="aciklama">${T.yontem === 'maliyet' ? '<b>Metre fiyatı girilmedi:</b> teklifte mobilya tek kalem olarak “Maliyet” sayfasındaki satış fiyatıyla (maliyet + kâr) yazılıyor. Dolap ve tezgah için metre fiyatı girerseniz döküm metre hesabına döner.'
       : 'Dolaplar genişliklerinin toplamıyla (metre), kapak modeline göre ayrı ayrı fiyatlanır. Fiyatı boş bırakılan dolap kalemi teklifte fiyatsız (—) görünür ve toplama girmez.'}
-      Fiyatı girilmeyen cihaz teklife yazılmaz; fiyatı girilmeyen iç donanım “Dahil” olarak görünür.
+      ${T.girisler.some(k => k.yedek) ? 'Gardırop, vestiyer, banyo ve TV ünitesinde soluk yazılı fiyat mutfak dolabının metre fiyatıdır; kutuya yazınca o ürünün kendi fiyatı geçerli olur.' : ''}
+      Fiyatı girilmeyen cihaz, lavabo ve batarya teklife yazılmaz; fiyatı girilmeyen iç donanım “Dahil” olarak görünür.
       Buradaki satış fiyatları bütün projelerde ortaktır; aksesuar fiyatları bu projeye özeldir. Firma adı, iletişim satırı ve logo “Atölye standartları ve firma bilgisi” penceresinden gelir.</p>
     <div class="kagitAyar">
       ${sayiAlan('nakliye', 'Montaj ve nakliye', a.nakliye, 'TL')}${sayiAlan('iskonto', 'İskonto', a.iskonto, '%')}${sayiAlan('kdv', 'KDV', a.kdv, '%')}
+      ${T.gardVar ? `<label class="alan"><span>Gardırop birimi</span><select data-maliyet="gardBirim" title="Gardırop ve vestiyerin fiyat birimi; her birimin kendi fiyatı saklanır"><option value="0">Metre (mtül)</option><option value="1"${a.gardBirim === 1 ? ' selected' : ''}>Metrekare (ön yüz)</option></select></label>` : ''}
       ${T.aksesuar.length ? sayiAlan('aksIskonto', 'Aksesuar iskontosu', a.aksIskonto, '%') : ''}${sayiAlan('gecerlilik', 'Geçerlilik', a.gecerlilik, 'gün')}
       <label class="alan"><span>Teklif no</span><input type="text" maxlength="24" data-maliyet="no" value="${kac(a.no)}" placeholder="${kac(teklifNo({ ...p, ayar: {} }))}"></label>
       ${metin('teslim', 'Teslim süresi', a.teslim, 'ör. onaydan sonra 4 hafta', 80)}${metin('odeme', 'Ödeme', a.odeme, 'ör. %50 peşin, kalanı teslimde', 200)}${metin('not', 'Not', a.not, 'teklife yazılacak ek not', 400)}
@@ -168,7 +209,7 @@ export function teklifSayfa(p, fiyat = {}, firma = {}, gorsel = '') {
     <table class="tk-bilgi"><tbody>
       <tr><th>Kapak modeli</th><td>Alt: ${kac(stilAdi('kapakModel'))} · Üst: ${kac(stilAdi('kapakModelUst'))} · Boy: ${kac(stilAdi('kapakModelBoy'))}</td></tr>
       <tr><th>Renkler</th><td>${[['kapak', 'Alt kapak'], ['ustKapak', 'Üst kapak'], ['govde', 'Gövde']].map(([a, ad]) => renkKutu(p.renk?.[a]) + ad + (renkAdi(p.renk?.[a]) ? ' (' + kac(renkAdi(p.renk[a])) + ')' : '')).join(' · ')}</td></tr>
-      <tr><th>Tezgah / kulp</th><td>${renkKutu(p.renk?.tezgah)}${kac(tezgahAdi(p, { kodlu: false }))} tezgah · ${kac(kulpSecimAdi(p.ayar?.kulp || 'cubuk', p.ayar))}</td></tr>
+      <tr><th>${T.tezgahVar ? 'Tezgah / kulp' : 'Kulp'}</th><td>${T.tezgahVar ? `${renkKutu(p.renk?.tezgah)}${kac(tezgahAdi(p, { kodlu: false }))} tezgah · ` : ''}${kac(kulpSecimAdi(p.ayar?.kulp || 'cubuk', p.ayar))}</td></tr>
       ${camli ? `<tr><th>Cam</th><td>${kac(camTuru(cam.tur)[1])}${cam.yuzey !== 'duz' && !camOpak(cam.tur) ? ' · ' + kac(CAM_YUZEYLERI.find(y => y[0] === cam.yuzey)[1]) + ' yüzey' : ''}</td></tr>` : ''}</tbody></table>`);
 
   // Proje çizimleri: her oda için plan ve duvar görünüşleri (sayfa başına iki çizim)
@@ -185,10 +226,10 @@ export function teklifSayfa(p, fiyat = {}, firma = {}, gorsel = '') {
 
   // Ölçü listesi: sayfa başına 30 satır; aksesuar tablosu son sayfaya (sığmazsa yeni sayfaya)
   const olcu = olcuSatirlari(p), SATIR = 30;
-  const aksTablo = T.aksesuar.length ? `<h2>Aksesuarlar</h2><table class="tk-tablo"><thead><tr><th>Ürün</th><th>Kod / renk</th><th>Adet</th></tr></thead><tbody>${T.aksesuar.map(x => `<tr><td>${kac(x.ad)}</td><td>${kac([x.kod, x.renk].filter(Boolean).join(', ') || '—')}</td><td>${x.adet}</td></tr>`).join('')}</tbody></table>` : '';
+  const aksSay = T.aksesuar.length + T.takilar.length, aksTablo = aksSay ? `<h2>Aksesuarlar</h2><table class="tk-tablo"><thead><tr><th>Ürün</th><th>Kod / renk</th><th>Adet</th></tr></thead><tbody>${[...T.aksesuar, ...T.takilar].map(x => `<tr><td>${kac(x.ad)}</td><td>${kac([x.kod, x.renk].filter(Boolean).join(', ') || '—')}</td><td>${x.adet}</td></tr>`).join('')}</tbody></table>` : '';
   const olcuSayfa = Math.max(1, Math.ceil(olcu.length / SATIR));
   for (let n = 0; n < olcuSayfa; n++) {
-    const dilim = olcu.slice(n * SATIR, (n + 1) * SATIR), son = n === olcuSayfa - 1, sigar = son && dilim.length + T.aksesuar.length + 4 <= SATIR;
+    const dilim = olcu.slice(n * SATIR, (n + 1) * SATIR), son = n === olcuSayfa - 1, sigar = son && dilim.length + aksSay + 4 <= SATIR;
     sayfa('ÖLÇÜ LİSTESİ', `${n ? '' : '<h2>Modüller</h2>'}<table class="tk-tablo"><thead><tr><th>Yer</th><th>Modül</th><th>G × Y × D (cm)</th><th>Kapak</th><th>Renk</th></tr></thead><tbody>`
       + (dilim.map(s => `<tr><td>${kac(s.yer)}</td><td>${kac(s.ad)}</td><td>${s.olcu}</td><td>${kac(s.kapak)}</td><td>${renkKutu(s.renk) || '—'}</td></tr>`).join('') || '<tr><td colspan="5">Bu projede dolap yok.</td></tr>') + '</tbody></table>' + (sigar ? aksTablo : ''));
     if (son && !sigar && aksTablo) sayfa('ÖLÇÜ LİSTESİ', aksTablo);
@@ -197,7 +238,7 @@ export function teklifSayfa(p, fiyat = {}, firma = {}, gorsel = '') {
   // Fiyat dökümü, toplamlar ve şartlar: uzun dökümde toplam ve şartlar ayrı sayfaya geçer
   const satir = k => `<tr><td>${kac(k.ad)}</td><td>${k.eksi ? '' : sayi(k.miktar)}</td><td>${k.birim}</td><td>${k.eksi ? '' : k.fiyat ? tl(k.fiyat) : '—'}</td><td>${k.fiyat ? tl(k.tutar) : k.grup === 'İç donanım' ? 'Dahil' : '—'}</td></tr>`;
   // fiyatı girilmemiş cihaz teklife yazılmaz (kapsam dışı); fiyatsız iç donanım dolap fiyatına dahildir
-  const dokum = T.kalemler.filter(k => k.fiyat || k.grup !== 'Cihazlar');
+  const dokum = T.kalemler.filter(k => k.fiyat || !['Cihazlar', 'Lavabo ve batarya'].includes(k.grup));
   const KALEM = 26, parca = [];
   for (let i = 0; i < Math.max(1, dokum.length); i += KALEM) parca.push(dokum.slice(i, i + KALEM));
   // son sayfaya toplamlar, şartlar ve onay da sığmalı: kalem ve şart satırlarının toplam yükü 15 satırı aşarsa bunlar yeni sayfaya geçer
@@ -208,7 +249,7 @@ export function teklifSayfa(p, fiyat = {}, firma = {}, gorsel = '') {
         <tr><th>KDV %${sayi(a.kdv)}</th><td>${tl(T.kdv)}</td></tr><tr class="tk-genel"><th>Genel toplam</th><td>${tl(T.genelToplam)}</td></tr></tbody></table>
       <h2>Şartlar</h2><table class="tk-bilgi"><tbody><tr><th>Geçerlilik</th><td>Bu teklif ${sayi(a.gecerlilik, 0)} gün geçerlidir.</td></tr>
         ${a.teslim ? `<tr><th>Teslim süresi</th><td>${kac(a.teslim)}</td></tr>` : ''}${a.odeme ? `<tr><th>Ödeme</th><td>${kac(a.odeme)}</td></tr>` : ''}${a.not ? `<tr><th>Not</th><td>${kac(a.not)}</td></tr>` : ''}
-        <tr><th>Kapsam</th><td>Beyaz eşya, ankastre cihazlar, evye ve batarya fiyat dökümünde fiyatıyla yazmıyorsa teklife dahil değildir. Ölçü, renk ve malzeme bu dosyadaki tasarıma göredir; değişiklikte fiyat yeniden hesaplanır.</td></tr></tbody></table>
+        <tr><th>Kapsam</th><td>Beyaz eşya, ankastre cihazlar, evye, lavabo ve batarya fiyat dökümünde fiyatıyla yazmıyorsa teklife dahil değildir. Ölçü, renk ve malzeme bu dosyadaki tasarıma göredir; değişiklikte fiyat yeniden hesaplanır.</td></tr></tbody></table>
       <div class="tk-onay"><div>Firma onayı</div><div>Müşteri onayı</div></div>`;
   parca.forEach((kl, i) => {
     const son = i === parca.length - 1;

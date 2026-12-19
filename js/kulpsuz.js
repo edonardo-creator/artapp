@@ -84,6 +84,7 @@ export function kendinKenari(secim, tur, el, mentese) {
   const s = secim?.[tur === 'cekmece' || tur === 'makine' ? 'cekmece' : 'kapak'], yan = mentese === 'sol' ? 'sag' : mentese === 'sag' ? 'sol' : '';
   if (tur === 'cekmece' || tur === 'makine') return s === 'alt' ? 'alt' : 'ust';
   if (tur === 'kalkar') return 'alt';
+  if (tur === 'duser') return 'ust';
   if (s === 'ust' || s === 'alt') return s;
   return (s === 'yan' || el === 'orta') && yan ? yan : el === 'alt' ? 'alt' : 'ust';
 }

@@ -6,13 +6,14 @@
 //   Dönüştürme      hazır dolabı (alt, üst, boy dolap, kiler, gardırop, açık raf, şişelik) aynı düzende özel modüle çevirir.
 import { AGACLI, IC_DONANIM, SURGULER, LAVABOLAR, USTLER, alanlar, TANIM, parcalar, ozelYerlesim, OZEL_TURLER, OZEL_SINIR, BOLMELI, BAZA, T, projeAyarla, donanimAdi, kulpYerleri } from './moduller.js';
 import { yerYaz, yerAyna } from './kulpyer.js';
+import { aksAdi } from './dolapaksesuar.js';
 import { modulKesimi } from './kesim.js';
 import { hirdavatListesi } from './maliyet.js';
 import { parcaRengi } from './ortak.js';
 
 const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const YAZI = 'font-family="system-ui,Segoe UI,sans-serif"';
-const YAPRAK = ['tur', 'raf', 'aski', 'adet', 'mentese', 'kulpYer', 'don', 'donAdet'];
+const YAPRAK = ['tur', 'raf', 'aski', 'adet', 'mentese', 'kulpYer', 'don', 'donAdet', 'aks'];
 export const TEK_ON = { kapak1: 'Tek kapak', kapak2: 'Çift kapak', cam1: 'Camlı tek kapak', cam2: 'Camlı çift kapak', ayna1: 'Aynalı tek kapak', ayna2: 'Aynalı çift kapak' }; // bölmeleri örten ön yüzler
 export const TEK_ON_MODUL = { ...TEK_ON, ...Object.fromEntries(Object.entries(SURGULER).map(([k, v]) => [k, v[0]])) }; // sürgü yalnızca modülün bütününde
 const listeAnahtari = derin => derin % 2 === 0 ? 'satirlar' : 'sutunlar'; // derin: listenin ağaçtaki derinliği (0: modülün satırları)
@@ -38,7 +39,7 @@ export function dugumBul(m, yol) {
   return null;
 }
 const ustYolu = yol => String(yol).split('.').slice(0, -1).join('.');
-const yaprakKopya = d => { const y = {}; for (const a of YAPRAK) if (d[a] != null && d[a] !== false && d[a] !== '') y[a] = d[a]; if (!y.tur) y.tur = 'acik'; return y; };
+const yaprakKopya = d => { const y = {}; for (const a of YAPRAK) if (d[a] != null && d[a] !== false && d[a] !== '') y[a] = d[a]; if (y.aks) y.aks = JSON.parse(JSON.stringify(y.aks)); if (!y.tur) y.tur = 'acik'; return y; };
 // Ağaçtaki hücre sayısı (çizimin yaptığı gibi: iki ve daha çok alt bölmesi olan bölme bölünmüş sayılır)
 const hamSay = (liste, derin) => liste.reduce((t, s) => {
   const alt = s && s[listeAnahtari(derin + 1)];
@@ -57,11 +58,11 @@ export function bol(m, yol, yon, n = 2) {
   if ((yon === 'ust') === (b.derin % 2 === 0)) {
     if (b.liste.length + n - 1 > OZEL_SINIR.cocuk) return null;
     const k = boyAnahtari(b.derin), boy = Number(b.dugum[k]) || 0;
-    b.liste.splice(b.i, 1, ...Array.from({ length: n }, (_, j) => ({ ...yap, ...(boy > 0 ? { [k]: Math.round(boy / n) } : {}), ...(j === 0 && b.dugum.levhasiz ? { levhasiz: true } : {}) })));
+    b.liste.splice(b.i, 1, ...Array.from({ length: n }, (_, j) => ({ ...yap, ...(boy > 0 ? { [k]: Math.round(boy / n) } : {}), ...(j === 0 && b.dugum.levhasiz ? { levhasiz: true } : {}), ...(j && yap.aks ? { aks: undefined } : {}) })));
     return String(yol);
   }
   if (b.derin + 2 > OZEL_SINIR.derin) return null;
-  b.dugum[listeAnahtari(b.derin + 1)] = Array.from({ length: n }, () => ({ ...yap }));
+  b.dugum[listeAnahtari(b.derin + 1)] = Array.from({ length: n }, (_, j) => ({ ...yap, ...(j && yap.aks ? { aks: undefined } : {}) })); // takılı ürünler ilk bölmede kalır
   return yol + '.0';
 }
 
@@ -123,7 +124,7 @@ export function ozellikVer(m, yol, alan, deger) {
     case 'aski': return deger ? (d.aski = true, true) : sil_('aski');
     case 'mentese': return deger === 'sol' || deger === 'sag' ? (d.mentese = deger, true) : sil_('mentese');
     case 'levhasiz': if (!b.liste || b.i < 1) return false; return deger ? (d.levhasiz = true, true) : sil_('levhasiz');
-    case 'don': if (!IC_DONANIM[deger]) { delete d.donAdet; return sil_('don'); } d.don = deger; delete d.raf; if (['cekaski', 'asansor', 'kanca', 'makine', 'utu'].includes(deger)) delete d.aski; return true; // donanım rafın ve borunun yerini alır
+    case 'don': if (!IC_DONANIM[deger]) { delete d.donAdet; return sil_('don'); } d.don = deger; delete d.raf; delete d.aks; if (['cekaski', 'asansor', 'kanca', 'makine', 'utu', 'somine'].includes(deger)) delete d.aski; return true; // donanım rafın ve borunun yerini alır
     case 'donAdet': d.donAdet = Math.max(1, Math.min(6, Math.round(Number(deger) || 1))); return true;
     case 'onYuz': return (yol === '' || yol == null ? TEK_ON_MODUL : TEK_ON)[deger] ? (d.onYuz = deger, true) : sil_('onYuz');
   }
@@ -254,12 +255,12 @@ function olcuDusey(kenarlar, x, fs, solda = true) {
   return `<g stroke="#5b6773" stroke-width="${n1(fs * 0.06)}" fill="#1b2530" text-anchor="middle">${s}</g>`;
 }
 // Teknik resimde parçanın dolgu rengi (malzemeye göre; baskıda okunur)
-const TR_RENK = { govde: '#efe9dd', kapak: '#ffffff', baza: '#a3a9b0', cam: '#cfe4ea', ayna: '#dbe7ea', kulp: '#4f5761', inox: '#b5bbc1', seramik: '#f4f6f7', kumas: '#d9d2c3', isik: '#fff3c4', koyu: '#3a3d42', siyah: '#2e3135' };
+const TR_RENK = { govde: '#efe9dd', kapak: '#ffffff', baza: '#a3a9b0', cam: '#cfe4ea', ayna: '#dbe7ea', kulp: '#4f5761', inox: '#b5bbc1', seramik: '#f4f6f7', kumas: '#d9d2c3', isik: '#fff3c4', alev: '#f6c58f', koyu: '#3a3d42', siyah: '#2e3135' };
 const trRenk = q => TR_RENK[q.mat] || '#e7e3da';
 const kutuMu = q => !q.sekil && [q.x, q.y, q.z, q.sx, q.sy, q.sz].every(Number.isFinite) && q.sx > 0 && q.sy > 0 && q.sz > 0;
 const dik = (x, y, w, h, dolgu, cizgi, kalin, ek = '') => `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" fill="${dolgu}" stroke="${cizgi}" stroke-width="${kalin}"${ek}/>`;
-const ON_AD = { acik: 'Açık', kapak1: 'Tek kapak', kapak2: 'Çift kapak', cam1: 'Camlı tek', cam2: 'Camlı çift', cam: 'Camlı', cekmece: 'Çekmece', ayna1: 'Aynalı tek', ayna2: 'Aynalı çift', devrik: 'Devrik kapak' };
-const donAdi = o => !o.don ? '' : o.don === 'cekmece' ? `${o.donAdet} iç çekmece` : IC_DONANIM[o.don].replace(/ \(.*/, '').toLocaleLowerCase('tr');
+const ON_AD = { acik: 'Açık', kapak1: 'Tek kapak', kapak2: 'Çift kapak', cam1: 'Camlı tek', cam2: 'Camlı çift', cam: 'Camlı', cekmece: 'Çekmece', ayna1: 'Aynalı tek', ayna2: 'Aynalı çift', devrik: 'Devrik kapak', duser: 'Düşer kapak', kalkar: 'Kalkar kapak' };
+const donAdi = o => !o.don ? (!o.aks ? '' : o.aks.length > 1 ? `${o.aks.length} aksesuar` : aksAdi(o.aks[0])) : o.don === 'cekmece' ? `${o.donAdet} iç çekmece` : IC_DONANIM[o.don].replace(/ \(.*/, '').toLocaleLowerCase('tr');
 // Hücrenin kısa tanımı (tahtada ve iç düzen görünüşünde)
 export function hucreAdi(o) {
   if (o.ortulu) return ['İç bölme', donAdi(o), o.raf ? `${o.raf} raf` : '', o.aski ? 'askı' : ''].filter(Boolean).join(' · ');
@@ -405,7 +406,7 @@ export function tahtaPanel(m, secili, { yeni = false, notlar = [] } = {}) {
   if (yeni) h += sec('sinif', 'Tür', TANIM[m.tip].sinif, { alt: 'Alt dolap (tezgah altı)', ust: 'Üst dolap (duvara asılı)', boy: 'Boy dolap' });
   h += say('w', 'Genişlik', m.w, ' min="150"') + say('h', 'Yükseklik', m.h, ' min="150"') + say('d', 'Derinlik', m.d, ' min="150"');
   h += sec('onYuz.', 'Tek ön yüz', m.onYuz || '', { '': 'Yok', ...TEK_ON_MODUL }, ' title="Bütün modülü örten kapak: bölmeler yalnızca iç düzen olur (gardırop). Sürgülü kapakta raylar için iç derinlik 80 mm azalır."')
-    + (al.lavabo ? sec('lavabo', 'Lavabo', m.lavabo || '', { '': 'Yok', ...Object.fromEntries(Object.entries(LAVABOLAR).map(([k, v]) => [k, v[0]])) }) + (m.lavabo ? '' : sec('ustu', 'Üstü', m.ustu || '', { '': 'Gövde', ...USTLER })) : '') + `</div>`;
+    + (al.lavabo ? sec('lavabo', 'Lavabo', m.lavabo || '', { '': 'Yok', ...Object.fromEntries(Object.entries(LAVABOLAR).map(([k, v]) => [k, v[0]])) }) + (m.lavabo ? '' : sec('ustu', 'Üstü', m.ustu || '', { '': 'Gövde', ...USTLER })) : '') + (al.ustu ? sec('ustu', 'Üstü', m.ustu || '', { '': 'Gövde', ...USTLER }) : '') + `</div>`;
   const yolAdi = y => y === '' ? 'Modülün tamamı' : 'Bölme ' + y.split('.').map(v => Number(v) + 1).join(' › ');
   const b = secili !== '' ? dugumBul(m, secili) : null;
   if (hucre) {
@@ -415,6 +416,7 @@ export function tahtaPanel(m, secili, { yeni = false, notlar = [] } = {}) {
     if ((hucre.tur === 'cekmece' || hucre.tur === 'devrik') && !hucre.ortulu) h += sec('adet', hucre.tur === 'devrik' ? 'Kapak sayısı' : 'Çekmece sayısı', hucre.adet, { 1: '1', 2: '2', 3: '3', 4: '4', 5: '5' });
     else h += sec('don', 'İç donanım', hucre.don || '', { '': 'Yok', ...IC_DONANIM }, ' title="Bölmenin içine takılan hazır donanım; rafların yerini alır"') + (hucre.don === 'cekmece' ? sec('donAdet', 'İç çekmece sayısı', hucre.donAdet, { 1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6' }) : '')
       + (hucre.don ? '' : sec('raf', 'Raf', hucre.raf, { 0: 'Yok', 1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8' }))
+      + (hucre.don ? '' : (hucre.aks ? `<p class="ipucu kisa">Takılı: ${hucre.aks.map(aksAdi).join(', ')}</p>` : '') + '<button type="button" class="tam" data-th-is="aksesuar" title="Bu bölmeye ölçüsü uyan katalog ürünlerini gösterir">Katalogdan aksesuar…</button>')
       + `<label class="onay"><input type="checkbox" data-th="aski"${hucre.aski ? ' checked' : ''}> <span>Askı borusu</span></label>`;
     if (hucre.kapak === 1) h += sec('mentese', 'Menteşe', hucre.mentese || '', { '': 'Modülün ayarı', sol: 'Solda', sag: 'Sağda' });
   } else if (bolge) {

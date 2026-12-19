@@ -15,7 +15,7 @@
 //   yon   dikey | yatay | yok (ön yüzün alışılmış duruşu)
 import { kulpBilgisi, kulpEni } from './kulplar.js';
 
-export const KULP_TURLERI = { kapak: 'Kapaklar', kalkar: 'Yukarı açılan kapak', cekmece: 'Çekmeceler', makine: 'Makine önü' };
+export const KULP_TURLERI = { kapak: 'Kapaklar', kalkar: 'Yukarı açılan kapak', duser: 'Aşağı açılan kapak', cekmece: 'Çekmeceler', makine: 'Makine önü' };
 const YAN = new Set(['tutma', 'mentese', 'sol', 'sag', 'orta']), DIK = new Set(['el', 'ters', 'ust', 'alt', 'orta']), YON = new Set(['dikey', 'yatay']);
 export const PAY_UC = 40, PAY_EN = 34; // verilmemiş uzaklıklar: kulbun ucu 40, ortası 34 mm (öteden beri kullanılan kapak kulpu yeri)
 const pay = v => v === '' || v == null || !Number.isFinite(Number(v)) ? null : Math.max(0, Math.min(3000, Math.round(Number(v) * 10) / 10));

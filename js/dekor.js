@@ -514,7 +514,7 @@ export function dekorUret(p) {
 
   // --- Raf ve vitrin içi; vitrin ışığı ---
   if (A.raf || A.vitrin) for (const m of p.moduller) {
-    if (!['ust_acik', 'ust_cam', 'ust_kavis_acik'].includes(m.tip) && !(m.tip === 'boy_kiler' && false)) continue;
+    if (!['ust_acik', 'ust_cam', 'ust_kavis_acik', 'tv_kutu', 'tv_kitap', 'tv_vitrin'].includes(m.tip) && !(m.tip === 'boy_kiler' && false)) continue;
     const ps = parcalar(m).filter(q => !q.sekil && q.mat === 'govde' && Number.isFinite(q.sy) && q.sy <= 30 && q.sx > 150 && q.sz > 120).sort((x, y) => x.y - y.y);
     if (ps.length < 2) continue;
     const C = Cizer(liste, DUVAR_LISTE.includes(m.duvar) ? m.duvar : '');
@@ -537,7 +537,7 @@ export function dekorUret(p) {
   }
 
   // --- TV ünitesinin üstü: iki uçta birer eşya (ortası televizyon için boş) ---
-  if (A.masa) for (const k of kutular.filter(q => q.m.tip === 'alt_tv')) {
+  if (A.masa) for (const k of kutular.filter(q => q.m.tip === 'alt_tv' || /^tv_(alt|asma|cekmece|somine)$/.test(q.m.tip))) {
     const dv = DUVAR_LISTE.includes(k.m.duvar) ? k.m.duvar : '', C = Cizer(liste, dv), xBoy = k.x1 - k.x0 >= k.z1 - k.z0;
     const F = xBoy ? cerceve(k.x0, k.z0, [1, 0], [0, 1]) : cerceve(k.x0, k.z0, [0, 1], [1, 0]), L = xBoy ? k.x1 - k.x0 : k.z1 - k.z0, D = xBoy ? k.z1 - k.z0 : k.x1 - k.x0;
     if (L < 900 || D < 250) continue;

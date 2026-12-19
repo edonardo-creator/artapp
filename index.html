@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '18.12.2026 20:58';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '19.12.2026 11:15';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
@@ -78,6 +78,7 @@
     <div id="vitrinCubuk" role="toolbar" aria-label="Müşteri gösterimi">
       <span class="vt-etiket">Müşteri gösterimi</span>
       <button data-vt="acik" class="vt-genis" aria-pressed="false" title="Kapaklar ve kapılar açık, çekmeceler çekilmiş gösterilir"><svg class="ik" aria-hidden="true"><use href="#i-modul"/></svg><span>Kapakları aç</span></button>
+      <button data-vt="aksesuar" class="vt-genis" aria-pressed="false" title="Kapaklar gizlenir; askı asansörü, pantolonluk, sepet ve çekmeceler sırayla açılıp kapanır"><svg class="ik" aria-hidden="true"><use href="#i-ayar"/></svg><span>Aksesuarları göster</span></button>
       <button data-vt="aksam" class="vt-genis" aria-pressed="false" title="Gün ışığı kısılır, lambalar yanar"><svg class="ik" aria-hidden="true"><use href="#i-ay"/></svg><span>Akşam</span></button>
       <button data-vt="foto" class="vt-genis" aria-pressed="false" title="Ekrandaki bakış fotoğraf gibi çizilir; kamerayı oynatınca yeniden çekilir"><svg class="ik" aria-hidden="true"><use href="#i-kamera"/></svg><span>Fotoğraf</span></button>
       <button data-vt="cik" class="ana" title="Çizime döner (Esc)">Gösterimden çık</button>
@@ -193,6 +194,7 @@
         <div class="cubuk-grup g-cip">
           <label class="cip" title="Kapak ve çekmece önleri gizlenir; dolap içi görünür"><input id="kapakGizle" type="checkbox"><span>Kapaksız</span></label>
           <label class="cip" title="Kapaklar ve kapılar açık, çekmeceler çekilmiş gösterilir"><input id="kapakAcik" type="checkbox"><span>Açık</span></label>
+          <label class="cip" title="Kapaklar gizlenir; askı asansörü, pantolonluk, sepet, ayakkabılık ve çekmeceler sırayla açılıp kapanır"><input id="aksOynat" type="checkbox"><span>▶ Aksesuar</span></label>
           <label class="cip" title="Duvar boyunca ölçü zincirleri"><input id="olculer" type="checkbox" checked><span>Ölçüler</span></label>
           <label class="cip" title="Kapakların açılış yönü üçgenle gösterilir"><input id="acilis" type="checkbox"><span>Açılış</span></label>
           <label class="cip" title="Gün ışığı kısılır, lambalar yanar"><input id="aksam" type="checkbox"><span>Akşam</span></label>
@@ -276,6 +278,7 @@
     <button data-sayfa="gorunum"><svg class="ik" aria-hidden="true"><use href="#i-renk"/></svg><span>Görünüm</span></button>
     <button data-sayfa="ozellik"><svg class="ik" aria-hidden="true"><use href="#i-ayar"/></svg><span>Özellikler</span></button>
     <button data-vt="acik" class="yalniz-vitrin" aria-pressed="false"><svg class="ik" aria-hidden="true"><use href="#i-modul"/></svg><span>Kapaklar</span></button>
+    <button data-vt="aksesuar" class="yalniz-vitrin" aria-pressed="false"><svg class="ik" aria-hidden="true"><use href="#i-ayar"/></svg><span>Aksesuar</span></button>
     <button data-vt="aksam" class="yalniz-vitrin" aria-pressed="false"><svg class="ik" aria-hidden="true"><use href="#i-ay"/></svg><span>Akşam</span></button>
     <button data-vt="foto" class="yalniz-vitrin" aria-pressed="false"><svg class="ik" aria-hidden="true"><use href="#i-kamera"/></svg><span>Fotoğraf</span></button>
   </nav>
@@ -411,8 +414,9 @@
       <p class="ipucu" id="akBaslik"></p>
       <div class="secici sar" id="akGrup"></div>
       <input type="search" id="akAra" placeholder="Ürün adı, kod ya da ölçü ara" aria-label="Katalogda ara" autocomplete="off">
+      <div id="akUst"></div>
       <div class="akListe" id="akListe"></div>
-      <h3>Projedeki aksesuarlar</h3>
+      <h3 id="akSeciliBaslik">Projedeki aksesuarlar</h3>
       <div class="akListe kisa" id="akSecili"></div>
       <div class="dugmeler"><button value="kapat">Kapat</button></div>
     </form>

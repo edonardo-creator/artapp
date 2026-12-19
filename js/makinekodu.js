@@ -179,7 +179,7 @@ export function levhaProgrami(lv, o = {}) {
         if (yuva && o.mentese === false) { atlanan.push({ parca: pi, ad: adi, neden: 'CNC\'de açılmıyor (işleme kuralı); yeri işleme föyünde, elde ya da menteşe makinesinde açılır' }); continue; }
         const der = !i.der || i.der >= lv.lz ? lv.lz : i.der, nokta = T(i.x, i.y), mt = M.matkaplar.find(m => Math.abs(m.cap - i.cap) < 0.05);
         if (mt) { const es = delikler.find(d => d.mt === mt && d.pi === pi && Math.abs(d.nokta[0] - nokta[0]) < 0.05 && Math.abs(d.nokta[1] - nokta[1]) < 0.05); if (es) es.der = Math.max(es.der, der); else { delikler.push({ mt, nokta, der, pi }); sayim.delik++; } } // aynı yerdeki ikinci delik: bir kez, derini
-        else if ((o.cep || (yuva && o.mentese)) && i.cap > M.freze.cap - 0.05) { cepler.push({ nokta, R: i.cap / 2, der }); sayim.cep++; }
+        else if ((o.cep || i.ac === 'kablo deliği' || (yuva && o.mentese)) && i.cap > M.freze.cap - 0.05) { cepler.push({ nokta, R: i.cap / 2, der }); sayim.cep++; }
         else atlanan.push({ parca: pi, ad: adi, neden: i.cap > M.freze.cap ? 'makinede bu çapta matkap yok; frezeyle oyma kapalı' : 'makinede bu çapta matkap yok' });
       } else if (i.t === 'kanal') {
         const yatay = i.x1 - i.x0 >= i.y1 - i.y0, L = yatay ? P.boy : P.en, a0 = yatay ? i.x0 : i.y0, a1 = yatay ? i.x1 : i.y1, b0 = yatay ? i.y0 : i.x0, b1 = yatay ? i.y1 : i.x1;

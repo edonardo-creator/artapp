@@ -21,11 +21,12 @@ export function yon(m) {
 
 // three.js grubu için konum ve Y dönüşü
 export function donusum(m, oda) {
+  const o = m.one || 0; // duvardan öne pay: TV arka panelinin önünde duran modül
   switch (m.duvar) {
-    case 'arka': return { p: [m.x, m.y, 0], r: 0 };
-    case 'sol': return { p: [0, m.y, m.x + m.w], r: Math.PI / 2 };
-    case 'sag': return { p: [oda.w, m.y, m.x], r: -Math.PI / 2 };
-    case 'on': return { p: [m.x + m.w, m.y, oda.d], r: Math.PI };
+    case 'arka': return { p: [m.x, m.y, o], r: 0 };
+    case 'sol': return { p: [o, m.y, m.x + m.w], r: Math.PI / 2 };
+    case 'sag': return { p: [oda.w - o, m.y, m.x], r: -Math.PI / 2 };
+    case 'on': return { p: [m.x + m.w, m.y, oda.d - o], r: Math.PI };
     default:
       switch (m.rot || 0) {
         case 1: return { p: [m.x, m.y, m.z + m.w], r: Math.PI / 2 };
@@ -41,10 +42,11 @@ export function kutu(m, oda, ek = 0) {
   if (m.tip.endsWith('_lkose')) ek = 0; // L köşede kapaklar kare alanın içinde kalır
   let x0, x1, z0, z1;
   const y = yon(m);
-  if (m.duvar === 'arka') { x0 = m.x; x1 = m.x + m.w; z0 = 0; z1 = m.d; }
-  else if (m.duvar === 'sol') { x0 = 0; x1 = m.d; z0 = m.x; z1 = m.x + m.w; }
-  else if (m.duvar === 'sag') { x0 = oda.w - m.d; x1 = oda.w; z0 = m.x; z1 = m.x + m.w; }
-  else if (m.duvar === 'on') { x0 = m.x; x1 = m.x + m.w; z0 = oda.d - m.d; z1 = oda.d; }
+  const o = m.one || 0;
+  if (m.duvar === 'arka') { x0 = m.x; x1 = m.x + m.w; z0 = o; z1 = o + m.d; }
+  else if (m.duvar === 'sol') { x0 = o; x1 = o + m.d; z0 = m.x; z1 = m.x + m.w; }
+  else if (m.duvar === 'sag') { x0 = oda.w - o - m.d; x1 = oda.w - o; z0 = m.x; z1 = m.x + m.w; }
+  else if (m.duvar === 'on') { x0 = m.x; x1 = m.x + m.w; z0 = oda.d - o - m.d; z1 = oda.d - o; }
   else if (y % 2 === 0) { x0 = m.x; x1 = m.x + m.w; z0 = m.z; z1 = m.z + m.d; }
   else { x0 = m.x; x1 = m.x + m.d; z0 = m.z; z1 = m.z + m.w; }
   if (y === 0) z1 += ek; else if (y === 1) x1 += ek; else if (y === 2) z0 -= ek; else x0 -= ek;
@@ -89,6 +91,8 @@ export function kesisir(a, b) {
 const KERTILMEZ = new Set(['alt_firin', 'alt_bulasik', 'alt_ocak', 'alt_evye', 'boy_firin', 'buzdolabi', 'boy_ankastre', 'davlumbaz', 'davlumbaz_ada', 'ust_mikro', 'alt_camasir', 'alt_sarap', 'alt_solo', 'boy_camasir']);
 export const engelMi = m => m.tip === 'kolon' || m.tip === 'kiris';
 export const kertilirMi = m => /^(alt|ust|boy)_/.test(m.tip) && !KERTILMEZ.has(m.tip);
+// TV arka paneli duvar kaplaması gibidir: aynı duvardaki dolap, raf ve televizyon onun önünde durabilir (çakışma sayılmaz)
+export const panelCifti = (a, b) => a.duvar === b.duvar && a.duvar !== 'ada' && (a.tip === 'tv_panel') !== (b.tip === 'tv_panel') && [a, b].every(m => ['alt', 'ust', 'boy', 'dekor'].includes(TANIM[m.tip].sinif));
 const kertmeCifti = (a, b) => (engelMi(a) && kertilirMi(b)) || (engelMi(b) && kertilirMi(a));
 
 // Tesisat noktaları (priz, anahtar, su, gider, doğalgaz) duvardaki işaretlerdir: hiçbir şeyle çakışmış sayılmaz.
@@ -99,7 +103,7 @@ export const tesisatMi = m => TESISAT.has(m.tip);
 export function cakisanlar(m, moduller, oda, kati = false) {
   if (tesisatMi(m)) return [];
   const a = kutu(m, oda, KAPAK_K);
-  return moduller.filter(o => o.id !== m.id && !tesisatMi(o) && (kati || !kertmeCifti(m, o)) && kesisir(a, kutu(o, oda, KAPAK_K)));
+  return moduller.filter(o => o.id !== m.id && !tesisatMi(o) && !panelCifti(m, o) && (kati || !kertmeCifti(m, o)) && kesisir(a, kutu(o, oda, KAPAK_K)));
 }
 
 export function serbestMi(m, moduller, oda, kati = false) {

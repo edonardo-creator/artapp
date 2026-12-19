@@ -538,6 +538,32 @@ dialog .form { margin-top: 4px; }
 .akSatir div { display: grid; gap: 1px; min-width: 0; }
 .akSatir b { font-size: 13px; font-weight: 600; }
 .akSatir em { font-style: normal; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.akUrun summary:has(> button) { padding-right: 70px; position: relative; }
+.akUrun summary > button { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: auto; padding: 0 12px; }
+.akUrun.uymaz summary { opacity: .62; }
+.akUrun summary strong { color: var(--yazi, inherit); font-weight: 600; }
+.akBolme { display: grid; grid-template-columns: minmax(90px, 150px) 1fr; gap: 12px; align-items: start; margin: 8px 0; }
+.akBolme > div { display: grid; gap: 4px; justify-items: start; font-size: 13px; }
+.akBolme > div span { font-size: 12px; color: var(--soluk); }
+.akBolme .mini, #akUst > .mini { width: auto; height: auto; padding: 4px 10px; }
+.akBolme svg { width: 100%; max-height: 190px; display: block; }
+.akBolme svg rect, .akBolme svg path { fill: var(--yuzey); stroke: var(--cizgi-koyu); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.akBolme svg .akGovde { fill: var(--panel-2); }
+.akBolme svg [data-ak-yol] { cursor: pointer; outline: none; }
+.akBolme svg [data-ak-yol]:hover rect, .akBolme svg [data-ak-yol]:focus-visible rect { stroke: var(--vurgu); stroke-width: 2px; }
+.akBolme svg [aria-pressed=true] rect { fill: var(--vurgu-acik); stroke: var(--vurgu); stroke-width: 2.5px; }
+.akBolme svg .kapali { opacity: .45; }
+.akBolme svg text { fill: currentColor; font-weight: 650; pointer-events: none; }
+.akListe .akSatir.akTakili { grid-template-columns: 40px 1fr auto; align-items: start; }
+.akTakili > img { width: 40px; height: 40px; object-fit: contain; border-radius: 6px; background: #fff; border: 1px solid var(--cizgi); }
+.akAyar { display: flex !important; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 3px; font-size: 12px; color: var(--soluk); }
+.akAyar .mini { width: auto; padding: 0 8px; }
+.akAyar input { width: 64px; }
+.akTakili .sorun { color: var(--uyari, #b3401f); }
+.akOzet { list-style: none; margin: 0 0 8px; padding: 0; font-size: 12.5px; }
+.akOzet li { display: flex; gap: 6px; align-items: baseline; padding: 3px 0; border-bottom: 1px solid var(--cizgi); }
+.akOzet small { color: var(--soluk); white-space: nowrap; }
+.akOzet em { margin-left: auto; font-style: normal; white-space: nowrap; }
 #foto { width: min(96vw, 1100px); }
 .fotoAyar { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 10px; }
 .fotoAyar .alan { display: flex; align-items: center; gap: 8px; margin: 0; }

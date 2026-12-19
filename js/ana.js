@@ -1,5 +1,5 @@
 // Uygulama durumu, arayüz ve kayıt.
-import { surguUyarla, OZEL_TURLER, LAVABOLAR, USTLER, AGACLI, MOBILYA, ozelOnCizgileri, ozelYerlesim, KATALOG, TANIM, yeniModul, yeniKimlik, alanlar, parcalar, standartAyarla, projeAyarla, KAPAK_MODELLERI, STANDART_SINIR, STANDART_VARSAYILAN, UST_HAT, ALT_DERIN, OLCU_SURUM } from './moduller.js';
+import { aksDene, aksSec, aksTak, aksUyarla, donCevir, hucreOlcusu, bolmeDugumu, IC_DONANIM, KAPAK_K, surguUyarla, OZEL_TURLER, LAVABOLAR, USTLER, AGACLI, MOBILYA, ozelOnCizgileri, ozelYerlesim, KATALOG, TANIM, yeniModul, yeniKimlik, alanlar, parcalar, standartAyarla, projeAyarla, KAPAK_MODELLERI, STANDART_SINIR, STANDART_VARSAYILAN, UST_HAT, ALT_DERIN, OLCU_SURUM } from './moduller.js';
 import { SABIT, tezgahlar, supurgelikler } from './ortak.js';
 import { YAPI, yapiMi, yuzeyMi, gozCevir, gorunurlukListesi, gizliSay, yuzeyKoseleri } from './gorunurluk.js';
 import { DUVARLAR, DUVAR_LISTE, xEksenli, duvarBoyu, bosYerBul, tasimaCoz, uyarilar, kutu, boslukDoldur, serbestMi, bitisParcalari, bosAraliklar, yukseklikHizala, hizalamayiUygula, EGIK_OLUR } from './yerlesim.js';
@@ -23,6 +23,7 @@ const OCAKLAR = { gaz4: 'Gazlı, 4 gözlü', gaz5: 'Gazlı, 5 gözlü (geniş)',
 import { KULP_GENEL, KULP_KATALOG, KULP_GRUPLARI, KULP_BICIMLERI, KULP_RENKLERI, kulpAdi, kulpOnizleme } from './kulplar.js';
 import * as sahne from './sahne.js';
 import { YERLESIMLER, DUZENLER, mutfakOlustur } from './sablon.js';
+import { TV_INC, tvInci, tvOlcuVer, tvYeri, panelOtur } from './tvunite.js';
 import { teknikSayfa } from './teknik.js';
 import { denetle } from './denetim.js';
 import { kertmeOlculeri } from './kertme.js';
@@ -49,6 +50,7 @@ import { TEZGAH_TEMEL, TEZGAH_MARKALARI, TEZGAH_GRUPLARI, TEZGAH_YUZEYLERI, tezg
 import { kapakResmi, aksesuarResmi } from './katalogresim.js';
 import { kulpResmi } from './kulpresim.js';
 import { AKSESUAR_RENK } from './aksesuarmodel.js';
+import { aksListesi, aksAdi, aksSecenek, aksSira, aksOlcu, aksDiz, aksHareketi, modulAksesuarlari, donKarsiligi } from './dolapaksesuar.js';
 import { montajSayfa } from './montaj.js';
 import { tahtaSvg, tahtaPanel, teknikOnizleme, tahtaSayfa, bol, sil as bolmeSil, birlestir, boyVer, ozellikVer, sinirSurukle, ozeleCevir, cevrilirMi, ozelMi, TAHTA_SINIF, TEK_ON_MODUL, kulpTekTasi } from './tasarim.js';
 import { kulpMenu, kulpPayHtml, kulpCizimi, kulpOnleri, kulpSecili as kyBul, kulpKapsamlari, gecerliKapsam, kulpYeriYaz, sinifaYaz, yeniYer, cizimdenKonum, kulpCoklu, kulpTurMenu, kulpTurYaz, kulpTuru, golaHazirla, kulpHepsineYaz } from './kulpmenu.js';
@@ -290,6 +292,7 @@ function odaDegistiyse(onceki) {
 function degistir(fn) {
   gecmiseAt();
   fn();
+  for (const m of P.moduller) if (AGACLI.has(m.tip) && modulAksesuarlari(m).length) aksUyarla(m); // ölçüsü değişen bölmedeki ürün, uyan kaleme geçer
   guncelle();
 }
 
@@ -302,7 +305,7 @@ function modulEkle(tip) {
   let yerYok = false;
   degistir(() => {
     const m = yeniModul(tip);
-    m.duvar = TANIM[tip].sinif === 'dekor' ? 'ada' : hedefDuvar; // dekor her zaman serbest yerleşir
+    m.duvar = TANIM[tip].sinif === 'dekor' && tip !== 'tv' ? 'ada' : hedefDuvar; // dekor her zaman serbest yerleşir; televizyon duvara asılır
     if (m.duvar === 'ada') m.rot = TANIM[tip].sinif === 'dekor' ? 0 : 2;
     if (['sarkit', 'spot', 'plafonyer'].includes(tip)) m.y = P.oda.h - m.h;
     if (tip === 'davlumbaz_ada') { m.duvar = 'ada'; m.rot = 0; m.h = Math.max(300, P.oda.h - m.y); } // tavandan sarkar
@@ -314,6 +317,7 @@ function modulEkle(tip) {
       if (m.duvar === 'ada') m.duvar = 'arka';
       const ayni = P.moduller.filter(o => o.duvar === m.duvar && TANIM[o.tip].sinif === 'tesisat').length;
       m.x = Math.min(duvarBoyu(m.duvar, P.oda) - m.w, 300 + ayni * 250);
+    } else if ((tip === 'tv' || tip === 'tv_panel') && tvYeri(P, m)) { // duvardaki TV dolabının üstüne ortalanır
     } else {
       // dolap: pencere önü, kapı önü ve açılma alanı, kolon ve tavan gözetilerek ilk uygun yere; uygun yer yoksa eski kuralla (uyarıyla) konur
       const yer = bosaOturt(P, m, m.duvar);
@@ -728,6 +732,7 @@ function kaydir(dx, dz) {
 
 function guncelle() {
   projeAyarla(P.ayar); // açık projenin atölye standartları ve kapak modeli tüm hesaplarda geçerli olsun
+  panelOtur(P); // TV arka panelinin önündekiler panel kalınlığı kadar öne gelir
   if (oneriDurum) { // öneriler yalnızca yeni konan modül seçiliyken ve elle değiştirilmemişken geçerlidir
     const om = P.moduller.find(m => m.id === oneriDurum.id);
     if (!om || secili !== om.id || modulImza(om) !== oneriDurum.imza) oneriKapat();
@@ -853,6 +858,7 @@ function tahtaCiz(yalnizCizim = false) {
 function tahtaDegistir(fn, olmazsa = '') {
   const once = JSON.stringify(tahta.m), sonuc = fn(tahta.m);
   if (sonuc === null || sonuc === false) { tahta.m = JSON.parse(once); if (olmazsa) bildir(olmazsa, 6000); return; }
+  aksUyarla(tahta.m);
   if (JSON.stringify(tahta.m) !== once) { tahta.gecmis.push(once); if (tahta.gecmis.length > 80) tahta.gecmis.shift(); tahta.kirli = true; }
   if (typeof sonuc === 'string') tahta.secili = sonuc;
   tahtaCiz();
@@ -870,6 +876,7 @@ function tahtaAlan(el) {
 }
 function tahtaIs(is) {
   const t = tahta, yol = t.secili;
+  if (is === 'aksesuar') return aksKatalogAc('tahta');
   if (is.startsWith('bol.')) { const [, yon, n] = is.split('.'); return tahtaDegistir(m => bol(m, yol, yon, Number(n)), 'Bu bölme böyle bölünemiyor: bir sırada en çok 8, modülde en çok 48 bölme olur; iç içe en çok dört kat bölünür.'); }
   if (is === 'sil') return tahtaDegistir(m => bolmeSil(m, yol));
   if (is === 'birlestir') return tahtaDegistir(m => birlestir(m, yol));
@@ -923,6 +930,8 @@ function tahtaKapatSor() {
 // Katalog kartındaki küçük resim. Bölme ağacıyla kurulan modüllerde gerçek ön yüz çizgileri (örtülü bölmelerde iç düzen), ötekilerde simge.
 const simgeler = new Map();
 function modulSimgesi(k) {
+  if (k.tip === 'tv_panel') return `<svg class="simgeSvg" viewBox="0 0 60 48" aria-hidden="true"><rect x="3" y="3" width="54" height="42"/><path d="${[12, 21, 30, 39, 48].map(x => `M${x} 3V45`).join('')}"/></svg>`;
+  if (k.tip === 'tv_raf') return '<svg class="simgeSvg" viewBox="0 0 60 48" aria-hidden="true"><rect x="3" y="22" width="54" height="5"/></svg>';
   if (!AGACLI.has(k.tip) || k.grup === 'Özel modül') return `<i class="simge s-${k.sinif} t-${k.tip}"></i>`;
   if (!simgeler.has(k.tip)) {
     const m = yeniModul(k.tip), ortulu = /^kapak|^ayna/.test(m.onYuz || ''), iclik = !ortulu ? '' : ozelYerlesim(m).hucreler.map(o => { // örtülü dolapta içi: raf ve çekmece çizgileri, askı borusu
@@ -1040,6 +1049,7 @@ const KAGIT = { tahta: 'Modül teknik resmi', teknik: 'Teknik çizim', kesim: 'K
 let teklifGorsel = '', fotoSon = null;
 const planEk = new Set(); // kesim planında birlikte planlanan projelerin kimlikleri
 function teklifGorselAl(ekrandan = false) {
+  aksOynatAyarla(false); // resim kapaklar kapalı, aksesuarlar yerinde çekilir
   const canliVeri = canliResim();
   if (canliVeri) return canliVeri;
   if (!ekrandan && fotoSon && fotoSon.id === P.id) return fotoSon.veri;
@@ -1137,6 +1147,18 @@ function kagitDegisti(e) {
     const ad = el.dataset.maliyet, metin = ['teslim', 'not', 'odeme', 'no'].includes(ad);
     degistir(() => { P.ayar = P.ayar || {}; P.ayar.maliyet = { ...(P.ayar.maliyet || {}), [ad]: metin ? el.value.trim() : Math.max(0, Number(el.value) || 0) }; });
     if (kagit === 'teklif') kagitYenidenKur(); else maliyetYenile();
+  } else if (el.dataset.takili) { // dolaplara takılı ürün: "alan|g|kod|renk|f"; aynı satırdaki ürünlerin hepsine (bütün odalarda) yazılır
+    const [alan, ...an] = el.dataset.takili.split('|'), anahtar = an.join('|');
+    degistir(() => {
+      const listeler = [P.moduller, ...(Array.isArray(P.odalar) ? P.odalar : []).filter((o, i) => i !== P.aktifOda && o.veri).map(o => o.veri.moduller)];
+      for (const m of listeler.flat()) if (AGACLI.has(m.tip)) for (const { yol, i, it } of modulAksesuarlari(m)) {
+        if ([it.g, it.kod, it.renk, it.f].join('|') !== anahtar) continue;
+        const d = bolmeDugumu(m, yol), l = aksListesi(d);
+        if (alan === 'renk') l[i].renk = el.value; else l[i].f = Math.max(0, Number(el.value) || 0);
+        d.aks = l;
+      }
+    });
+    kagitYenidenKur();
   } else if (el.dataset.aks) { // teklif ayarlarındaki aksesuar satırı: "sıra.alan"
     const [i, alan] = el.dataset.aks.split('.');
     degistir(() => {
@@ -1183,6 +1205,7 @@ function fotoAc() {
 }
 function fotoCalistir() {
   if (fotoIs) fotoIs.durdur(false);
+  aksOynatAyarla(false);
   const onceki = { secili, secililer, yapiSecili, gorunum: { ...gorunum } };
   let sc = null;
   try {
@@ -1291,6 +1314,7 @@ function canliCizildi(kameraOynadi) { // çizim alanı yeniden çizildi
   if (!d || d.iz !== canliIz) canliGizle(); else canliIzCiz();
 }
 function canliKip(acik) {
+  if (acik) aksOynatAyarla(false);
   gorunum.foto = !!acik;
   try { localStorage.setItem('kurgu.foto.v1', acik ? '1' : '0'); } catch { /* depolama kapalı olabilir */ }
   if (!acik) { canli?.kapat(); canli = null; canliIz = null; canliGizli = true; $('#fotoCanli').classList.remove('acik'); $('#fotoIz').innerHTML = ''; canliRozet(''); }
@@ -1301,6 +1325,7 @@ const canliResim = () => { try { return gorunum.foto && !canliGizli && canli?.du
 // Müşteri sunum dosyası: her odanın 3B görüntüleri alınır, sonra yazdırılabilir sayfalar kurulur.
 // Görüntüler ölçüsüz, kapaklar kapalı, katı görünümde alınır; iş bitince ekran eski haline döner.
 function dosyaAc() {
+  aksOynatAyarla(false);
   if (kayitZamani) simdiKaydet();
   const odalar = [];
   try {
@@ -1617,7 +1642,7 @@ function yandaTazele() {
   const modulIcin = { kapakKatalog: kkHedef, kulpKatalog: kuHedef, aksKatalog: akHedef }[d.id] === 'modul';
   if (modulIcin && !m) { katalogKapat(); return; } // seçili dolap için açılmıştı, seçim bırakıldı
   ({ renkKatalog: () => renkKatalogCiz(false), kapakKatalog: kapakKatalogCiz, kulpKatalog: kulpKatalogCiz, tezgahKatalog: tezgahKatalogCiz, tacKatalog: tacKatalogAc, dekorAyar: dekorPencereCiz,
-    aksKatalog: () => { if (modulIcin) aksKatalogAc('modul'); } })[d.id]?.();
+    aksKatalog: () => { if (modulIcin) aksKatalogAc('modul'); else if (akHedef === 'bolme' && !akTahta) { if (m && AGACLI.has(m.tip)) aksKatalogAc('bolme'); else if (secili || !akDolap()) katalogKapat(); } } })[d.id]?.();
 }
 
 // ---- Kapak kataloğu: küçük resimli seçim penceresi ----
@@ -1988,6 +2013,8 @@ function tezgahKatalogTik(e) {
 // "kapaklar açık" gösterimde açılışı görünür ----
 let akHedef = 'proje', akGrup = '', akYazi = '';
 function aksKatalogAc(hedef) {
+  $('#akSeciliBaslik').textContent = hedef === 'bolme' || hedef === 'tahta' ? 'Bu dolaba takılı ürünler' : 'Projedeki aksesuarlar';
+  if (hedef === 'bolme' || hedef === 'tahta') { if (aksBolmeAc(hedef === 'tahta')) { aksKatalogCiz(); katalogAc($('#aksKatalog')); } return; }
   akHedef = hedef === 'modul' && seciliModul() ? 'modul' : 'proje';
   akGrup = ''; akYazi = ''; $('#akAra').value = '';
   const m = akHedef === 'modul' ? seciliModul() : null;
@@ -1997,6 +2024,18 @@ function aksKatalogAc(hedef) {
   katalogAc($('#aksKatalog'));
 }
 function aksKatalogCiz() {
+  $('#akUst').innerHTML = '';
+  if (akHedef === 'bolme') {
+    const m = akDolap();
+    if (!m) { $('#aksKatalog').close(); return; }
+    projeAyarla(P.ayar);
+    const { ust, h } = akBolmeListesi(m);
+    $('#akGrup').hidden = $('#akAra').hidden = false;
+    $('#akGrup').innerHTML = ['', ...AK_GRUP].map(g => `<button type="button" data-ak-grup="${g}" class="${g === akGrup ? 'aktif' : ''}">${g || 'Tümü'}</button>`).join('');
+    $('#akUst').innerHTML = ust; $('#akListe').innerHTML = h; $('#akSecili').innerHTML = akTakililar(m);
+    return;
+  }
+  if (akHedef === 'proje' && P.moduller.some(m => AGACLI.has(m.tip))) $('#akUst').innerHTML = `<p class="ipucu kisa">Gardırop, vestiyer ve banyo ürünleri dolabın bölmesine takılır: dolabı seçip “Aksesuar yerleştir” deyin.</p>${P.moduller.some(m => AGACLI.has(m.tip) && ozelYerlesim(m).hucreler.some(o => donKarsiligi(o.don).length)) ? '<button type="button" class="mini" data-ak-cevir>Bu odadaki dolapların genel iç donanımını katalog ürününe çevir</button>' : ''}`;
   const m = akHedef === 'modul' ? seciliModul() : null, uygun = m ? Object.keys(donanimSecenekleri(m.tip) || {}) : null;
   const gruplar = uygun ? [] : ['', ...AKSESUAR_GRUPLARI, 'Genel'];
   $('#akGrup').hidden = !gruplar.length;
@@ -2016,6 +2055,8 @@ function aksKatalogCiz() {
     : '<p class="ipucu">Henüz aksesuar eklenmedi.</p>';
 }
 function aksKatalogTik(e) {
+  if (akHedef === 'bolme') { akBolmeTik(e); return; }
+  if (e.target.closest('[data-ak-cevir]')) { donCevirme(() => P.moduller, fn => degistir(fn)); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); aksKatalogCiz(); if (kagit === 'teklif') kagitYenidenKur(); return; }
   const g = e.target.closest('[data-ak-grup]'), ek = e.target.closest('[data-ak-ekle]'), sil = e.target.closest('[data-ak-sil]'), rn = e.target.closest('[data-ak-renk]');
   if (g) { akGrup = g.dataset.akGrup; aksKatalogCiz(); return; }
   if (rn) { // ürünün katalogdaki renkleri arasında sırayla dolaşır
@@ -2043,6 +2084,128 @@ function aksKatalogTik(e) {
   if (kagit === 'teklif') kagitYenidenKur();
 }
 
+// ---- Dolap içi aksesuarlar: seçili dolabın (ya da tasarım tahtasındaki modülün) bölmesine katalog ürünü takma ----
+let akYol = '', akTahta = false, akModul = '', akHepsi = false;
+const AK_GRUP = AKSESUAR_GRUPLARI.slice(AKSESUAR_GRUPLARI.indexOf('Askı ve pantolonluk'));
+const akDolap = () => akTahta ? tahta?.m : P.moduller.find(m => m.id === akModul);
+const bolmeNo = yol => yol.split('.').map(v => Number(v) + 1).join(' › ');
+const akBolmeler = m => ozelYerlesim(m).hucreler.filter(o => o.ortulu || (o.tur !== 'cekmece' && o.tur !== 'devrik'));
+function aksBolmeAc(icTahta) {
+  akTahta = !!icTahta && !!tahta;
+  const m = akTahta ? tahta.m : seciliModul();
+  if (!m || !AGACLI.has(m.tip)) return false;
+  if (!akTahta && akModul !== m.id) akYol = '';
+  akModul = akTahta ? '' : m.id; akHedef = 'bolme'; akYazi = ''; $('#akAra').value = '';
+  if (!AK_GRUP.includes(akGrup)) akGrup = m.tip.startsWith('ban_') ? 'Banyo ve çamaşır' : '';
+  const l = akBolmeler(m);
+  if (akTahta) akYol = tahta.secili;
+  if (!l.some(o => o.yol === akYol)) akYol = [...l].sort((a, b) => (b.ic.x1 - b.ic.x0) * (b.ic.y1 - b.ic.y0) * (b.don ? 0.1 : 1) - (a.ic.x1 - a.ic.x0) * (a.ic.y1 - a.ic.y0) * (a.don ? 0.1 : 1))[0]?.yol ?? '';
+  $('#akBaslik').textContent = `${TANIM[m.tip].ad}: aşağıdaki çizimde bölmeyi seçin, uyan üründe “Tak” deyin. Ölçüsü bölmeye göre kendiliğinden seçilir; ürün kodu ve fiyatıyla teklife girer. Fiyatlar liste fiyatıdır (KDV hariç).`;
+  return true;
+}
+// Dolapta değişiklik: tahtadaki modülde tahtanın, çizimdekinde projenin geri alma geçmişine yazılır
+function akDegistir(fn) {
+  if (akTahta) tahtaDegistir(m => { fn(m); return true; });
+  else { degistir(() => { const m = akDolap(); if (m) fn(m); }); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); }
+  aksKatalogCiz();
+  if (kagit === 'teklif') kagitYenidenKur();
+}
+function akBolmeCiz(m) { // dolabın önden küçük çizimi: bölmeler tıklanır, takılı ürün sayısı üstünde yazar
+  const L = ozelYerlesim(m), olur = new Set(akBolmeler(m).map(o => o.yol)), b = Math.max(m.w, m.h) / 16;
+  return `<svg viewBox="${-m.w * 0.01} ${-m.h * 0.01} ${m.w * 1.02} ${m.h * 1.02}" role="group" aria-label="Dolabın bölmeleri"><rect width="${m.w}" height="${m.h}" class="akGovde"/>${L.hucreler.map(o => {
+    const { x0, x1, y0, y1 } = o.ic, n = o.aks?.length || 0, ad = `Bölme ${bolmeNo(o.yol)}: ${Math.round(x1 - x0)} × ${Math.round(y1 - y0)} mm${n ? `, ${n} ürün takılı` : ''}`;
+    return `<g${olur.has(o.yol) ? ` data-ak-yol="${o.yol}" tabindex="0" role="button" aria-pressed="${o.yol === akYol}" aria-label="${ad}"` : ' class="kapali"'}><title>${olur.has(o.yol) ? ad : 'Çekmece: aksesuar takılmaz'}</title><rect x="${x0}" y="${m.h - y1}" width="${x1 - x0}" height="${y1 - y0}"/>${
+      o.raf ? Array.from({ length: o.raf }, (_, i) => `<path d="M${x0} ${m.h - y0 - (y1 - y0) * (i + 1) / (o.raf + 1)}H${x1}"/>`).join('') : ''}${o.aski ? `<path d="M${x0} ${m.h - y1 + 70}H${x1}"/>` : ''}${n || o.don ? `<text x="${(x0 + x1) / 2}" y="${m.h - (y0 + y1) / 2 + b * 0.35}" font-size="${b}" text-anchor="middle">${n || '•'}</text>` : ''}</g>`; }).join('')}</svg>`;
+}
+function akBolmeListesi(m) {
+  const o = ozelYerlesim(m).hucreler.find(h => h.yol === akYol);
+  if (!o) return { ust: '', h: '<p class="ipucu">Bu dolapta aksesuar takılacak açık bölme yok.</p>' };
+  const c = hucreOlcusu(m, o), genel = o.don ? IC_DONANIM[o.don] : '';
+  const ust = `<div class="akBolme">${akBolmeCiz(m)}<div><b>Bölme ${bolmeNo(akYol)}</b><span>${Math.round(c.W)} × ${Math.round(c.H)} × ${Math.round(c.D)} mm (genişlik × yükseklik × iç derinlik)</span>${genel ? `<span>İçinde genel donanım var: ${genel}.</span><button type="button" class="mini" data-ak-is="cevir">Katalog ürününe çevir</button><button type="button" class="mini" data-ak-is="donsil">Genel donanımı çıkar</button>` : ''}
+    <label class="onay"><input type="checkbox" data-ak-is="hepsi"${akHepsi ? ' checked' : ''}> <span>Sığmayanları da göster</span></label></div></div>`;
+  if (genel) return { ust, h: '<p class="ipucu">Ürün takmak için önce bölmedeki genel donanımı çevirin ya da çıkarın.</p>' };
+  const l = aksesuarAra(akGrup, akYazi).filter(a => AK_GRUP.includes(a[1])).map(a => [a, aksSec(m, o, a[0])]).filter(([, s]) => akHepsi || s.sira >= 0).sort((x, y) => (x[1].sira < 0) - (y[1].sira < 0) || !!x[1].sonuc.dar - !!y[1].sonuc.dar);
+  const h = l.map(([a, s]) => {
+    const resim = aksesuarResmi(a[0]), k = a[5][s.sira];
+    return `<details class="akUrun${resim ? ' resimli' : ''}${k ? '' : ' uymaz'}"><summary>${resim ? `<img src="${resim}" alt="" loading="lazy">` : ''}<b>${a[2]}</b><span>${k ? `${k[0]}${k[1] ? ' · ' + k[1] : ''} · ${k[2] || aksOlcuYazisi(a[0], s.sira)} mm · ${aksHareketi(a[0])}${s.sonuc.dar ? ' · askı yerini daraltır' : ''}${s.sonuc.duser ? ' · bölmeye düşer kapak konur' : ''} · <strong>${tl(k[4])}</strong>` : s.sonuc.neden}</span>${k ? `<button type="button" class="mini ana" data-ak-tak="${a[0]}|${s.sira}">Tak</button>` : ''}</summary>${resim ? `<img class="akBuyuk" src="${resim}" alt="${a[2]}" loading="lazy">` : ''}`
+      + a[5].map((q, i) => { const d = aksDene(m, o, a[0], i); return `<div class="akSatir"><div><b>${q[0]}</b>${q[1] ? ' · ' + q[1] : ''}<span>${q[2] ? q[2] + ' mm' : ''}${d.ok ? d.bosluk > 4 ? ` · yanlara toplam ${Math.round(d.bosluk)} mm takoz` : '' : ' · ' + d.neden}</span></div><em>${tl(q[4])}</em>${d.ok ? `<button type="button" class="mini" data-ak-tak="${a[0]}|${i}">Tak</button>` : ''}</div>`; }).join('') + '</details>';
+  }).join('') || '<p class="ipucu">Bu bölmeye uyan ürün bulunamadı. “Sığmayanları da göster” ile nedenini görebilirsiniz.</p>';
+  return { ust, h };
+}
+const aksOlcuYazisi = (g, i) => { const q = aksOlcu(g, i); return q ? `${q.w1} × ${q.d} × ${q.h1}` : ''; };
+function akTakililar(m) {
+  const l = modulAksesuarlari(m), hucreler = new Map(ozelYerlesim(m).hucreler.map(o => [o.yol, o]));
+  return l.length ? l.map(({ yol, i, it }) => {
+    const o = hucreler.get(yol), yer = o ? aksDiz(o.aks || [], hucreOlcusu(m, o))[i] : null, renkler = aksesuarGrubu(it.g)[3], yanli = aksSecenek(it.g).yan && !/^S(ol|ağ)$/.test(aksesuarGrubu(it.g)[5][aksSira(it)][1]), no = `${yol}|${i}`;
+    return `<div class="akSatir akTakili"><img src="${aksesuarResmi(it.g)}" alt="" loading="lazy"><div><b>${aksAdi(it)}</b><span>${it.kod} · bölme ${bolmeNo(yol)} · ${tl(it.f)}</span><div class="akAyar">
+      ${renkler.length > 1 ? `<button type="button" class="mini akRenk" data-ak-ta="renk|${no}" title="Rengi değiştir"><i style="background:${AKSESUAR_RENK[it.renk] || '#888'}"></i>${it.renk}</button>` : `<span>${it.renk}</span>`}
+      ${yanli ? `<button type="button" class="mini" data-ak-ta="yan|${no}" title="Ürünün bağlandığı yan">${it.s === 'sag' ? 'Sağ yanda' : 'Sol yanda'}</button>` : ''}
+      <label>Tabandan <input type="number" inputmode="numeric" min="0" step="10" data-ak-y="${no}" value="${it.y ?? ''}" placeholder="${yer ? Math.round(yer.y) : ''}" aria-label="Bölmenin tabanından yükseklik (mm)" title="Boş bırakılırsa yeri kendiliğinden seçilir"> mm</label></div>${yer?.sorun ? `<span class="sorun">${yer.sorun}</span>` : ''}</div>
+      <button type="button" class="mini" data-ak-ta="sil|${no}" title="Dolaptan çıkar" aria-label="Dolaptan çıkar">×</button></div>`; }).join('')
+      + `<div class="akSatir"><div><b>Toplam ${l.length} ürün</b></div><em>${tl(l.reduce((t, x) => t + x.it.f, 0))}</em></div>`
+    : '<p class="ipucu">Bu dolaba henüz aksesuar takılmadı.</p>';
+}
+function akTakiliIs(is, yol, i, deger) {
+  akDegistir(m => {
+    const d = bolmeDugumu(m, yol), l = aksListesi(d), it = l[i];
+    if (!it) return;
+    if (is === 'sil') l.splice(i, 1);
+    else if (is === 'renk') { const r = aksesuarGrubu(it.g)[3]; it.renk = r[(r.indexOf(it.renk) + 1) % r.length]; }
+    else if (is === 'yan') { if (it.s === 'sag') delete it.s; else it.s = 'sag'; }
+    else if (is === 'y') { if (deger === '') delete it.y; else it.y = Math.max(0, Math.round(Number(deger)) || 0); }
+    if (l.length) d.aks = l; else delete d.aks;
+  });
+}
+function akBolmeTik(e) {
+  const yol = e.target.closest('[data-ak-yol]'), tak = e.target.closest('[data-ak-tak]'), ta = e.target.closest('[data-ak-ta]'), is = e.target.closest('button[data-ak-is]')?.dataset.akIs, g = e.target.closest('[data-ak-grup]');
+  if (g) { akGrup = g.dataset.akGrup; aksKatalogCiz(); }
+  else if (yol) { akYol = yol.dataset.akYol; aksKatalogCiz(); }
+  else if (ta) { const [k, y, i] = ta.dataset.akTa.split('|'); akTakiliIs(k, y, Number(i)); }
+  else if (tak) {
+    e.preventDefault(); // özet satırının içindeki düğme ayrıntıyı açmasın
+    const [kimlik, sira] = tak.dataset.akTak.split('|');
+    let oldu = false;
+    akDegistir(m => { oldu = aksTak(m, akYol, kimlik, Number(sira), akRenk(m, kimlik)); });
+    bildir(oldu ? `${aksesuarGrubu(kimlik)[2]} takıldı.` : 'Ürün bu bölmeye takılamadı.', 2500);
+  } else if (is === 'donsil') akDegistir(m => { const d = bolmeDugumu(m, akYol); delete d.don; delete d.donAdet; });
+  else if (is === 'cevir') donCevirme(() => [akDolap()], akDegistir);
+}
+// Yeni ürün, dolaptaki öteki ürünlerin rengiyle gelir (o renk üründe varsa)
+const akRenk = (m, kimlik) => modulAksesuarlari(m).map(x => x.it.renk).find(r => aksesuarGrubu(kimlik)[3].includes(r)) || '';
+// Genel iç donanımı katalog ürününe çevirir. moduller: () => liste; yaz: değişikliği geçmişe yazan işlev
+function donCevirme(moduller, yaz) {
+  let n = 0, kalan = 0;
+  yaz(() => { for (const m of moduller()) { const s = donCevir(m); n += s.cevrilen; kalan += s.kalan; } });
+  bildir(n ? `${n} bölmedeki iç donanım katalog ürününe çevrildi${kalan ? `; ${kalan} bölmeye uyan ürün yok, olduğu gibi kaldı` : ''}.` : kalan ? 'Bölmelerin ölçüsüne uyan ürün bulunamadı; iç donanım olduğu gibi kaldı.' : 'Çevrilecek iç donanım yok.', 6000);
+}
+// Özellikler panelindeki bölüm
+function icAksesuarBlok(m) {
+  const l = modulAksesuarlari(m), cevrilir = ozelYerlesim(m).hucreler.some(o => donKarsiligi(o.don).length);
+  return `<div class="blok"><h3>İç aksesuarlar</h3>${l.length ? `<ul class="akOzet">${l.map(({ it }) => `<li>${aksAdi(it)} <small>${it.kod}</small><em>${tl(it.f)}</em></li>`).join('')}</ul>` : '<p class="ipucu kisa">Askı asansörü, pantolonluk, ayakkabılık, çamaşır sepeti gibi katalog ürünleri dolabın bölmelerine takılır; kodu ve fiyatıyla teklife girer.</p>'}
+    <button type="button" class="tam ana" data-aks-ac="bolme">Aksesuar yerleştir…</button>
+    ${l.length ? '<button type="button" class="tam" data-is="aksOynat" title="Kapaklar gizlenir, aksesuarlar sırayla açılıp kapanır">▶ Aksesuarları hareketli göster</button>' : ''}
+    ${cevrilir ? '<button type="button" class="tam" data-is="donCevir" title="Pantolonluk, tel sepet, ayakkabılık gibi genel donanım, ölçüsü uyan katalog ürünüyle değişir">Genel iç donanımı katalog ürününe çevir</button>' : ''}</div>`;
+}
+
+// Aksesuar gösterimi: kapaklar gizlenir, çekilen, inen ve dönen donanım sırayla açılıp kapanır. Kapatınca görünüm eski haline döner.
+let aksOynatOnce = null;
+function aksOynatAyarla(on) {
+  on = !!on;
+  if (on === !!gorunum.aksOynat) return;
+  const esitle = (sec, deger) => { $(sec).checked = !!deger; };
+  if (on) {
+    if (gorunum.foto) $('#modSec [data-mod=gercek]').click();
+    aksOynatOnce = { kapakGizle: !!gorunum.kapakGizle, kapakAcik: !!gorunum.kapakAcik };
+    gorunum.kapakGizle = true; gorunum.kapakAcik = false;
+  } else Object.assign(gorunum, aksOynatOnce);
+  if (on) gorunum.aksOynat = true; else delete gorunum.aksOynat;
+  esitle('#kapakGizle', gorunum.kapakGizle); esitle('#kapakAcik', gorunum.kapakAcik); esitle('#aksOynat', on);
+  sahne.aksesuarOynat(on);
+  guncelle();
+  if (on && !sahne.hareketSayisi()) { aksOynatAyarla(false); bildir('Çizimde hareketli aksesuar ya da çekmece yok. Dolabı seçip “Aksesuar yerleştir” ile ekleyebilirsiniz.', 6000); }
+  if (vitrinde()) vitrinCiz();
+}
+
 // ---- Komut paleti (Ctrl + K): her düğme, görünüm, oda ve modül adıyla aranıp çalıştırılır ----
 const sadeYazi = s => String(s).toLocaleLowerCase('tr').replace(/[çğıöşü]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' }[c]));
 let paletSonuc = [], paletSecili = 0;
@@ -2067,7 +2230,7 @@ function paletKomutlari() {
     ...(document.querySelector('#uyarilar [data-gider]') ? [tikla('#uyarilar [data-gider]', 'Komut', 'Çakışmaları gider')] : []),
     ...[['gercek', 'Gerçekçi'], ['kati', 'Çizgili'], ['seffaf', 'Şeffaf'], ['tel', 'Tel kafes']].map(([k, ad]) => tikla(`[data-mod=${k}]`, 'Görünüm', ad + ' görünüm')),
     ...[['3b', '3B genel bakış', '1'], ['ic', 'İçeriden bakış', '2'], ['on', 'Önden bakış', '3'], ['sol', 'Yandan bakış', '4'], ['ust', 'Plan (üstten)', '5']].map(([k, ad, ek]) => tikla(`[data-kam="${k}"]`, 'Bakış', ad, ek)),
-    ...[['kapakGizle', 'Kapakları gizle / göster'], ['kapakAcik', 'Kapakları aç / kapat'], ['olculer', 'Ölçüleri göster / gizle'], ['acilis', 'Açılış yönünü göster / gizle'], ['aksam', 'Akşam görünümü']].map(([id, ad]) => ({ ...dugme(id, ad), tur: 'Görünüm' })),
+    ...[['kapakGizle', 'Kapakları gizle / göster'], ['kapakAcik', 'Kapakları aç / kapat'], ['aksOynat', 'Aksesuarları hareketli göster / durdur'], ['olculer', 'Ölçüleri göster / gizle'], ['acilis', 'Açılış yönünü göster / gizle'], ['aksam', 'Akşam görünümü']].map(([id, ad]) => ({ ...dugme(id, ad), tur: 'Görünüm' })),
     ...[['Seçileni gizle ya da göster', 'göz düğmesi · H', gozDugmesi], ['Gizlenenlerin hepsini göster', 'Shift H', hepsiniGoster], ['Görünürlük listesi', 'duvar, tavan, kapı, pencere, dolap gizle', () => gorunurlukAc(true)]].map(([ad, ek, calistir]) => ({ tur: 'Görünüm', ad, ek, calistir })),
     ...[['modul', 'Modüller sekmesi'], ['oda', 'Oda sekmesi', 'ölçü, tavan, müşteri'], ['gorunum', 'Görünüm sekmesi', 'renk, desen, kaplama']].map(([k, ad, ek]) => ({ tur: 'Panel', ad, ek: ek || '', calistir: () => solSekme(k) })),
     ...odaListesi(P).map((o, i) => ({ tur: 'Oda', ad: o.ad, ek: i === P.aktifOda ? 'açık' : 'odaya geç', calistir: () => odaIslemi(String(i)) })),
@@ -2125,7 +2288,7 @@ function gosterimKapat() { $('.ust-arac').classList.remove('acik'); $('#gosterim
 let vitrinOnce = null;
 const vitrinde = () => document.body.classList.contains('vitrin');
 function vitrinCiz() {
-  const durum = { acik: !!gorunum.kapakAcik, aksam: !!gorunum.aksam, foto: !!gorunum.foto };
+  const durum = { aksesuar: !!gorunum.aksOynat, acik: !!gorunum.kapakAcik, aksam: !!gorunum.aksam, foto: !!gorunum.foto };
   document.querySelectorAll('[data-vt]').forEach(d => { if (d.dataset.vt in durum) d.setAttribute('aria-pressed', String(durum[d.dataset.vt])); });
 }
 function vitrinAyarla(acik) {
@@ -2136,6 +2299,7 @@ function vitrinAyarla(acik) {
     if (bekleyen) yerlestirBitir();
     if ($('#olcuCiz').classList.contains('aktif')) olcuModu(false);
     gosterimKapat(); gorunurlukAc(false); $('#sagMenu').hidden = true; yapiSecili = null;
+    aksOynatAyarla(false);
     vitrinOnce = { olculer: !!gorunum.olculer, acilis: !!gorunum.acilis, kapakGizle: !!gorunum.kapakGizle, kapakAcik: !!gorunum.kapakAcik, aksam: !!gorunum.aksam, mod: gorunum.foto ? 'foto' : gorunum.mod, sekme: $('#sol').dataset.sekme };
     if (!gorunum.foto && gorunum.mod !== 'gercek') $('#modSec [data-mod=gercek]').click();
     esitle('#olculer', false); esitle('#acilis', false); esitle('#kapakGizle', false);
@@ -2146,6 +2310,7 @@ function vitrinAyarla(acik) {
     sayfaAc('cizim');
     bildir('Müşteri gösterimi: çizim kilitli. Görüntüyü çevirebilir, renk ve kapak modelini değiştirebilirsiniz.', 6000);
   } else {
+    aksOynatAyarla(false);
     document.body.classList.remove('vitrin');
     sahne.saltOku(false);
     const o = vitrinOnce || {}; vitrinOnce = null;
@@ -2411,6 +2576,17 @@ function ozellikCiz(uy) {
     if (!m.lavabo) ic += secim('ustu', 'Üstü', m.ustu || '', { '': 'Gövde', ...USTLER });
   }
   if (a.ozel && MOBILYA.test(m.tip) && m.y > 60 && t.sinif !== 'ust') ic += secim('ayakli', 'Taşıma', m.ayakli ? 1 : 0, { 0: 'Duvara asılı', 1: 'Metal ayaklı' });
+  if (a.ustu) ic += secim('ustu', 'Üstü', m.ustu || '', { '': 'Gövde', ...USTLER });
+  if (a.icLed) ic += secim('icLed', 'Raf ışığı', m.icLed ? 1 : 0, { 0: 'Yok', 1: 'Açık ve camlı gözlerde LED' });
+  if (a.inc) ic += secim('inc', 'Ekran boyu', tvInci(m), { '': 'Özel ölçü', ...Object.fromEntries(Object.entries(TV_INC).map(([i, o]) => [i, `${i}" (${o[0]} × ${o[1]} mm)`])) })
+    + (tvInci(m) ? `<p class="ipucu kisa">Yaklaşık ${TV_INC[tvInci(m)][2]} kg, askı vidası ${TV_INC[tvInci(m)][3]} mm. Ölçüler yaygın modellerindir; cihazın kendi ölçüsünü girin.</p>` : '');
+  if (a.panel) {
+    ic += secim('panelTip', 'Yüzey', m.panelTip || '', { '': 'Düz levha', cita: 'Dikey çıtalı' })
+      + (m.panelTip === 'cita' ? sayi('citaEn', 'Çıta eni', m.citaEn || 30, { min: 15 }) + sayi('citaAra', 'Çıta arası', m.citaAra || 15, { min: 5 }) : '')
+      + secim('panelBol', 'Yan yana parça', m.panelBol || 0, { 0: 'Otomatik (en çok 1250 mm)', 1: '1', 2: '2', 3: '3', 4: '4' })
+      + secim('kablo', 'Kablo deliği', m.kablo === 0 ? 0 : 1, { 1: 'TV arkasında ve altta (Ø60)', 0: 'Yok' })
+      + secim('arkaIsik', 'Arka ışık', m.arkaIsik ? 1 : 0, { 0: 'Yok', 1: 'Panelin çevresinde LED' });
+  }
   if (a.ozel) ic += secim('onYuz', 'Tek ön yüz', m.onYuz || '', { '': 'Yok (her bölme ayrı)', ...TEK_ON_MODUL });
   if (a.ozel) { // bölme düzeni: alttan üste, her satırda tür ve yükseklik
     const st = ozelListe(m);
@@ -2420,6 +2596,7 @@ function ozellikCiz(uy) {
       <button class="mini" data-satir-sil="${i}" title="Bölmeyi sil"${st.length < 2 ? ' disabled' : ''}>×</button></div>`).join('')
       + (st.length < 8 ? `<button data-is="satirEkle" class="tam">+ Bölme ekle (üste)</button>` : '');
   }
+  const aksBlok = AGACLI.has(m.tip) ? icAksesuarBlok(m) : '';
   if (P.ayar.egim?.duvar && EGIK_OLUR.has(m.tip)) ic += secim('egikKes', 'Eğimli tavanda', m.egikKes ? 1 : 0, { 0: 'Üstü düz', 1: 'Üstü tavana göre eğik kesilir' });
   if (a.donanim) ic += secim('donanim', 'İç donanım', m.donanim || '', { '': 'Yok', ...a.donanim })
     + `<button type="button" class="tam" data-aks-ac="modul" title="Bu dolaba takılabilen ürünleri katalogdan seçer: ürün teklifte kodu ve fiyatıyla yer alır">Katalogdan donanım seç…</button>`;
@@ -2436,6 +2613,7 @@ function ozellikCiz(uy) {
     + secim('perde', 'Perde', m.perde || '', { '': 'Yok', stor: 'Stor', jaluzi: 'Jaluzi', tul: 'Tül (yere kadar)' })
     + secim('denizlik', 'Denizlik', m.denizlik ? 1 : 0, { 0: 'Yok', 1: 'Mermer denizlik' });
   if (ic) h += `<div class="blok"><h3>İç düzen</h3>${ic}</div>`;
+  h += aksBlok;
   if (m.tip === 'kapi' || m.tip === 'pencere') { // doğrama ve kanat rengi
     h += `<div class="blok"><h3>Renk</h3>` + ozelRenk('dogramaRenk', m.tip === 'kapi' ? 'Kasa' : 'Doğrama', m.dogramaRenk, SABIT.dograma)
       + (m.tip === 'kapi' && m.kapiTip !== 'balkon' ? ozelRenk('kanatRenk', 'Kanat', m.kanatRenk, SABIT.ahsap) : '') + `</div>`;
@@ -2589,7 +2767,12 @@ function alanDegisti(el) {
   if (a === 'odayaTasi') { if (v !== '') odayaTasi(Number(v)); return; }
   const m = seciliModul();
   if (!m) return;
-  if (['kapak', 'cekmece', 'raf', 'rot', 'bolme', 'egikKes', 'denizlik', 'kalkar', 'ayakli'].includes(a)) v = Number(v);
+  if (['kapak', 'cekmece', 'raf', 'rot', 'bolme', 'egikKes', 'denizlik', 'kalkar', 'ayakli', 'icLed', 'panelBol', 'kablo', 'arkaIsik', 'citaEn', 'citaAra'].includes(a)) v = Number(v);
+  if (a === 'inc') { if (v) degistir(() => tvOlcuVer(m, v)); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return; }
+  if (a === 'panelTip' && v !== (m.panelTip || '')) { // çıta bir levha kalınlığı ekler; arkadaki altlık payı aynı kalır
+    degistir(() => { m.d = Math.max(KAPAK_K, m.d + (v === 'cita' ? KAPAK_K : -KAPAK_K)); m.panelTip = v; });
+    $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return;
+  }
   if (a === 'solBosluk' || a === 'sagBosluk') {
     const b = yanBosluk(m);
     if (b) degistir(() => { m.x = Math.round(a === 'solBosluk' ? b.a + v : b.b - m.w - v); });
@@ -2722,6 +2905,8 @@ function olaylar() {
     if (is === 'goz') gozDugmesi();
     if (is === 'gozListe') gorunurlukAc(true);
     if (is === 'kaydet') modulKaydet();
+    if (is === 'aksOynat') aksOynatAyarla(!gorunum.aksOynat);
+    if (is === 'donCevir') { donCevirme(() => [seciliModul()], fn => degistir(fn)); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); }
     if (is === 'tahta') { const m = seciliModul(); if (m) tahtaAc(m); }
     if (is === 'buzUstu') genelHizala(secili);
     if (is === 'satirEkle') satirDegistir(st => { st.push({ tur: 'acik' }); });
@@ -2780,7 +2965,8 @@ function olaylar() {
     if (!d || !vitrinde()) return;
     const is = d.dataset.vt;
     if (is === 'cik') { vitrinAyarla(false); return; }
-    if (is === 'acik') $('#kapakAcik').click();
+    if (is === 'aksesuar') aksOynatAyarla(!gorunum.aksOynat);
+    else if (is === 'acik') { aksOynatAyarla(false); $('#kapakAcik').click(); }
     else if (is === 'aksam') $('#aksam').click();
     else if (is === 'foto') $(`#modSec [data-mod=${gorunum.foto ? 'gercek' : 'foto'}]`).click();
     vitrinCiz();
@@ -2995,6 +3181,16 @@ function olaylar() {
   $('#olculer').addEventListener('change', e => { gorunum.olculer = e.target.checked; guncelle(); });
   $('#acilis').addEventListener('change', e => { gorunum.acilis = e.target.checked; guncelle(); });
   $('#kapakAcik').addEventListener('change', e => { gorunum.kapakAcik = e.target.checked; guncelle(); });
+  $('#aksOynat').addEventListener('change', e => aksOynatAyarla(e.target.checked));
+  $('#aksKatalog').addEventListener('change', e => {
+    if (e.target.dataset.akIs === 'hepsi') { akHepsi = e.target.checked; aksKatalogCiz(); }
+    else if (e.target.dataset.akY) { const [yol, i] = e.target.dataset.akY.split('|'); akTakiliIs('y', yol, Number(i), e.target.value.trim()); }
+  });
+  $('#aksKatalog').addEventListener('keydown', e => {
+    const b = e.target.closest?.('[data-ak-yol]');
+    if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); akBolmeTik(e); }
+    else if (e.target.dataset?.akY && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } // Enter pencereyi kapatmasın
+  });
   $('#doldur').onclick = duvarDoldur;
   $('#bakisSec').addEventListener('change', e => bakisIslemi(e.target.value));
   $('#firmaLogo').addEventListener('change', e => {

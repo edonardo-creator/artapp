@@ -1,6 +1,8 @@
 // Ergonomi denetimi: çizimi yaygın mutfak tasarım ölçülerine göre kontrol eder.
 // Sonuçlar öneridir; çizimi engellemez. Eşikler genel kabul gören değerlerdir, atölye tercihine göre değişebilir.
-import { TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA } from './moduller.js';
+import { TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene } from './moduller.js';
+import { aksSira, aksAdi, aksSecenek } from './dolapaksesuar.js';
+import { tvMaddeleri } from './tvunite.js';
 import { kutu, yon } from './yerlesim.js';
 import { kulpOnleri, kulpSorunu } from './kulpmenu.js';
 import { golaAyari } from './kulpsuz.js';
@@ -44,14 +46,15 @@ function onBosluk(m, p) {
   return Math.round(b);
 }
 export function mobilyaMaddeleri(p) {
-  const l = p.moduller.filter(mobilyaMi), E = MOBILYA_ESIK, M = [];
+  const l = p.moduller.filter(mobilyaMi), E = MOBILYA_ESIK, M = tvMaddeleri(p);
   for (const m of l) {
     const ad = TANIM[m.tip].ad, uyar = s => { const mesaj = `${ad}: ${s}`; if (!M.some(o => o.mesaj === mesaj && o.id === m.id)) M.push({ tur: 'uyari', mesaj, id: m.id }); };
     if (AGACLI.has(m.tip)) {
       const D = m.d - (surguluMu(m) ? SURGU_OLCU.derin : 0), ac = surguluMu(m) ? surguAcikliklari(m) : null;
       for (const o of ozelYerlesim(m).hucreler) {
         const g = o.ic.x1 - o.ic.x0, h = o.ic.y1 - o.ic.y0;
-        if (o.aski || o.don === 'asansor') {
+        (o.aks || []).forEach((it, i) => { const s = aksDene(m, o, it.g, aksSira(it), i, it.y ?? null); if (!s.ok) uyar(`${aksAdi(it)}: ${s.neden}`); });
+        if (o.aski || o.don === 'asansor' || o.aks?.some(it => aksSecenek(it.g).askisiz)) {
           if (h < E.askiKisa) uyar(`askılı bölmenin net yüksekliği ${Math.round(h)} mm; gömlek ve ceket için en az ${E.askiKisa} mm önerilir.`);
           if (D < E.askiDerin) uyar(`iç derinlik ${Math.round(D)} mm; yan duran askı için en az ${E.askiDerin} mm gerekir. “Çekmeli askı (öne doğru)” seçin ya da dolabı derinleştirin.`);
           if (g > E.askiBoru) uyar(`askı borusu ${Math.round(g)} mm; ${E.askiBoru} mm'den uzun boru ortadan desteklenmeli ya da bölme ikiye ayrılmalı.`);
@@ -68,7 +71,7 @@ export function mobilyaMaddeleri(p) {
       if (gider.length && !gider.some(o => o.x + o.w / 2 > m.x && o.x + o.w / 2 < m.x + m.w)) uyar('pis su gideri lavabolu dolabın arkasında değil.');
     }
   }
-  if (l.length && !M.length) M.push({ tur: 'iyi', mesaj: 'Gardırop, vestiyer ve banyo ölçüleri kullanıma uygun.' });
+  if (l.length && !M.some(m => m.tur === 'uyari')) M.push({ tur: 'iyi', mesaj: l.every(m => /^tv_/.test(m.tip)) ? 'TV ünitesinin ölçüleri kullanıma uygun.' : 'Gardırop, vestiyer ve banyo ölçüleri kullanıma uygun.' });
   return M;
 }
 

@@ -26,7 +26,7 @@
 //     L köşe dolabında iki kol ayrı ayrı işlenir (B kolu çeyrek tur döndürülüp düz gövde gibi okunur): iki arkalığın kanalları,
 //     iki yan panelin birleşim delikleri ve raf pimleri, iki kapağın kulp delikleri. Kavisli dolapta yan panelin kanalı açılır;
 //     kavisli tablalar şablonla kesildiği için föyde yoktur (kanalı elde açılır, kesim listesindeki not).
-import { TANIM, parcalar, T, ARK, GOLA } from './moduller.js';
+import { TANIM, parcalar, T, ARK, GOLA, KABLO_CAP } from './moduller.js';
 import { yatayBoyEkseni } from './ortak.js';
 import { kulpAraligi } from './kulplar.js';
 import { golaAyari, kendinAlani, kendindenMi } from './kulpsuz.js';
@@ -256,6 +256,11 @@ function govdeIslemleri(m, R, ps, lk) {
   // 2) Menteşe yuvası (kapak) ve menteşe tabanı (yan panel)
   for (const K of paneller.filter(P => P.malzeme === 'Kapak' && (!lk || P.eks === 'z'))) {
     const yon = K.q.mentese;
+    if (yon === 'alt') for (const hiza of menteseHizalari(K.q.sx, R)) { // düşer kapak: yuvalar alt kenarda
+      const x = K.q.x + hiza;
+      delik(K, { x, y: K.q.y + R.yuvaKenar, z: 0 }, R.yuvaCap, R.yuvaDerin, 'menteşe yuvası');
+      if (R.yuvaVida) for (const dx of [-R.yuvaVidaAralik / 2, R.yuvaVidaAralik / 2]) delik(K, { x: x + dx, y: K.q.y + R.yuvaKenar + R.yuvaVida, z: 0 }, R.isaretCap, R.isaretDerin, 'menteşe vidası (işaret)');
+    }
     if (yon !== 'sol' && yon !== 'sag' || K.q.onBagli) continue;
     const kenarX = yon === 'sol' ? K.q.x : K.q.x + K.q.sx;
     const adaylar = yanlar.map(S => [S, Math.abs(S.q.x + S.q.sx / 2 - kenarX)]).filter(e => e[1] < 60).sort((a, b) => a[1] - b[1]), sigar = (S, pay) => S.q.y <= K.q.y + pay && S.q.y + S.q.sy >= K.q.y + K.q.sy - pay;
@@ -267,6 +272,7 @@ function govdeIslemleri(m, R, ps, lk) {
       if (yan) for (const dy of [-R.tabanAralik / 2, R.tabanAralik / 2]) delik(yan, { x: 0, y: y + dy, z: yan.q.z + yan.q.sz - R.tabanOn }, R.tabanCap, R.tabanDerin, 'menteşe tabanı', yon === 'sol' ? 1 : -1);
     }
   }
+  for (const K of paneller) for (const o of K.q.delikler || []) delik(K, { x: o.x, y: o.y, z: 0 }, KABLO_CAP, 0, 'kablo deliği'); // TV paneli
   // 3) Kulp delikleri
   const kulpKod = m.kulp || 'cubuk';
   if (!['gola', 'yok', 'boy', 'tir'].includes(kulpKod) && !kendindenMi(kulpKod)) for (const k of ps.filter(q => q.tur === 'kulp' && q.mat === 'kulp' && !q.kulpEk)) {
@@ -323,7 +329,7 @@ export function islemOzeti(P) {
   if (P.arka) return `${islemOzeti({ ...P, arka: null })} · ${P.arka.yuz}: ${islemOzeti({ islem: P.arka.islem })}`.replace(/^ · /, ''); // iki yüzü işlenen dikme
   const say = new Map();
   for (const i of P.islem) {
-    const a = i.t === 'delik' ? (i.cap >= 20 ? `yuva Ø${i.cap}` : `delik Ø${String(i.cap).replace('.', ',')}`) : i.t === 'kertme' ? 'kertme' : i.t === 'kanal' ? 'kanal' : i.t === 'kenar' ? i.ac.split(':')[0] : 'ray hizası';
+    const a = i.t === 'delik' ? (i.ac === 'kablo deliği' ? `kablo deliği Ø${i.cap}` : i.cap >= 20 ? `yuva Ø${i.cap}` : `delik Ø${String(i.cap).replace('.', ',')}`) : i.t === 'kertme' ? 'kertme' : i.t === 'kanal' ? 'kanal' : i.t === 'kenar' ? i.ac.split(':')[0] : 'ray hizası';
     say.set(a, (say.get(a) || 0) + 1);
   }
   if (P.alin) say.set('alın vidası', P.alin);

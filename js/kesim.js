@@ -90,7 +90,7 @@ export function modulKesimi(m, p) {
       continue;
     } // lake, membran ve masif kapakta bant yok
     if (enKucuk <= ARK + 0.5 && ARK < T) { ekle('Arkalık', renk, enKucuk, q.ad, boy, en); continue; }
-    ekle('Gövde', renk, enKucuk, q.ad, boy, en, boy); // gövde parçası: öne bakan kenar (boy) bantlı
+    ekle('Gövde', renk, enKucuk, q.ad, boy, en, q.ad === 'Panel altlığı' ? 0 : boy); // (altlık görünmez, bantsızdır) gövde parçası: öne bakan kenar (boy) bantlı
   }
   if (kavisli.length) ozel.push(`Kavisli parçalar şablonla kesilir, listede yok: ${[...new Set(kavisli)].join(', ')}`);
   // Köşe gövdesi kuralı (kanallı arkalık): föyde çıkmayan, elde yapılacak işler
@@ -110,6 +110,16 @@ export function modulKesimi(m, p) {
   if (ps.some(q => q.devrik)) ozel.push('Devrik ayakkabılık: gözler mekanizmayla hazır gelir, listede yok; gövde derinliğini mekanizmanın ölçüsüyle karşılaştırın');
   if (LAVABOLAR[m.lavabo]) ozel.push(`${LAVABOLAR[m.lavabo][0]}${LAVABOLAR[m.lavabo][2] ? ' ve tezgahı' : ''} hazır alınır; arkalıkta su ve gider deliği yerinde açılır`);
   if (AGACLI.has(m.tip) && ozelYerlesim(m).hucreler.some(o => o.don === 'makine')) ozel.push('Çamaşır makinesi bölmesi: arkalıkta su, gider ve priz için açıklık bırakın; makinenin ağırlığı alt tablada kalmasın, ortaya da ayak koyun');
+  if (m.tip === 'tv_panel') {
+    const pr = ps.filter(q => q.ad === 'TV paneli'), kg = Math.max(0, ...pr.map(q => q.sx * q.sy * q.sz / 1e9 * 720));
+    ozel.push(`TV paneli: altlık çıtaları duvara dübellenir, panel önden takılır; en ağır parça yaklaşık ${Math.round(kg)} kg. Televizyon askısı panele değil, duvara ulaşan vidayla bağlanır`);
+    if (pr.some(q => q.delikler)) ozel.push('Kablo deliği Ø60: yeri işleme föyünde; kapağı hırdavat listesinde' + (m.panelTip === 'cita' ? '. Deliğin önüne gelen çıta yerinde kesilir' : ''));
+  }
+  if (m.tip === 'tv_panel' && m.panelTip === 'cita') ozel.push('Panel çıtaları dar parçadır: kenar bandı makinesinin alabildiği en dar ölçüye bakın; hazır kaplı çıta da kullanılabilir. Çıtalar panele arkadan vidalanır ya da yapıştırılır');
+  if (/^tv_(alt|asma|cekmece|somine)$/.test(m.tip)) ozel.push('Arkalıkta ve dikmelerin arka kenarında kablo geçişi yerinde açılır (fiş geçecek kadar, yaklaşık Ø60); cihaz konan gözün arkasında hava açıklığı bırakın');
+  if (/^tv_(boy|vitrin|kitap)$/.test(m.tip)) ozel.push('Devrilmeye karşı üstten duvara bağlanır');
+  if (ps.some(q => q.mentese === 'alt')) ozel.push('Düşer kapak: menteşe yuvası kapağın alt kenarında (föyde); menteşe tabanı alt tablaya, makas yan panele üreticinin ölçüsüyle elde takılır');
+  if (AGACLI.has(m.tip) && ozelYerlesim(m).hucreler.some(o => o.don === 'somine')) ozel.push('Elektrikli şömine hazır alınır: göz ölçüsünü ve hava payını cihazın montaj kılavuzuyla karşılaştırmadan kesmeyin');
   if (donanimAdi(m)) ozel.push('İç donanım: ' + donanimAdi(m) + ' (hazır alınır, listede yok)');
   { // kapak modeli düz değilse not düşülür: alüminyum çerçeve ayrıca sipariş edilir, lake kapak boyalıdır
     const stil = modulKapakStili(m), st = kapakStili(stil), onVar = out.some(s => s.malzeme === 'Kapak' || s.malzeme === 'Cam');

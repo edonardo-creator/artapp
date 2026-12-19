@@ -11,7 +11,7 @@ import { menteseHizalari, islemeKurali } from './isleme.js';
 const n1 = v => Math.round(v * 10) / 10;
 const mm = v => String(n1(v)).replace('.', ',');
 const SINIF = { alt: 'alt', ust: 'üst', boy: 'boy' };
-const TEKIL = { kapak: 'kapak', kalkar: 'kapak', cekmece: 'çekmece', makine: 'ön yüz' }, COGUL = { kapak: 'kapaklar', kalkar: 'kapaklar', cekmece: 'çekmeceler', makine: 'ön yüzler' };
+const TEKIL = { kapak: 'kapak', kalkar: 'kapak', duser: 'kapak', cekmece: 'çekmece', makine: 'ön yüz' }, COGUL = { kapak: 'kapaklar', kalkar: 'kapaklar', duser: 'kapaklar', cekmece: 'çekmeceler', makine: 'ön yüzler' };
 
 // Modülün kulplu ön yüzleri. id: yol|anahtar. Yana bakan kapak (L köşe) önden görünmez: çizimde öbür kapağın yanına açılmış olarak konur
 // (u = k × yerel konum + s).
@@ -254,7 +254,7 @@ export function kulpMenu(m, p, { secili = '', kapsam = 'tur', coklu = null, taht
   h += `<div class="ky-sag"><div class="ky-izgara" role="group" aria-label="Kulpun kapaktaki yeri">${nokt}</div>`
     + (nokta ? '' : `<div class="secici ky-yon"><button type="button" data-ky-is="yon.dikey" class="${dikey ? 'aktif' : ''}">Dikey</button><button type="button" data-ky-is="yon.yatay" class="${dikey ? '' : 'aktif'}">Yatay</button></div>`) + '</div></div>';
   if (sec.length > 1) h += `<div class="secici ky-kapsam" role="group" aria-label="Nereye uygulansın">${sec.map(([k, ad]) => `<button type="button" data-ky-is="kapsam.${k}" class="${k === K ? 'aktif' : ''}">${ad}</button>`).join('')}</div>`;
-  else if (coklu) h += `<p class="ipucu kisa">Değişiklik ${coklu.sayi} dolabın ${{ kapak: 'bütün kapaklarına', kalkar: 'kapağına', cekmece: 'bütün çekmecelerine', makine: 'ön yüzüne' }[S.tur]} uygulanır.</p>`;
+  else if (coklu) h += `<p class="ipucu kisa">Değişiklik ${coklu.sayi} dolabın ${{ kapak: 'bütün kapaklarına', kalkar: 'kapağına', duser: 'aşağı açılan kapaklarına', cekmece: 'bütün çekmecelerine', makine: 'ön yüzüne' }[S.tur]} uygulanır.</p>`;
   h += kulpPayHtml(m, S);
   if (bicim === 'tir') h += '<p class="ipucu kisa">Kenar profili seçtiğiniz kenara yapışık durur.</p>';
   if (sorun) h += `<p class="sorun">⚠ ${sorun}</p>`;

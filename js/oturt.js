@@ -17,8 +17,8 @@ const KERTME_ON = 150;   // kertmeden sonra kolonun önünde en az bu kadar göv
 const KAVIS_YAKALA = 300; // kavisli bitiş dolap sırasının ucuna daha uzaktan dayanır (yeri sıranın ucudur)
 
 const dolapMi = m => ['alt', 'ust', 'boy'].includes(TANIM[m.tip].sinif);
-const adaTipi = m => TANIM[m.tip].sinif === 'dekor' || m.tip === 'davlumbaz_ada';                       // yalnızca serbest durur
-const duvarTipi = m => (TANIM[m.tip].sinif === 'ust' && m.tip !== 'davlumbaz_ada') || TANIM[m.tip].sinif === 'tesisat' || ['pencere', 'kapi', 'nis', 'girinti'].includes(m.tip); // yalnızca duvarda durur
+const adaTipi = m => (TANIM[m.tip].sinif === 'dekor' && m.tip !== 'tv') || m.tip === 'davlumbaz_ada';                       // yalnızca serbest durur
+const duvarTipi = m => m.tip === 'tv' || (TANIM[m.tip].sinif === 'ust' && m.tip !== 'davlumbaz_ada') || TANIM[m.tip].sinif === 'tesisat' || ['pencere', 'kapi', 'nis', 'girinti'].includes(m.tip); // yalnızca duvarda durur
 const duvarAdi = d => DUVARLAR[d] || d;
 const sinirla = (v, az, cok) => Math.min(Math.max(v, az), Math.max(az, cok));
 const ALANLAR = ['duvar', 'x', 'z', 'rot', 'y', 'w', 'h', 'kapak', 'egikKes', 'korYon'];
