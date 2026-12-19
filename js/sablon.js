@@ -21,6 +21,21 @@ const PANEL_RENK = '#8c664d'; // TV arka paneli: ceviz (L031 Açık Ceviz); renk
 const KOSE = 900, UST_KOSE = 650; // L köşe dolaplarının kol boyu
 
 // p: odası ayarlanmış boş proje. Modülleri p.moduller'e ekler; kullanıcıya gösterilecek notları döndürür.
+// Aksesuarlı kurulan düzenler
+export const DONATILIR = new Set(['gardirop', 'vestiyer', 'banyo']);
+// Katalogdaki pantolonluk, çekmece ve ayakkabılıklar 100 mm aralıklı genişliklerdedir (iç genişlik 550–620, 650–720, 750–820, 850–920 mm).
+// boy mm'lik sırayı gövdeleri bu ölçülere gelecek biçimde böler; dönen: gövde genişlikleri (bölünemiyorsa null)
+export function donatiliEnler(boy) {
+  const yan = 36, uclar = [850, 750, 650, 550].map(v => [v + yan + 4, v + yan + 66]); // gövdenin en az ve en çok genişliği
+  for (let n = Math.ceil(boy / uclar[0][1]); n <= boy / uclar[3][0]; n++) for (let k = 0; k < 3; k++) for (let j = 0; j <= n; j++) { // j gövde bir dar sınıfta
+    const en = Array.from({ length: n }, (_, i) => uclar[k + (i >= n - j ? 1 : 0)]), az = en.reduce((t, u) => t + u[0], 0), cok = en.reduce((t, u) => t + u[1], 0);
+    if (boy < az || boy > cok) continue;
+    const pay = (boy - az) / (cok - az), w = en.map(u => Math.round(u[0] + (u[1] - u[0]) * pay));
+    w[n - 1] += boy - w.reduce((t, v) => t + v, 0);
+    return w;
+  }
+  return null;
+}
 export function mutfakOlustur(sec, p) {
   const { w: W, d: D } = p.oda, notlar = [];
   const kulp = p.ayar?.kulp || 'cubuk';
@@ -154,14 +169,14 @@ export function mutfakOlustur(sec, p) {
     case 'gardirop': { // arka duvar boyunca: kapaklı gövdeler, sürgülü dolap ya da köşeden iki duvara dönen L
       const h = Math.min(2400, p.oda.h);
       // a..b arasını yaklaşık 900 mm'lik gövdelerle doldurur: çekmeceli, askılı, raflı… sırayla
-      const sira = (duvar, a, b, sec) => {
-        const n = Math.max(1, Math.round((b - a) / 950), Math.ceil((b - a) / 1200));
+      const sira = (duvar, a, b, tipler) => {
+        const enler = sec.aksesuar ? donatiliEnler(b - a) : null, n = enler?.length || Math.max(1, Math.round((b - a) / 950), Math.ceil((b - a) / 1200));
         let x = a;
-        for (let i = 0; i < n; i++) { const w = i === n - 1 ? b - x : Math.round((b - a) / n / 10) * 10; e(w < 550 ? 'gar_raf' : sec[i % sec.length], duvar, x, { w, h, mentese: i % 2 ? 'sag' : 'sol' }); x += w; }
+        for (let i = 0; i < n; i++) { const w = enler?.[i] ?? (i === n - 1 ? b - x : Math.round((b - a) / n / 10) * 10); e(w < 550 ? 'gar_raf' : tipler[i % tipler.length], duvar, x, { w, h, mentese: i % 2 ? 'sag' : 'sol' }); x += w; }
       };
       if (sec.duzen === 'surgu') { // 2 m'ye kadar iki, 2,9 m'ye kadar üç kapak; daha geniş duvarda yan yana dolaplar
         const n = Math.max(1, Math.ceil(W / 2900)), bol = Math.round(W / n / 10) * 10;
-        for (let i = 0, x = 0; i < n; i++) { const w = i === n - 1 ? W - x : bol; surguUyarla(e(w > 2000 ? 'gar_surgu3' : 'gar_surgu', 'arka', x, { w, h })); x += w; }
+        for (let i = 0, x = 0; i < n; i++) { const w = i === n - 1 ? W - x : bol; surguUyarla(e(w > (sec.aksesuar ? 1900 : 2000) ? 'gar_surgu3' : 'gar_surgu', 'arka', x, { w, h })); x += w; }
         if (D < 1400) notlar.push('Dolabın önünde geçiş dar kalıyor.');
         break;
       }
@@ -225,12 +240,12 @@ export function mutfakOlustur(sec, p) {
       const makine = sec.duzen === 'makine' && W >= 1500, cift = sec.duzen === 'cift' && W >= 1300, canak = sec.duzen === 'canak' && W >= 1000;
       if (sec.duzen === 'cift' && !cift) notlar.push('Duvar çift lavabo için dar; tek lavabo kuruldu.');
       if (sec.duzen === 'makine' && !makine) notlar.push('Duvar çamaşır makinesi dolabı için dar; yalnızca lavabo dolabı kuruldu.');
-      const w = cift ? 1300 : W - (makine ? 700 : 0) >= 1700 || canak ? 1000 : 800, yan = makine ? 700 : 0, boy = !makine && W >= w + 500;
-      const x = makine ? Math.max(700, Math.min(720, W - w)) : Math.max(0, Math.round((W - w - (boy ? 420 : 0)) / 2 / 10) * 10);
+      const w = cift ? 1300 : W - (makine ? 700 : 0) >= 1700 || canak ? 1000 : 800, yan = makine ? 700 : 0, boy = !makine && W >= w + 500, boyEn = sec.aksesuar ? 450 : 400; // aksesuarlı düzende çamaşır sepetli dolap
+      const x = makine ? Math.max(700, Math.min(720, W - w)) : Math.max(0, Math.round((W - w - (boy ? boyEn + 20 : 0)) / 2 / 10) * 10);
       if (yan) e('ban_camasir', 'arka', 0, { h: Math.min(2200, p.oda.h) });
       e(cift ? 'ban_cift' : canak ? 'ban_canak' : 'ban_kapak', 'arka', x, { w });
       if (canak || cift) e('ban_ayna', 'arka', x, { w }); else e('ust_ayna', 'arka', x, { w });
-      if (boy) e('ban_boy', 'arka', x + w + 20, { w: 400, mentese: 'sag' });
+      if (boy) e(sec.aksesuar ? 'ban_sepet' : 'ban_boy', 'arka', x + w + 20, { w: boyEn, mentese: 'sag' });
       break;
     }
     case 'paralel': {

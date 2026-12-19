@@ -1,6 +1,6 @@
 // İşleme föyü (yazdırılabilir sayfalar) ve CNC paketi (parça başına DXF + liste, ZIP). Veri isleme.js'ten gelir.
 import { TANIM, projeAyarla, ARK, ARK_KANAL, KANAL_ARKA, KANAL_DERIN, KOSE_KURAL } from './moduller.js';
-import { modulIslemleri, islemOzeti, parcaDxf, delikKatmani, kanalKatmani, kenarKatmani, zipYap, ISLEME_KURAL, ISLEME_ALAN, islemeTemeli, islemeKurali, menteseYuvasi, kavelaVar } from './isleme.js';
+import { modulIslemleri, islemOzeti, parcaDxf, delikKatmani, kanalKatmani, kenarKatmani, zipYap, ISLEME_KURAL, ISLEME_ALAN, islemeTemeli, islemeKurali, menteseYuvasi, kavelaVar, aksesuarVidalari } from './isleme.js';
 import { modulNumaralari, modulKesimi, kesimListesi, BANT_YAZI } from './kesim.js';
 import { uretimAyari } from './uretim.js';
 import { camEtiketi, levhaTuru, camListesiCsv, modulKodListesiCsv, modulKodu } from './camliste.js';
@@ -45,6 +45,9 @@ function islemDokumu(P, R) {
 const arkaParca = P => ({ ...P, ...P.arka, arka: null, dis: null, alin: 0, alinKavela: 0 });
 const arkaKart = P => { const A = arkaParca(P); return `<figure><figcaption><b>${kac(P.ad)} (aynı parçanın öbür yüzü)</b> ${P.boy} × ${P.en} × ${P.kalinlik}${P.adet > 1 ? ` · <b>${P.adet} adet</b>` : ''}<span>İşlenen: ${A.yuz} · başlangıç: ${A.kose}</span></figcaption>${parcaSvg(A)}<ul>${islemDokumu(A)}</ul></figure>`; };
 
+// Takılı aksesuarların vida yerleri (montaj şablonu da kullanır)
+export const aksesuarNotu = m => { const l = aksesuarVidalari(m); return l.length ? `<div class="aksVida"><b>Takılı aksesuarların vida yerleri</b> <small>Derinlikler ve aralıklar üreticinin montaj kılavuzundandır; yükseklik ürünün çizimdeki yerine göre hesaplanır. Ürünü elinize alınca bir kez karşılaştırın.</small><ul>${l.map(a => `<li><b>${kac(a.ad)}</b> (${kac(a.kod)}): ${kac(a.yazi)}.</li>`).join('')}</ul></div>` : ''; };
+
 // Modül grupları: aynı ölçü ve donanımdaki dolaplar bir kez
 function gruplar(q) {
   const { no, sirali } = modulNumaralari(q), g = new Map();
@@ -69,7 +72,7 @@ export function islemeSayfa(p) {
       const paneller = [...tekil.values()];
       if (!paneller.length) continue;
       h += `<section class="sayfa isleme"><header><h1>${kac(p.ad)}<small>${g.ad ? kac(g.ad) + ' · ' : ''}İşleme föyü</small></h1><span>No ${nolar.join(', ')} · ${kac(TANIM[m.tip].ad)}${nolar.length > 1 ? ` × ${nolar.length}` : ''}</span><span>${m.w} × ${m.h} × ${m.d} mm · ${tarih}</span></header>
-        <div class="if-izgara">${paneller.map(P => `<figure><figcaption><b>${kac(P.ad)}</b> ${P.boy} × ${P.en} × ${P.kalinlik} · ${P.malzeme}${P.adet > 1 ? ` · <b>${P.adet} adet</b>` : ''}<span>${P.yuz ? `İşlenen: ${P.yuz}` : ''}${P.kose ? ` · başlangıç: ${P.kose}` : ''}</span></figcaption>${P.islem.length ? parcaSvg(P) : ''}<ul>${islemDokumu(P, R)}</ul></figure>${P.arka ? arkaKart(P) : ''}`).join('')}</div></section>`;
+        <div class="if-izgara">${paneller.map(P => `<figure><figcaption><b>${kac(P.ad)}</b> ${P.boy} × ${P.en} × ${P.kalinlik} · ${P.malzeme}${P.adet > 1 ? ` · <b>${P.adet} adet</b>` : ''}<span>${P.yuz ? `İşlenen: ${P.yuz}` : ''}${P.kose ? ` · başlangıç: ${P.kose}` : ''}</span></figcaption>${P.islem.length ? parcaSvg(P) : ''}<ul>${islemDokumu(P, R)}</ul></figure>${P.arka ? arkaKart(P) : ''}`).join('')}</div>${aksesuarNotu(m)}</section>`;
     }
   }
   projeAyarla(p.ayar);
@@ -79,6 +82,8 @@ export function islemeSayfa(p) {
     <p class="aciklama"><b>Bu projedeki kurallar.</b> Gövde birleşimi: yatay parçanın iki ucunda, yan panelin iç yüzünde ${kavelaVar(R) ? `Ø${tr(R.kavelaCap)}, ${tr(R.kavelaDerin)} mm derin kavela deliği (ön ve arka kenardan ${R.kavelaKenar} mm) ve ` : ''}boydan boya Ø${tr(R.vidaCap)} vida deliği (ön ve arka kenardan ${R.vidaKenar} mm). ${R.kucukParca} mm'den kısa birleşimde (kayıt) ${kavelaVar(R) ? 'ortada tek kavela, ' : ''}uçlardan ${R.kucukVidaKenar} mm içeride iki vida. ${kavelaVar(R) ? `Yatay parçanın alnındaki kavela deliği (Ø${tr(R.kavelaCap)} × ${R.kavelaAlin}) yatay delmedir.` : 'Kavela kullanılmıyor.'}
       Raf pimi: Ø${tr(R.pimCap)}, ${R.pimDerin} mm derin; rafın ön ve arka kenarından ${R.pimKenar} mm içeride; raf hizasında ve ${R.pimAdim} mm aşağı–yukarısında.
       Menteşe yuvası: Ø${R.yuvaCap}, ${R.yuvaDerin} mm derin; kapak kenarından merkeze ${tr(R.yuvaKenar)} mm; alttan ve üstten ${R.yuvaUc} mm${R.cncMentese < 0.5 ? '; CNC\'de açılmaz, elde ya da menteşe makinesinde açılır' : ''}. Yuvanın ${tr(R.yuvaVida)} mm içerisinde ${R.yuvaVidaAralik} mm aralıklı iki vida işareti (Ø${tr(R.isaretCap)}, ${R.isaretDerin} mm). Menteşe tabanı: yan panelde ön kenardan ${R.tabanOn} mm içeride, yuva hizasının ${R.tabanAralik / 2} mm altında ve üstünde Ø${tr(R.tabanCap)}, ${R.tabanDerin} mm derin işaret.
+      Takılı aksesuarın rayı menteşeyle aynı yüksekliğe gelirse menteşe en yakın boş yere kayar: kapaktaki yuva ve yandaki taban birlikte yazılır.
+      Aksesuar vidası: ${R.aksDerin > 0 ? `Ø${tr(R.aksCap)}, ${tr(R.aksDerin)} mm derin işaret; yerleri üreticinin montaj kılavuzundandır, ürünün kılavuzuyla karşılaştırın` : 'delinmez, yeri yazıyla verilir'}.
       Kulp: Ø${tr(R.kulpCap)} boydan boya. Gola: yan panelin ön kenarında ${R.golaDerin} × ${R.golaL} mm L kertme, ara profilde ${R.golaDerin} × ${R.golaC} mm C kertme. ${ARK_KANAL ? `Arkalık kanallıdır: yan panellerin iç yüzünde, alt tablanın üst ve üst tablanın alt yüzünde arka kenardan ${tr(KANAL_ARKA)} mm içeride, ${tr(ARK + 0.5)} mm geniş, ${tr(KANAL_DERIN)} mm derin kanal; arkalık kanalın dibine kadar girer. Kayıtlı (üst tablasız) dolapta arkalık üst kenara kadar çıkar ve arka kayıta arkadan tutturulur. ${KOSE_KURAL ? 'L köşe dolabında iki kolun arkalık kanalı da çizilir; köşede iki arkalık birbirine dayanır (orada kanal yoktur). Kavisli dolapta yan panelin kanalı föydedir, kavisli tablaların kanalı elde açılır.' : 'Bu projede L köşe ve kavisli dolapta arkalık çakmadır (23 Kasım 2026 öncesinin kurgusu).'} Bağlantı ve kanal ölçüleri “Atölye standartları”ndan değiştirilir.` : 'Arkalık çakmadır (kanal açılmaz); kanallı yapmak için “Atölye standartları”ndan arkalık bağlantısını değiştirin.'} Çekmece rayının delikleri ray türüne göre değiştiği için yalnızca kasa altı hizası işaretlenir.
       Menteşe sayısı ve kulp delik aralığı eB Creator'daki kurallardır; öbür ölçüler atölyenizin CAM kütüphanesinden ve makine programlarından alınmıştır; “İşleme kuralları” bölümünden değiştirilir.</p></section>`;
 }

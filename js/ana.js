@@ -1,5 +1,5 @@
 // Uygulama durumu, arayüz ve kayıt.
-import { aksDene, aksSec, aksTak, aksUyarla, donCevir, hucreOlcusu, bolmeDugumu, IC_DONANIM, KAPAK_K, surguUyarla, OZEL_TURLER, LAVABOLAR, USTLER, AGACLI, MOBILYA, ozelOnCizgileri, ozelYerlesim, KATALOG, TANIM, yeniModul, yeniKimlik, alanlar, parcalar, standartAyarla, projeAyarla, KAPAK_MODELLERI, STANDART_SINIR, STANDART_VARSAYILAN, UST_HAT, ALT_DERIN, OLCU_SURUM } from './moduller.js';
+import { aksDene, aksDonat, aksSec, aksTak, aksUyarla, donCevir, hucreOlcusu, bolmeDugumu, IC_DONANIM, KAPAK_K, surguUyarla, OZEL_TURLER, LAVABOLAR, USTLER, AGACLI, MOBILYA, ozelOnCizgileri, ozelYerlesim, KATALOG, TANIM, yeniModul, yeniKimlik, alanlar, parcalar, standartAyarla, projeAyarla, KAPAK_MODELLERI, STANDART_SINIR, STANDART_VARSAYILAN, UST_HAT, ALT_DERIN, OLCU_SURUM } from './moduller.js';
 import { SABIT, tezgahlar, supurgelikler } from './ortak.js';
 import { YAPI, yapiMi, yuzeyMi, gozCevir, gorunurlukListesi, gizliSay, yuzeyKoseleri } from './gorunurluk.js';
 import { DUVARLAR, DUVAR_LISTE, xEksenli, duvarBoyu, bosYerBul, tasimaCoz, uyarilar, kutu, boslukDoldur, serbestMi, bitisParcalari, bosAraliklar, yukseklikHizala, hizalamayiUygula, EGIK_OLUR } from './yerlesim.js';
@@ -22,7 +22,7 @@ const EVYELER = { tek: 'Tek gözlü', genis: 'Tek geniş göz', bucuk: 'Bir buç
 const OCAKLAR = { gaz4: 'Gazlı, 4 gözlü', gaz5: 'Gazlı, 5 gözlü (geniş)', cam4: 'Cam / indüksiyon, 4 gözlü', gaz2: 'Domino gazlı, 2 gözlü', cam2: 'Domino cam, 2 gözlü', yok: 'Ocak yok' };
 import { KULP_GENEL, KULP_KATALOG, KULP_GRUPLARI, KULP_BICIMLERI, KULP_RENKLERI, kulpAdi, kulpOnizleme } from './kulplar.js';
 import * as sahne from './sahne.js';
-import { YERLESIMLER, DUZENLER, mutfakOlustur } from './sablon.js';
+import { YERLESIMLER, DUZENLER, DONATILIR, mutfakOlustur } from './sablon.js';
 import { TV_INC, tvInci, tvOlcuVer, tvYeri, panelOtur } from './tvunite.js';
 import { teknikSayfa } from './teknik.js';
 import { denetle } from './denetim.js';
@@ -50,6 +50,7 @@ import { TEZGAH_TEMEL, TEZGAH_MARKALARI, TEZGAH_GRUPLARI, TEZGAH_YUZEYLERI, tezg
 import { kapakResmi, aksesuarResmi } from './katalogresim.js';
 import { kulpResmi } from './kulpresim.js';
 import { AKSESUAR_RENK } from './aksesuarmodel.js';
+import { BICIMLER, sahneler, videoHareketleri, kaydet as videoKaydet } from './video.js';
 import { aksListesi, aksAdi, aksSecenek, aksSira, aksOlcu, aksDiz, aksHareketi, modulAksesuarlari, donKarsiligi } from './dolapaksesuar.js';
 import { montajSayfa } from './montaj.js';
 import { tahtaSvg, tahtaPanel, teknikOnizleme, tahtaSayfa, bol, sil as bolmeSil, birlestir, boyVer, ozellikVer, sinirSurukle, ozeleCevir, cevrilirMi, ozelMi, TAHTA_SINIF, TEK_ON_MODUL, kulpTekTasi } from './tasarim.js';
@@ -518,6 +519,7 @@ function sihirbazDuzen() { // gardırop, vestiyer ve banyoda düzen seçimi; ada
   el.innerHTML = Object.entries(s || {}).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
   el.closest('label').hidden = !s;
   d.querySelector('[name=ada]').closest('label').hidden = !['duz', 'l', 'u', 'paralel'].includes(tip);
+  d.querySelector('[name=aksesuar]').closest('label').hidden = !DONATILIR.has(tip);
 }
 function sihirbazAc(odaOlarak = false, tip = '') {
   const d = $('#sihirbaz');
@@ -536,7 +538,8 @@ function sihirbazUygula(f) {
   const v = Object.fromEntries(new FormData(f));
   const w = Number(v.w), dd = Number(v.d), h = Number(v.h);
   if (!(w >= 1200 && dd >= 1200 && h >= 2000)) { alert('Oda ölçüleri en az 1200 × 1200 mm, tavan en az 2000 mm olmalı.'); return false; }
-  let notlar = [];
+  let notlar = [], takilan = 0;
+  const donat = !!v.aksesuar && DONATILIR.has(v.tip);
   const yerlesimAdi = v.tip === 'bos' ? '' : YERLESIMLER[v.tip].replace(/ \(.*/, '');
   // Sihirbazda girilen yeni pencere ve kapı: duvara sığacak biçimde sınırlanır
   const girilen = [];
@@ -551,7 +554,7 @@ function sihirbazUygula(f) {
   degistir(() => {
     if (v.odaOlarak) { // açık projeye yeni oda: diğer odalar yerinde kalır
       odaEkle(P, v.odaAd || yerlesimAdi, { w, d: dd, h });
-      notlar = mutfakOlustur({ tip: v.tip, duzen: v.duzen, ada: !!v.ada }, P);
+      notlar = mutfakOlustur({ tip: v.tip, duzen: v.duzen, ada: !!v.ada, aksesuar: donat }, P);
       P.moduller.push(...girilen);
       if (girilen.length) duzenle(P);
     } else {
@@ -563,15 +566,17 @@ function sihirbazUygula(f) {
       const korunan = v.koru ? P.moduller.filter(m => ['yapi', 'tesisat'].includes(TANIM[m.tip].sinif) && m.duvar !== 'ada'
         && m.x >= 0 && m.x + m.w <= duvarBoyu(m.duvar, yeni.oda) && m.y + m.h <= h).map(m => ({ ...m })) : [];
       if (v.koru) { yeni.ayar.egim = P.ayar.egim ? { ...P.ayar.egim } : null; yeni.ayar.asmaTavan = P.ayar.asmaTavan || 0; }
-      notlar = mutfakOlustur({ tip: v.tip, duzen: v.duzen, ada: !!v.ada }, yeni);
+      notlar = mutfakOlustur({ tip: v.tip, duzen: v.duzen, ada: !!v.ada, aksesuar: donat }, yeni);
       yeni.moduller.push(...korunan, ...girilen);
       if (korunan.length || girilen.length || yeni.ayar.egim || yeni.ayar.asmaTavan) duzenle(yeni);
       if (String(v.odaAd || '').trim()) odaAdlandir(yeni, 0, v.odaAd);
       P = yeni;
     }
+    if (donat) takilan = P.moduller.reduce((t, m) => t + aksDonat(m, true), 0);
     secili = null; $('#oda').dataset.yenile = '1';
   });
   sahne.kamera('3b');
+  if (donat) bildir(takilan ? `${takilan} aksesuar takıldı, liste tutarı ${tl(P.moduller.reduce((t, m) => t + (AGACLI.has(m.tip) ? modulAksesuarlari(m).reduce((s, x) => s + x.it.f, 0) : 0), 0))}. “▶ Aksesuar” düğmesi hareketli gösterir.` : 'Bu ölçülere uyan aksesuar bulunamadı; dolaplar aksesuarsız kuruldu.');
   if (notlar.length) setTimeout(() => alert(notlar.join('\n')), 50);
   return true;
 }
@@ -1233,6 +1238,65 @@ function fotoCalistir() {
     },
   });
 }
+
+// ---- Sunum videosu (video.js): sahneler sırayla kurulur, kareler çizilip dosyaya sıkıştırılır; bitince çizim eski haline döner ----
+let videoDosya = null, videoDur = false, videoSuruyor = false;
+const videoSecim = () => ({ bicim: $('#videoBicim').value, ...Object.fromEntries([...document.querySelectorAll('#video [data-vo]')].map(e => [e.dataset.vo, e.checked && !e.closest('label').hidden])), baslik: P.ad || '', firma: firmaOku() });
+function videoAc() {
+  const s = $('#videoBicim');
+  if (!s.options.length) {
+    s.innerHTML = Object.entries(BICIMLER).map(([k, v]) => `<option value="${k}">${kacis(v[0])}</option>`).join('');
+    if (window.matchMedia('(max-width: 900px)').matches) s.value = 'dikey';
+  }
+  videoDosya = null; $('#videoKaydet').disabled = true; $('#videoPaylas').hidden = true; $('#videoOran').hidden = true;
+  $('#videoKayitliSatir').hidden = !(P.bakislar || []).length;
+  $('#videoAksamSatir').hidden = !P.ayar?.led && !P.moduller.some(m => ['sarkit', 'spot', 'plafonyer'].includes(m.tip)); // lambasız odada akşam sahnesi kapkara olur
+  $('#videoDurum').textContent = P.moduller.length ? 'Biçimi ve içeriği seçip “Videoyu hazırla” deyin. Süre bilgisayara göre bir ile birkaç dakika arasındadır.' : 'Çizimde dolap yok; önce dolapları yerleştirin.';
+  $('#videoBaslat').disabled = !P.moduller.length;
+  const t = $('#videoTuval'); t.width = 960; t.height = 540;
+  $('#video').showModal();
+}
+async function videoHazirla() {
+  if (videoSuruyor) return;
+  const ops = videoSecim(), onceki = { secili, secililer, yapiSecili, gorunum: { ...gorunum } };
+  aksOynatAyarla(false);
+  if (gorunum.foto) { canliKip(false); onceki.gorunum.foto = false; $('#modSec [data-mod=gercek]').click(); }
+  const gorun = g => { // g: sahnenin görünümü
+    sahne.aksesuarOynat(g.aks);
+    Object.assign(gorunum, { mod: 'gercek', olculer: false, acilis: false, ucgen: false, kapakAcik: g.kapakAcik, kapakGizle: g.kapakGizle, aksam: g.aksam });
+    guncelle();
+  };
+  if (!sahne.videoBasla()) { $('#videoDurum').textContent = 'Başka bir görüntü hazırlanıyor; bitince yeniden deneyin.'; return; }
+  videoSuruyor = true; videoDur = false; videoDosya = null;
+  document.querySelectorAll('#video select, #video [data-vo], #videoBaslat, #videoKaydet').forEach(e => { e.disabled = true; });
+  $('#videoPaylas').hidden = true; $('#videoDurdur').disabled = false; $('#videoOran').hidden = false; $('#videoOran').value = 0;
+  const basla = performance.now();
+  let mesaj = '';
+  try {
+    secili = null; secililer = new Set(); yapiSecili = null; gizliDurdur = true;
+    gorun({ kapakGizle: true, kapakAcik: false, aksam: false, aks: true });
+    const hareketli = ops.aksesuar ? videoHareketleri(P, sahne.hareketliModuller()) : [];
+    const logo = ops.yazi && ops.firma.logo ? await new Promise(f => { const i = new Image(); i.onload = () => f(i); i.onerror = () => f(null); i.src = ops.firma.logo; }) : null;
+    const liste = sahneler(P, ops, sahne.videoBakis, hareketli);
+    const sonuc = await videoKaydet({ liste, bicim: ops.bicim, tuval: $('#videoTuval'), baslik: ops.baslik, firma: ops.firma, logo, sahneKur: s => gorun(s.gorunum), kareCiz: sahne.videoKare, dur: () => videoDur,
+      ilerleme: o => { $('#videoOran').value = o; const gecen = (performance.now() - basla) / 1000; $('#videoDurum').textContent = `Hazırlanıyor: %${Math.round(o * 100)}` + (o > 0.04 ? ` · yaklaşık ${Math.max(1, Math.round(gecen / o - gecen))} sn kaldı` : ''); } });
+    if (sonuc) {
+      videoDosya = sonuc;
+      mesaj = `Video hazır: ${Math.round(sonuc.sure)} saniye, ${(sonuc.blob.size / 1048576).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} MB (${sonuc.uzanti.toUpperCase()}).`;
+    } else mesaj = 'Durduruldu.';
+  } catch (hata) { console.error(hata); mesaj = 'Video hazırlanamadı: ' + (hata?.message || hata) + '. Chrome ya da Edge tarayıcısının güncel sürümüyle deneyin.'; }
+  sahne.aksesuarOynat(false);
+  secili = onceki.secili; secililer = onceki.secililer; yapiSecili = onceki.yapiSecili; gizliDurdur = false;
+  for (const a of Object.keys(gorunum)) if (!(a in onceki.gorunum)) delete gorunum[a];
+  Object.assign(gorunum, onceki.gorunum);
+  sahne.videoBitir(); guncelle();
+  videoSuruyor = false;
+  document.querySelectorAll('#video select, #video [data-vo], #videoBaslat').forEach(e => { e.disabled = false; });
+  $('#videoDurdur').disabled = true; $('#videoOran').hidden = true; $('#videoKaydet').disabled = !videoDosya; $('#videoDurum').textContent = mesaj;
+  try { $('#videoPaylas').hidden = !(videoDosya && navigator.canShare?.({ files: [videoFile()] })); } catch { /* paylaşma yok */ }
+}
+const videoAdi = () => dosyaAdi(videoDosya.uzanti).replace(/(\.\w+)$/, '-video$1');
+const videoFile = () => new File([videoDosya.blob], videoAdi(), { type: videoDosya.blob.type });
 
 // ---- Foto kipi (canlı fotoğraf): çizim alanındaki bakış, sahne durunca arka planda ışın izlemeyle çizilir ve çizimin
 // üstüne konur; kademe kademe netleşir. Kamera oynayınca ya da çizim değişince fotoğraf hemen kalkar, durunca yeniden başlar.
@@ -2184,6 +2248,7 @@ function icAksesuarBlok(m) {
   return `<div class="blok"><h3>İç aksesuarlar</h3>${l.length ? `<ul class="akOzet">${l.map(({ it }) => `<li>${aksAdi(it)} <small>${it.kod}</small><em>${tl(it.f)}</em></li>`).join('')}</ul>` : '<p class="ipucu kisa">Askı asansörü, pantolonluk, ayakkabılık, çamaşır sepeti gibi katalog ürünleri dolabın bölmelerine takılır; kodu ve fiyatıyla teklife girer.</p>'}
     <button type="button" class="tam ana" data-aks-ac="bolme">Aksesuar yerleştir…</button>
     ${l.length ? '<button type="button" class="tam" data-is="aksOynat" title="Kapaklar gizlenir, aksesuarlar sırayla açılıp kapanır">▶ Aksesuarları hareketli göster</button>' : ''}
+    ${aksDonat(structuredClone(m)) ? '<button type="button" class="tam" data-is="aksDonat" title="Boş bölmelere yerine ve ölçüsüne uyan ürünleri takar; dolu bölmelere dokunmaz">Önerilen aksesuarları tak</button>' : ''}
     ${cevrilir ? '<button type="button" class="tam" data-is="donCevir" title="Pantolonluk, tel sepet, ayakkabılık gibi genel donanım, ölçüsü uyan katalog ürünüyle değişir">Genel iç donanımı katalog ürününe çevir</button>' : ''}</div>`;
 }
 
@@ -2216,7 +2281,7 @@ function paletKomutlari() {
   return [
     dugme('yeni', 'Yeni mutfak, gardırop ya da oda', 'sihirbaz'),
     ...Object.keys(DUZENLER).map(t => ({ tur: 'Komut', ad: `Yeni ${YERLESIMLER[t].toLocaleLowerCase('tr')}`, ek: 'sihirbaz', calistir: () => sihirbazAc(false, t) })), dugme('projelerAc', 'Projeler', 'kayıtlı projeleri aç'), dugme('kesimAc', 'Kesim listesi', 'parça ölçüleri, levha, kenar bandı'), dugme('planAc', 'Kesim planı', 'levhaya yerleşim, levha sayısı, fire'), dugme('etiketAc', 'Parça etiketleri', '70 × 70 mm, her parçaya bir etiket'),
-    dugme('maliyetAc', 'Hırdavat ve maliyet', 'hırdavat, fiyat, kâr, KDV'), dugme('teklifAc', 'Teklif dosyası', 'müşteri teklifi, metre fiyatı, PDF'), dugme('aksAc', 'Aksesuar kataloğu', 'kiler, çöp kovası, sepet, köşe mekanizması'), dugme('tezgahAc', 'Tezgah kataloğu', 'mermer, taş, kuvars, plaka'), dugme('montajAc', 'Montaj şablonu', 'patlatılmış görünüş, parça ve hırdavat listesi'), dugme('islemeAc', 'İşleme föyü', 'delik, menteşe yuvası, kulp deliği, gola kertmesi'), dugme('dekorAc', 'Sahne dekoru', 'bitki, halı, tablo, tezgah üstü eşya, vitrin ışığı'), dugme('fotoAc', 'Fotoğrafik görüntü', 'ışın izleme, render, fotoğraf'), dugme('renderAc', 'Yüksek kalite görüntü', 'hızlı, yumuşak gölge'),
+    dugme('maliyetAc', 'Hırdavat ve maliyet', 'hırdavat, fiyat, kâr, KDV'), dugme('teklifAc', 'Teklif dosyası', 'müşteri teklifi, metre fiyatı, PDF'), dugme('aksAc', 'Aksesuar kataloğu', 'kiler, çöp kovası, sepet, köşe mekanizması'), dugme('tezgahAc', 'Tezgah kataloğu', 'mermer, taş, kuvars, plaka'), dugme('montajAc', 'Montaj şablonu', 'patlatılmış görünüş, parça ve hırdavat listesi'), dugme('islemeAc', 'İşleme föyü', 'delik, menteşe yuvası, kulp deliği, gola kertmesi'), dugme('dekorAc', 'Sahne dekoru', 'bitki, halı, tablo, tezgah üstü eşya, vitrin ışığı'), dugme('fotoAc', 'Fotoğrafik görüntü', 'ışın izleme, render, fotoğraf'), dugme('renderAc', 'Yüksek kalite görüntü', 'hızlı, yumuşak gölge'), dugme('videoAc', 'Sunum videosu', 'video, mp4, gezinti, whatsapp'),
     dugme('teknikAc', 'Teknik çizim', 'plan, görünüş, liste'), { tur: 'Komut', ad: 'Modül tasarım tahtası', ek: 'yeni modül tasarla, bölme, teknik resim', calistir: () => { const m = seciliModul(); if (cevrilirMi(m)) tahtaAc(m); else tahtaAc('alt'); } }, dugme('dosyaAc', 'Sunum PDF', 'müşteri dosyası'), dugme('gorsel', 'Görsel al', 'resim kaydet'),
     dugme('aktarAc', 'Dışa aktar', 'DXF, AutoCAD, SketchUp'), dugme('sunumAc', 'Sunum modu', 'tam ekran, döner'), dugme('vitrinAc', 'Müşteri gösterimi', 'çizim kilitli; renk, kapak, akşam, fotoğraf'),
     dugme('indir', 'Dosyaya kaydet', 'proje dosyası indir'), dugme('ac', 'Dosyadan aç', 'proje dosyası yükle'), dugme('paylas', 'Paylaş', 'proje dosyasını WhatsApp ya da e-postayla gönder'), dugme('ornek', 'Örnek mutfak'),
@@ -2906,6 +2971,7 @@ function olaylar() {
     if (is === 'gozListe') gorunurlukAc(true);
     if (is === 'kaydet') modulKaydet();
     if (is === 'aksOynat') aksOynatAyarla(!gorunum.aksOynat);
+    if (is === 'aksDonat') { let n = 0; degistir(() => { n = aksDonat(seciliModul()); }); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return bildir(`${n} aksesuar takıldı.`); }
     if (is === 'donCevir') { donCevirme(() => [seciliModul()], fn => degistir(fn)); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); }
     if (is === 'tahta') { const m = seciliModul(); if (m) tahtaAc(m); }
     if (is === 'buzUstu') genelHizala(secili);
@@ -3098,6 +3164,12 @@ function olaylar() {
   });
   window.addEventListener('resize', () => { if (kagit === 'teklif') teklifOlcek(); });
   $('#renderAc').onclick = renderAl;
+  $('#videoAc').onclick = videoAc;
+  $('#videoBaslat').onclick = videoHazirla;
+  $('#videoDurdur').onclick = () => { videoDur = true; };
+  $('#video').addEventListener('close', () => { videoDur = true; });
+  $('#videoKaydet').onclick = () => { if (videoDosya) indir(videoDosya.blob, videoAdi()); };
+  $('#videoPaylas').onclick = async () => { try { await navigator.share({ files: [videoFile()], title: P.ad || 'Sunum videosu' }); } catch (h) { if (h?.name !== 'AbortError') $('#videoDurum').textContent = 'Paylaşılamadı; “Kaydet” ile dosyayı indirip gönderebilirsiniz.'; } };
   $('#fotoAc').onclick = fotoAc;
   document.addEventListener('click', e => { const b = e.target.closest('[data-kapak]'); if (b) kapakKatalogAc(b.dataset.kapak); });
   $('#kapakKatalog').addEventListener('click', kapakKatalogTik);

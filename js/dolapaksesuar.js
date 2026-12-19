@@ -17,7 +17,7 @@ const A = {
   a149: ['cerceve', { ...CUBUK, don: 'pantolon' }], a150: ['cerceve', { ...CUBUK, kanca: true, don: 'pantolon' }],
   a151: ['dal', { ...ASKI, bos: 550, don: 'cekaski' }], a152: ['ray', { ...ASKI, yan: true, uc: 'kravat', bos: 500, don: 'kravat' }],
   a153: ['ray', { ...ASKI, uc: 'iki', bos: 500 }], a154: ['ray', { ...ASKI, uc: 'kemer', bos: 500 }], a155: ['gomlek', { ...ASKI, bos: 600 }],
-  a157: ['cerceve', { yer: 'ust', ic: 'yarim', bos: 550 }], a158: ['cerceve', CUBUK], a159: ['cerceve', { ...CUBUK, kanca: true, tepsi: true }],
+  a157: ['cerceve', { yer: 'ust', ic: 'yarim', bos: 550, ustPay: 85 }], a158: ['cerceve', { ...CUBUK, ustPay: 85 }], a159: ['cerceve', { ...CUBUK, kanca: true, tepsi: true, ustPay: 85 }],
   a160: ['dal', { ...ASKI, bos: 550 }], a161: ['dal', { ...ASKI, iki: true, bos: 550 }], a162: ['askilik', { ...ASKI, bos: 700 }],
   a163: ['yanpant', { ...ASKI, bos: 550 }], a164: ['yanpant', { ...ASKI, kravat: true, bos: 400 }],
   a165: ['ray', { ...ASKI, uc: 'kravat', kalin: true, bos: 500 }], a166: ['ray', { ...ASKI, uc: 'iki', kalin: true, bos: 500 }],
@@ -111,7 +111,7 @@ export function aksDiz(liste, c) {
     const it = liste[i], q = aksOlcu(it.g, aksSira(it)), o = aksSecenek(it.g), h = Math.min(q.h1, Math.max(q.h0, c.H - 8)), bos = o.bos || 0;
     let y = it.y ?? null, sorun = '', dar = false;
     if (y == null) {
-      const hepsi = [...sabit, ...konan], aday = (o.yer === 'ust' ? [c.H - h - 4, ...hepsi.map(p => p[0] - h - 8)].sort((a, b) => b - a) : [PAY, 4, ...hepsi.map(p => p[1] + PAY)].sort((a, b) => (a === PAY ? -1 : b === PAY ? 1 : a - b)))
+      const hepsi = [...sabit, ...konan], aday = (o.yer === 'ust' ? [...(o.ustPay ? [c.H - h - o.ustPay] : []), c.H - h - 4, ...hepsi.map(p => p[0] - h - 8)].sort((a, b) => b - a) : [PAY, 4, ...hepsi.map(p => p[1] + PAY)].sort((a, b) => (a === PAY ? -1 : b === PAY ? 1 : a - b)))
         .filter(v => v >= 0 && v + h <= c.H + 1);
       y = aday.find(v => !carpar(v - Math.min(bos, v), v + h, true)) ?? aday.find(v => !carpar(v, v + h, true));
       if (y == null) { y = aday.find(v => !carpar(v, v + h, false)); dar = y != null; }
@@ -355,6 +355,56 @@ export function aksParcalari(it, c) {
     if (o.tepsi) { tepsi(ix + 10, y + 30, iz + 10, iw - 20, 55, 90, g, kumas, 'kumas'); goz(ix + 10, y + 30, iz + 10, iw - 20, 45, 90, 4, 1, g, kumas, 'kumas'); }
     if (o.kanca) { const n = Math.round(iw / 45); for (let i = 0; i < n; i++) { const u = ix + iw * (i + 0.5) / n; k(u, yp - 26, zf - 2, 4, 30, 4, g); k(u, yp - 26, zf - 2, 4, 4, 16, g); } }
   }
+}
+// ——— Montaj delikleri ———
+// Vida yerleri üreticinin montaj kılavuzlarından alınmıştır (starax.com.tr, ürün sayfalarındaki "Montaj Dosyası", Aralık 2026).
+//   z: gövdenin ön kenarından derinlikler; y: yükseklikler, ürünün üstünden ('ust') ya da altından ('alt'); tek: yalnızca bağlandığı yana;
+//   tavan, taban: { dx: ürünün ortasından iki yana, z } bölmenin tavanındaki ya da tabanındaki levhaya. Listede olmayan ürünün kılavuzunda
+//   kullanılabilir ölçü yoktur; yeri montajda işaretlenir (ELDE: nedeni).
+const GIZLI = { ust: [-15], z: [75, 107, 203, 299], vida: '3,5 × 16' }, TELE = { ust: [-15, -79], z: [120, 152, 440, 472], vida: '3,5 × 16' };
+const PLASTIK = { ust: [-15, -79], z: [32, 64, 447, 479], vida: '3,5 × 16' }, DERILI = { ust: [-9, -37], z: [23, 460], vida: '3,5 × 16' };
+const KULE = { alt: [88, 1013], z: [72, 104, 200, 296], tek: true, vida: '4 × 20' }, DUSER = { kapak: true, vida: '3,5 × 16' };
+const BAGLANTI = {
+  a149: TELE, a150: TELE, a172: TELE, a176: TELE, a177: TELE, a178: TELE, a187: TELE, a157: GIZLI, a158: GIZLI, a159: GIZLI, a173: GIZLI, a174: GIZLI, a199: GIZLI,
+  a188: { ...GIZLI, z: [70, 102, 198, 294], vida: '4 × 20' }, a167: PLASTIK, a168: PLASTIK, a175: PLASTIK,
+  a170: DERILI, a180: DERILI, a181: DERILI, a182: DERILI, a183: DERILI, a191: DERILI, a189: KULE, a194: KULE, a185: DUSER, a186: DUSER,
+  a146: { orta: [[239, 42.5], [161, 55], [97, 55], [19, 42.5]], vida: '4 × 35' }, // [ürünün altından yükseklik, derinliğin ortasından öne ve arkaya]
+  a153: { ust: [-8, -83], z: [80, 105, 379, 404], tek: true, vida: '3,5 × 16' },
+  a163: { ust: [-46, -260], z: [72, 104, 200, 296], tek: true, vida: '4 × 20' }, a164: { ust: [-46, -259], z: [62, 94, 190, 286], tek: true, vida: '3,5 × 16' },
+  a166: { ust: [-35], z: [72, 104, 200, 296], tek: true, vida: '3,5 × 16' },
+  a192: { alt: [393, 810], z: [40, 72, 264, 296], tek: true, vida: '3,9 × 16' }, a195: { alt: [463, 880], z: [40, 72, 264, 296], tek: true, vida: '4 × 20' },
+  a151: { tavan: { dx: 37.5, z: [85, 110, 386, 411] }, vida: '3,5 × 16' }, a160: { tavan: { dx: 11, z: [123, 283, 443] }, vida: '3,5 × 16' },
+  a161: { tavan: { dx: 11, z: [115, 275, 435] }, vida: '3,5 × 16' }, a162: { tavan: { dx: 11, z: [123, 283, 443] }, vida: '3,5 × 16' },
+  a190: { taban: { dx: 12, z: [60, 180, 300] }, tavan: { dx: 34, z: [42, 182, 322] }, vida: '3,5 × 16' },
+  a196: { taban: { dx: 14, z: [74, 92, 234, 284] }, tavan: { dx: 32, z: [25, 82, 217, 274] }, vida: '3,5 × 16' },
+  a203: { taban: { kenar: 81, z: [45, 95, 237, 287] }, vida: '4 × 16' },
+};
+const ELDE = { a148: 'askı borusuna asılır, delik istemez', a184: 'arkalığa vidalanır; yeri montajda işaretlenir', a193: 'rafa ve düşer kapağa birlikte bağlanır; yeri montajda işaretlenir',
+  a198: 'rafa ve düşer kapağa birlikte bağlanır; yeri montajda işaretlenir', a200: 'kapağa dört düğmeyle asılır; yeri montajda işaretlenir', a201: 'kapağa dört düğmeyle asılır; yeri montajda işaretlenir',
+  a205: 'kapağa dört düğmeyle asılır; yeri montajda işaretlenir' };
+// Takılı ürünün vida yerleri, modül koordinatında. c: { x0, x1, y0, y1 (bölme), y, h (ürün), zb, zf, kapak: düşer kapağın kutusu ya da null }
+// Dönen: { nokta: [{ yuz: 'sol' | 'sag' | 'tavan' | 'taban' | 'kapak', x, y, z }], vida, neden (nokta yoksa ya da eksikse) }
+export function aksBaglanti(it, c) {
+  const b = BAGLANTI[it.g], q = aksOlcu(it.g, aksSira(it)), nokta = [], xm = (c.x0 + c.x1) / 2, ust = c.y + c.h;
+  if (!b) return { nokta, vida: '', neden: ELDE[it.g] || 'üreticinin delik ölçüsü yok; yeri montajda işaretlenir' };
+  let neden = '';
+  const ekle = (yuz, x, y, z) => nokta.push({ yuz, x, y, z }), yanlar = b.tek ? [sagda(it) ? 'sag' : 'sol'] : ['sol', 'sag'];
+  if (b.kapak) {
+    if (!c.kapak) return { nokta, vida: b.vida, neden: 'üreticinin ölçüsü düşer kapak içindir; menteşeli kapakta yeri montajda işaretlenir' };
+    const yy = Math.max(c.kapak.y + 48, c.y + 24), B = q.w0 - 92.5;
+    for (const y of [yy, yy + 152]) for (const s of [-1, 1]) for (const e of [B / 2, B / 2 + 25]) ekle('kapak', xm + s * e, y, c.kapak.z);
+  } else if (b.orta) { for (const yan of yanlar) for (const [dy, dz] of b.orta) for (const s of [-1, 1]) ekle(yan, yan === 'sol' ? c.x0 : c.x1, c.y + dy, (c.zb + c.zf) / 2 + s * dz); }
+  else if (b.z) for (const yan of yanlar) for (const y of b.ust ? b.ust.map(v => ust + v) : b.alt.map(v => c.y + v)) for (const z of b.z) ekle(yan, yan === 'sol' ? c.x0 : c.x1, y, c.zf - z);
+  for (const yer of ['taban', 'tavan']) if (b[yer]) {
+    if (yer === 'tavan' ? c.y1 - ust > 20 : c.y - c.y0 > 20) { neden = `${yer === 'tavan' ? 'üstündeki' : 'altındaki'} levhaya dayanmıyor; ${yer} delikleri konmadı`; continue; }
+    const { dx, kenar, z } = b[yer];
+    for (const s of [-1, 1]) for (const d of z) ekle(yer, dx ? xm + s * dx : s < 0 ? c.x0 + kenar : c.x1 - kenar, yer === 'tavan' ? c.y1 : c.y0, c.zf - d);
+  }
+  // rayı tutan ilk sıra bölmenin dışına düşüyorsa ya da gövde sığsa nokta konmaz
+  const iyi = nokta.filter(n => n.yuz === 'kapak' || (n.y > c.y0 - 0.5 && n.y < c.y1 + 0.5 && n.z > c.zb - 1 && n.z < c.zf));
+  if (iyi.length < nokta.length) return { nokta: [], vida: b.vida, neden: 'üreticinin delik yeri bu bölmenin dışına düşüyor; yeri montajda işaretlenir' };
+  if (nokta.some(n => ['sol', 'sag'].includes(n.yuz)) && !b.tek && !b.orta && c.x1 - c.x0 - q.w1 > 8) neden = 'Yanda takoz var: vida takozu geçip levhaya girmeli';
+  return { nokta, vida: b.vida, neden };
 }
 const DURAN = new Set(['boru', 'bariyer', 'ayakaski', 'utuaski']), KAPAKTA = new Set(['kapakayak', 'kapaksepet']);
 // Öne çekilen ürün: kapağı geniş açılı menteşe ister, sürgülü dolapta açılan yere sığmalıdır

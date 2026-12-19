@@ -3,6 +3,7 @@
 import { TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene } from './moduller.js';
 import { aksSira, aksAdi, aksSecenek } from './dolapaksesuar.js';
 import { tvMaddeleri } from './tvunite.js';
+import { aksesuarMenteseCakismasi, islemeKurali } from './isleme.js';
 import { kutu, yon } from './yerlesim.js';
 import { kulpOnleri, kulpSorunu } from './kulpmenu.js';
 import { golaAyari } from './kulpsuz.js';
@@ -62,6 +63,7 @@ export function mobilyaMaddeleri(p) {
         if (o.raf && g > E.rafAcik) uyar(`raf açıklığı ${Math.round(g)} mm; ${E.rafAcik} mm'den uzun raf zamanla sarkar, araya dikme koyun.`);
         if (ac && IC_CEKMELI.has(o.don) && !ac.some(([a, b]) => o.ic.x0 >= a - 0.5 && o.ic.x1 <= b + 0.5)) uyar('çekmeli donanım sürgülü kapakların açtığı yere sığmıyor; açılırken kapağa çarpar. Bölmenin genişliğini değiştirin (açılan yerler: ' + ac.map(([a, b]) => `${Math.ceil(a)}–${Math.floor(b)}`).join(', ') + ' mm).');
       }
+      for (const x of aksesuarMenteseCakismasi(m, islemeKurali(p))) uyar(`${x}: rayı menteşeyle aynı yüksekliğe geliyor ve menteşeye kayacak yer yok. Ürünü biraz yukarı ya da aşağı alın.`);
     } else if (m.tip === 'boy_gardirop' && m.d < E.askiDerin) uyar(`derinlik ${m.d} mm; yan duran askı için en az ${E.askiDerin} mm gerekir.`);
     if (TANIM[m.tip].sinif !== 'ust' && !m.tip.endsWith('_lkose')) { const b = onBosluk(m, p); if (b < E.onGecis) uyar(`önünde ${b} mm boşluk var; kapak ve çekmeceyi rahat kullanmak için en az ${E.onGecis} mm önerilir.`); }
     if (BANYO_TIP(m)) {

@@ -191,6 +191,12 @@ function hareketIlerle() {
 // Oynatmayı başlatır ya da durdurur; ana.js ardından çizimi yeniler (gruplar çizimde kurulur)
 export function aksesuarOynat(on) { oynuyor = !!on; oynatSure = 0; }
 export const hareketSayisi = () => hareketler.length;
+// Hareketli parçası olan dolaplar: [{ id, n (sırayla açılan parça), ogeler }]; sunum videosu için
+export function hareketliModuller() {
+  const d = new Map();
+  for (const h of hareketler) if (!h.kapak) { const l = d.get(h.m) || d.set(h.m, []).get(h.m); if (!l.includes(h.hg.oge)) l.push(h.hg.oge); }
+  return [...d].map(([id, ogeler]) => ({ id, n: ogeler.length, ogeler }));
+}
 let proje = null, secili = null, uyariSet = new Set();
 const matOnbellek = new Map();
 const ray = new THREE.Raycaster();
@@ -1928,6 +1934,41 @@ export function png(genislik = 2560, tur = 'image/png') {
     renderer.setSize(w, h, false);
     renderer.render(scene, aktifKam);
   }
+}
+
+// ---- Sunum videosu (video.js) ----
+// Kayıt sürerken ekran çizimi bekler; kareler istenen boyda çizilir, bitince ekran eski haline döner.
+let videoOnce = null;
+export function videoBasla() {
+  if (renderde) return false;
+  renderde = true; controls.enabled = false;
+  if (!aoHedef) aoKur();
+  aoHedef.samples = 4; aoHedef.dispose(); // hareketli görüntüde kenarlar pürüzsüz olsun
+  videoOnce = { bakis: aktifKam === cam ? { pos: cam.position.toArray(), hedef: controls.target.toArray(), fov: cam.fov } : null, oran: renderer.getPixelRatio() };
+  return true;
+}
+// Hazır bakış ('genel' ya da 'kose') videonun en/boy oranına göre hesaplanır
+export function videoBakis(ad, oran) {
+  cam.aspect = oran; cam.updateProjectionMatrix(); kamera(ad === 'genel' ? '3b' : ad);
+  return { pos: cam.position.toArray(), hedef: controls.target.toArray(), fov: cam.fov };
+}
+export function videoKare(g, b, W, H, aksSure = 0, odak = '', kat = 1) { // odak: yalnızca bu dolabın parçaları oynar
+  const c = renderer.domElement, w = Math.round(W * kat), h = Math.round(H * kat);
+  if (c.width !== w || c.height !== h) { renderer.setPixelRatio(1); renderer.setSize(w, h, false); }
+  aktifKam = cam; cam.aspect = W / H; cam.fov = b.fov; cam.up.set(0, 1, 0); cam.position.fromArray(b.pos); cam.lookAt(...b.hedef);
+  cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  if (oynuyor) { oynatSure = aksSure; hareketIlerle(); if (odak) for (const h of hareketler) if (h.m !== odak) hareketYaz(h, 0); renderer.shadowMap.needsUpdate = true; }
+  gorunurluk(); kareCiz();
+  g.drawImage(c, 0, 0, W, H);
+}
+export function videoBitir() {
+  if (!videoOnce) return;
+  const c = renderer.domElement, o = videoOnce; videoOnce = null;
+  aoHedef.samples = 0; aoHedef.dispose();
+  renderer.setPixelRatio(o.oran); renderer.setSize(c.clientWidth, c.clientHeight, false);
+  cam.aspect = c.clientWidth / Math.max(1, c.clientHeight); cam.updateProjectionMatrix(); orthoAyarla();
+  if (o.bakis) bakisKoy(o.bakis); else kamera('ust');
+  renderer.shadowMap.needsUpdate = true; controls.enabled = true; renderde = false; kirli = true;
 }
 
 // ---- Fotoğrafik görüntü için sahne dökümü ----------------------------------------------------

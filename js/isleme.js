@@ -27,6 +27,7 @@
 //     iki yan panelin birleşim delikleri ve raf pimleri, iki kapağın kulp delikleri. Kavisli dolapta yan panelin kanalı açılır;
 //     kavisli tablalar şablonla kesildiği için föyde yoktur (kanalı elde açılır, kesim listesindeki not).
 import { TANIM, parcalar, T, ARK, GOLA, KABLO_CAP } from './moduller.js';
+import { aksAdi } from './dolapaksesuar.js';
 import { yatayBoyEkseni } from './ortak.js';
 import { kulpAraligi } from './kulplar.js';
 import { golaAyari, kendinAlani, kendindenMi } from './kulpsuz.js';
@@ -36,6 +37,7 @@ export const ISLEME_KURAL = { vidaCap: 3, vidaKenar: 60, vidaOrta: 6000, kavela:
   yuvaCap: 35, yuvaDerin: 15, yuvaKenar: 23, yuvaUc: 100, yuvaVida: 9.5, yuvaVidaAralik: 45, isaretCap: 3, isaretDerin: 1,
   tabanCap: 3, tabanDerin: 1, tabanOn: 37, tabanAralik: 32, kulpCap: 5, golaDerin: 26, golaL: 58, golaC: 73,
   rayCap: 3, rayDerin: 2, rayOn: 37, rayAralik: 256, rayYuk: 60,
+  aksCap: 3, aksDerin: 2, // takılı aksesuarın vida yerleri: üreticinin montaj kılavuzundaki yerler (dolapaksesuar.js, BAGLANTI); ray vidası gibi işaret delinir
   rafBag: 0, rafixCap: 20, rafixDerin: 14, rafixKenar: 9.5, rafixCivata: 5, rafixCivataDerin: 14,
   cncCep: 0, // CNC makine dosyası: makinede matkabı olmayan delik (Ø8, Ø20) 1 ise 6 mm frezeyle oyulur, 0 ise dosyaya girmez (listede yazar)
   cncMentese: 0 }; // menteşe yuvası (Ø35) CNC çıktılarına (DXF paketi, makine dosyası) girsin mi. 0: girmez; yeri işleme föyünde yazar, elde ya da menteşe makinesinde açılır
@@ -49,6 +51,7 @@ export const ISLEME_ALAN = {
   tabanOn: [20, 80, 'Menteşe tabanı: ön kenardan', 'mm'], tabanAralik: [0, 64, 'Menteşe tabanı delik aralığı', 'mm'], kulpCap: [3, 8, 'Kulp deliği çapı', 'mm'],
   golaDerin: [10, 60, 'Gola kertme derinliği', 'mm'], golaL: [20, 120, 'Gola L kertme yüksekliği', 'mm'], golaC: [20, 150, 'Gola C kertme yüksekliği', 'mm'],
   rayYuk: [0, 200, 'Ray deliği: çekmece önünün altından (0: delik yok)', 'mm'], rayOn: [10, 100, 'Ray deliği: ön kenardan', 'mm'], rayAralik: [0, 480, 'Ray deliği: ikinci delik aralığı (0: tek delik)', 'mm'],
+  aksDerin: [0, 12, 'Aksesuar vidası deliği: derinlik (0: delik yok)', 'mm'],
   rafBag: [0, 1, 'Raf bağlantısı', '', ['Raf pimi', 'Rafix']],
   cncCep: [0, 1, 'CNC makine dosyası: matkabı olmayan delik (Ø8, Ø20) frezeyle oyulsun', '', ['Hayır', 'Evet']],
   cncMentese: [0, 1, 'CNC: menteşe yuvası açılsın', '', ['Hayır', 'Evet']],
@@ -77,8 +80,8 @@ const yuv = n => Math.round(n * 10) / 10;
 export function modulIslemleri(m, kural) {
   const t = TANIM[m.tip];
   if (!t || !['alt', 'ust', 'boy'].includes(t.sinif)) return [];
-  const R = kural || { ...ISLEME_KURAL, ...golaKural(GOLA), ...cihazVarsayilani }, ps = parcalar(m).filter(q => !q.sus && !q.sekil && Number.isFinite(q.sx));
-  if (!String(m.tip).endsWith('_lkose')) return govdeIslemleri(m, R, ps, false).map(sade);
+  const R = kural || { ...ISLEME_KURAL, ...golaKural(GOLA), ...cihazVarsayilani }, hepsi = parcalar(m), ps = hepsi.filter(q => !q.sus && !q.sekil && Number.isFinite(q.sx));
+  if (!String(m.tip).endsWith('_lkose')) return govdeIslemleri(m, R, ps, false, hepsi.filter(q => q.baglanti).map(q => q.baglanti)).map(sade);
   // L köşe: A kolu (duvar boyunca, ön yüzü +z) olduğu gibi işlenir. B kolu için bütün parçalar düşey eksen çevresinde çeyrek tur
   // döndürülür: B kolunun duvarı z' = 0, önü z' = kol derinliği, yan paneli düz gövdenin yan paneli olur. Her parça bir kez raporlanır:
   // B kolunun yan paneli, tablaları, rafları ve kapağı B okumasından; ötekiler A okumasından. B kolundaki arkalığın A kolundaki
@@ -151,7 +154,8 @@ function ikiYuzAyir(P) {
   if (arka.length) P.arka = { yuz: ad(-esas), kose: yuzDuzeni(P.u, -esas).kose, islem: arka };
 }
 // Bir gövdenin (ya da L köşenin bir kolunun) işlemleri. lk: L köşe okuması (yalnızca bu kola bakan kapak ve kulp işlenir).
-function govdeIslemleri(m, R, ps, lk) {
+// baglar: takılı aksesuarların vida yerleri (moduller.js, baglanti)
+function govdeIslemleri(m, R, ps, lk, baglar = []) {
   const paneller = [];
   for (const q of ps) {
     if (q.mat !== 'govde' && q.mat !== 'kapak') continue;
@@ -197,6 +201,27 @@ function govdeIslemleri(m, R, ps, lk) {
       H.yuz = ustYuz ? 'üst yüz' : 'alt yüz'; H.ters = (H.u === 'x') === ustYuz;
       H.kose = H.u === 'x' ? (ustYuz ? 'sol – ön köşe' : 'sol – arka köşe') : (ustYuz ? 'arka – sol köşe' : 'arka – sağ köşe');
       kanallar.push([H, { x: xa, y: 0, z: z0 }, { x: xb, y: 0, z: z1 }, gir]);
+    }
+  }
+  // Aksesuar vidaları: nokta başına levha ve yüz. Yatay levhanın tek yüzü işlenir; hiç işlemi olmayan levha gereken yüze çevrilir
+  const aksNokta = [];
+  if (R.aksDerin > 0) for (const b of baglar) for (const n of b.nokta) {
+    const yak = (a, c) => Math.abs(a - c) < 1.6, icinde = (P, e) => n[e] > P.q[e] - 0.5 && n[e] < P.q[e] + P.q['s' + e] + 0.5, ac = 'aksesuar vidası: ' + aksAdi(b.it).toLocaleLowerCase('tr');
+    if (n.yuz === 'sol' || n.yuz === 'sag') {
+      const S = yanlar.find(S => yak(n.yuz === 'sol' ? S.q.x + S.q.sx : S.q.x, n.x) && icinde(S, 'y') && icinde(S, 'z'));
+      if (S) aksNokta.push([S, n, ac, n.yuz === 'sol' ? 1 : -1]);
+    } else if (n.yuz === 'kapak') {
+      const K = paneller.find(P => P.malzeme === 'Kapak' && P.eks === 'z' && icinde(P, 'x') && icinde(P, 'y'));
+      if (K) aksNokta.push([K, n, ac, 0]);
+    } else {
+      const ust = n.yuz === 'taban', H = yataylar.find(H => yak(ust ? H.q.y + H.q.sy : H.q.y, n.y) && icinde(H, 'x') && icinde(H, 'z'));
+      if (!H) continue;
+      if (H.yuz !== (ust ? 'üst yüz' : 'alt yüz')) {
+        if (kanallar.some(k => k[0] === H) || aksNokta.some(a => a[0] === H)) continue; // öbür yüzü işleniyor: yeri föydeki notta yazar
+        H.yuz = ust ? 'üst yüz' : 'alt yüz'; H.ters = (H.u === 'x') === ust;
+        H.kose = H.u === 'x' ? (ust ? 'sol – ön köşe' : 'sol – arka köşe') : (ust ? 'arka – sol köşe' : 'arka – sağ köşe');
+      }
+      aksNokta.push([H, n, ac, 0]);
     }
   }
   // modül koordinatındaki noktayı parçanın yüzündeki (x, y)'ye çevirir
@@ -253,6 +278,26 @@ function govdeIslemleri(m, R, ps, lk) {
       if (!H.islem.some(i => i.t === 'delik' && i.cap === R.vidaCap && Math.abs(i.x - hx) < 0.3 && Math.abs(i.y - hy) < 0.3)) delik(H, n, R.vidaCap, 0, 'vida: ' + S.ad.toLocaleLowerCase('tr'));
     }
   }
+  // Rayı yan levhaya vidalanan aksesuar menteşeyle aynı yüksekliğe gelirse menteşe en yakın boş yere kayar (kapaktaki yuva ve yandaki taban birlikte).
+  // Önce ürünün boyunca, yer yoksa yalnızca ray sıralarından kaçılır; hiç yer yoksa menteşe yerinde kalır (aksesuarMenteseCakismasi uyarır)
+  function menteseKaydir(yler, kapak, yan, yz) {
+    if (!yan || !(R.aksDerin > 0)) return yler;
+    const taraf = yz > 0 ? 'sol' : 'sag', yuzX = yz > 0 ? yan.q.x + yan.q.sx : yan.q.x, dolu = [];
+    for (const b of baglar) { const l = b.nokta.filter(n => n.yuz === taraf && Math.abs(n.x - yuzX) < 1.6 && b.on - n.z < 130); if (l.length) dolu.push([b, l.map(n => n.y)]); }
+    if (!dolu.length) return yler;
+    const bos = (y, l, pay) => l.every(([a, b]) => y < a - pay || y > b + pay), ray = dolu.flatMap(([, r]) => r.map(v => [v, v])), urun = dolu.map(([b, r]) => [Math.min(b.alt, ...r), Math.max(b.ust, ...r)]);
+    const levha = yataylar.filter(H => dokunur(H.q.x, yuzX) || dokunur(H.q.x + H.q.sx, yuzX)).map(H => [H.q.y, H.q.y + H.q.sy]), son = [];
+    yler.forEach((y0, i) => {
+      const uygun = (y, l, pay) => y > kapak.y + 60 && y < kapak.y + kapak.sy - 60 && bos(y, l, pay) && [...son, ...yler.slice(i + 1)].every(o => Math.abs(o - y) > 120);
+      let y = y0;
+      if (!bos(y0, urun, 30)) ara: for (const [l, pay, en] of [[urun, 30, 300], [ray, 45, 300]]) {
+        if (l === ray && bos(y0, ray, 45)) break;
+        for (let d = 0; d <= en; d += 5) for (const s of [-1, 1]) if (uygun(y0 + s * d, l, pay) && bos(y0 + s * d, levha, 40)) { y = y0 + s * d; break ara; }
+      }
+      son.push(y);
+    });
+    return son;
+  }
   // 2) Menteşe yuvası (kapak) ve menteşe tabanı (yan panel)
   for (const K of paneller.filter(P => P.malzeme === 'Kapak' && (!lk || P.eks === 'z'))) {
     const yon = K.q.mentese;
@@ -265,8 +310,7 @@ function govdeIslemleri(m, R, ps, lk) {
     const kenarX = yon === 'sol' ? K.q.x : K.q.x + K.q.sx;
     const adaylar = yanlar.map(S => [S, Math.abs(S.q.x + S.q.sx / 2 - kenarX)]).filter(e => e[1] < 60).sort((a, b) => a[1] - b[1]), sigar = (S, pay) => S.q.y <= K.q.y + pay && S.q.y + S.q.sy >= K.q.y + K.q.sy - pay;
     const yan = (adaylar.find(e => sigar(e[0], 5 + (K.q.sarkma || 0))) || adaylar.find(e => e[0].ad === 'Dikme' && sigar(e[0], T + 5)))?.[0]; // dikme kapaktan kısadır: tablaların arasında durur
-    for (const hiza of menteseHizalari(K.q.sy, R)) {
-      const y = K.q.y + hiza;
+    for (const y of menteseKaydir(menteseHizalari(K.q.sy, R).map(h => K.q.y + h), K.q, yan, yon === 'sol' ? 1 : -1)) {
       delik(K, { x: kenarX + (yon === 'sol' ? R.yuvaKenar : -R.yuvaKenar), y, z: 0 }, R.yuvaCap, R.yuvaDerin, 'menteşe yuvası');
       if (R.yuvaVida) for (const dy of [-R.yuvaVidaAralik / 2, R.yuvaVidaAralik / 2]) delik(K, { x: kenarX + (yon === 'sol' ? 1 : -1) * (R.yuvaKenar + R.yuvaVida), y: y + dy, z: 0 }, R.isaretCap, R.isaretDerin, 'menteşe vidası (işaret)');
       if (yan) for (const dy of [-R.tabanAralik / 2, R.tabanAralik / 2]) delik(yan, { x: 0, y: y + dy, z: yan.q.z + yan.q.sz - R.tabanOn }, R.tabanCap, R.tabanDerin, 'menteşe tabanı', yon === 'sol' ? 1 : -1);
@@ -320,8 +364,35 @@ function govdeIslemleri(m, R, ps, lk) {
     const zf = S.q.z + S.q.sz;
     for (const z of R.rayAralik > 0 ? [zf - R.rayOn, zf - R.rayOn - R.rayAralik] : [zf - R.rayOn]) if (z > Math.max(c.z, S.q.z) + 5) delik(S, { x: 0, y: on.y + R.rayYuk, z }, R.rayCap, R.rayDerin, 'ray vidası (işaret)', yz);
   }
+  // 6) Takılı aksesuarların vida yerleri
+  for (const [P, n, ac, yz] of aksNokta) delik(P, n, R.aksCap, R.aksDerin, ac, yz);
   for (const S of yanlar) if (S.ad === 'Dikme' && !lk) { S.yuz = S.icYon > 0 ? 'sağ yüz' : 'sol yüz'; if (S.karsi) ikiYuzAyir(S); } // dikmede yüz adı dolaba önden bakarak söylenir
   return paneller;
+}
+
+// Aksesuarın rayı, aynı yandaki menteşeyle aynı yükseklikte mi? Dönen: çakışan ürünlerin adları (menteşe tabanına 30 mm'den yakın vida sırası)
+export function aksesuarMenteseCakismasi(m, kural) {
+  const ad = new Set();
+  if (parcalar(m).some(q => q.baglanti)) for (const P of modulIslemleri(m, { ...(kural || ISLEME_KURAL), aksDerin: 2 })) for (const l of [P.islem, P.arka?.islem || []]) {
+    const men = l.filter(i => i.ac === 'menteşe tabanı'), en = P.en, on = i => Math.min(i.y, en - i.y) < 130; // asansör gibi derinliğin ortasına bağlanan ürün menteşeye değmez
+    if (men.length) for (const i of l) if (i.ac?.startsWith('aksesuar vidası: ') && l.some(j => j.ac === i.ac && Math.abs(j.x - i.x) < 1 && on(j)) && men.some(o => Math.abs(o.x - i.x) < 30)) ad.add(i.ac.slice(17));
+  }
+  return [...ad];
+}
+
+// Takılı aksesuarların vida yerleri, yazıyla (işleme föyü ve montaj şablonu). Dönen: [{ ad, kod, yazi }]
+export function aksesuarVidalari(m) {
+  const tr = l => [...new Set(l.map(v => Math.round(v * 10) / 10))].sort((a, b) => a - b).map(v => String(v).replace('.', ',')).join(', ');
+  return parcalar(m).filter(q => q.baglanti).map(({ baglanti: b }) => {
+    const yer = { sol: 'sol yan', sag: 'sağ yan', tavan: 'üstteki levha', taban: 'alttaki levha', kapak: 'kapağın arka yüzü' }, g = new Map();
+    for (const n of b.nokta) (g.get(n.yuz) || g.set(n.yuz, []).get(n.yuz)).push(n);
+    const sol = g.get('sol'), sag = g.get('sag'), satir = [];
+    const yan = (ad, l) => satir.push(`${ad}: ön kenardan ${tr(l.map(n => b.on - n.z))} mm; bölmenin tabanından ${tr(l.map(n => n.y - b.taban))} mm yukarıda`);
+    if (sol && sag) yan('iki yan', sol); else if (sol) yan(yer.sol, sol); else if (sag) yan(yer.sag, sag);
+    for (const y of ['taban', 'tavan']) if (g.has(y)) { const l = g.get(y), x = l.map(n => n.x); satir.push(`${yer[y]}: ön kenardan ${tr(l.map(n => b.on - n.z))} mm; iki sıra, arası ${tr([Math.max(...x) - Math.min(...x)])} mm, bölmeye ortalı`); }
+    if (g.has('kapak')) { const l = g.get('kapak'), xs = [...new Set(l.map(n => n.x))].sort((a, c) => a - c); satir.push(`${yer.kapak}: iki uçta ikişer sütun (dıştan dışa ${tr([xs.at(-1) - xs[0]])} mm, sütun arası ${tr([xs[1] - xs[0]])} mm), sıralar arası 152 mm`); }
+    return { ad: aksAdi(b.it), kod: b.it.kod, yazi: [b.nokta.length ? `${b.nokta.length} vida, ${b.vida} mm. ${satir.join('. ')}` : '', b.neden].filter(Boolean).join('. ') };
+  });
 }
 
 // Parçanın işlemlerinin kısa özeti: "8 delik Ø5 · 2 yuva Ø35 · 1 kertme"

@@ -8,7 +8,7 @@ import { kulpParcaliMi, kulpParcalari, kulpBilgisi } from './kulplar.js';
 import { yerBul, kulpKonumu, noktasalMi } from './kulpyer.js';
 import { golaAyari, golaRengi, golaSecimi, golaAralari, golaKertme, GOLA_DIKEY, GOLA_YAN_PAY, KAPAK_SARKMA, SARKIK_OLUR, kendinAyari, kendindenMi, kendinKenari, kendinYeri, kendinKaydi, kendinAlani } from './kulpsuz.js';
 import { aksesuarModeli, aksesuarParcalari } from './aksesuarmodel.js';
-import { aksListesi, aksSecenek, aksCekmeli, aksDiz, aksParcalari, aksSigar, aksSira, aksEnUygun, aksYeni, aksOlcu, donKarsiligi } from './dolapaksesuar.js';
+import { aksListesi, aksSecenek, aksCekmeli, aksDiz, aksParcalari, aksSigar, aksSira, aksEnUygun, aksYeni, aksOlcu, donKarsiligi, modulAksesuarlari, aksBaglanti } from './dolapaksesuar.js';
 import { aksesuarGrubu } from './aksesuarlar.js';
 
 // Atölye standartları. Projeye göre değişebilir: standartAyarla() ile güncellenir ve bu dosyayı
@@ -534,6 +534,45 @@ export function donCevir(m) {
     say.cevrilen++;
   }
   return say;
+}
+// Sürgülü dolapta çekmeceli sütunun dikmelerini ürünün genişliğine yaklaştırır: iç genişlik 620, 720, 820 ya da 920 mm'ye iner
+function surguDaralt(m) {
+  const sira = m.satirlar.find(s => s.sutunlar?.length > 1), o = ozelYerlesim(m).hucreler.find(h => h.don === 'cekmece');
+  if (!sira || !o) return;
+  const i = Number(o.yol.split('.')[1]), W = o.ic.x1 - o.ic.x0, hedef = [920, 820, 720, 620].find(v => v <= W), son = sira.sutunlar.length - 1;
+  if (!hedef || W - hedef > 100) return;
+  const fark = Math.ceil(W - hedef), w = j => sira.sutunlar[j].w;
+  if (i === 0 && w(0)) sira.sutunlar[0].w -= fark;
+  else if (i === 1 && son === 2 && w(0) && w(2)) { sira.sutunlar[0].w += Math.ceil(fark / 2); sira.sutunlar[2].w += Math.ceil(fark / 2); }
+}
+// Hazır donatma: dolabın bölmelerine yerlerine uygun ürünleri takar (askının olduğu yere asansör, alttaki raflı bölmeye ayakkabılık, kapağın arkasına
+// çamaşır sepeti…). Dolu bölmeye ve cihaz yerine dokunmaz. kur: yeni kurulan dolaptır; uygun ürün için alt askı borusu ya da tek raf kaldırılabilir.
+// Dönen: takılan ürün sayısı
+export function aksDonat(m, kur = false) {
+  if (!AGACLI.has(m.tip)) return 0;
+  const once = modulAksesuarlari(m).length, grup = m.tip.slice(0, 4);
+  const dene = (yol, aileler) => aileler.some(g => { const o = ozelYerlesim(m).hucreler.find(h => h.yol === yol), i = o ? aksSec(m, o, g).sira : -1; return i >= 0 && aksTak(m, yol, g, i); });
+  // alanı geçici olarak kaldırıp dener; ürün uymazsa eski hali kalır
+  const yerine = (yol, alan, aileler) => { const d = bolmeDugumu(m, yol), eski = d[alan]; delete d[alan]; if (dene(yol, aileler)) return true; d[alan] = eski; return false; };
+  if (donCevir(m).kalan && kur && surguluMu(m)) { surguDaralt(m); donCevir(m); }
+  for (const o of ozelYerlesim(m).hucreler) {
+    if (o.aks?.length) continue;
+    if (o.don) { if (o.don === 'sepet') yerine(o.yol, 'don', ['a200', 'a201']); continue; }
+    if (grup === 'gar_') {
+      if (o.aski) {
+        if (m.y + o.ic.y1 >= 1750) { if (!modulAksesuarlari(m).some(x => x.it.g === 'a146')) dene(o.yol, ['a146']); }
+        else if (kur && yerine(o.yol, 'aski', ['a150', 'a149', 'a158'])) dene(o.yol, ['a187', 'a188']);
+      } else if (o.raf && o.ic.y0 < 400 && o.ic.y1 - o.ic.y0 < 800) dene(o.yol, ['a187', 'a188']);
+      else if (o.raf > 1) dene(o.yol, ['a172', 'a173', 'a177']);
+    } else if (grup === 'ves_') {
+      if (o.ic.y0 < 400) (kur && o.raf === 1 && yerine(o.yol, 'raf', ['a186', 'a185'])) || dene(o.yol, ['a186', 'a185', 'a184']);
+    } else if (grup === 'ban_' && !m.lavabo) { // lavabonun altında sifon vardır; oraya ürünü kullanıcı kendisi takar
+      if (!o.raf && (o.ortulu || o.tur !== 'acik')) dene(o.yol, ['a200', 'a201']);
+      else if (o.raf > 1) dene(o.yol, ['a177', 'a172']);
+      else if (o.tur === 'acik') dene(o.yol, ['a202']);
+    }
+  }
+  return modulAksesuarlari(m).length - once;
 }
 // Dolabın ölçüsü değişince takılı ürünler aynı ailenin yeni bölmeye uyan kalemine geçer (kod ve liste fiyatı da değişir); uyanı yoksa ürün
 // olduğu gibi kalır ve çizim denetimi uyarır. Dönen: değişen ürün sayısı
@@ -1740,14 +1779,15 @@ export function parcalar(m, kayit = null) {
     for (const o of hucreler) {
       const { ic } = o, c = hucreOlcusu(m, o), yer = aksDiz(o.aks, c), kapaklar = bolmeKapaklari(o, P);
       o.aks.forEach((it, i) => {
-        let kapak = null, x0 = ic.x0, x1 = ic.x1;
+        let kapak = null, dusen = null, x0 = ic.x0, x1 = ic.x1;
         if (aksSecenek(it.g).kapakli) {
           const en = aksOlcu(it.g, aksSira(it)).w0, n = kapaklar.findIndex(q => q.x1 - q.x0 - 10 >= en - 1), e = n < 0 ? null : kapaklar.splice(n, 1)[0], a = e?.q.ac;
           if (e) ({ x0, x1 } = e);
-          if (a?.yon === 'alt') a.aci = Math.min(a.aci ?? 0.6, 0.7); // sepetli düşer kapak yarım açılır
+          if (a?.yon === 'alt') { a.aci = Math.min(a.aci ?? 0.6, 0.7); dusen = e.q; } // sepetli düşer kapak yarım açılır
           if (a) kapak = a.yon === 'alt' || a.yon === 'ust' ? { p: [0, a.y, a.z], eksen: 'x', aci: a.yon === 'alt' ? a.aci : -1.2 } : { p: [a.x, 0, a.z], eksen: 'y', aci: a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75) };
         }
         const l = aksParcalari(it, { x0, x1, y: ic.y0 + yer[i].y, h: yer[i].h, zb: IC + 2, zf: D, kapak }), oge = o.yol + '/' + i;
+        if (l.length) l[0].baglanti = { it, yol: o.yol, taban: ic.y0, on: D, x0, x1, alt: ic.y0 + yer[i].y, ust: ic.y0 + yer[i].y + yer[i].h, ...aksBaglanti(it, { x0, x1, y0: ic.y0, y1: ic.y1, y: ic.y0 + yer[i].y, h: yer[i].h, zb: IC, zf: D, kapak: dusen && { y: dusen.y, z: dusen.z } }) }; // vida yerleri (isleme.js)
         for (const hg of new Set(l.map(q => q.hg).filter(Boolean))) { for (let g = hg; g; g = g.ust) g.oge = oge; if (aksCekmeli(it) && !hg.ust && !hg.don) cekilen.push({ hg, x0: ic.x0, x1: ic.x1, y: ic.y0 + yer[i].y }); }
         P.push(...l);
       });

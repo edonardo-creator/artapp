@@ -355,6 +355,7 @@ export async function makinePaketi(p, o = {}) {
     'İÇİNDEKİLER',
     `  ${is.programlar.length} levha programı (.pcni), ${parca} parça. Her programın yanında parça etiketlerinin resimleri vardır:`,
     '  PROGRAM_00.PNG, PROGRAM_01.PNG … (70 × 70 mm, 560 × 560 piksel). Programı ve resimlerini aynı klasörde tutun.',
+    '  Etiketteki karekod telefonun kamerasıyla okutulunca dolabın tel görünüşü açılır, o parça kırmızı görünür (telefonda internet gerekir).',
     '  levha-listesi.csv: her levhadaki parçalar, etiket resmi, parça numarası, dolap, konum ve işlemler (Excel ile açılır).',
     ...is.programlar.map(x => `    ${x.ad.padEnd(44)} ${String(x.parcalar.length).padStart(3)} parça  ${camMalzemeAdi(x.grup)}`),
     '',

@@ -6,6 +6,7 @@ import { modulKesimi, modulNumaralari } from './kesim.js';
 import { hirdavatListesi } from './maliyet.js';
 import { parcaRengi, koyult } from './ortak.js';
 import { odaGorunumleri } from './odalar.js';
+import { aksesuarNotu } from './islemefoy.js';
 
 const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
@@ -85,7 +86,7 @@ export function montajSayfa(p) {
           [...parcaSatir.values()].map(s => `<tr><td>${kac(s.ad)}</td><td>${s.malzeme}</td><td>${s.boy}</td><td>${s.en}</td><td>${s.kalinlik}</td><td>${s.adet}</td></tr>`).join('') || '<tr><td colspan="6">Levha parçası yok.</td></tr>'}</tbody></table></div>
           <div><h3>Hırdavat</h3><table><thead><tr><th>Kalem</th><th>Miktar</th><th>Birim</th></tr></thead><tbody>${
           hird.map(x => `<tr><td>${kac(x.ad)}</td><td>${String(x.miktar).replace('.', ',')}</td><td>${x.birim}</td></tr>`).join('') || '<tr><td colspan="3">Hırdavat yok.</td></tr>'}</tbody></table>
-          ${ozellik ? `<p class="aciklama">${kac(ozellik)}</p>` : ''}${k.ozel.length ? `<p class="aciklama uyariYazi">${k.ozel.map(kac).join(' · ')}</p>` : ''}${m.not ? `<p class="projeNotu">${kac(m.not)}</p>` : ''}</div></div></section>`;
+          ${ozellik ? `<p class="aciklama">${kac(ozellik)}</p>` : ''}${k.ozel.length ? `<p class="aciklama uyariYazi">${k.ozel.map(kac).join(' · ')}</p>` : ''}${m.not ? `<p class="projeNotu">${kac(m.not)}</p>` : ''}</div></div>${aksesuarNotu(m)}</section>`;
     }
   }
   projeAyarla(p.ayar);

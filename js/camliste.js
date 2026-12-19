@@ -6,7 +6,7 @@
 // Modül kodları atölyenin çizim kütüphanesinin kodlarıdır (üçüncü taraf adları): uygulama başkalarına verilecekse kullanıcının kararıyla çıkarılır.
 // Bu dosyada ve uygulamanın hiçbir yerinde üçüncü taraf program adı yazılmaz (kullanıcı kararı, 2026-12-13).
 import { TANIM, projeAyarla } from './moduller.js';
-import { modulNumaralari, modulKesimi, kesimListesi } from './kesim.js';
+import { modulNumaralari, modulKesimi, kesimListesi, telKutulari } from './kesim.js';
 import { odaGorunumleri } from './odalar.js';
 import { planAyari } from './kesimplan.js';
 import { renkAdi } from './renkler.js';
@@ -85,7 +85,7 @@ const csv = satirlar => '﻿' + satirlar.map(r => r.map(v => { v = String(v ?? '
 // Poz numarası: her dolap bir poz. Dolaba bağlı olmayan parçalar kendi pozunu alır (örnek CAM listesindeki düzen): baza koşuları bir poz,
 // taç parçaları bir poz, öbür her parça (ada bitiş paneli, bar dikmesi) ayrı poz.
 // camParcalari: CAM listesinin kaynağı; CAM parça listesi ve parça etiketleri buradan üretilir.
-//   [{ kod, poz, aciklama, s (kesim parçası: malzeme, renk, kalinlik, ad, boy, en, adet, parça başına bant), oda, modulNo, modul }]
+//   [{ olcu: [w, h, d] (modül), tel: n => n. parçanın modüldeki yeri (kesim.js, telKutulari; etiketin karekodu için), kod, poz, aciklama, s (kesim parçası: malzeme, renk, kalinlik, ad, boy, en, adet, parça başına bant), oda, modulNo, modul }]
 export function camParcalari(p) {
   const out = [], ur = uretimAyari(p);
   let poz = 0;
@@ -93,17 +93,19 @@ export function camParcalari(p) {
     projeAyarla(g.proje.ayar);
     const { no, sirali } = modulNumaralari(g.proje), oda = g.ad ? g.ad + ' · ' : '';
     for (const m of sirali) {
+      const kesim = modulKesimi(m, g.proje);
       // aynı parçalar tek satır, adediyle (iki "Yan" → bir sol, bir sağ panel)
       const tek = new Map();
-      for (const s of modulKesimi(m, g.proje).parcalar) {
+      for (const [i, s] of kesim.parcalar.entries()) {
         if (s.malzeme === 'Cam') continue;
         const a = [s.malzeme, s.tur || '', s.renk, s.kalinlik, s.ad, s.boy, s.en, s.bant, s.kb ?? ''].join('|'), k = tek.get(a);
-        if (k) k.adet += s.adet; else tek.set(a, { ...s });
+        const sira = Array.from({ length: s.adet }, (_, j) => [i, j]);
+        if (k) { k.s.adet += s.adet; k.sira.push(...sira); } else tek.set(a, { s: { ...s }, sira });
       }
       const l = [...tek.values()];
       if (!l.length) continue;
       poz++;
-      for (const s of l) out.push({ ur, kod: modulKodu(m), poz, aciklama: `${s.ad} · ${oda}${TANIM[m.tip].ad} No ${no[m.id]}`, s, oda: g.ad || '', modulNo: no[m.id], modul: TANIM[m.tip].ad });
+      for (const { s, sira } of l) out.push({ olcu: [m.w, m.h, m.d], tel: n => telKutulari(kesim, ...sira[n]), ur, kod: modulKodu(m), poz, aciklama: `${s.ad} · ${oda}${TANIM[m.tip].ad} No ${no[m.id]}`, s, oda: g.ad || '', modulNo: no[m.id], modul: TANIM[m.tip].ad });
     }
     const grupPoz = {};
     for (const s of kesimListesi(g.proje).satirlar) {

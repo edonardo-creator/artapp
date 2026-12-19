@@ -154,6 +154,9 @@
 .kagitAyar .alan.degisik input, .kagitAyar .alan.degisik select { font-weight: 700; border-color: var(--vurgu); }
 .sayfa.isleme .dugmeler { display: flex; gap: 8px; margin: 4px 0 8px; }
 .if-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+.aksVida { margin-top: 12px; font-size: 12px; line-height: 1.5; break-inside: avoid; }
+.aksVida small { color: var(--soluk); }
+.aksVida ul { margin: 4px 0 0; padding-left: 18px; }
 .if-izgara figure { margin: 0; border: 1px solid var(--cizgi); border-radius: 6px; padding: 8px 10px; break-inside: avoid; }
 .if-izgara figcaption { font-size: 12.5px; }
 .if-izgara figcaption span { display: block; color: var(--soluk); font-size: 11.5px; }

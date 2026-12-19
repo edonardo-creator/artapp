@@ -28,10 +28,12 @@ export function modulNumaralari(p) {
 // Bir modülün levha parçaları: [{ malzeme, tur, renk, kalinlik, ad, boy, en, adet, bant (mm) }] ve elle bakılacaklar.
 // tur: gövde ve kapak parçasında malzeme türü (Suntalam, MDFlam, Lake…): modüle özel seçim, yoksa projenin türü; öbür malzemelerde boş.
 export function modulKesimi(m, p) {
-  const out = [], ozel = [], kavisli = [], mm = modulMalzemesi(m, p);
-  const ekle = (malzeme, renk, kalinlik, ad, boy, en, bant = 0, adet = 1) => out.push({ malzeme, tur: malzeme === 'Gövde' ? mm.govde : malzeme === 'Kapak' ? mm.kapak : '', renk, kalinlik: yuv(kalinlik), ad, boy: yuv(boy), en: yuv(en), adet, bant: yuv(bant) });
+  const out = [], ozel = [], kavisli = [], mm = modulMalzemesi(m, p), yer = [], kaynak = [];
+  let simdi = null; // satırı yazılan çizim parçası
+  const ekle = (malzeme, renk, kalinlik, ad, boy, en, bant = 0, adet = 1) => (yer.push(parcaYerleri(simdi, ps, ad, en, adet)), kaynak.push(simdi), out).push({ malzeme, tur: malzeme === 'Gövde' ? mm.govde : malzeme === 'Kapak' ? mm.kapak : '', renk, kalinlik: yuv(kalinlik), ad, boy: yuv(boy), en: yuv(en), adet, bant: yuv(bant) });
   const r = p.renk || {}, ps = parcalar(m);
   for (const q of ps) {
+    simdi = q;
     if (q.sus || q.tur === 'kulp' || q.tur === 'cihaz' || q.mat === 'tezgah') continue; // süsleme ayrı kesilen parça değildir
     if (q.lRaf === 'B') continue; // L köşe kuralında tek parça L rafın ikinci kolu: birinci kolun satırındadır
     if (q.lRaf === 'A') { // tek parça L raf: dış ölçüsüyle; bant köşenin iki yanındaki ön kenarlara
@@ -128,7 +130,37 @@ export function modulKesimi(m, p) {
     else if (onVar && st.gorunum !== 'duz') ozel.push(`Kapak modeli: ${st.ad}`);
   }
   for (const s of out) if (Math.max(s.boy, s.en) > LEVHA.boy || Math.min(s.boy, s.en) > LEVHA.en) ozel.push(`${s.ad} ${s.boy} × ${s.en} mm levhadan büyük: ekli yapılır`);
-  return { parcalar: out, ozel };
+  return { parcalar: out, ozel, yer, kaynak, ps };
+}
+
+// Kesim satırındaki her parçanın modüldeki yeri (parça etiketindeki karekod için): adet kadar kutu listesi, [[[x, y, z, sx, sy, sz], …], …].
+// Çizimde tek kutu olan çekmece kasası ve dolu blok olan baza, kesilen parçanın yerine ayrılır; tek parça L raf iki kutudur.
+function parcaYerleri(q, ps, ad, en, adet) {
+  const kutu = o => [o.x, o.y, o.z, o.sx, o.sy, o.sz], { x, y, z, sx, sy, sz } = q;
+  if (q.lRaf === 'A') return [[kutu(q), kutu(ps.find(o => o.lRaf === 'B' && o.lRafNo === q.lRafNo))]];
+  if (q.ad === 'Çekmece kasası') {
+    if (ad === 'Çekmece yanı') return [[[x, y, z, T, sy, sz]], [[x + sx - T, y, z, T, sy, sz]]];
+    if (ad === 'Çekmece ön–arka') return [[[x + T, y, z + sz - T, sx - 2 * T, en, T]], [[x + T, y, z, sx - 2 * T, en, T]]]; // CAM adlarının sırası: ön, arka
+    if (ad === 'Çekmece arkası') return [[[x + RAY_OLCU[RAY].arkaFark / 2, y, z, sx - RAY_OLCU[RAY].arkaFark, en, T]]];
+    return [[[x, y, z, sx, ad === 'Çekmece tabanı' && RAY_OLCU[RAY]?.kutu && YENI_KURAL ? T : ARK, sz]]];
+  }
+  if (q.mat === 'baza' && sx > 25 && sz > 25) return [[[x, y, z + sz - T, sx, sy, T]]];
+  return Array.from({ length: adet }, () => [kutu(q)]);
+}
+// Modülün tel görünüşü, bir parçası ayrılmış: k = modulKesimi(m, p), i: satır, j: o satırın kaçıncı parçası.
+// Dönen: { kirmizi: [kutu] (parçanın kendisi), kutular: [{ k: kutu, on: kapak mı }] (modülün öbür parçaları) }. Kulp, cihaz, aksesuar ve tezgah çizilmez.
+export function telKutulari(k, i, j) {
+  const q0 = k.kaynak[i], kutular = [];
+  for (const q of k.ps) {
+    if (q.sus || q.mat === 'tezgah' || !['govde', 'kapak'].includes(q.tur) || !['govde', 'kapak', 'baza', 'cam', 'ayna'].includes(q.mat) || ![q.x, q.y, q.z, q.sx, q.sy, q.sz].every(Number.isFinite)) continue;
+    if (q === q0) { // çekmece kasası: okutulan parçanın yanında kasanın öbür parçaları da tek tek görünür
+      if (q.ad === 'Çekmece kasası') k.kaynak.forEach((o, a) => { if (o === q0) k.yer[a].forEach((l, b) => { if (a !== i || b !== j) for (const n of l) kutular.push({ k: n, on: false }); }); });
+      continue;
+    }
+    if (q0.lRaf === 'A' && q.lRaf === 'B' && q.lRafNo === q0.lRafNo) continue;
+    kutular.push({ k: (q.mat === 'baza' ? parcaYerleri(q, k.ps, q.ad, q.sy, 1)[0][0] : [q.x, q.y, q.z, q.sx, q.sy, q.sz]), on: q.tur === 'kapak' });
+  }
+  return { kirmizi: k.yer[i][j], kutular };
 }
 
 // Tek parça L rafın dış ölçüsü: iki kutunun birleşimi. Boy uzun kenardır; bant köşenin iki yanındaki ön kenarların toplamıdır

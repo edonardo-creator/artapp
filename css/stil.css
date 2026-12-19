@@ -569,6 +569,11 @@ dialog .form { margin-top: 4px; }
 .fotoAyar .alan { display: flex; align-items: center; gap: 8px; margin: 0; }
 .fotoAyar .alan select { min-width: 150px; }
 .fotoKutu { margin-top: 12px; background: #14171b; border-radius: 10px; overflow: hidden; display: flex; justify-content: center; }
+#video { width: min(720px, calc(100vw - 24px)); max-width: none; }
+#video label[hidden] { display: none; }
+#video .dugmeler { flex-wrap: wrap; }
+#videoOran { width: 100%; margin-top: 10px; accent-color: var(--vurgu); }
+#video .fotoKutu canvas { max-height: 46vh; }
 .fotoKutu canvas { display: block; max-width: 100%; max-height: 60vh; width: auto; height: auto; }
 #fotoDurum { margin-top: 8px; font-variant-numeric: tabular-nums; }
 .araBaslik { font-size: 13px; margin: 18px 0 2px; }

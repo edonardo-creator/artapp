@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '19.12.2026 11:15';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '19.12.2026 15:36';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
@@ -127,6 +127,7 @@
           <button id="aksAc" role="menuitem" title="İç donanım ve aksesuar kataloğu: projeye eklenenler teklifte yer alır"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Aksesuar kataloğu</button>
           <button id="fotoAc" role="menuitem" title="Ekrandaki bakışı ışın izlemeyle fotoğraf gibi çizer: dolaylı ışık, yansıma, yumuşak gölge (yarım dakika ile birkaç dakika sürer)"><svg class="ik" aria-hidden="true"><use href="#i-parla"/></svg>Fotoğrafik görüntü</button>
           <button id="renderAc" role="menuitem" title="Ekrandaki bakışı yumuşak gölgeli, pürüzsüz kenarlı yüksek kalite resim olarak kaydeder (birkaç saniye sürer)"><svg class="ik" aria-hidden="true"><use href="#i-parla"/></svg>Yüksek kalite görüntü</button>
+          <button id="videoAc" role="menuitem" title="Çizimi gezdiren bir video hazırlar: genel bakış, dolap duvarları, açılan aksesuarlar, akşam ışığı ve firma yazısı"><svg class="ik" aria-hidden="true"><use href="#i-oynat"/></svg>Sunum videosu</button>
           <button id="aktarAc" role="menuitem" title="CNC makine dosyası, CAM programı, AutoCAD (DXF) ve SketchUp'a aktar"><svg class="ik" aria-hidden="true"><use href="#i-aktar"/></svg>Dışa aktar (CNC, DXF, SketchUp)</button>
           <hr>
           <button id="ac" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-yukle"/></svg>Dosyadan aç</button>
@@ -463,6 +464,31 @@
     </form>
   </dialog>
 
+  <dialog id="video">
+    <form method="dialog">
+      <h2>Sunum videosu</h2>
+      <p class="ipucu">Kamera çizimin içinde kendiliğinden gezer ve bir video dosyası hazırlanır; WhatsApp ile gönderebilir ya da sosyal medyada paylaşabilirsiniz. Video bu cihazda hazırlanır.</p>
+      <div class="fotoAyar">
+        <label class="alan"><span>Biçim</span><select id="videoBicim"></select></label>
+        <label class="onay duz"><input type="checkbox" data-vo="kapak" checked> Dolapların içi</label>
+        <label class="onay duz" id="videoAksSatir"><input type="checkbox" data-vo="aksesuar" checked> Açılan çekmece ve aksesuarlar</label>
+        <label class="onay duz" id="videoKayitliSatir"><input type="checkbox" data-vo="kayitli" checked> Kayıtlı bakışlar</label>
+        <label class="onay duz" id="videoAksamSatir" title="Çizimde lamba ya da dolap altı LED varsa"><input type="checkbox" data-vo="aksam" checked> Akşam ışığı</label>
+        <label class="onay duz" title="Proje adı, aksesuar adları ve sonda firma adı, iletişim, logo yazılır"><input type="checkbox" data-vo="yazi" checked> Yazılar ve firma bilgisi</label>
+      </div>
+      <div class="fotoKutu"><canvas id="videoTuval" width="960" height="540"></canvas></div>
+      <progress id="videoOran" max="1" value="0" hidden></progress>
+      <p class="ipucu" id="videoDurum" role="status"></p>
+      <div class="dugmeler">
+        <button type="button" id="videoBaslat" class="ana">Videoyu hazırla</button>
+        <button type="button" id="videoDurdur" disabled>Durdur</button>
+        <button type="button" id="videoPaylas" hidden>Paylaş</button>
+        <button type="button" id="videoKaydet" disabled>Kaydet</button>
+        <button value="kapat">Kapat</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="aktar">
     <form method="dialog">
       <h2>Dışa aktar</h2>
@@ -548,6 +574,7 @@
         <label class="alan"><span>Tavan</span><input type="number" name="h" min="2000" step="10" required><em>mm</em></label>
       </div>
       <label class="onay duz"><input type="checkbox" name="ada"> Ada ekle (yer varsa)</label>
+      <label class="onay duz" hidden><input type="checkbox" name="aksesuar"> Aksesuarlı kur: pantolonluk, çekmece, ayakkabılık, askı asansörü, çamaşır sepeti takılı gelir (teklife fiyatıyla girer)</label>
       <details class="acilir">
         <summary>Yeni pencere ve kapı ekle (isteğe bağlı)</summary>
         <p class="ipucu kisa">Yerini şimdi girerseniz dolaplar buna göre dizilir: evye pencerenin altına gelir, ocak pencereden uzak durur, kapının önü boş kalır. Ölçüler duvarın sol başından (yan duvarlarda arka köşeden) milimetredir.</p>

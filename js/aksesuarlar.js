@@ -1,7 +1,7 @@
 // Aksesuar kataloğu: iç donanım ve mutfak aksesuarları. Projeye eklenen aksesuarlar teklif dosyasında adet ve fiyatla yer alır;
 // hareketi olan bir ürün seçili dolaba takılırsa "kapaklar açık" gösterimde o donanımın açılışı görünür.
 // Veri, aynı sahibin eB Creator uygulamasındaki aksesuar listesinden alınmıştır (scratchpad: eb/aks-veri.mjs); görseller alınmamıştır.
-// Katalog bölümü bir tedarikçinin ürün adları, kodları ve liste fiyatlarıdır: fiyatlar eB Creator'a girildiği tarihe aittir,
+// Katalog bölümü bir tedarikçinin ürün adları, kodları ve liste fiyatlarıdır: fiyatlar üreticinin 2027-1 listesindendir (KDV hariç; S-2157 ve S-2910–2913 o listede yok, eski fiyatlarıyla durur),
 // güncelliği kullanıcı tarafından denetlenmelidir. Uygulama başkalarına verilecekse bu bölüm kullanıcının kararıyla çıkarılır ya da değiştirilir.
 // Aşağıdaki iki tabloyu elle düzenlemeyin; yeniden üretmek için üretici betiği çalıştırın.
 
