@@ -25,7 +25,7 @@ export const genisMi = () => typeof document !== 'undefined' && document.documen
 export const MENULER = [
   ['Proje', ['yeni', 'projelerAc', '-', 'indir', 'ac', 'paylas', 'ornek', '-', 'standartKisayol', 'temaDegis', '-', 'kilavuzAc', 'yardimAc']],
   ['Müşteri', ['teklifAc', 'dosyaAc', '-', 'vitrinAc', 'sunumAc']],
-  ['Üretim', ['teknikAc', '-', 'kesimAc', 'planAc', 'etiketAc', 'islemeAc', 'montajAc', '-', 'maliyetAc', 'aktarAc']],
+  ['Üretim', ['teknikAc', '-', 'kesimAc', 'planAc', 'etiketAc', 'islemeAc', 'montajAc', '-', 'denemeAc', 'denemeKur', '-', 'maliyetAc', 'aktarAc']],
   ['Katalog', [{ ad: 'Renk ve malzeme', ikon: 'renk', katalog: 'renk' }, 'tezgahAc', { ad: 'Kapak modelleri', ikon: 'modul', katalog: 'kapak' }, { ad: 'Kulplar', ikon: 'ayar', katalog: 'kulp' }, 'aksAc', { ad: 'Taç modelleri', ikon: 'katman', katalog: 'tac' }, '-', 'dekorAc']],
   ['Görüntü', ['gorsel', 'fotoAc', 'renderAc', '-', 'videoAc']],
   ['Düzen', [{ ad: 'Yalnız 3B çizim', alan: 'tek' }, { ad: 'Çizimler altta', alan: 'alt' }, { ad: 'Çizimler yanda', alan: 'yan' }, { ad: 'Dört görünüş', alan: 'dort' }, '-',

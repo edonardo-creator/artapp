@@ -6,7 +6,7 @@ import { yukseklikHizala, hizalamayiUygula } from './yerlesim.js';
 
 export const YERLESIMLER = {
   duz: 'Düz (tek duvar)', l: 'L mutfak', u: 'U mutfak', paralel: 'Paralel (karşılıklı)',
-  gardirop: 'Gardırop', vestiyer: 'Vestiyer', banyo: 'Banyo', tvunite: 'TV ünitesi', calisma: 'Çalışma odası', genc: 'Genç odası', bos: 'Boş oda',
+  gardirop: 'Gardırop', vestiyer: 'Vestiyer', banyo: 'Banyo', tvunite: 'TV ünitesi', calisma: 'Çalışma odası', genc: 'Genç odası', yatakodasi: 'Yatak odası', bos: 'Boş oda',
 };
 // Mutfak dışındaki yerleşimlerin düzen seçenekleri (ilki varsayılan)
 export const DUZENLER = {
@@ -15,6 +15,7 @@ export const DUZENLER = {
   banyo: { etajer: 'Etajerli lavabo', canak: 'Tezgah üstü çanak lavabo', cift: 'Çift lavabo', makine: 'Lavabo ve çamaşır makinesi dolabı' },
   calisma: { masa: 'Masa, kitaplık ve yazıcı dolabı', duvar: 'Boydan masa, iki yanda kitaplık' },
   genc: { tek: 'Yatak, masa ve gardırop', iki: 'İki yataklı (kardeş odası)' },
+  yatakodasi: { sifonyer: 'Baza, komodinler, aynalı şifonyer ve gardırop', makyaj: 'Baza, komodinler, makyaj masası ve gardırop' },
   tvunite: { asma: 'Asma dolap ve çıtalı panel', yerde: 'Yere oturan dolap ve raflar', duvar: 'Duvar ünitesi (boy dolaplar ve üst dolap)', somine: 'Şömineli, düz panelli' },
 };
 const MUTFAK = new Set(['duz', 'l', 'u', 'paralel']);
@@ -283,6 +284,34 @@ export function mutfakOlustur(sec, p) {
       if (arkada) e('gar_cekmece', 'arka', W - gar, { w: gar, h });
       else if (W >= 2300 && D >= 2300) e('gar_cekmece', 'sag', 1400, { w: Math.min(1200, D - 1400), h });
       else notlar.push('Gardırop için yer kalmadı.');
+      break;
+    }
+    case 'yatakodasi': { // baza arka duvarda, iki yanında komodin; gardırop karşıda ya da yan duvarda, şifonyer ya da makyaj masası boş kalan duvarda
+      const h = Math.min(2200, p.oda.h), K = 450, masa = sec.duzen === 'makyaj', pw = 1000, parca = masa ? 'gen_makyaj' : 'gen_sifayna', parcaAdi = masa ? 'Makyaj masası' : 'Aynalı şifonyer';
+      const en = [1600, 1400].find(v => W >= v + 2 * K) || (W >= 1400 + K ? 1400 : 0);
+      if (!en || D < 2620) { notlar.push('Çift kişilik baza odaya sığmadı (en az 1850 × 2620 mm gerekir); yalnızca dolaplar kuruldu.'); e('gar_cekmece', 'arka', 0, { w: Math.min(1200, W), h }); if (W >= 1250 + pw) e(parca, 'arka', 1250); break; }
+      const cift = W >= en + 2 * K, grup = en + (cift ? 2 : 1) * K, yanda = W >= grup + 1300, karsi = !yanda && D >= 2020 + 600 + 700; // yer varsa gardırop sol duvarda: çizimde de önü açık görünür
+      const parcaArka = W >= grup + (yanda ? 650 : 0) + pw + 100, parcaOn = !parcaArka && yanda && D >= 2020 + 450 + 600;
+      const x0 = yanda ? W - grup : karsi ? Math.round((W - grup) / 2) : 0, yok = () => notlar.push(parcaAdi + ' için yer kalmadı.');
+      const dolaplar = (duvar, x, L) => { const n = L > 1200 ? 2 : 1, g = Math.floor(L / n); for (let i = 0; i < n; i++) e(i ? 'gar_cift' : 'gar_cekmece', duvar, x + i * g, { w: g, h }); };
+      if (cift) e('gen_komodin', 'arka', x0);
+      e('gen_cift', 'arka', x0 + (cift ? K : 0), { w: en });
+      e('gen_komodin', 'arka', x0 + grup - K);
+      if (en < 1600) notlar.push('Duvar 160 cm baza ve iki komodin için dar (en az 2500 mm); 140 cm baza kuruldu.');
+      if (!cift) notlar.push('İkinci komodin için yer kalmadı.');
+      if (yanda) {
+        const L = Math.min(2400, D - (parcaArka ? 600 : 0));
+        dolaplar('sol', D - L, L);
+        if (parcaArka) e(parca, 'arka', 650 + (x0 - 650 - pw) / 2); else if (parcaOn) e(parca, 'on', W - pw - 50); else yok();
+      } else if (karsi) {
+        const yanyana = W >= 900 + 50 + pw, L = Math.min(2400, yanyana ? W - pw - 50 : W), bas = Math.max(0, Math.round((W - L - (yanyana ? pw + 50 : 0)) / 2));
+        dolaplar('on', bas, L);
+        if (yanyana) e(parca, 'on', bas + L + 50); else yok();
+      } else {
+        notlar.push('Gardırop için yer kalmadı (yatağın önünde 3320 mm derinlik ya da yanında 1300 mm genişlik gerekir).');
+        if (parcaArka) e(parca, 'arka', grup + 100); else yok();
+      }
+      if (masa) { const m = p.moduller[p.moduller.length - 1]; if (m.tip === 'gen_makyaj' && m.duvar === 'arka') e('sandalye', 'ada', m.x + pw / 2 - 225, { z: 520, rot: 2 }); }
       break;
     }
     case 'banyo': { // lavabolu dolap, üstünde aynalı dolap, yanında dar boy dolap

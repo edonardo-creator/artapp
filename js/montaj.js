@@ -13,9 +13,28 @@ const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
 // Eş ölçekli izdüşüm: x sağa–aşağı, z (dolabın önü) sola–aşağı, y yukarı. Görünen yüzler: üst, ön (z büyük) ve sağ yan (x büyük).
 const iz = (x, y, z) => [(x - z) * C30, (x + z) * S30 - y];
 
+// Arkadakinden öndekine çizim sırası: bir kutu ötekinin solunda, altında ya da gerisinde bitiyorsa önce çizilir (bakan sağda, yukarıda ve önde).
+// Yalnız orta noktaya göre sıralamak büyük tablanın altındaki çekmeceyi tablanın üstünde gösteriyordu.
+export function cizimSirasi(kutular) {
+  const orta = k => k.x + k.sx / 2 + k.y + k.sy / 2 + k.z + k.sz / 2, l = [...kutular].sort((a, b) => orta(a) - orta(b)), n = l.length, E = 0.5;
+  const gerisinde = (a, b) => a.x + a.sx <= b.x + E || a.y + a.sy <= b.y + E || a.z + a.sz <= b.z + E;
+  const sinir = l.map(k => { let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const x of [k.x, k.x + k.sx]) for (const y of [k.y, k.y + k.sy]) for (const z of [k.z, k.z + k.sz]) { const [u, v] = iz(x, y, z); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); } return [u0, u1, v0, v1]; });
+  const once = l.map(() => []); // once[j]: j'den önce çizilmesi gerekenler
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const a = sinir[i], b = sinir[j];
+    if (a[1] <= b[0] || b[1] <= a[0] || a[3] <= b[2] || b[3] <= a[2]) continue; // ekranda üst üste gelmiyorlar
+    const ij = gerisinde(l[i], l[j]), ji = gerisinde(l[j], l[i]);
+    if (ij && !ji) once[j].push(i); else if (ji && !ij) once[i].push(j);
+  }
+  const durum = new Uint8Array(n), out = [];
+  const gez = i => { if (durum[i]) return; durum[i] = 1; for (const j of once[i]) gez(j); out.push(l[i]); };
+  for (let i = 0; i < n; i++) gez(i);
+  return out;
+}
+
 // Kutuların izometrik çizimi. kutular: [{ x, y, z, sx, sy, sz, renk, saydam }]. Dönen: { svg içeriği, sınırlar }
 export function izometrik(kutular) {
-  const sirali = [...kutular].sort((a, b) => (a.x + a.sx / 2 + a.y + a.sy / 2 + a.z + a.sz / 2) - (b.x + b.sx / 2 + b.y + b.sy / 2 + b.z + b.sz / 2));
+  const sirali = cizimSirasi(kutular);
   let u0 = 1e9, v0 = 1e9, u1 = -1e9, v1 = -1e9, s = '';
   const nokta = (x, y, z) => { const [u, v] = iz(x, y, z); if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; return u.toFixed(1) + ',' + v.toFixed(1); };
   for (const k of sirali) {
@@ -50,7 +69,7 @@ function modulKutulari(m, p, kip) {
 }
 
 // Üç görünüş tek ölçekte, yan yana
-function gorunusler(m, p) {
+export function gorunusler(m, p) {
   const cizim = ['patlat', 'ic', 'bitmis'].map(k => izometrik(modulKutulari(m, p, k)));
   const olcek = Math.max(...cizim.map(c => Math.max(c.u1 - c.u0, c.v1 - c.v0, 1)));
   const adlar = ['Parçalar (patlatılmış)', 'Gövde ve iç düzen', 'Bitmiş hali'];

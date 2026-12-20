@@ -26,9 +26,9 @@
 //     L köşe dolabında iki kol ayrı ayrı işlenir (B kolu çeyrek tur döndürülüp düz gövde gibi okunur): iki arkalığın kanalları,
 //     iki yan panelin birleşim delikleri ve raf pimleri, iki kapağın kulp delikleri. Kavisli dolapta yan panelin kanalı açılır;
 //     kavisli tablalar şablonla kesildiği için föyde yoktur (kanalı elde açılır, kesim listesindeki not).
-import { TANIM, parcalar, T, ARK, GOLA, KABLO_CAP } from './moduller.js';
+import { TANIM, parcalar, T, ARK, GOLA, KABLO_CAP, yerelCephe, yerelModul } from './moduller.js';
 import { aksAdi } from './dolapaksesuar.js';
-import { yatayBoyEkseni } from './ortak.js';
+import { yatayBoyEkseni, YATAY_PARCA } from './ortak.js';
 import { kulpAraligi } from './kulplar.js';
 import { golaAyari, kendinAlani, kendindenMi } from './kulpsuz.js';
 
@@ -81,6 +81,10 @@ export function modulIslemleri(m, kural) {
   const t = TANIM[m.tip];
   if (!t || !['alt', 'ust', 'boy'].includes(t.sinif)) return [];
   const R = kural || { ...ISLEME_KURAL, ...golaKural(GOLA), ...cihazVarsayilani }, hepsi = parcalar(m), ps = hepsi.filter(q => !q.sus && !q.sekil && Number.isFinite(q.sx));
+  if (ps.some(q => q.cephe)) { // yana bakan bölümü olan mobilya (çekmeceli baza, L masa): her bölüm kendi önünden okunur
+    const oku = (c, mm) => govdeIslemleri(mm, R, ps.filter(q => q.cephe === c).map(q => c ? yerelCephe(q, m) : q), false).map(sade);
+    return [...oku(undefined, m), ...oku('x+', yerelModul(m)), ...oku('x-', yerelModul(m))];
+  }
   if (!String(m.tip).endsWith('_lkose')) return govdeIslemleri(m, R, ps, false, hepsi.filter(q => q.baglanti).map(q => q.baglanti)).map(sade);
   // L köşe: A kolu (duvar boyunca, ön yüzü +z) olduğu gibi işlenir. B kolu için bütün parçalar düşey eksen çevresinde çeyrek tur
   // döndürülür: B kolunun duvarı z' = 0, önü z' = kol derinliği, yan paneli düz gövdenin yan paneli olur. Her parça bir kez raporlanır:
@@ -168,6 +172,7 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
     if (eks === 'y') [u, v] = (q.mat === 'govde' ? yatayBoyEkseni(q, m) === 'x' : q.sx >= q.sz) ? ['x', 'z'] : ['z', 'x'];
     else { const yatay = eks === 'x' ? 'z' : 'x', serit = Math.min(q.sy, q['s' + yatay]) < 120; [u, v] = serit && q['s' + yatay] > q.sy ? [yatay, 'y'] : ['y', yatay]; }
     if (q.ad === 'İç çekmece önü') [u, v] = ['x', 'y']; // boyu uzun kenarı (kesim listesiyle aynı)
+    if (YATAY_PARCA.test(q.ad)) [u, v] = [eks === 'x' ? 'z' : 'x', 'y'];
     const P = { q, eks, u, v, ad: q.ad, malzeme: q.mat === 'kapak' ? 'Kapak' : 'Gövde', boy: Math.round(q['s' + u]), en: Math.round(q['s' + v]), kalinlik: Math.round(q.kk || k), islem: [], yuz: '', kose: '', ters: false };
     paneller.push(P);
   }
@@ -180,7 +185,13 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
     S.yuz = 'iç yüz'; Object.assign(S, yuzDuzeni(S.u, S.icYon));
   }
   for (const H of yataylar) { H.yuz = 'alt yüz'; H.ters = H.u !== 'x'; H.kose = H.u === 'x' ? 'sol – arka köşe' : 'arka – sağ köşe'; }
-  for (const K of paneller.filter(P => P.malzeme === 'Kapak')) { K.yuz = 'arka yüz'; K.kose = 'alt – sağ köşe (arkadan bakışta)'; K.ters = false; } // kapağın boyu sağa yatırılınca aynalanmamış çizim: eni arkadan bakışta sağdan (modülün solundan) başlar
+  for (const K of paneller.filter(P => P.malzeme === 'Kapak')) { K.yuz = 'arka yüz'; K.kose = 'alt – sağ köşe (arkadan bakışta)'; K.ters = false; // kapağın boyu sağa yatırılınca aynalanmamış çizim: eni arkadan bakışta sağdan (modülün solundan) başlar
+    if (K.eks === 'y' && (K.q.ekDelik || K.q.delikler)) { K.yuz = 'alt yüz'; K.ters = K.u !== 'x'; K.kose = K.u === 'x' ? 'sol – arka köşe' : 'arka – sağ köşe'; } // masa tablası, örtü, basamak: alttan işlenir
+  }
+  for (const K of paneller) if (K.eks !== 'y' && YATAY_PARCA.test(K.ad)) { // kuşak, perde, korkuluk: boyu yatay
+    if (K.eks === 'z') { K.yuz = 'ön yüz'; K.kose = 'sol – alt köşe'; K.ters = false; } else { const yon = K.q.x + K.q.sx / 2 < merkezX ? 1 : -1; K.yuz = 'iç yüz'; Object.assign(K, yuzDuzeni(K.u, yon)); }
+  }
+  for (const K of paneller) if (K.eks === 'z' && K.q.ekDelik && !K.yuz) { K.yuz = 'arka yüz'; K.kose = 'alt – sağ köşe (arkadan bakışta)'; } // sırt paneli
   // Arkalık kanalı: kanallı arkalığın (gövdenin arkasından içeride duran) girdiği yan panellere ve tablalara açılır.
   // Tablada kanal iç yüzdedir: alt tablada üst yüz, üst tablada alt yüz; işlenen yüz ve başlangıç köşesi buna göre seçilir.
   const kanallar = []; // [panel, modül koordinatında iki karşı köşe, derinlik]
@@ -317,7 +328,11 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
       if (yan) for (const dy of [-R.tabanAralik / 2, R.tabanAralik / 2]) delik(yan, { x: 0, y: y + dy, z: yan.q.z + yan.q.sz - R.tabanOn }, R.tabanCap, R.tabanDerin, 'menteşe tabanı', yon === 'sol' ? 1 : -1);
     }
   }
-  for (const K of paneller) for (const o of K.q.delikler || []) delik(K, { x: o.x, y: o.y, z: 0 }, KABLO_CAP, 0, 'kablo deliği'); // TV paneli
+  for (const K of paneller) for (const o of K.q.delikler || []) delik(K, { x: o.x, y: o.y, z: o.z ?? 0 }, KABLO_CAP, 0, 'kablo deliği'); // TV paneli, masa tablası
+  for (const K of paneller) { // parçanın kendi yazdığı delikler (perde, tabla, sırt paneli, ranza bağlantısı)
+    for (const o of K.q.ekDelik || []) delik(K, o, o.cap === 'vida' ? R.vidaCap : o.cap, o.der, o.ac);
+    if (K.q.ekAlin) K.alin = (K.alin || 0) + K.q.ekAlin;
+  }
   // 3) Kulp delikleri
   const kulpKod = m.kulp || 'cubuk';
   if (!['gola', 'yok', 'boy', 'tir'].includes(kulpKod) && !kendindenMi(kulpKod)) for (const k of ps.filter(q => q.tur === 'kulp' && q.mat === 'kulp' && !q.kulpEk)) {

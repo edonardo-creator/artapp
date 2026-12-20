@@ -1,6 +1,6 @@
 // Ergonomi denetimi: çizimi yaygın mutfak tasarım ölçülerine göre kontrol eder.
 // Sonuçlar öneridir; çizimi engellemez. Eşikler genel kabul gören değerlerdir, atölye tercihine göre değişebilir.
-import { TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene, tezgahUstuMu, masaKesonlari, yatakMi } from './moduller.js';
+import { TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene, tezgahUstuMu, masaKesonlari, yatakMi, masaMi, bazaYanlari, YATAK_KOT } from './moduller.js';
 import { aksSira, aksAdi, aksSecenek } from './dolapaksesuar.js';
 import { tvMaddeleri } from './tvunite.js';
 import { aksesuarMenteseCakismasi, islemeKurali } from './isleme.js';
@@ -47,6 +47,20 @@ function onBosluk(m, p) {
   }
   return Math.round(b);
 }
+// Modülün sağ ya da sol yanındaki serbest genişlik: duvara ya da yanındaki dolaba kadar. Yalnız ayak tarafı çekmeceliyse o yarıya bakılır
+function yanBoslugu(m, p, taraf) {
+  const a = kutu(m, p.oda), y = yon(m), d = [[1, 0], [0, -1], [-1, 0], [0, 1]][y].map(v => taraf === 'sag' ? v : -v), L = m.d / 2;
+  if (Number(m.cekmece) === 1) { if (y === 0) a.z0 += L; else if (y === 1) a.x0 += L; else if (y === 2) a.z1 -= L; else a.x1 -= L; }
+  let b = d[0] > 0 ? p.oda.w - a.x1 : d[0] < 0 ? a.x0 : d[1] > 0 ? p.oda.d - a.z1 : a.z0;
+  for (const o of p.moduller) {
+    if (o === m || !['alt', 'boy', 'yapi'].includes(TANIM[o.tip].sinif) || ['kapi', 'pencere', 'nis', 'kiris'].includes(o.tip)) continue;
+    const c = kutu(o, p.oda);
+    if (d[0] ? c.z0 >= a.z1 - 5 || c.z1 <= a.z0 + 5 : c.x0 >= a.x1 - 5 || c.x1 <= a.x0 + 5) continue;
+    const u = d[0] > 0 ? c.x0 - a.x1 : d[0] < 0 ? a.x0 - c.x1 : d[1] > 0 ? c.z0 - a.z1 : a.z0 - c.z1;
+    if (u >= -5) b = Math.min(b, u);
+  }
+  return Math.round(b);
+}
 export function mobilyaMaddeleri(p) {
   const l = p.moduller.filter(mobilyaMi), E = MOBILYA_ESIK, M = tvMaddeleri(p);
   for (const m of l) {
@@ -67,7 +81,21 @@ export function mobilyaMaddeleri(p) {
       for (const x of aksesuarMenteseCakismasi(m, islemeKurali(p))) uyar(`${x}: rayı menteşeyle aynı yüksekliğe geliyor ve menteşeye kayacak yer yok. Ürünü biraz yukarı ya da aşağı alın.`);
     } else if (m.tip === 'boy_gardirop' && m.d < E.askiDerin) uyar(`derinlik ${m.d} mm; yan duran askı için en az ${E.askiDerin} mm gerekir.`);
     if (TANIM[m.tip].sinif !== 'ust' && !m.tip.endsWith('_lkose')) { const b = onBosluk(m, p); if (yatakMi(m)) { if (b < 600) uyar(`ayak ucunda ${b} mm boşluk var; geçiş için en az 600 mm önerilir.`); } else if (b < E.onGecis) uyar(`önünde ${b} mm boşluk var; kapak ve çekmeceyi rahat kullanmak için en az ${E.onGecis} mm önerilir.`); }
-    if (m.tip === 'gen_masa') {
+    for (const taraf of bazaYanlari(m)) { // çekmeceli baza: çekmece açılan yanda boşluk
+      const b = yanBoslugu(m, p, taraf), ad = taraf === 'sag' ? 'sağ' : 'sol';
+      if (b < 550) uyar(`bazanın ${ad} yanında ${Math.max(0, b)} mm boşluk var; çekmecenin açılması için en az 550 mm gerekir.${Number(m.cekmece) === 1 ? '' : ' Başucunda komodin varsa çekmeceyi “Yalnız ayak tarafı” yapın.'}`);
+    }
+    if (m.tip === 'gen_ranza') {
+      if (m.h < 1600) uyar(`ranza yüksekliği ${m.h} mm; iki yatağın arasında oturacak yer için en az 1600 mm önerilir.`);
+      if (p.oda.h - (m.y + Math.max(YATAK_KOT + 700, m.h - 400)) < 1000) uyar(`üst yatakla tavan arasında ${p.oda.h - (m.y + Math.max(YATAK_KOT + 700, m.h - 400))} mm kalıyor; en az 1000 mm önerilir.`);
+    }
+    if (m.tip === 'gen_yazici') { // iki menteşenin yuvası alçak kapakta üst üste gelir
+      const k = parcalar(m).find(q => q.ad === 'Kapak');
+      if (k && k.sy < 230) uyar(`kapak yüksekliği ${Math.round(k.sy)} mm; iki menteşe sığmaz. Dolabı en az ${Math.ceil((m.h + 230 - k.sy) / 10) * 10} mm yapın.`);
+    }
+    if (m.tip === 'gen_makyaj' && (m.kot < 720 || m.kot > 780)) uyar(`masa yüksekliği ${m.kot} mm; oturarak kullanmak için 720–780 mm önerilir.`);
+    if (m.tip === 'gen_lkose' && m.d - (m.kol || 600) < 600) uyar(`yan kolun masadan sonra kalan boyu ${m.d - (m.kol || 600)} mm; en az 600 mm önerilir.`);
+    if (masaMi(m)) {
       const bos = m.w - Math.max(T2, masaKesonlari(m).reduce((t, k) => t + k[1], 0));
       if (m.h < 720 || m.h > 780) uyar(`masa yüksekliği ${m.h} mm; oturarak çalışmak için 720–780 mm önerilir.`);
       if (bos < 600) uyar(`diz boşluğu ${Math.round(bos)} mm; en az 600 mm gerekir.`);

@@ -9,9 +9,11 @@ export const SABIT = { inox: '#b9bec4', siyah: '#1b1c20', koyu: '#3b3d42', cam: 
 
 // Yatay gövde parçasında (tabla, raf, kayıt) boy yönü: dolabın önüne bakan, bantlanan kenar. Düz dolapta genişlik yönüdür (x), parça eninden derin olsa da.
 // L köşe dolabında ve dolabın eni boyunca uzanmayan dar çıtada uzun kenardır. Kesim listesi ve işleme hesabı aynı kuralı buradan alır.
+// (YATAY_PARCA: boyu yatay duran dik parçalar — bant, kuşak, perde; desen ve bant uzun yatay kenar boyuncadır)
+export const YATAY_PARCA = /^(Masa perdesi|Keson bazası|Baza (kayıtı|yanı|ayak ucu|ön paneli)|Yatak yanı|Korkuluk)$/;
 export function yatayBoyEkseni(q, m) {
   const uzunX = q.sx >= q.sz;
-  if (String(m?.tip || '').endsWith('_lkose')) return uzunX ? 'x' : 'z';
+  if (String(m?.tip || '').endsWith('_lkose') && m.tip !== 'gen_lkose') return uzunX ? 'x' : 'z';
   if (!uzunX && Math.min(q.sx, q.sz) < 120 && q.sx < (m?.w || 0) - 2 * T - 6) return 'z';
   return 'x';
 }

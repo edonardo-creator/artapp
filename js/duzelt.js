@@ -5,7 +5,7 @@ import { TANIM, KAPAK_K, tezgahUstuMu } from './moduller.js';
 import { kutu, kesisir, duvarBoyu, xEksenli, DUVARLAR, DUVAR_LISTE, serbestMi, tavanYuksekligi, acikliklar, egikDuzlem, egikUygun, EGIK_OLUR } from './yerlesim.js';
 
 // Genişliği değiştirilebilen sade dolaplar (cihazlı ve köşe modülleri daraltılmaz)
-export const DARALIR = new Set(['alt_kapak', 'alt_cekmece', 'alt_sise', 'ust_kapak', 'ust_cam', 'ust_acik', 'ust_tepe', 'ust_tz_kapak', 'ust_tz_cam', 'ust_tz_camraf', 'ust_tz_cekmece', 'ust_tz_camcek', 'ust_tz_surgu', 'boy_kahve', 'gen_masa', 'gen_ust', 'gen_boy', 'gen_yazici', 'gen_sifonyer', 'boy_kiler', 'boy_gardirop', 'ozel_alt', 'ozel_ust', 'ozel_boy',
+export const DARALIR = new Set(['alt_kapak', 'alt_cekmece', 'alt_sise', 'ust_kapak', 'ust_cam', 'ust_acik', 'ust_tepe', 'ust_tz_kapak', 'ust_tz_cam', 'ust_tz_camraf', 'ust_tz_cekmece', 'ust_tz_camcek', 'ust_tz_surgu', 'boy_kahve', 'gen_masa', 'gen_ust', 'gen_boy', 'gen_yazici', 'gen_sifonyer', 'gen_sifayna', 'gen_makyaj', 'boy_kiler', 'boy_gardirop', 'ozel_alt', 'ozel_ust', 'ozel_boy',
   'gar_aski', 'gar_cift', 'gar_raf', 'gar_cekmece', 'gar_kombine', 'gar_ayna', 'gar_acik', 'gar_ust', 'ves_mont', 'ves_ayakkabi', 'ves_oturak', 'ves_panel', 'ban_boy', 'ban_sepet', 'ban_ust',
   'tv_alt', 'tv_cekmece', 'tv_asma', 'tv_boy', 'tv_vitrin', 'tv_kitap', 'tv_ust', 'tv_kutu', 'tv_raf', 'tv_panel']);
 // Yeri başka bir modüle bağlı olanlar: taşınmaz, sığmıyorsa kaldırılır

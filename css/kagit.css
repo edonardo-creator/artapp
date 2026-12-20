@@ -171,6 +171,19 @@
 .sayfa table.an-finans th { text-align: left; font-weight: 400; border-bottom: 1px solid var(--cizgi); padding-right: 30px; }
 .sayfa table.an-finans td { text-align: right; }
 .sayfa table.kesim td.islemHucre { text-align: left; font-size: 11.5px; color: #4d5966; padding-left: 12px; }
+/* Atölye deneme sayfası */
+.dn-iki { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.dn-iki > div { min-width: 0; }
+.dn-iki h3 { font-size: 13px; margin: 8px 0 4px; }
+.dn-kutu { display: inline-block; width: 12px; height: 12px; border: 1.3px solid #4d5966; border-radius: 2px; vertical-align: -2px; flex: none; }
+.dn-madde { list-style: none; margin: 0 0 6px; padding: 0; font-size: 13px; }
+.dn-madde li { display: flex; gap: 8px; align-items: baseline; padding: 2.5px 0; }
+.sayfa.deneme td small { display: block; color: var(--soluk); font-size: 11px; }
+.sayfa.deneme td.dn-bos { min-width: 70px; border-bottom: 1px solid #8a929b; }
+.sayfa.deneme .dn-yer { white-space: nowrap; }
+.dn-sonuc { font-size: 13px; margin: 10px 0 0; border-top: 1px solid var(--cizgi); padding-top: 8px; }
+.dn-sonuc span { display: block; height: 34px; border-bottom: 1px solid #8a929b; margin-top: 6px; }
+@media screen and (max-width: 760px) { .dn-iki { grid-template-columns: 1fr; } }
 /* Montaj şablonu */
 .mt-gorunus { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 10px; }
 .mt-gorunus figure { margin: 0; text-align: center; }
@@ -286,6 +299,12 @@
   .tahtaSayfa .mt-liste table { font-size: 8.5pt; }
   .tahtaSayfa .mt-liste th, .tahtaSayfa .mt-liste td { padding: 0.9mm 2mm; }
   .sayfa.montaj table { font-size: 8.5pt; }
+  .sayfa.deneme .mt-gorunus svg { max-height: 38mm; }
+  .sayfa.deneme .mt-gorunus { margin: 0 0 2mm; }
+  .sayfa.deneme th, .sayfa.deneme td { padding: 0.35mm 1.5mm; }
+  .sayfa.deneme tr, .dn-madde li, .dn-sonuc { break-inside: avoid; }
+  .sayfa.deneme .dn-madde, .dn-sonuc { font-size: 8.5pt; }
+  .sayfa.deneme .dn-iki { gap: 8mm; }
   .sayfa.montaj th, .sayfa.montaj td { padding: 0.9mm 2mm; }
   .mt-liste { gap: 8mm; }
   /* Teklif dosyası dikey ve kenar boşluksuz basılır: boşluklar sayfanın kendi iç boşluğudur */
