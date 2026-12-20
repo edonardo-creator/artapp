@@ -244,7 +244,8 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
   };
 
   // 1) Gövde birleşimi ve raf pimleri
-  for (const S of yanlar) for (const H of yataylar) {
+  const camRaflar = ps.filter(q => q.ad === 'Cam raf').map(q => ({ q, ad: q.ad })); // camın kendisi işlenmez; yan panele pim delikleri açılır
+  for (const S of yanlar) for (const H of [...yataylar, ...camRaflar]) {
     const sag = dokunur(H.q.x, S.q.x + S.q.sx), sol = dokunur(H.q.x + H.q.sx, S.q.x);
     if (!sag && !sol) continue;
     if (H.q.y < S.q.y - 1 || H.q.y + H.q.sy > S.q.y + S.q.sy + 1) continue;
@@ -253,7 +254,7 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
     const raf = /raf/i.test(H.ad), yz = sag ? 1 : -1; // yz: yatay parçanın dayandığı yüz
     if (raf) {
       const zs = L < 2.8 * R.pimKenar ? [z0 + L / 2] : [z0 + R.pimKenar, z1 - R.pimKenar];
-      if (R.rafBag >= 0.5) { // rafix: yan panelde cıvata deliği (raf kalınlığının ortası), rafın alt yüzünde yuva (yan kenardan içeride)
+      if (R.rafBag >= 0.5 && H.ad !== 'Cam raf') { // rafix: yan panelde cıvata deliği (raf kalınlığının ortası), rafın alt yüzünde yuva (yan kenardan içeride)
         for (const z of zs) {
           delik(S, { x: 0, y: H.q.y + H.q.sy / 2, z }, R.rafixCivata, R.rafixCivataDerin, 'rafix cıvatası', yz);
           delik(H, { x: sag ? H.q.x + R.rafixKenar : H.q.x + H.q.sx - R.rafixKenar, y: 0, z }, R.rafixCap, R.rafixDerin, 'rafix yuvası');

@@ -1,7 +1,7 @@
 // 3B sahne: çizim, seçim ve sürükleme. Sahne kökü milimetre ölçeğindedir (0.001).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { parcalar, TANIM, TEZGAH_K, TEZGAH_TASMA, KAPAK_K, aksesuarBagla, MOBILYA } from './moduller.js';
+import { parcalar, TANIM, TEZGAH_K, TEZGAH_TASMA, KAPAK_K, aksesuarBagla, MOBILYA, tezgahUstuMu } from './moduller.js';
 import { donusum, yerelKutu, yon, kutu, engelMi, xEksenli, DUVAR_LISTE } from './yerlesim.js';
 import { kertilmisParcalar, cikar, KERTME_PAYI } from './kertme.js';
 import { TEZGAH_RESIMLI, tezgahSecimi } from './tezgahkatalog.js';
@@ -1344,7 +1344,7 @@ export function ciz(p, ops = {}) {
         // Niş ve pencerenin önü açık kalır: kaplama o dikdörtgenlerin çevresinden dolanır
         let dikler = [{ a0: boyuna ? x : z, a1: boyuna ? x + sx : z + sz, y0: y, y1: y + H }];
         for (const m of p.moduller) {
-          if (m.duvar !== dv || (m.tip !== 'nis' && m.tip !== 'pencere')) continue;
+          if (m.duvar !== dv || (m.tip !== 'nis' && m.tip !== 'pencere' && !tezgahUstuMu(m))) continue;
           const d = { a0: m.x, a1: m.x + m.w, y0: m.y, y1: m.y + m.h }, yeni = [];
           for (const r of dikler) {
             if (d.a0 >= r.a1 || d.a1 <= r.a0 || d.y0 >= r.y1 || d.y1 <= r.y0) { yeni.push(r); continue; }

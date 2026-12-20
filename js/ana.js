@@ -1,5 +1,5 @@
 // Uygulama durumu, arayüz ve kayıt.
-import { aksDene, aksDonat, aksSec, aksTak, aksUyarla, donCevir, hucreOlcusu, bolmeDugumu, IC_DONANIM, KAPAK_K, surguUyarla, OZEL_TURLER, LAVABOLAR, USTLER, AGACLI, MOBILYA, ozelOnCizgileri, ozelYerlesim, KATALOG, TANIM, yeniModul, yeniKimlik, alanlar, parcalar, standartAyarla, projeAyarla, KAPAK_MODELLERI, STANDART_SINIR, STANDART_VARSAYILAN, UST_HAT, ALT_DERIN, OLCU_SURUM } from './moduller.js';
+import { aksDene, aksDonat, aksSec, aksTak, aksUyarla, donCevir, hucreOlcusu, bolmeDugumu, IC_DONANIM, RAF_MALZEME, tezgahUstuMu, tezgahaOturt, KAPAK_K, surguUyarla, OZEL_TURLER, LAVABOLAR, USTLER, AGACLI, MOBILYA, ozelOnCizgileri, ozelYerlesim, KATALOG, TANIM, yeniModul, yeniKimlik, alanlar, parcalar, standartAyarla, projeAyarla, KAPAK_MODELLERI, STANDART_SINIR, STANDART_VARSAYILAN, UST_HAT, ALT_DERIN, OLCU_SURUM } from './moduller.js';
 import { SABIT, tezgahlar, supurgelikler } from './ortak.js';
 import { YAPI, yapiMi, yuzeyMi, gozCevir, gorunurlukListesi, gizliSay, yuzeyKoseleri } from './gorunurluk.js';
 import { DUVARLAR, DUVAR_LISTE, xEksenli, duvarBoyu, bosYerBul, tasimaCoz, uyarilar, kutu, boslukDoldur, serbestMi, bitisParcalari, bosAraliklar, yukseklikHizala, hizalamayiUygula, EGIK_OLUR } from './yerlesim.js';
@@ -455,6 +455,8 @@ function standartUygula(f) {
     P.ayar.std = yeni;
     // standart kotta duran üst dolaplar yeni kota taşınır; elle başka kota konmuş olanlara dokunulmaz
     if (yeni.ustKot !== eskiKot) for (const m of P.moduller) if (TANIM[m.tip].sinif === 'ust' && m.y === eskiKot) m.y = yeni.ustKot;
+    standartAyarla(P.ayar.std, P.ayar.olcu);
+    for (const m of P.moduller) if (tezgahUstuMu(m)) Object.assign(m, tezgahaOturt(m, P.moduller)); // tezgah kalınlığı değiştiyse dolap yine tezgaha oturur
   });
   firmaKaydet(v);
   if (v.varsayilan) { try { localStorage.setItem('kurgu.standart.v1', JSON.stringify(yeni)); esitAyarDegisti('standart'); } catch { /* depolama kapalı olabilir */ } }
@@ -878,7 +880,7 @@ function tahtaAlan(el) {
   if (a === 'boy') return tahtaDegistir(m => boyVer(m, tahta.secili, v === '' ? 0 : sayiAl()));
   if (a === 'levha') return tahtaDegistir(m => ozellikVer(m, tahta.secili, 'levhasiz', !v));
   if (a === 'lavabo' || a === 'ustu') return tahtaDegistir(m => { if (v) m[a] = v; else delete m[a]; return true; });
-  if (['tur', 'raf', 'adet', 'mentese', 'aski', 'onYuz', 'don', 'donAdet'].includes(a)) return tahtaDegistir(m => ozellikVer(m, tahta.secili, a, v));
+  if (['tur', 'raf', 'camRaf', 'adet', 'mentese', 'aski', 'onYuz', 'don', 'donAdet'].includes(a)) return tahtaDegistir(m => ozellikVer(m, tahta.secili, a, v));
 }
 function tahtaIs(is) {
   const t = tahta, yol = t.secili;
@@ -2643,6 +2645,7 @@ function ozellikCiz(uy) {
   }
   if (a.ozel && MOBILYA.test(m.tip) && m.y > 60 && t.sinif !== 'ust') ic += secim('ayakli', 'Taşıma', m.ayakli ? 1 : 0, { 0: 'Duvara asılı', 1: 'Metal ayaklı' });
   if (a.ustu) ic += secim('ustu', 'Üstü', m.ustu || '', { '': 'Gövde', ...USTLER });
+  if (a.camRaf) ic += secim('camRaf', 'Raf malzemesi', m.camRaf ? 1 : 0, RAF_MALZEME);
   if (a.icLed) ic += secim('icLed', 'Raf ışığı', m.icLed ? 1 : 0, { 0: 'Yok', 1: 'Açık ve camlı gözlerde LED' });
   if (a.inc) ic += secim('inc', 'Ekran boyu', tvInci(m), { '': 'Özel ölçü', ...Object.fromEntries(Object.entries(TV_INC).map(([i, o]) => [i, `${i}" (${o[0]} × ${o[1]} mm)`])) })
     + (tvInci(m) ? `<p class="ipucu kisa">Yaklaşık ${TV_INC[tvInci(m)][2]} kg, askı vidası ${TV_INC[tvInci(m)][3]} mm. Ölçüler yaygın modellerindir; cihazın kendi ölçüsünü girin.</p>` : '');
@@ -2833,7 +2836,8 @@ function alanDegisti(el) {
   if (a === 'odayaTasi') { if (v !== '') odayaTasi(Number(v)); return; }
   const m = seciliModul();
   if (!m) return;
-  if (['kapak', 'cekmece', 'raf', 'rot', 'bolme', 'egikKes', 'denizlik', 'kalkar', 'ayakli', 'icLed', 'panelBol', 'kablo', 'arkaIsik', 'citaEn', 'citaAra'].includes(a)) v = Number(v);
+  if (['kapak', 'cekmece', 'raf', 'rot', 'bolme', 'egikKes', 'denizlik', 'kalkar', 'ayakli', 'icLed', 'camRaf', 'panelBol', 'kablo', 'arkaIsik', 'citaEn', 'citaAra'].includes(a)) v = Number(v);
+  if (a === 'camRaf') return degistir(() => { m.camRaf = v; for (const o of AGACLI.has(m.tip) ? ozelYerlesim(m).hucreler : []) delete bolmeDugumu(m, o.yol)?.camRaf; }); // bütün bölmelere
   if (a === 'inc') { if (v) degistir(() => tvOlcuVer(m, v)); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return; }
   if (a === 'panelTip' && v !== (m.panelTip || '')) { // çıta bir levha kalınlığı ekler; arkadaki altlık payı aynı kalır
     degistir(() => { m.d = Math.max(KAPAK_K, m.d + (v === 'cita' ? KAPAK_K : -KAPAK_K)); m.panelTip = v; });

@@ -4,7 +4,7 @@
 // İlk seçenek tıklamayla uygulanır; ötekiler kullanıcıya öneri olarak sunulur. Dolap kolona denk gelince ilk seçenek kertmeli oturtmadır.
 // Köşe modülleri (L köşe, kör köşe) odanın köşesine, kavisli bitiş dolap sırasının açık ucuna oturur. "Boş yere koy" ve sürükleyip bırakma
 // aynı kuralları kullanır (bosaOturt, tasimaOnerileri). 3B kütüphaneye bağlı değildir.
-import { TANIM, KAPAK_K } from './moduller.js';
+import { TANIM, KAPAK_K, tezgahUstuMu, tezgahaOturt } from './moduller.js';
 import { kutu, kesisir, duvarBoyu, xEksenli, DUVARLAR, serbestMi, tesisatMi, engelMi, kertilirMi, acikliklar, tasimaCoz, tavanYuksekligi, egikDuzlem, EGIK_OLUR, uyarilar } from './yerlesim.js';
 import { tavanSiniri, DARALIR, enAzYukseklik } from './duzelt.js';
 import { kertmeOlculeri } from './kertme.js';
@@ -13,6 +13,7 @@ export const DUVARA_YAKIN = 900; // zeminde duvara bu kadar yakın tıklama o du
 export const EN_DAR = 200, EN_GENIS = 1200; // önerilen genişliğin sınırları
 const YAKALA = 100;      // komşuya ya da duvar köşesine bu kadar yakın kalan modül ona dayanır (arada işe yaramaz boşluk kalmasın)
 const ARTIK = 250;       // modülün yanında bundan dar kalan boşluk dolap almaz: genişletme önerilir
+export const OCAK_PAYI = 300; // tezgah üstü dolap ile ocak arasında en az bu kadar tezgah kalır
 const KERTME_ON = 150;   // kertmeden sonra kolonun önünde en az bu kadar gövde derinliği kalmalı
 const KAVIS_YAKALA = 300; // kavisli bitiş dolap sırasının ucuna daha uzaktan dayanır (yeri sıranın ucudur)
 
@@ -225,6 +226,7 @@ export function oturt(proje, m, nokta) {
   const { oda, moduller } = proje, hedef = hedefCoz(m, nokta, oda);
   if (hedef.duvar === 'ada') return { hedef, ...adayaOturt(proje, m, hedef.x, hedef.z) };
   const boy = duvarBoyu(hedef.duvar, oda);
+  if (tezgahUstuMu(m)) m = { ...m, ...tezgahaOturt(m, moduller, hedef.duvar, null) }; // kotu o duvardaki tezgahtan gelir
   if (dolapMi(m)) return { hedef, ...(koseTipi(m) ? koseyeOturt : duvaraOturt)(proje, m, hedef.duvar, sinirla(hedef.a, 0, boy)) };
   // oda öğeleri ve tesisat: tıklanan yere; tesisat tıklanan kota (10 mm'ye yuvarlanır), çakışan öğe en yakın boş kenara kayar
   const aday = { ...m, duvar: hedef.duvar, x: Math.round(sinirla(hedef.a - m.w / 2, 0, boy - m.w)) };
@@ -244,6 +246,22 @@ export function bosaOturt(proje, m, duvar) {
   if (!dolapMi(m) || !DUVARLAR[duvar] || duvar === 'ada') return null;
   if (koseTipi(m)) return koseyeOturt(proje, m, duvar, 0).secenekler[0]?.deg || null;
   const boy = duvarBoyu(duvar, proje.oda);
+  if (tezgahUstuMu(m)) { // önce altında tezgah olan yer: evye ve ocağın üstü ile ocağın yanı atlanır
+    m = { ...m, ...tezgahaOturt(m, proje.moduller, duvar, null) };
+    const ocak = o => ['alt_ocak', 'alt_firin'].includes(o.tip) && o.ocakTip !== 'yok', l = proje.moduller.filter(o => o.duvar === duvar && TANIM[o.tip].tezgah).sort((p, q) => p.x - q.x), kosu = [];
+    for (const o of l) {
+      if (o.tip === 'alt_evye' || ocak(o)) continue;
+      const s = kosu[kosu.length - 1], komsu = l.filter(ocak), a = Math.max(o.x, ...komsu.filter(q => q.x < o.x).map(q => q.x + q.w + OCAK_PAYI)), b = Math.min(o.x + o.w, ...komsu.filter(q => q.x > o.x).map(q => q.x - OCAK_PAYI));
+      if (b - a < 1) continue;
+      if (s && Math.abs(s[1] - a) < 2) s[1] = b; else kosu.push([a, b]);
+    }
+    for (const g of bosluklar(seritEngelleri(proje, { ...m, duvar, x: 0 }), boy)) for (const [a, b] of kosu) {
+      const p0 = Math.max(g.g0, Math.ceil(a)), p1 = Math.min(g.g1, Math.floor(b));
+      if (p1 - p0 < m.w) continue;
+      const s = duvaraOturt(proje, m, duvar, p0 + m.w / 2).secenekler.find(q => !q.kertme && q.deg.w === m.w && q.deg.x >= p0 - 10 && q.deg.x + m.w <= p1 + 10);
+      if (s) return s.deg;
+    }
+  }
   for (const g of bosluklar(seritEngelleri(proje, { ...m, duvar, x: 0 }), boy)) {
     if (g.g1 - g.g0 < m.w) continue;
     const s = duvaraOturt(proje, m, duvar, g.g0 + m.w / 2).secenekler.find(q => !q.kertme && q.deg.x === g.g0 && q.deg.w === m.w);

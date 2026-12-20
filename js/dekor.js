@@ -514,11 +514,12 @@ export function dekorUret(p) {
 
   // --- Raf ve vitrin içi; vitrin ışığı ---
   if (A.raf || A.vitrin) for (const m of p.moduller) {
-    if (!['ust_acik', 'ust_cam', 'ust_kavis_acik', 'tv_kutu', 'tv_kitap', 'tv_vitrin'].includes(m.tip) && !(m.tip === 'boy_kiler' && false)) continue;
-    const ps = parcalar(m).filter(q => !q.sekil && q.mat === 'govde' && Number.isFinite(q.sy) && q.sy <= 30 && q.sx > 150 && q.sz > 120).sort((x, y) => x.y - y.y);
+    if (!['ust_acik', 'ust_cam', 'ust_kavis_acik', 'tv_kutu', 'tv_kitap', 'tv_vitrin', 'ust_tz_cam', 'ust_tz_camraf', 'ust_tz_camcek'].includes(m.tip) && !(m.tip === 'boy_kiler' && false)) continue;
+    const ps = parcalar(m).filter(q => !q.sekil && (q.mat === 'govde' || q.ad === 'Cam raf') && Number.isFinite(q.sy) && q.sy <= 30 && q.sx > 150 && q.sz > 120).sort((x, y) => x.y - y.y);
     if (ps.length < 2) continue;
     const C = Cizer(liste, DUVAR_LISTE.includes(m.duvar) ? m.duvar : '');
     for (let i = 0; i < ps.length - 1; i++) {
+      if (i === 0 && m.tip === 'ust_tz_camcek') continue; // altta çekmece var
       const q = ps[i], ust = ps[i + 1], bosluk = ust.y - (q.y + q.sy), R = yerelKutu(m, oda, q.x + 25, q.x + q.sx - 25, q.z + 25, q.z + q.sz - 20), yy = m.y + q.y + q.sy;
       const xBoy = m.duvar === 'arka' || m.duvar === 'on' || (!DUVAR_LISTE.includes(m.duvar) && R.x1 - R.x0 >= R.z1 - R.z0);
       const F = xBoy ? cerceve(R.x0, R.z0, [1, 0], [0, 1]) : cerceve(R.x0, R.z0, [0, 1], [1, 0]), L = xBoy ? R.x1 - R.x0 : R.z1 - R.z0, D = xBoy ? R.z1 - R.z0 : R.x1 - R.x0;

@@ -1,7 +1,7 @@
 // Hırdavat listesi, maliyet hesabı ve müşteri teklifi.
 // Miktarlar çizimden gelir: levha sayısı kesim planından, kenar bandı ve tezgah kesim listesinden, donanım modüllerin parçalarından.
 // Birim fiyatları kullanıcı girer (fiyat listesi bütün projelerde ortaktır); işçilik, kâr ve KDV projeye yazılır.
-import { TANIM, parcalar, projeAyarla, donanimAdi, AGACLI, ozelYerlesim, IC_DONANIM, LAVABOLAR, SURGULER, surguluMu, donKat, MOBILYA, panelBolumleri } from './moduller.js';
+import { TANIM, parcalar, projeAyarla, donanimAdi, AGACLI, ozelYerlesim, IC_DONANIM, LAVABOLAR, SURGULER, surguluMu, donKat, MOBILYA, panelBolumleri, tezgahUstuMu, CAM_RAF_K } from './moduller.js';
 import { kulpAdi } from './kulplar.js';
 import { modulAksesuarlari, aksAdi } from './dolapaksesuar.js';
 import { golaAyari, golaRengi, kendinBoyu, KENDIN_TURLERI } from './kulpsuz.js';
@@ -51,6 +51,7 @@ export function hirdavatListesi(p) {
       if (kapakMi && q.mentese === 'alt') ekle('duser', 'Düşer kapak makası (frenli, çift)', 'takım', 1);
       if (q.ad === 'Çekmece kasası') { const boy = Math.min(600, Math.max(250, Math.floor(q.sz / 50) * 50)); ekle('ray|' + boy + (U.ray === 'teleskopik' ? '' : '|' + U.ray), `Çekmece rayı ${boy} mm${U.ray === 'teleskopik' ? '' : ' · ' + rayAd[U.ray].toLocaleLowerCase('tr')}`, 'takım', 1); }
       if (q.ad === 'Raf') ekle('rafpimi', 'Raf pimi', 'adet', 4);
+      else if (q.ad === 'Cam raf') ekle('rafpimi|cam', 'Cam raf pimi (vantuzlu)', 'adet', 4);
       else if (q.mat === 'govde' && !q.sekil && !q.sus && Number.isFinite(q.sy) && q.sy <= 25 && q.sy <= q.sx && q.sy <= q.sz && q.ad !== 'Çekmece kasası') vida += 4;
       if (kapakMi && q.mentese !== 'ust') vida += 4 * menteseSayisi(q.mentese === 'alt' ? q.sx : Number.isFinite(q.sy) ? q.sy : o.h);
       if (q.ad === 'Çekmece kasası') vida += 12;
@@ -89,11 +90,12 @@ export function hirdavatListesi(p) {
     if (o.kulp === 'gola' && !golaAyari(p.ayar).yeni && ps.some(q => q.mat === 'kapak')) ekle('gola', 'Gola profili', 'm', o.w / 1000 * (ps.filter(q => q.ad === 'Çekmece önü').length > 1 ? 2 : 1));
     const baza = ps.filter(q => q.ad === 'Baza').length;
     if (baza && govdeli) { ekle('ayak', 'Dolap ayağı', 'adet', baza > 1 || o.w > 900 ? (/^(gar|ves|tv)_/.test(o.tip) ? Math.max(6, 2 * Math.ceil(o.w / 600)) : 6) : 4); ekle('bazaklips', 'Baza klipsi', 'adet', 2); }
-    if (sinif === 'ust' && govdeli) ekle('aski', 'Üst dolap askısı', 'adet', o.tip === 'tv_ust' && o.w > 1200 ? 4 : 2);
+    if (tezgahUstuMu(o)) ekle('aski|sabit', 'Duvara sabitleme köşebendi (tezgah üstü dolap)', 'adet', 2); // dolap tezgaha oturur, askıya asılmaz
+    else if (sinif === 'ust' && govdeli) ekle('aski', 'Üst dolap askısı', 'adet', o.tip === 'tv_ust' && o.w > 1200 ? 4 : 2);
     if (donanimAdi(o)) ekle('donanim|' + o.donanim, donanimAdi(o), 'adet', 1);
   }
   if (vida) ekle('vida', 'Vida (tahmini, %10 fire payıyla)', 'adet', Math.ceil(vida * 1.1 / 10) * 10);
-  if (p.ayar?.led) ekle('led', 'LED şerit (tezgah ışığı)', 'm', p.moduller.filter(o => TANIM[o.tip].sinif === 'ust' && !o.tip.startsWith('davlumbaz') && !MOBILYA.test(o.tip)).reduce((t, o) => t + o.w, 0) / 1000);
+  if (p.ayar?.led) ekle('led', 'LED şerit (tezgah ışığı)', 'm', p.moduller.filter(o => TANIM[o.tip].sinif === 'ust' && !o.tip.startsWith('davlumbaz') && !MOBILYA.test(o.tip) && !tezgahUstuMu(o)).reduce((t, o) => t + o.w, 0) / 1000);
   const sira = ['mentese', 'kalkar', 'duser', 'ray', 'kulp', 'gola', 'ayak', 'bazaklips', 'metalayak', 'aski', 'rafpimi', 'vida', 'led', 'ledtrafo', 'kablokapak', 'surgu', 'surguRay', 'surguProfil', 'devrik', 'askiboru', 'askiflans', 'kanca', 'icdon', 'lavabo', 'lavaboTezgah', 'batarya', 'sifon', 'aynaled', 'donanim'];
   return [...m.values()].map(k => ({ ...k, miktar: Math.round(k.miktar * 10) / 10 }))
     .sort((a, b) => sira.indexOf(a.anahtar.split('|')[0]) - sira.indexOf(b.anahtar.split('|')[0]) || a.ad.localeCompare(b.ad, 'tr', { numeric: true }));
@@ -134,7 +136,7 @@ export function maliyet(p, fiyat = {}) {
     const anahtar = `levha|${g.malzeme}|${g.kalinlik}${ozel ? '|' + tur : ''}`, var_ = kalemler.find(k => k.anahtar === anahtar && k.renk === g.renk);
     if (!var_) ekle('Levha', anahtar, `${g.malzeme} levhası ${g.kalinlik} mm${tur ? ' · ' + tur : ''}`, g.levhalar.length, 'levha', g.renk);
   }
-  const bant = new Map(), diger = { tezgah: 0, tezgahSup: 0, cam: 0 }, hazirTac = new Map();
+  const bant = new Map(), diger = { tezgah: 0, tezgahSup: 0, cam: 0, camRaf: 0 }, hazirTac = new Map();
   let islemeli = 0, kapakAlan = 0, boyaliAlan = 0, laminatAlan = 0; // fason işleme, pres ve boya hesabı için
   const kendin = new Map(); // kapağın kendinden kulpu: J oluk ve pah metreyle, parmak oyması adetle
   let mtul = 0, agirlik = 0, hacim = 0; // proje analizi: dolap metresi, levha ve cam ağırlığı (kg), toplanmış dolapların hacmi (m³)
@@ -146,7 +148,7 @@ export function maliyet(p, fiyat = {}) {
       if (s.islem) islemeli += s.adet;
       if (s.malzeme === 'Kapak') { const alan = s.boy * s.en * s.adet / 1e6; kapakAlan += alan; if (kapakTur === 'Lake' || (!s.bant && !BANTSIZ_KAPAK.has(kapakTur))) boyaliAlan += alan; /* boyalı: lake türü ya da boyalı (lake) kapak modeli; membran ve masif boyanmaz */ if (kapakTur === 'Laminat') laminatAlan += alan; }
       if (s.malzeme === 'Tezgah') diger[s.ad === 'Tezgah süpürgeliği' ? 'tezgahSup' : 'tezgah'] += s.boy * s.adet / 1000;
-      if (s.malzeme === 'Cam') diger.cam += s.boy * s.en * s.adet / 1e6;
+      if (s.malzeme === 'Cam') diger[s.ad === 'Cam raf' ? 'camRaf' : 'cam'] += s.boy * s.en * s.adet / 1e6;
       if (s.malzeme !== 'Tezgah') agirlik += s.boy * s.en * s.adet / 1e6 * s.kalinlik / 1000 * (s.malzeme === 'Cam' ? CAM_YOGUNLUK : LEVHA_YOGUNLUK);
     }
     projeAyarla(g.proje.ayar);
@@ -164,6 +166,7 @@ export function maliyet(p, fiyat = {}) {
   ekle('Tezgah', 'tezgah', 'Tezgah', Math.round(diger.tezgah * 100) / 100, 'm');
   ekle('Tezgah', 'tezgahSup', 'Tezgah süpürgeliği', Math.round(diger.tezgahSup * 100) / 100, 'm');
   ekle('Cam', 'cam', 'Kapak camı', Math.round(diger.cam * 100) / 100, 'm²');
+  ekle('Cam', 'camRaf', `Cam raf (${CAM_RAF_K} mm temperli)`, Math.round(diger.camRaf * 100) / 100, 'm²');
   for (const h of projeHirdavati(p)) if (!h.anahtar.startsWith('aksesuar|')) ekle('Hırdavat', h.anahtar, h.ad, h.miktar, h.birim);
   for (const [a, e] of hazirTac) ekle('Hırdavat', a, e.ad, Math.round(e.metre * 100) / 100, 'm');
   // Fason: dışarıda yaptırılan kesim, bantlama, delik ve pres (fiyatı girilirse hesaba girer)

@@ -2,7 +2,7 @@
 // Oda ekseni: x = arka duvar boyunca (0..oda.w), z = arka duvardan odaya doğru (0..oda.d), y = yukarı.
 // Duvar modüllerinde m.x = duvar boyunca arka-sol köşeden (yan duvarlarda arka köşeden) uzaklık.
 // Ada modüllerinde (m.x, m.z) = gövdenin plandaki sol-arka (en küçük) köşesi, m.rot = 0..3 (x90°).
-import { KAPAK_K, TANIM, MOBILYA } from './moduller.js';
+import { KAPAK_K, TANIM, MOBILYA, tezgahUstuMu } from './moduller.js';
 
 // Ön duvarda da m.x odanın solundan (x ekseninde) ölçülür; modülün önü arka duvara bakar.
 export const DUVARLAR = { arka: 'Arka duvar', sol: 'Sol duvar', sag: 'Sağ duvar', on: 'Ön duvar', ada: 'Ada (serbest)' };
@@ -90,7 +90,7 @@ export function kesisir(a, b) {
 // Cihazlı modüller (fırın, bulaşık makinesi, buzdolabı, davlumbaz) kertilemez.
 const KERTILMEZ = new Set(['alt_firin', 'alt_bulasik', 'alt_ocak', 'alt_evye', 'boy_firin', 'buzdolabi', 'boy_ankastre', 'davlumbaz', 'davlumbaz_ada', 'ust_mikro', 'alt_camasir', 'alt_sarap', 'alt_solo', 'boy_camasir']);
 export const engelMi = m => m.tip === 'kolon' || m.tip === 'kiris';
-export const kertilirMi = m => /^(alt|ust|boy)_/.test(m.tip) && !KERTILMEZ.has(m.tip);
+export const kertilirMi = m => /^(alt|ust(?!_tz)|boy)_/.test(m.tip) && !KERTILMEZ.has(m.tip);
 // TV arka paneli duvar kaplaması gibidir: aynı duvardaki dolap, raf ve televizyon onun önünde durabilir (çakışma sayılmaz)
 export const panelCifti = (a, b) => a.duvar === b.duvar && a.duvar !== 'ada' && (a.tip === 'tv_panel') !== (b.tip === 'tv_panel') && [a, b].every(m => ['alt', 'ust', 'boy', 'dekor'].includes(TANIM[m.tip].sinif));
 const kertmeCifti = (a, b) => (engelMi(a) && kertilirMi(b)) || (engelMi(b) && kertilirMi(a));
@@ -257,7 +257,7 @@ export function yukseklikHizala(proje, yeniModul, hat, yalniz = null) {
     }
     if (yalniz || MOBILYA.test(m.tip)) continue;
     if (sinif === 'boy' && m.y === 0 && m.h !== hat) degisen.push({ id: m.id, h: hat });
-    else if (sinif === 'ust' && m.tip !== 'davlumbaz_ada' && m.y >= 1000 && m.y < hat - 150 && m.y + m.h !== hat
+    else if (sinif === 'ust' && m.tip !== 'davlumbaz_ada' && (m.y >= 1000 || tezgahUstuMu(m)) && m.y < hat - 150 && m.y + m.h !== hat
       && !moduller.some(b => b.tip === 'buzdolabi' && b.duvar === m.duvar && m.y >= b.h - 20 && m.x < b.x + b.w - 5 && m.x + m.w > b.x + 5)) {
       degisen.push({ id: m.id, h: hat - m.y }); // buzdolabı üstündekiler yukarıda ayrıca işlendi
     }
@@ -284,7 +284,7 @@ export function tavanYuksekligi(proje, k) {
 // Dönen: modülün yerel ekseninde kesim düzlemi { eksen: 'x' | 'z', h0, h1 } ya da kesilecek yer yoksa null.
 // eksen 'x': eğim dolabın genişliği boyunca (h0 solda, h1 sağda); 'z': derinliği boyunca (h0 arkada / duvarda, h1 önde).
 // Yükseklikler modülün alt kenarından ölçülür; tavanla arada 15 mm montaj payı bırakılır.
-export const EGIK_OLUR = new Set(['ust_kapak', 'ust_acik', 'ust_tepe', 'ust_cam', 'boy_kiler', 'boy_gardirop', 'ozel_ust', 'ozel_boy', 'gar_aski', 'gar_cift', 'gar_raf', 'gar_cekmece', 'gar_kombine', 'gar_acik', 'gar_ust']);
+export const EGIK_OLUR = new Set(['ust_kapak', 'ust_acik', 'ust_tepe', 'ust_cam', 'boy_kiler', 'boy_gardirop', 'ozel_ust', 'ozel_boy', 'ust_tz_kapak', 'ust_tz_cam', 'ust_tz_camraf', 'ust_tz_cekmece', 'ust_tz_camcek', 'gar_aski', 'gar_cift', 'gar_raf', 'gar_cekmece', 'gar_kombine', 'gar_acik', 'gar_ust']);
 export function egikDuzlem(m, proje) {
   const e = proje.ayar?.egim, { oda } = proje;
   if (!e?.duvar) return null;

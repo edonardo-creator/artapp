@@ -1,10 +1,11 @@
 // Ergonomi denetimi: çizimi yaygın mutfak tasarım ölçülerine göre kontrol eder.
 // Sonuçlar öneridir; çizimi engellemez. Eşikler genel kabul gören değerlerdir, atölye tercihine göre değişebilir.
-import { TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene } from './moduller.js';
+import { TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene, tezgahUstuMu } from './moduller.js';
 import { aksSira, aksAdi, aksSecenek } from './dolapaksesuar.js';
 import { tvMaddeleri } from './tvunite.js';
 import { aksesuarMenteseCakismasi, islemeKurali } from './isleme.js';
 import { kutu, yon } from './yerlesim.js';
+import { OCAK_PAYI } from './oturt.js';
 import { kulpOnleri, kulpSorunu } from './kulpmenu.js';
 import { golaAyari } from './kulpsuz.js';
 
@@ -77,6 +78,23 @@ export function mobilyaMaddeleri(p) {
   return M;
 }
 
+// Tezgah üstü yarım boy dolap: tezgaha oturmalı, ocağın ve evyenin üstüne ya da ocağın hemen yanına gelmemeli
+function tezgahUstuMaddeleri(p) {
+  const M = [];
+  for (const u of p.moduller.filter(tezgahUstuMu)) {
+    const uyar = mesaj => M.push({ tur: 'uyari', mesaj: `${TANIM[u.tip].ad}: ${mesaj}`, id: u.id }), l = p.moduller.filter(m => m.duvar === u.duvar && TANIM[m.tip].sinif === 'alt'), ust = m => m.x < u.x + u.w - 5 && m.x + m.w > u.x + 5;
+    const alt = l.filter(ust), tz = alt.filter(m => TANIM[m.tip].tezgah), ocakMi = m => ['alt_ocak', 'alt_firin', 'alt_solo'].includes(m.tip) && m.ocakTip !== 'yok';
+    const dolu = tz.reduce((t, m) => t + Math.min(m.x + m.w, u.x + u.w) - Math.max(m.x, u.x), 0);
+    if (u.duvar === 'ada' || dolu < u.w - 10) { uyar('altında boydan boya tezgah yok; tezgahlı bir dolabın üstüne alın.'); continue; }
+    const fark = tz.map(m => u.y - (m.y + m.h + TEZGAH_K)).find(f => Math.abs(f) > 2);
+    if (fark) uyar(`tezgaha oturmuyor, ${Math.abs(Math.round(fark))} mm ${fark > 0 ? 'yukarıda' : 'aşağıda'}. “Yerden” ölçüsünü ${Math.round(u.y - fark)} yapın.`);
+    if (alt.some(ocakMi)) uyar('ocağın üstüne geliyor.');
+    else for (const o of l.filter(ocakMi)) { const ara = Math.max(o.x - (u.x + u.w), u.x - (o.x + o.w)); if (ara < OCAK_PAYI) { uyar(`ocağa ${Math.round(ara)} mm; en az ${OCAK_PAYI} mm tezgah bırakın.`); break; } }
+    if (alt.some(m => m.tip === 'alt_evye')) uyar('evyenin üstüne geliyor.');
+  }
+  return M;
+}
+
 // { maddeler: [{ tur: 'uyari' | 'iyi' | 'bilgi', mesaj, id? }], ucgen: [{x,z}, {x,z}, {x,z}] | null, kenarlar: [mm, mm, mm] }
 export function denetle(p) {
   const { oda, moduller } = p, M = kulpMaddeleri(p), tek = mesaj => ({ maddeler: [...M, { tur: 'bilgi', mesaj }], ucgen: null, kenarlar: [] });
@@ -144,12 +162,14 @@ export function denetle(p) {
   }
 
   // Üst dolap ile tezgah arası
-  for (const u of moduller.filter(m => TANIM[m.tip].sinif === 'ust' && m.tip !== 'davlumbaz' && m.duvar !== 'ada')) {
+  for (const u of moduller.filter(m => TANIM[m.tip].sinif === 'ust' && m.tip !== 'davlumbaz' && m.duvar !== 'ada' && !tezgahUstuMu(m))) {
     const alt = moduller.find(m => TANIM[m.tip].sinif === 'alt' && m.duvar === u.duvar && m.x < u.x + u.w && m.x + m.w > u.x);
     if (!alt) continue;
     const ara = u.y - (alt.h + TEZGAH_K);
     if (ara < 450) { ekle('uyari', `Üst dolap tezgahtan ${ara} mm yukarıda: en az 450 önerilir.`, u.id); break; }
   }
+
+  M.push(...tezgahUstuMaddeleri(p));
 
   // Geçiş genişlikleri: ada ile karşı dolaplar, karşılıklı duvar sıraları
   const kutular = moduller.filter(dolap).map(m => ({ m, k: kutu(m, oda, KAPAK_K) }));

@@ -4,7 +4,7 @@
 //   Çizimler        tahtadaki ölçülü ön görünüş (bölmeye tıklanır, sınırlar sürüklenir) ve teknik resim: ön görünüş, iç düzen
 //                   (kapaksız), yan kesit, üst kesit. Hepsi 3B çizimle aynı parça üreticisinden (parcalar) gelir; ekran kartı gerekmez (SVG).
 //   Dönüştürme      hazır dolabı (alt, üst, boy dolap, kiler, gardırop, açık raf, şişelik) aynı düzende özel modüle çevirir.
-import { AGACLI, IC_DONANIM, SURGULER, LAVABOLAR, USTLER, alanlar, TANIM, parcalar, ozelYerlesim, OZEL_TURLER, OZEL_SINIR, BOLMELI, BAZA, T, projeAyarla, donanimAdi, kulpYerleri } from './moduller.js';
+import { AGACLI, IC_DONANIM, RAF_MALZEME, SURGULER, LAVABOLAR, USTLER, alanlar, TANIM, parcalar, ozelYerlesim, OZEL_TURLER, OZEL_SINIR, BOLMELI, BAZA, T, projeAyarla, donanimAdi, kulpYerleri } from './moduller.js';
 import { yerYaz, yerAyna } from './kulpyer.js';
 import { aksAdi } from './dolapaksesuar.js';
 import { modulKesimi } from './kesim.js';
@@ -13,7 +13,7 @@ import { parcaRengi } from './ortak.js';
 
 const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const YAZI = 'font-family="system-ui,Segoe UI,sans-serif"';
-const YAPRAK = ['tur', 'raf', 'aski', 'adet', 'mentese', 'kulpYer', 'don', 'donAdet', 'aks'];
+const YAPRAK = ['tur', 'raf', 'camRaf', 'aski', 'adet', 'mentese', 'kulpYer', 'don', 'donAdet', 'aks'];
 export const TEK_ON = { kapak1: 'Tek kapak', kapak2: 'Çift kapak', cam1: 'Camlı tek kapak', cam2: 'Camlı çift kapak', ayna1: 'Aynalı tek kapak', ayna2: 'Aynalı çift kapak' }; // bölmeleri örten ön yüzler
 export const TEK_ON_MODUL = { ...TEK_ON, ...Object.fromEntries(Object.entries(SURGULER).map(([k, v]) => [k, v[0]])) }; // sürgü yalnızca modülün bütününde
 const listeAnahtari = derin => derin % 2 === 0 ? 'satirlar' : 'sutunlar'; // derin: listenin ağaçtaki derinliği (0: modülün satırları)
@@ -120,6 +120,7 @@ export function ozellikVer(m, yol, alan, deger) {
   switch (alan) {
     case 'tur': if (!OZEL_TURLER[deger]) return false; d.tur = deger; return true;
     case 'raf': { const v = Math.max(0, Math.min(8, Math.round(Number(deger) || 0))); return v ? (d.raf = v, true) : sil_('raf'); }
+    case 'camRaf': d.camRaf = Number(deger) ? 1 : 0; return true;
     case 'adet': d.adet = Math.max(1, Math.min(5, Math.round(Number(deger) || 1))); return true;
     case 'aski': return deger ? (d.aski = true, true) : sil_('aski');
     case 'mentese': return deger === 'sol' || deger === 'sag' ? (d.mentese = deger, true) : sil_('mentese');
@@ -415,7 +416,7 @@ export function tahtaPanel(m, secili, { yeni = false, notlar = [] } = {}) {
     else h += sec('tur', 'Ön yüz', hucre.tur, OZEL_TURLER);
     if ((hucre.tur === 'cekmece' || hucre.tur === 'devrik') && !hucre.ortulu) h += sec('adet', hucre.tur === 'devrik' ? 'Kapak sayısı' : 'Çekmece sayısı', hucre.adet, { 1: '1', 2: '2', 3: '3', 4: '4', 5: '5' });
     else h += sec('don', 'İç donanım', hucre.don || '', { '': 'Yok', ...IC_DONANIM }, ' title="Bölmenin içine takılan hazır donanım; rafların yerini alır"') + (hucre.don === 'cekmece' ? sec('donAdet', 'İç çekmece sayısı', hucre.donAdet, { 1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6' }) : '')
-      + (hucre.don ? '' : sec('raf', 'Raf', hucre.raf, { 0: 'Yok', 1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8' }))
+      + (hucre.don ? '' : sec('raf', 'Raf', hucre.raf, { 0: 'Yok', 1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8' }) + (hucre.raf ? sec('camRaf', 'Raf malzemesi', hucre.camRaf ? 1 : 0, RAF_MALZEME) : ''))
       + (hucre.don ? '' : (hucre.aks ? `<p class="ipucu kisa">Takılı: ${hucre.aks.map(aksAdi).join(', ')}</p>` : '') + '<button type="button" class="tam" data-th-is="aksesuar" title="Bu bölmeye ölçüsü uyan katalog ürünlerini gösterir">Katalogdan aksesuar…</button>')
       + `<label class="onay"><input type="checkbox" data-th="aski"${hucre.aski ? ' checked' : ''}> <span>Askı borusu</span></label>`;
     if (hucre.kapak === 1) h += sec('mentese', 'Menteşe', hucre.mentese || '', { '': 'Modülün ayarı', sol: 'Solda', sag: 'Sağda' });

@@ -242,7 +242,7 @@ export function tezgahSupurgelikleri(p) {
       if (!deger({ ...b, z0: b.z0 + 19, z1: b.z1 - 19, x0: b.x0 + 19, x1: b.x1 - 19 }, oda)) continue; // tezgah bu duvara tam dayalı mı
       let acik = [aralik(b)];
       for (const m of p.moduller) {
-        if (m.duvar !== ad || (m.tip !== 'pencere' && m.tip !== 'nis') || m.y >= y1 || m.y + m.h <= y0) continue;
+        if (m.duvar !== ad || (m.tip !== 'pencere' && m.tip !== 'nis' && !/^ust_tz_/.test(m.tip)) || m.y >= y1 || m.y + m.h <= y0) continue;
         acik = aralikCikar(acik, ...aralik(kutu(m, oda)));
       }
       for (const [a, c] of acik) if (c - a >= 30) out.push({ ...yap(a, c, TEZGAH_SUP_K, oda), y0, y1, duvar: ad });
