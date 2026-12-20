@@ -186,11 +186,12 @@ export function bosAraliklar(duvar, proje, sonda) {
 
 // Bitiş parçaları: dolap sırasının açıkta kalan ucuna yan panel, dolap ile duvar (ya da komşu) arasındaki
 // 150 mm'ye kadar boşluğa dolgu ekler. Eklenecek modülleri döndürür.
+// sec.kavis: açık uca düz panel yerine bu genişlikte kavisli kapama konur (iki dolabın arası darsa düz panel kalır)
 // sec: { kalin: panel kalınlığı, derin: (gövde derinliği) => panel derinliği, bilgi: her parçanın yerini alan dizi }
 export function bitisParcalari(proje, yeniModul, sec = {}) {
   const PK = sec.kalin || 18, PD = sec.derin || (d => d + KAPAK_K);
   const { moduller } = proje, out = [];
-  const HARIC = new Set(['buzdolabi', 'alt_kavis', 'ust_kavis', 'ust_kavis_acik', 'alt_uc', 'ust_uc', 'davlumbaz', 'davlumbaz_ada', 'alt_tv', 'alt_banyo', 'ust_ayna', 'gar_ust']);
+  const HARIC = new Set(['buzdolabi', 'kapama_kavis', 'alt_kavis', 'ust_kavis', 'ust_kavis_acik', 'alt_uc', 'ust_uc', 'davlumbaz', 'davlumbaz_ada', 'alt_tv', 'alt_banyo', 'ust_ayna', 'gar_ust']);
   for (const duvar of ['arka', 'sol', 'sag', 'on']) {
     for (const ust of [false, true]) {
       const sira = moduller.filter(m => m.duvar === duvar && /^(alt|ust|boy|gar)_|^ves_(port|mont)$/.test(m.tip) && !HARIC.has(m.tip)
@@ -202,13 +203,15 @@ export function bitisParcalari(proje, yeniModul, sec = {}) {
         const L = b - a;
         const solK = sira.find(m => Math.abs(m.x + m.w - a) < 2), sagK = sira.find(m => Math.abs(m.x - b) < 2);
         const ekle = (tip, x, w, kom, uc) => {
-          out.push({ ...yeniModul(tip), duvar, x: Math.round(x), w: Math.round(w), y: kom.y, h: kom.h, d: tip === 'dolgu' ? kom.d : PD(kom.d), kulp: 'yok', kapakRenk: kom.kapakRenk });
+          out.push({ ...yeniModul(tip), duvar, x: Math.round(x), w: Math.round(w), y: kom.y, h: kom.h, d: tip === 'dolgu' ? kom.d : PD(kom.d), kulp: 'yok', kapakRenk: kom.kapakRenk,
+            ...(tip === 'kapama_kavis' ? { korYon: (uc === 'son') !== (duvar === 'sol' || duvar === 'on') ? 'sag' : 'sol' } : null) }); // kavis açık uca bakar
           sec.bilgi?.push({ uc, ad: [duvar, ust, kom.id, uc].join('|') }); // uc: komşu dolabın başında mı sonunda mı
         };
         if (L >= 5 && L <= 150 && (solK || sagK)) ekle('dolgu', a, L, solK || sagK, solK ? 'son' : 'bas');
         else if (L > 150) {
-          if (solK) ekle('panel_yan', a, PK, solK, 'son');
-          if (sagK && L > 200) ekle('panel_yan', b - PK, PK, sagK, 'bas');
+          const G = sec.kavis ? Math.min(sec.kavis, solK && sagK ? Math.floor(L / 2) - 100 : L) : 0, tip = G >= 60 ? 'kapama_kavis' : 'panel_yan', g = G >= 60 ? G : PK;
+          if (solK) ekle(tip, a, g, solK, 'son');
+          if (sagK && L > 200) ekle(tip, b - g, g, sagK, 'bas');
         }
       }
     }

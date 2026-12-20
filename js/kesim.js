@@ -1,6 +1,6 @@
 // Kesim listesi: çizimdeki dolapların levha parçaları (ölçü, adet, malzeme, kenar bandı), tezgahlar ve özet.
 // Parçalar 3B çizimde kullanılan aynı parça üreticisinden (parcalar) gelir; çizim ile liste birbirini tutar.
-import { TANIM, parcalar, projeAyarla, donanimAdi, modulKapakStili, T, ARK, TEZGAH_K, KAPAK_K, GOLA, AYNA_K, CAM_RAF_K, LAVABOLAR, AGACLI, ozelYerlesim, surguluMu, masaKesonlari, yatakMi, masaMi, cekmeceliBazaMi, bazaYanlari, yerelCephe, yerelModul, geriCephe, YENI_KURAL, RAY, RAY_OLCU, KOSE_KURAL, LKOSE_KURAL, ARK_KANAL, KANAL_ARKA, KANAL_DERIN } from './moduller.js';
+import { kavisOlcu, kavisKaburga, TANIM, parcalar, projeAyarla, donanimAdi, modulKapakStili, T, ARK, TEZGAH_K, KAPAK_K, GOLA, AYNA_K, CAM_RAF_K, LAVABOLAR, AGACLI, ozelYerlesim, surguluMu, masaKesonlari, yatakMi, masaMi, cekmeceliBazaMi, bazaYanlari, yerelCephe, yerelModul, geriCephe, YENI_KURAL, RAY, RAY_OLCU, KOSE_KURAL, LKOSE_KURAL, ARK_KANAL, KANAL_ARKA, KANAL_DERIN } from './moduller.js';
 import { kapakStili, aluminyumMu, boyaliMi, camTuru } from './kapaklar.js';
 import { DUVAR_LISTE, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
 import { parcaRengi, tezgahlar, adaEkleri, tezgahSupurgelikleri, yatayBoyEkseni, YATAY_PARCA, bazaKosuda, bazaKosulari } from './ortak.js';
@@ -11,6 +11,7 @@ import { taclar, tacParcalari, TAC_EN_UZUN, TAC_ALT_EN } from './tac.js';
 import { uretimAyari, modulMalzemesi, ozelTur, BANTSIZ_KAPAK } from './uretim.js';
 import { KENDIN_TURLERI, golaRengi } from './kulpsuz.js';
 
+import { kesimPlani, levhaAnahtari } from './kesimplan.js'; // karşılıklı içe aktarma: ikisi de yalnız işlev içinde kullanır
 export const LEVHA = { boy: 2800, en: 2100, fire: 0.15 }; // tahmini levha sayısı için: levha ölçüsü ve fire payı
 const dolapMi = m => ['alt', 'ust', 'boy'].includes(TANIM[m.tip].sinif);
 const yuv = n => Math.round(n);
@@ -100,9 +101,14 @@ export function modulKesimi(m, p) {
   }
   const camRaf = ps.filter(q => q.ad === 'Cam raf');
   if (camRaf.length) ozel.push(`Cam raf (${camRaf.length} adet, ${CAM_RAF_K} mm) camcıdan temperli ve kenarları rodajlı istenir; cam raf pimine oturur${camRaf.some(q => q.sx > 900) ? '. 900 mm’den uzun cam raf ortadan desteklenmeli' : ''}`);
-  if (kavisli.length) ozel.push(`Kavisli parçalar şablonla kesilir, listede yok: ${[...new Set(kavisli)].join(', ')}`);
+  if (m.tip === 'kapama_kavis') {
+    const o = kavisOlcu(m);
+    for (const q of kavisKaburga(m)) { simdi = q; ekle('Gövde', parcaRengi(q, m, r), T, q.ad, q.sx, q.sz); }
+    ozel.push(`Kavisli kapama, yarıçap ${o.R} mm: kavis yüzü esnek (bükülebilir) MDF’den ${yuv(o.yay)} × ${yuv(m.h)} mm, toplam ${yuv(KAPAK_K)} mm kalınlıkta (örneğin iki kat) kaburgalara sarılıp yapıştırılır; listede ve kesim planında yok. Kaplamayı ya da boyayı kapakla aynı seçin`);
+    ozel.push('Kavis kaburgası listede dış ölçüsüyle (dikdörtgen) yer alır; CNC dosyasında kavisli dış hatlıdır. Kaburgalar dolabın yan paneline içeriden vidalanır');
+  } else if (kavisli.length) ozel.push(`Kavisli parçalar şablonla kesilir, listede yok: ${[...new Set(kavisli)].join(', ')}`);
   // Köşe gövdesi kuralı (kanallı arkalık): föyde çıkmayan, elde yapılacak işler
-  if (KOSE_KURAL && ARK_KANAL && String(m.tip).includes('kavis')) ozel.push(`Kavisli alt ve üst tablada arkalık kanalı elde açılır: arka kenardan ${String(KANAL_ARKA).replace('.', ',')} mm içeride, ${String(KANAL_DERIN).replace('.', ',')} mm derin`);
+  if (KOSE_KURAL && ARK_KANAL && /^(alt|ust)_kavis/.test(m.tip)) ozel.push(`Kavisli alt ve üst tablada arkalık kanalı elde açılır: arka kenardan ${String(KANAL_ARKA).replace('.', ',')} mm içeride, ${String(KANAL_DERIN).replace('.', ',')} mm derin`);
   if (KOSE_KURAL && ARK_KANAL && String(m.tip).endsWith('_lkose') && m.tip !== 'gen_lkose') ozel.push(LKOSE_KURAL ? 'L köşe: iki arkalık köşede birbirine dayanır (orada kanal yoktur), elde tutturulur' : 'L köşe: iki arkalık köşede birbirine dayanır (orada kanal yoktur), elde tutturulur; raf iki parçadır');
   if (LKOSE_KURAL && ps.some(q => q.lRaf === 'A')) ozel.push('L raf tek parçadır: CNC dosyasında L dış hatlıdır; bu listede ve kesim planında dış ölçüsüyle (dikdörtgen) yer alır');
   if (kertmeOlculeri(m, p).length) ozel.push('Kolon ya da kiriş için kertme var: ölçüsü teknik çizimde, modül ayrıntılarında');
@@ -304,8 +310,10 @@ export function kesimSayfa(p) {
   const tarih = new Date().toLocaleDateString('tr-TR'), odalar = odaGorunumleri(p), U = uretimAyari(p);
   const malzemeAdi = s => s.malzeme + (ozelTur(s, U) ? ' · ' + kac(s.tur) : ''); // projenin türünden farklı malzeme adıyla yazılır
   const baslik = (alt, oda) => `<header><h1>${kac(p.ad)}</h1><span>${oda ? kac(oda) + ' — ' : ''}${alt}</span><span>${tarih}</span></header>`;
-  const ozetTablo = oz => `<table class="kesimOzet"><thead><tr><th>Malzeme</th><th>Kalınlık</th><th>Parça</th><th>Alan (m²)</th><th>Tahmini levha</th><th>Kenar bandı (m)</th></tr></thead><tbody>`
-    + oz.map(k => `<tr><td>${renkKutu(k.renk)}${malzemeAdi(k)}</td><td>${k.kalinlik}</td><td>${k.adet}</td><td>${k.alan.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td>${k.levha ?? '—'}</td><td>${k.bant ? k.bant.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—'}</td></tr>`).join('') + `</tbody></table>`;
+  // levha sayısı kesim planından gelir (bütün odalar birlikte planlanır); birden çok odada oda özetinde alandan tahmin yazar
+  const plan = new Map(kesimPlani(p).gruplar.map(g => [g.anahtar, g]));
+  const ozetTablo = (oz, hep = odalar.length === 1) => `<table class="kesimOzet"><thead><tr><th>Malzeme</th><th>Kalınlık</th><th>Parça</th><th>Alan (m²)</th><th>${hep ? 'Levha · fire' : 'Tahmini levha'}</th><th>Kenar bandı (m)</th></tr></thead><tbody>`
+    + oz.map(k => `<tr><td>${renkKutu(k.renk)}${malzemeAdi(k)}</td><td>${k.kalinlik}</td><td>${k.adet}</td><td>${k.alan.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td>${k.levha == null ? '—' : hep && plan.get(levhaAnahtari(k)) ? `${plan.get(levhaAnahtari(k)).levhalar.length} · %${plan.get(levhaAnahtari(k)).fire}` : k.levha}</td><td>${k.bant ? k.bant.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—'}</td></tr>`).join('') + `</tbody></table>`;
   let h = '', hepsi = [];
   for (const g of odalar) {
     const k = kesimListesi(g.proje);
@@ -321,10 +329,10 @@ export function kesimSayfa(p) {
       ${VARSAYIM}</section>`;
   }
   if (!h) return `<section class="sayfa">${baslik('Kesim listesi')}<p class="aciklama">Bu projede kesilecek dolap yok.</p></section>`;
-  if (odalar.length > 1) h += `<section class="sayfa">${baslik('Kesim özeti — bütün odalar')}${ozetTablo(ozetle(hepsi))}${VARSAYIM}</section>`;
+  if (odalar.length > 1) h += `<section class="sayfa">${baslik('Kesim özeti — bütün odalar')}${ozetTablo(ozetle(hepsi), true)}${VARSAYIM}</section>`;
   return h;
 }
-const VARSAYIM = `<p class="aciklama"><b>Hesap varsayımları.</b> Levha kalınlıkları ve baza yüksekliği atölye standartlarından alınır. Tahmini levha sayısı ${LEVHA.boy} × ${LEVHA.en} mm levha ve %${LEVHA.fire * 100} fire payıyla alandan hesaplanır; kesin sayı kesim planıyla belli olur.
+const VARSAYIM = `<p class="aciklama"><b>Hesap varsayımları.</b> Levha kalınlıkları ve baza yüksekliği atölye standartlarından alınır. Levha sayısı ve fire kesim planından gelir (fire: saklanacak artık ayrıldıktan sonra talaşa ve kırpıntıya giden pay). “Tahmini levha” yazan oda özetinde sayı ${LEVHA.boy} × ${LEVHA.en} mm levha ve %${LEVHA.fire * 100} fire payıyla alandan hesaplanır.
   Kenar bandı: kapak, çekmece önü ve bitiş panellerinde dört kenar; gövde parçalarında öne bakan kenar (listede “boy” yazan kenar). Çekmece kasaları gövde levhasından hesaplanır; hazır çekmece sistemi kullanıyorsanız bu satırları çıkarın.
   Arkalık ölçüsü “Atölye standartları”ndaki bağlantıya göredir: kanallıda kanalın dibine kadar girecek ölçüde, çakmada gövdenin dış ölçüsünde.
   Baza duvara dayalı bitişik dolaplarda tek parça yazılır (2780 mm'den uzunu bölünür) ve üst kenarı bantlıdır; L köşe, kavisli ve ada dolaplarında, ayrıca 22 Kasım 2026'dan önceki projelerde modül başına ayrı yazılır. L köşede iki parçadır: görünen iki ön yüz; biri köşede öbürünün arkasına bir levha kalınlığı girer. Taç bitişik dolapların üstünde tek parça yazılır; açıkta kalan uçlara yan dönüş parçası eklenir. Düz MDF taç kapak levhasındandır ve iki parçadır: dört kenarı bantlı ön parça ve dolabın üstüne yatan, bantsız yazılan ${TAC_ALT_EN} mm'lik alt parça; lake taç hazır alınır.

@@ -227,7 +227,7 @@ export function denetle(p) {
   }
 
   // Tezgah yüksekliği
-  const yuk = [...new Set(moduller.filter(m => TANIM[m.tip].sinif === 'alt' && m.tip !== 'panel_yatay' && m.y < 300).map(m => m.h + TEZGAH_K))];
+  const yuk = [...new Set(moduller.filter(m => TANIM[m.tip].sinif === 'alt' && !['panel_yatay', 'kapama_kavis'].includes(m.tip) && m.y < 300).map(m => m.h + TEZGAH_K))];
   if (yuk.length > 1) ekle('bilgi', `Tezgah yükseklikleri farklı: ${yuk.sort((a, b) => a - b).join(', ')} mm.`);
   else if (yuk.length && (yuk[0] < 850 || yuk[0] > 950)) ekle('uyari', `Tezgah yüksekliği ${yuk[0]} mm: genelde 850–950 arası kullanılır.`);
 

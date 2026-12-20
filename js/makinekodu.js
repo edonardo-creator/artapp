@@ -27,7 +27,7 @@
 //   (4 mm temizleme + 6 mm freze), parçalar arasında freze çapı (6 mm): komşu parçalar tek kesimi paylaşır (örneklerdeki gibi).
 // Menteşe yuvası (Ø35) "cncMentese" işleme kuralı 1 değilse açılmaz. Makinede matkabı bilinmeyen öbür delikler (Ø8 kavela, Ø20 rafix yuvası) "cncCep" işleme kuralı 1 ise frezeyle oyulur,
 //   0 ise (başlangıç) dosyaya girmez ve listede yazar. Kenar (alın) delikleri, ray hizası çizgisi ve kapak oyma desenleri dosyaya girmez.
-import { kesimPlani, planAyari, CNC_PAY } from './kesimplan.js';
+import { kesimPlani, planAyari, parcaYonu, CNC_PAY } from './kesimplan.js';
 import { cncParcalari } from './islemefoy.js';
 import { etiketSvg, parcaEtiketleri, ETIKET_MM } from './etiket.js';
 import { camParcaBilgisi, camEtiketi, camMalzemeAdi } from './camliste.js';
@@ -98,6 +98,7 @@ export function disHat(P) {
   let taban = P.dis ? P.dis.map(([x, y]) => [x, y]) : dik;
   if (alan2(taban) > 0) taban = taban.reverse();
   if (!kes.length && !P.dis) return { hat: taban, artan: 0 };
+  if (!kes.length && taban.some((q, i) => { const b = taban[(i + 1) % taban.length]; return Math.abs(q[0] - b[0]) > 0.01 && Math.abs(q[1] - b[1]) > 0.01; })) return { hat: sadelestir(taban), artan: 0 }; // kavisli dış hat (kaburga)
   const h = sinir(izgara(taban, kes));
   return { hat: h[0] || taban, artan: Math.max(0, h.length - 1) };
 }
@@ -282,7 +283,7 @@ export function makineProgramlari(p, o = {}) {
       if (!e) eslesmeyen++;
       const s = e?.s || { malzeme: g.malzeme, tur: g.tur, renk: g.renk, kalinlik: g.kalinlik, ad: c.ad, boy: c.boy, en: c.en, bant: 0 };
       const P = e?.P || { ad: c.ad, malzeme: g.malzeme, boy: c.boy, en: c.en, kalinlik: g.kalinlik, islem: [], alin: 0, alinKavela: 0 };
-      const b = camParcaBilgisi(s, a.yon, ur);
+      const b = camParcaBilgisi(s, parcaYonu(a, s), ur);
       const etiket = basili.get(c.no) || { no: c.no, levha: i + 1, levhaSayisi: g.levhalar.length, malzeme: g.malzeme, tur: g.tur, renk: g.renk, kalinlik: g.kalinlik, ad: c.ad, boy: c.boy, en: c.en,
         cam: e && !e.kalan ? camEtiketi(P.ad, s.malzeme, e.sira) : camEtiketi(c.ad, g.malzeme), poz: e?.poz || 0, kod: e?.kod || '', oda: e?.oda || '', modulNo: e?.no || 0,
         modul: e?.modul || (e?.grup === 'baza' ? 'Baza' : e?.grup === 'üst bitiş' ? 'Taç' : e?.grup ? 'Ada' : ''), malzemeAdi: b.malzeme, bant: b.bant, desen: !b.doner };

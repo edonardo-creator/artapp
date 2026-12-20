@@ -26,7 +26,7 @@
 //     L köşe dolabında iki kol ayrı ayrı işlenir (B kolu çeyrek tur döndürülüp düz gövde gibi okunur): iki arkalığın kanalları,
 //     iki yan panelin birleşim delikleri ve raf pimleri, iki kapağın kulp delikleri. Kavisli dolapta yan panelin kanalı açılır;
 //     kavisli tablalar şablonla kesildiği için föyde yoktur (kanalı elde açılır, kesim listesindeki not).
-import { TANIM, parcalar, T, ARK, GOLA, KABLO_CAP, yerelCephe, yerelModul } from './moduller.js';
+import { kavisKaburga, TANIM, parcalar, T, ARK, GOLA, KABLO_CAP, yerelCephe, yerelModul } from './moduller.js';
 import { aksAdi } from './dolapaksesuar.js';
 import { yatayBoyEkseni, YATAY_PARCA } from './ortak.js';
 import { kulpAraligi } from './kulplar.js';
@@ -85,6 +85,7 @@ export function modulIslemleri(m, kural) {
     const oku = (c, mm) => govdeIslemleri(mm, R, ps.filter(q => q.cephe === c).map(q => c ? yerelCephe(q, m) : q), false).map(sade);
     return [...oku(undefined, m), ...oku('x+', yerelModul(m)), ...oku('x-', yerelModul(m))];
   }
+  if (m.tip === 'kapama_kavis') return [...govdeIslemleri(m, R, ps, false).map(sade), ...kavisKaburga(m).map(q => ({ ad: q.ad, malzeme: 'Gövde', boy: yuv(q.sx), en: yuv(q.sz), kalinlik: yuv(q.sy), yuz: 'alt yüz', kose: 'sol – arka köşe', alin: 0, alinKavela: 0, dis: q.dis.map(([x, z]) => [x - q.x, z]), islem: [] }))];
   if (!String(m.tip).endsWith('_lkose')) return govdeIslemleri(m, R, ps, false, hepsi.filter(q => q.baglanti).map(q => q.baglanti)).map(sade);
   // L köşe: A kolu (duvar boyunca, ön yüzü +z) olduğu gibi işlenir. B kolu için bütün parçalar düşey eksen çevresinde çeyrek tur
   // döndürülür: B kolunun duvarı z' = 0, önü z' = kol derinliği, yan paneli düz gövdenin yan paneli olur. Her parça bir kez raporlanır:

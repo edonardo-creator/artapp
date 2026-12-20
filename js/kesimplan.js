@@ -1,15 +1,22 @@
 // Kesim planı: kesim listesindeki levha parçalarını levhalara yerleştirir, levha sayısını ve doluluğu verir.
-// Yerleşim giyotin kesime uygundur: her kesim, kalan parçayı bir kenarından öbürüne ikiye böler (ebatlama makinesi).
+// İki yöntem: 'cnc' (başlangıç; yerleştirmeli CNC, parçalar serbest dizilir, fire en az: dizim.js) ve 'giyotin' (ebatlama makinesi: her kesim,
+// kalan parçayı bir kenarından öbürüne ikiye böler).
 // Bütün odaların parçaları birlikte planlanır; aynı malzeme, renk ve kalınlıktaki parçalar aynı levhalara girer.
 import { kesimListesi } from './kesim.js';
 import { odaGorunumleri } from './odalar.js';
 import { projeAyarla } from './moduller.js';
 import { uretimAyari, ozelTur } from './uretim.js';
 import { renkAdi } from './renkler.js';
+import { cncDizimi, enBuyukArtik } from './dizim.js';
 
 // Başlangıç payları kullanıcının yerleştirmeli CNC'sine göredir (2026-12-12, makinenin örnek program dosyası): parçalar arasında freze çapı
 // kadar (6 mm; komşu parçalar tek kesimi paylaşır), levha kenarından parçaya 10 mm (4 mm temizleme + 6 mm freze). Önceki testere payı 4 mm idi.
-export const PLAN_VARSAYILAN = { boy: 2800, en: 2100, testere: 6, kenar: 10, yon: 'kapak' };
+export const PLAN_VARSAYILAN = { boy: 2800, en: 2100, testere: 6, kenar: 10, yon: 'kapak', yontem: 'cnc', duz: [] };
+export const YONTEMLER = { cnc: 'CNC (serbest dizim, en az fire)', giyotin: 'Ebatlama makinesi (boydan boya kesim)' };
+export const ARTIK_EN_AZ = 300; // iki kenarı da bundan büyük boş alan yeniden kullanılabilir artık sayılır (mm)
+// duz: düz renkli olduğu işaretlenen kapak levhaları; bu levhalarda parçalar döndürülebilir
+export const levhaAnahtari = s => [s.malzeme, s.tur || '', s.renk, s.kalinlik].join('|');
+export const parcaYonu = (ayar, s) => ayar.duz.includes(levhaAnahtari(s)) ? 'serbest' : ayar.yon;
 export const PLAN_SINIR = { boy: [1000, 4200], en: [600, 2200], testere: [0, 10], kenar: [0, 30] }; // [en az, en çok] mm
 export const YONLER = { kapak: 'Kapaklar döndürülmez (desen yönü korunur)', hepsi: 'Hiçbir parça döndürülmez', serbest: 'Bütün parçalar döndürülebilir' };
 export const CNC_PAY = { freze: 6, kenar: 10 }; // CNC makine dosyasının yerleşimi: parça arası freze çapı, kenardan en az 10 mm (makinekodu.js)
@@ -24,6 +31,8 @@ export function planAyari(p) {
     a[ad] = Number.isFinite(v) && k[ad] !== '' && k[ad] != null ? Math.min(cok, Math.max(az, Math.round(v))) : PLAN_VARSAYILAN[ad];
   }
   a.yon = YONLER[k.yon] ? k.yon : PLAN_VARSAYILAN.yon;
+  a.yontem = YONTEMLER[k.yontem] ? k.yontem : PLAN_VARSAYILAN.yontem;
+  a.duz = Array.isArray(k.duz) ? k.duz.filter(x => typeof x === 'string') : [];
   if (a.en > a.boy) [a.boy, a.en] = [a.en, a.boy]; // boy her zaman uzun kenardır
   return a;
 }
@@ -62,7 +71,15 @@ function dene(parcalar, W, H, k, secim, bolme) {
 
 // Parçaları levhalara yerleştirir. parcalar: [{ boy, en, adet, don, ... }]; ayar: planAyari() çıktısı.
 // Birkaç sıralama ve bölme kuralı denenir; en az levha kullanan, eşitlikte en büyük artık parçayı bırakan seçilir.
+// Aynı girdi ikinci kez hesaplanmaz (etiket, maliyet ve CNC dosyası aynı planı ister).
+const bellek = new Map();
 export function yerlestir(parcalar, ayar) {
+  const a = JSON.stringify([ayar.boy, ayar.en, ayar.testere, ayar.kenar, ayar.yontem, parcalar.map(s => [s.ad, s.boy, s.en, s.adet, !!s.don])]);
+  let y = bellek.get(a);
+  if (!y) { y = yerlestir0(parcalar, ayar); if (bellek.size >= 40) bellek.delete(bellek.keys().next().value); bellek.set(a, y); }
+  return { sigmayan: [...y.sigmayan], levhalar: y.levhalar.map(l => ({ ...l, konan: l.konan.map(c => ({ ...c })) })) };
+}
+function yerlestir0(parcalar, ayar) {
   const W = ayar.boy - 2 * ayar.kenar, H = ayar.en - 2 * ayar.kenar, k = ayar.testere;
   const tek = [], sigmayan = [];
   for (const s of parcalar) {
@@ -77,8 +94,8 @@ export function yerlestir(parcalar, ayar) {
     (a, b) => b.h - a.h || b.w - a.w,
     (a, b) => b.w - a.w || b.h - a.h,
   ];
-  let iyi = null;
-  for (const sira of siralar) {
+  let iyi = ayar.yontem === 'giyotin' ? null : { l: cncDizimi(tek, W, H, k) };
+  if (!iyi) for (const sira of siralar) {
     const dizi = [...tek].sort(sira);
     for (const secim of ['kisa', 'alan']) for (const bolme of ['kisaEksen', 'uzunEksen', 'azAlan', 'cokAlan']) {
       const l = dene(dizi, W, H, k, secim, bolme);
@@ -93,7 +110,8 @@ export function yerlestir(parcalar, ayar) {
     levhalar: iyi.l.map(l => {
       const konan = l.konan.map(c => ({ x: c.x + ayar.kenar, y: c.y + ayar.kenar, w: c.w, h: c.h, don: c.don, ad: c.q.s.ad, boy: c.q.s.boy, en: c.q.s.en }));
       const dolu = konan.reduce((t, c) => t + c.w * c.h, 0) / 1e6;
-      return { konan, dolu: Math.round(dolu * 100) / 100, doluluk: Math.round(dolu / levhaAlan * 100) };
+      const b = enBuyukArtik(l.konan, W, H, k), artik = b && Math.min(b.w, b.h) >= ARTIK_EN_AZ ? { x: b.x + ayar.kenar, y: b.y + ayar.kenar, w: Math.floor(b.w), h: Math.floor(b.h) } : null;
+      return { konan, artik, dolu: Math.round(dolu * 100) / 100, doluluk: Math.round(dolu / levhaAlan * 100) };
     }),
   };
 }
@@ -109,7 +127,7 @@ export function kesimPlani(p, ekler = []) {
       if (!PLAN_MALZEME.includes(s.malzeme)) continue;
       const a = [s.malzeme, s.tur || '', s.renk, s.kalinlik].join('|'); // malzeme türü farklı parçalar aynı levhaya girmez
       const grup = m.get(a) || m.set(a, { malzeme: s.malzeme, tur: s.tur || '', renk: s.renk, kalinlik: s.kalinlik, parcalar: [] }).get(a);
-      const don = ayar.yon === 'serbest' || (ayar.yon === 'kapak' && s.malzeme !== 'Kapak');
+      const yon = parcaYonu(ayar, s), don = yon === 'serbest' || (yon === 'kapak' && s.malzeme !== 'Kapak');
       grup.parcalar.push({ ad: ekler.length ? `${s.ad} · ${kisa(q)}` : s.ad, boy: s.boy, en: s.en, adet: s.adet, don });
     }
   }
@@ -119,7 +137,8 @@ export function kesimPlani(p, ekler = []) {
   const gruplar = [...m.values()].sort((a, b) => PLAN_MALZEME.indexOf(a.malzeme) - PLAN_MALZEME.indexOf(b.malzeme) || String(a.tur).localeCompare(b.tur) || String(a.renk).localeCompare(b.renk) || b.kalinlik - a.kalinlik).map(g => {
     const y = yerlestir(g.parcalar, ayar);
     const adet = y.levhalar.reduce((t, l) => t + l.konan.length, 0), alan = y.levhalar.reduce((t, l) => t + l.dolu, 0);
-    return { malzeme: g.malzeme, tur: g.tur, ad: g.malzeme + (ozelTur(g, U) ? ' · ' + g.tur : ''), renk: g.renk, kalinlik: g.kalinlik, levhalar: y.levhalar, sigmayan: y.sigmayan, adet, alan: Math.round(alan * 100) / 100,
+    const artik = y.levhalar.reduce((t, l) => t + (l.artik ? l.artik.w * l.artik.h / 1e6 : 0), 0), brut = y.levhalar.length * levhaAlan;
+    return { anahtar: levhaAnahtari(g), ham: g.parcalar, artik: Math.round(artik * 100) / 100, fire: brut > artik ? Math.max(0, Math.round((1 - alan / (brut - artik)) * 100)) : 0, malzeme: g.malzeme, tur: g.tur, ad: g.malzeme + (ozelTur(g, U) ? ' · ' + g.tur : ''), renk: g.renk, kalinlik: g.kalinlik, levhalar: y.levhalar, sigmayan: y.sigmayan, adet, alan: Math.round(alan * 100) / 100,
       doluluk: y.levhalar.length ? Math.round(alan / (y.levhalar.length * levhaAlan) * 100) : 0 };
   });
   // parça numarası: kesim sırasıyla (malzeme, levha, yerleşim); parça etiketleri aynı numarayı taşır
@@ -127,6 +146,12 @@ export function kesimPlani(p, ekler = []) {
   let no = 0, sira = 0;
   for (const g of gruplar) for (const l of g.levhalar) { l.program = programAdi(p, g, ++sira); for (const c of l.konan) c.no = ++no; }
   return { ayar, gruplar, levha: gruplar.reduce((t, g) => t + g.levhalar.length, 0) };
+}
+// Döndürülmeyen kapak levhası düz renk olsaydı (parçalar dönebilseydi) kaç levha yeterdi; kazanç yoksa 0
+export function duzRenkKazanci(g, ayar) {
+  if (g.malzeme !== 'Kapak' || g.levhalar.length < 2 || !g.ham.some(s => !s.don)) return 0;
+  const n = yerlestir(g.ham.map(s => ({ ...s, don: true })), ayar).levhalar.length;
+  return n < g.levhalar.length ? n : 0;
 }
 
 // CNC programının adı: büyük harf, Türkçe harfsiz, yalnız harf, rakam ve tire (örnek: ORNEK-MUTFAK-L03-GOVDE-ANTRASIT-18)
@@ -146,6 +171,10 @@ export function programAdi(p, g, sira) {
 export function levhaSvg(l, ayar) {
   const B = ayar.boy, E = ayar.en;
   let s = `<svg class="levha" viewBox="-12 -12 ${B + 24} ${E + 24}" role="img" aria-label="Levha yerleşimi"><rect class="lv" x="0" y="0" width="${B}" height="${E}"/>`;
+  if (l.artik) {
+    const q = l.artik, f = Math.min(64, q.h * 0.3, q.w / 12), d = q.h > q.w * 1.6 ? ` transform="rotate(-90 ${q.x + q.w / 2} ${q.y + q.h / 2})"` : '', f1 = d ? Math.min(64, q.w * 0.3, q.h / 12) : f;
+    s += `<rect class="artik" x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}"/><text class="prAd" x="${q.x + q.w / 2}" y="${q.y + q.h / 2}" font-size="${f1.toFixed(1)}"${d}>artık ${q.w} × ${q.h}</text>`;
+  }
   for (const c of l.konan) {
     s += `<rect class="pr" x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}"/>`;
     const dik = c.h > c.w * 1.3, uz = dik ? c.h : c.w, kisa = dik ? c.w : c.h; // dar ve uzun parçada yazı kenar boyunca döner
@@ -175,23 +204,28 @@ export function kesimPlaniSayfa(p, ekler = [], kitaplik = []) {
   const sayi = (ad, etiket, birim = 'mm') => `<label class="alan"><span>${etiket}</span><input type="number" data-plan="${ad}" value="${a[ad]}" min="${PLAN_SINIR[ad][0]}" max="${PLAN_SINIR[ad][1]}" step="1" inputmode="numeric"><em>${birim}</em></label>`;
   const ayarHtml = `<form class="kagitAyar yazdirma" onsubmit="return false">
       ${sayi('boy', 'Levha boyu')}${sayi('en', 'Levha eni')}${sayi('testere', 'Testere payı')}${sayi('kenar', 'Kenar payı')}
+      <label class="alan genis"><span>Kesim yöntemi</span><select data-plan="yontem">${Object.entries(YONTEMLER).map(([k, v]) => `<option value="${k}"${k === a.yontem ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
       <label class="alan genis"><span>Desen yönü</span><select data-plan="yon">${Object.entries(YONLER).map(([k, v]) => `<option value="${k}"${k === a.yon ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
     </form>` + (kitaplik.length ? `<div class="kagitAyar yazdirma planEk"><b>Birlikte planla:</b>${kitaplik.map(k => `<label class="onay duz"><input type="checkbox" data-planek="${kac(k.id)}"${k.secili ? ' checked' : ''}> ${kac(k.ad)}</label>`).join('')}</div>` : '')
     + (ekler.length ? `<p class="aciklama"><b>${ekler.length + 1} proje birlikte planlandı:</b> ${[p, ...ekler].map(q => kac(q.ad)).join(' · ')}. Parçaların üstünde hangi projeye ait olduğu yazar.</p>` : '');
   if (!plan.gruplar.length) return `<section class="sayfa">${baslik('Kesim planı')}${ayarHtml}<p class="aciklama">Bu projede levhadan kesilecek parça yok.</p></section>`;
   const sigmayan = plan.gruplar.flatMap(g => g.sigmayan.map(s => `${g.ad} ${g.kalinlik} mm — ${s.ad} ${s.boy} × ${s.en} mm${s.adet > 1 ? ` (${s.adet} adet)` : ''}`));
+  const m2 = v => v.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const duzler = a.yon === 'kapak' ? plan.gruplar.filter(g => g.malzeme === 'Kapak' && g.levhalar.length) : []; // ahşap desenli olmayan kapak levhası kullanıcı işaretlerse döndürülür
   let h = `<section class="sayfa">${baslik('Kesim planı — özet')}${ayarHtml}
-    <table class="kesimOzet"><thead><tr><th>Malzeme</th><th>Kalınlık</th><th>Parça</th><th>Parça alanı (m²)</th><th>Levha</th><th>Doluluk</th></tr></thead><tbody>`
-    + plan.gruplar.map(g => `<tr><td>${renkKutu(g.renk)}${kac(g.ad)}</td><td>${g.kalinlik}</td><td>${g.adet}</td><td>${g.alan.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td>${g.levhalar.length}</td><td>%${g.doluluk}</td></tr>`).join('')
-    + `</tbody><tfoot><tr><th>Toplam</th><th></th><th>${plan.gruplar.reduce((t, g) => t + g.adet, 0)}</th><th>${plan.gruplar.reduce((t, g) => t + g.alan, 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</th><th>${plan.levha}</th><th></th></tr></tfoot></table>
+    <table class="kesimOzet"><thead><tr><th>Malzeme</th><th>Kalınlık</th><th>Parça</th><th>Parça alanı (m²)</th><th>Levha</th><th>Doluluk</th><th>Artık (m²)</th><th>Fire</th></tr></thead><tbody>`
+    + plan.gruplar.map(g => `<tr><td>${renkKutu(g.renk)}${kac(g.ad)}</td><td>${g.kalinlik}</td><td>${g.adet}</td><td>${g.alan.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td>${g.levhalar.length}</td><td>%${g.doluluk}</td><td>${g.artik ? m2(g.artik) : '—'}</td><td>%${g.fire}</td></tr>`).join('')
+    + `</tbody><tfoot><tr><th>Toplam</th><th></th><th>${plan.gruplar.reduce((t, g) => t + g.adet, 0)}</th><th>${plan.gruplar.reduce((t, g) => t + g.alan, 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</th><th>${plan.levha}</th><th></th><th>${m2(plan.gruplar.reduce((t, g) => t + g.artik, 0))}</th><th></th></tr></tfoot></table>
+    ${duzler.length ? `<div class="kagitAyar yazdirma planEk"><b>Düz renk kapaklar:</b>${duzler.map(g => { const n = duzRenkKazanci(g, a); return `<label class="onay duz"><input type="checkbox" data-planduz="${kac(g.anahtar)}"${a.duz.includes(g.anahtar) ? ' checked' : ''}> ${renkKutu(g.renk)}${kac(renkAdi(g.renk) || g.ad)} ${g.kalinlik} mm: parçalar döndürülebilir${n ? ` <b>(${g.levhalar.length} yerine ${n} levha)</b>` : ''}</label>`; }).join('')}</div>` : ''}
     ${sigmayan.length ? `<h2 class="araBaslik">Levhaya sığmayan parçalar</h2><ul class="duzListe">${sigmayan.map(s => `<li>${kac(s)}</li>`).join('')}</ul><p class="aciklama">Bu parçalar plana girmedi: ekli yapılır ya da daha büyük levha seçilir.</p>` : ''}
     <p class="aciklama"><b>Plan nasıl okunur.</b> Levha ${a.boy} × ${a.en} mm; dört kenardan ${a.kenar} mm temizleme payı, parçalar arasında ${a.testere} mm testere payı bırakılır. Parçaların üstündeki ölçü bitmiş ölçüdür (boy × en, mm).
-      Yerleşim giyotin kesime uygundur: her kesim parçayı bir kenardan öbürüne böler. Levhanın boyu yataydır; döndürülmeyen parçalarda parçanın boyu levhanın boyu yönündedir (desen yönü).
+      ${a.yontem === 'giyotin' ? 'Yerleşim ebatlama makinesine uygundur: her kesim parçayı bir kenardan öbürüne böler.' : 'Parçalar CNC için serbest dizilmiştir; ebatlama makinesinde kesecekseniz yukarıdan “Ebatlama makinesi”ni seçin.'}
+      <b>Artık:</b> her levhada kalan, iki kenarı da en az ${ARTIK_EN_AZ} mm olan en büyük parça; saklanıp yeniden kullanılır. <b>Fire:</b> artık ayrıldıktan sonra talaşa ve kırpıntıya giden pay. Levhanın boyu yataydır; döndürülmeyen parçalarda parçanın boyu levhanın boyu yönündedir (desen yönü).
       Ölçünün önündeki kalın sayı parça numarasıdır; “Parça etiketleri” aynı numarayı taşır.
       ${cncAyni ? 'CNC makine dosyası (“Dışa aktar › CNC makine dosyası”) bu planın aynısıdır: her levha sayfasının altında o levhanın program adı yazar.' : `CNC makine dosyası parçaları ${CNC_PAY.freze} mm freze payıyla ve kenardan en az ${CNC_PAY.kenar} mm bırakarak ayrıca yerleştirir; bu plan onunla aynı değildir (aynı olması için testere payını ${CNC_PAY.freze}, kenar payını en az ${CNC_PAY.kenar} mm yapın${ekler.length ? ', başka projeyle birlikte planlamayın' : ''}).`} Doluluk, parça alanının levha alanına oranıdır. Tezgah, cam ve kavisli parçalar plana girmez. Plan bir öneridir; kesimden önce ölçüleri kesim listesiyle karşılaştırın.</p></section>`;
   for (const g of plan.gruplar) g.levhalar.forEach((l, i) => {
     h += `<section class="sayfa levhaSayfa">${baslik(`${renkKutu(g.renk)}${kac(g.ad)} ${g.kalinlik} mm — levha ${i + 1} / ${g.levhalar.length}`)}
-      ${levhaSvg(l, a)}<p class="aciklama">${l.konan.length} parça · doluluk %${l.doluluk} · levha ${a.boy} × ${a.en} mm${cncAyni ? ` · CNC programı <b>${kac(l.program)}</b>` : ''}</p></section>`;
+      ${levhaSvg(l, a)}<p class="aciklama">${l.konan.length} parça · doluluk %${l.doluluk}${l.artik ? ` · artık ${l.artik.w} × ${l.artik.h} mm` : ''} · levha ${a.boy} × ${a.en} mm${cncAyni ? ` · CNC programı <b>${kac(l.program)}</b>` : ''}</p></section>`;
   });
   return h;
 }

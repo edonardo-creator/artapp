@@ -483,7 +483,7 @@ function standartUygula(f) {
 
 // Açıkta kalan sıra uçlarına yan panel, duvarla arada kalan dar boşluklara dolgu ekler
 // Önce pencerede sorulur: hangi uçlara konacağı, kalınlığı ve derinliği kullanıcının seçimidir.
-let panelAyar = { kalin: 18, derin: 'kapak', derinOzel: 600 }; // pencerede son yazılan ölçüler; tek tek eklenen paneller de bunu kullanır
+let panelAyar = { kalin: 18, derin: 'kapak', derinOzel: 600, bicim: 'duz', kavis: 300 }; // pencerede son yazılan ölçüler; tek tek eklenen paneller de bunu kullanır
 try { const k = JSON.parse(localStorage.getItem('kurgu.panel.v1')); if (k && typeof k === 'object') panelAyar = { ...panelAyar, ...k }; } catch { /* depolama kapalı olabilir */ }
 const panelDerin = govde => panelAyar.derin === 'govde' ? govde : panelAyar.derin === 'ozel' ? Math.max(50, Math.round(panelAyar.derinOzel) || 600) : govde + KAPAK_K;
 let bitisAday = [];
@@ -493,20 +493,20 @@ function bitisEkle() {
 }
 function bitisCiz(koru = null) {
   const bilgi = [];
-  bitisAday = bitisParcalari(P, yeniModul, { kalin: panelAyar.kalin, derin: panelDerin, bilgi });
+  bitisAday = bitisParcalari(P, yeniModul, { kalin: panelAyar.kalin, derin: panelDerin, bilgi, kavis: panelAyar.bicim === 'kavis' ? panelAyar.kavis : 0 });
   const yuk = m => m.y >= 1000 ? 'üst sıra' : m.h > 1500 ? 'boy dolap' : 'alt sıra';
   $('#bitisListe').innerHTML = (bitisAday.length ? bitisAday.map((m, i) => {
     const ters = m.duvar === 'sol' || m.duvar === 'on', sag = (bilgi[i].uc === 'son') !== ters; // duvara odanın içinden bakınca
-    return `<label class="onay"><input type="checkbox" data-bitis="${i}"${koru && !koru.has(bilgi[i].ad) ? '' : ' checked'}> <span><b>${DUVARLAR[m.duvar]}, ${yuk(m)}</b> · ${m.tip === 'dolgu' ? 'dolap ile duvar arasına dolgu' : `${sag ? 'sağ' : 'sol'} uca harici yan panel`} <small>${birimMetin(`${m.w} × ${m.h} × ${m.d} mm`)}</small></span></label>`;
+    return `<label class="onay"><input type="checkbox" data-bitis="${i}"${koru && !koru.has(bilgi[i].ad) ? '' : ' checked'}> <span><b>${DUVARLAR[m.duvar]}, ${yuk(m)}</b> · ${m.tip === 'dolgu' ? 'dolap ile duvar arasına dolgu' : `${sag ? 'sağ' : 'sol'} uca ${m.tip === 'kapama_kavis' ? 'kavisli kapama' : 'harici yan panel'}`} <small>${birimMetin(`${m.w} × ${m.h} × ${m.d} mm`)}</small></span></label>`;
   }).join('') : '<p class="ipucu">Açıkta kalan uç yok: sıra uçları duvara ya da başka bir dolaba dayanıyor. Tek bir dolabın yanına, altına ya da üstüne panel koymak için dolabı seçip sağdaki “Panel ekle” düğmelerini kullanın.</p>')
-    + `<h3>Panel ölçüsü</h3><div class="form ikili">${sayi('bp.kalin', 'Kalınlık', panelAyar.kalin, { step: 1, min: 3 })}${secim('bp.derin', 'Derinlik', panelAyar.derin, { kapak: 'Kapağı da örtsün', govde: 'Gövdeyle aynı', ozel: 'Ölçü yaz' })}`
+    + `<h3>Panel ölçüsü</h3><div class="form ikili">${secim('bp.bicim', 'Biçimi', panelAyar.bicim, { duz: 'Düz panel', kavis: 'Kavisli kapama' })}${panelAyar.bicim === 'kavis' ? sayi('bp.kavis', 'Kavis genişliği', panelAyar.kavis, { min: 60 }) : ''}${sayi('bp.kalin', 'Kalınlık', panelAyar.kalin, { step: 1, min: 3 })}${secim('bp.derin', 'Derinlik', panelAyar.derin, { kapak: 'Kapağı da örtsün', govde: 'Gövdeyle aynı', ozel: 'Ölçü yaz' })}`
     + (panelAyar.derin === 'ozel' ? sayi('bp.derinOzel', 'Panel derinliği', panelAyar.derinOzel, { min: 50 }) : '') + '</div>';
   bitisAday.bilgi = bilgi;
 }
 function bitisAyarDegis(el) {
   const ad = el.dataset.a.slice(3), v = el.dataset.mm ? Math.round(kutudan(el.value)) : el.value;
   if (el.dataset.mm && !(v >= 3)) return bitisCiz();
-  panelAyar = { ...panelAyar, [ad]: ad === 'kalin' ? Math.min(100, v) : v };
+  panelAyar = { ...panelAyar, [ad]: ad === 'kalin' ? Math.min(100, v) : ad === 'kavis' ? Math.max(60, Math.min(900, v)) : v };
   try { localStorage.setItem('kurgu.panel.v1', JSON.stringify(panelAyar)); } catch { /* depolama kapalı olabilir */ }
   const isaretli = new Set([...document.querySelectorAll('#bitisListe [data-bitis]')].filter(k => k.checked).map(k => bitisAday.bilgi[k.dataset.bitis].ad));
   bitisCiz(isaretli);
@@ -526,12 +526,12 @@ function panelEkle(yon) {
   const grup = seciliModuller().filter(m => m.duvar === ana.duvar && ['alt', 'ust', 'boy'].includes(TANIM[m.tip].sinif) && !PANEL_TIP.has(m.tip));
   if (!grup.length) return;
   const x0 = Math.min(...grup.map(m => m.x)), x1 = Math.max(...grup.map(m => m.x + m.w)), y0 = Math.min(...grup.map(m => m.y)), y1 = Math.max(...grup.map(m => m.y + m.h));
-  const k = panelAyar.kalin, d = panelDerin(Math.max(...grup.map(m => m.d))), kom = grup[0], ortak = { duvar: ana.duvar, kulp: 'yok', kapakRenk: kom.kapakRenk, d };
+  const kav = (yon === 'sol' || yon === 'sag') && panelAyar.bicim === 'kavis', k = kav ? panelAyar.kavis : panelAyar.kalin, d = panelDerin(Math.max(...grup.map(m => m.d))), kom = grup[0], ortak = { duvar: ana.duvar, kulp: 'yok', kapakRenk: kom.kapakRenk, d };
   const yeni = [];
   let daralt = null;
   if (yon === 'sol' || yon === 'sag') {
     const bas = (yon === 'sol') !== (ana.duvar === 'sol' || ana.duvar === 'on'); // duvar ekseninde başta mı
-    const p = { ...yeniModul('panel_yan'), ...ortak, w: k, h: y1 - y0, y: y0, x: Math.round(bas ? x0 - k : x1) };
+    const p = { ...yeniModul(kav ? 'kapama_kavis' : 'panel_yan'), ...ortak, w: k, h: y1 - y0, y: y0, x: Math.round(bas ? x0 - k : x1), ...(kav ? { korYon: yon } : null) };
     if (!serbestMi(p, P.moduller, P.oda)) {
       const uc = grup.find(m => bas ? m.x === x0 : m.x + m.w === x1);
       if (uc.w - k < 150 || !serbestMi({ ...p, x: Math.round(bas ? x0 : x1 - k) }, P.moduller.filter(m => !grup.includes(m)), P.oda)) { alert('Bu yanda panel için yer yok: orada başka bir öğe var.'); return; }
@@ -550,11 +550,12 @@ function panelEkle(yon) {
     if (yeni.some(p => !serbestMi(p, P.moduller, P.oda))) { alert(`${yon === 'alt' ? 'Altında' : 'Üstünde'} panel için yer yok: orada başka bir öğe var.`); return; }
   }
   degistir(() => { if (daralt) { daralt.m.w -= k; daralt.m.x = daralt.x; surguUyarla(daralt.m); } P.moduller.push(...yeni); });
-  bildir(`Panel eklendi (${olcB(k)}). Ölçüsünü değiştirmek için panele tıklayın.`, 4500);
+  bildir(`${kav ? 'Kavisli kapama' : 'Panel'} eklendi (${olcB(k)}). Ölçüsünü değiştirmek için panele tıklayın.`, 4500);
 }
 const panelBlok = liste => !liste.some(m => m.duvar !== 'ada' && ['alt', 'ust', 'boy'].includes(TANIM[m.tip].sinif) && !PANEL_TIP.has(m.tip)) ? '' : `<div class="blok"><h3>Panel ekle</h3>
   <div class="dugmeler iki"><button type="button" data-is="panelSol" title="Harici yan (kapama) paneli: dolabın sol yanına">Sol yanına</button><button type="button" data-is="panelSag" title="Harici yan (kapama) paneli: dolabın sağ yanına">Sağ yanına</button>
   <button type="button" data-is="panelAlt" title="Dolabın altına boydan boya yatay panel; birkaç dolap seçiliyse hepsinin altına tek panel">Altına</button><button type="button" data-is="panelUst" title="Dolabın üstüne yatay panel">Üstüne</button></div>
+  ${secim('panelBicim', 'Yan panelin biçimi', panelAyar.bicim, { duz: 'Düz panel', kavis: 'Kavisli kapama' })}${panelAyar.bicim === 'kavis' ? `<label class="alan"><span>Kavis genişliği</span><input type="number" data-a="panelKavis" data-mm="1" value="${kutuDeger(panelAyar.kavis)}" min="${kutuAdim(60)}" step="${kutuAdim(10)}"><em>${birim()}</em></label>` : ''}
   <label class="alan"><span>Panel kalınlığı</span><input type="number" data-a="panelKalin" data-mm="1" value="${kutuDeger(panelAyar.kalin)}" min="${kutuAdim(3)}" step="${kutuAdim(1)}"><em>${birim()}</em></label></div>`;
 
 // Kertik (kolon, kiriş): bırakılacak boşluk. Dolabın kendi payı yoksa projenin payı kullanılır
@@ -1146,7 +1147,7 @@ function tahtaKapatSor() {
 const simgeler = new Map();
 function modulSimgesi(k) {
   if (k.tip === 'tv_panel') return `<svg class="simgeSvg" viewBox="0 0 60 48" aria-hidden="true"><rect x="3" y="3" width="54" height="42"/><path d="${[12, 21, 30, 39, 48].map(x => `M${x} 3V45`).join('')}"/></svg>`;
-  const SIMGE = { panel_yatay: 'M6 26L18 18H56L44 26ZM6 26V30H44V26M44 30L56 22V18', gen_lkose: 'M4 10H56V16H4ZM8 16V44M52 16V44M4 16L18 24V44M52 25H40V16M52 34H40V44', gen_ranza: 'M8 3V45M48 3V45M8 32H48M8 16H48M8 9H36M48 12H56V45M48 22H56M48 31H56', gen_makyaj: 'M12 4H48V22H12ZM6 24H54V30H6ZM9 30V46M51 30V46M30 24V30', gen_sifayna: 'M14 3H46V20H14ZM8 21H52V45H8ZM30 21V45M8 29H52M8 37H52', gen_masa: 'M3 12H57M6 12V44M54 12V44M38 12V44M38 22H54M38 33H54', gen_yatak: 'M4 6V44H56V30H4M4 24Q14 18 22 24H56V30', gen_cift: 'M4 4V44H56V30H4M4 24Q12 18 18 24Q26 18 32 24H56V30', alt_uc: 'M12 4V44H46M12 4H46M12 24H46M18 4V44', ust_uc: 'M12 8V40H44M12 8H44M12 24H44M18 8V40', boy_cekkiler: 'M22 2H38V46H22ZM30 18V30', boy_lkose: 'M6 4H54V24H26V44H6Z' }[k.tip];
+  const SIMGE = { kapama_kavis: 'M8 6H30C46 6 54 14 54 28V42M8 6V42H54M30 6V20', panel_yatay: 'M6 26L18 18H56L44 26ZM6 26V30H44V26M44 30L56 22V18', gen_lkose: 'M4 10H56V16H4ZM8 16V44M52 16V44M4 16L18 24V44M52 25H40V16M52 34H40V44', gen_ranza: 'M8 3V45M48 3V45M8 32H48M8 16H48M8 9H36M48 12H56V45M48 22H56M48 31H56', gen_makyaj: 'M12 4H48V22H12ZM6 24H54V30H6ZM9 30V46M51 30V46M30 24V30', gen_sifayna: 'M14 3H46V20H14ZM8 21H52V45H8ZM30 21V45M8 29H52M8 37H52', gen_masa: 'M3 12H57M6 12V44M54 12V44M38 12V44M38 22H54M38 33H54', gen_yatak: 'M4 6V44H56V30H4M4 24Q14 18 22 24H56V30', gen_cift: 'M4 4V44H56V30H4M4 24Q12 18 18 24Q26 18 32 24H56V30', alt_uc: 'M12 4V44H46M12 4H46M12 24H46M18 4V44', ust_uc: 'M12 8V40H44M12 8H44M12 24H44M18 8V40', boy_cekkiler: 'M22 2H38V46H22ZM30 18V30', boy_lkose: 'M6 4H54V24H26V44H6Z' }[k.tip];
   if (SIMGE) return `<svg class="simgeSvg" viewBox="0 0 60 48" aria-hidden="true"><path d="${SIMGE}" fill="none"/></svg>`;
   if (k.tip === 'tv_raf') return '<svg class="simgeSvg" viewBox="0 0 60 48" aria-hidden="true"><rect x="3" y="22" width="54" height="5"/></svg>';
   if (!AGACLI.has(k.tip) || k.grup === 'Özel modül') return `<i class="simge s-${k.sinif} t-${k.tip}"></i>`;
@@ -1347,10 +1348,15 @@ function kagitDegisti(e) {
     kagitYenidenKur(); return;
   }
   if (el.dataset.uretim) { degistir(() => { P.ayar.uretim = { ...(P.ayar.uretim || {}), [el.dataset.uretim]: el.value }; }); kagitYenidenKur(); return; }
+  if (el.dataset.planduz) { // düz renk işaretlenen kapak levhasında parçalar döndürülebilir
+    const a = el.dataset.planduz;
+    degistir(() => { P.ayar = P.ayar || {}; const l = (P.ayar.kesim?.duz || []).filter(x => x !== a); P.ayar.kesim = { ...(P.ayar.kesim || {}), duz: el.checked ? [...l, a] : l }; });
+    kagitYenidenKur(); return;
+  }
   if (el.dataset.plan) {
-    const ad = el.dataset.plan;
-    if (ad !== 'yon' && el.value.trim() === '') { kagitYenidenKur(); return; } // boş bırakılan kutu eski değerine döner
-    degistir(() => { P.ayar = P.ayar || {}; P.ayar.kesim = { ...(P.ayar.kesim || {}), [ad]: ad === 'yon' ? el.value : Number(el.value) }; });
+    const ad = el.dataset.plan, metin = ad === 'yon' || ad === 'yontem';
+    if (!metin && el.value.trim() === '') { kagitYenidenKur(); return; } // boş bırakılan kutu eski değerine döner
+    degistir(() => { P.ayar = P.ayar || {}; P.ayar.kesim = { ...(P.ayar.kesim || {}), [ad]: metin ? el.value : Number(el.value) }; });
     // odak bir sonraki kutuya geçtikten sonra sayfa yeniden kurulur ve odak aynı kutuya geri verilir
     setTimeout(() => {
       const odak = document.activeElement?.dataset?.plan, kay = $('#teknik').scrollTop;
@@ -2840,7 +2846,7 @@ function ozellikCiz(uy) {
   }
   if (t.sinif !== 'tesisat') h += kaydirHtml([m]) + (m.duvar !== 'ada' && ['alt', 'ust', 'boy'].includes(t.sinif) ? '<div class="dugmeler iki"><button type="button" data-is="siraSec" title="Bu duvarda aynı sırada duran dolapların hepsini seçer; sonra birlikte kaydırabilirsiniz">Sıranın hepsini seç</button><button type="button" data-is="duvarSecHepsi" title="Bu duvardaki alt, üst ve boy dolapların hepsini seçer">Duvarın hepsini seç</button></div>' : '')
     + `<button type="button" class="tam" data-is="kilit" title="Kilitli modül çizimde yanlışlıkla sürüklenmez">${m.kilit ? '🔒 Yeri kilitli: kilidi aç' : 'Yerini kilitle'}</button>`;
-  if (t.sinif === 'ust' || t.sinif === 'tesisat' || ['pencere', 'kiris', 'sarkit', 'spot', 'plafonyer', 'alt_banyo', 'tv', 'panel_yan', 'panel_yatay', 'dolgu'].includes(m.tip) || MOBILYA.test(m.tip)) h += sayi('y', 'Yerden', m.y);
+  if (t.sinif === 'ust' || t.sinif === 'tesisat' || ['pencere', 'kiris', 'sarkit', 'spot', 'plafonyer', 'alt_banyo', 'tv', 'panel_yan', 'panel_yatay', 'dolgu', 'kapama_kavis'].includes(m.tip) || MOBILYA.test(m.tip)) h += sayi('y', 'Yerden', m.y);
   h += `</div><div class="blok"><h3>Ölçü</h3>` + sayi('w', m.tip === 'panel_yan' ? 'Kalınlık' : 'Genişlik', m.w, PANEL_TIP.has(m.tip) ? { min: 3, step: 1 } : { min: 150 }) + sayi('h', m.tip === 'panel_yatay' ? 'Kalınlık' : 'Yükseklik', m.h, PANEL_TIP.has(m.tip) ? { min: 3, step: 1 } : { min: 150 }) +
     sayi('d', m.tip.endsWith('_lkose') ? 'Yan kol' : 'Derinlik', m.d, { min: PANEL_TIP.has(m.tip) ? 30 : 150 }) + (m.tip === 'gen_lkose' ? sayi('kol', 'Masa derinliği', m.kol || 600, { min: 400 }) : '') + `</div>`;
   let ic = '';
@@ -3155,6 +3161,7 @@ function alanDegisti(el) {
     if (s?.toplam) setTimeout(() => alert(giderOzeti(s)), 30);
     return;
   }
+  if (a === 'panelBicim' || a === 'panelKavis') { panelAyar = { ...panelAyar, ...(a === 'panelBicim' ? { bicim: v === 'kavis' ? 'kavis' : 'duz' } : { kavis: Math.max(60, Math.min(900, Math.round(v) || 300)) }) }; try { localStorage.setItem('kurgu.panel.v1', JSON.stringify(panelAyar)); } catch { /* depolama kapalı olabilir */ } ozellikCiz(uyarilar(P)); return; }
   if (a === 'panelKalin') { panelAyar = { ...panelAyar, kalin: Math.max(3, Math.min(100, Math.round(v))) }; try { localStorage.setItem('kurgu.panel.v1', JSON.stringify(panelAyar)); } catch { /* depolama kapalı olabilir */ } return; }
   if (a === 'ayar.kertme') return degistir(() => { const g = Math.min(100, v); P.ayar.kertmePay = { x: g, y: g, z: g }; $('#ozellik').dataset.id = ''; });
   if (a === 'ayar.arasi') return degistir(() => { P.ayar.arasi = Number(v); $('#oda').dataset.yenile = '1'; });

@@ -2,7 +2,7 @@
 // Düzen kullanıcının kendi uygulaması eB Creator'daki parça etiketinden alınmıştır (parça çizimi, bantlı kenarlar kalın, ölçü oku,
 // proje, modül, parça, ölçüler); orada da atölyenin CAM programındaki etiket örneğinden kurulmuştu.
 // Etiketin numarası kesim planındaki parça numarasıdır; dolap, poz ve CAM adı CAM parça listesiyle aynı kaynaktan gelir.
-import { kesimPlani } from './kesimplan.js';
+import { kesimPlani, parcaYonu } from './kesimplan.js';
 import { camParcalari, camParcaBilgisi, camEtiketi, camMalzemeAdi } from './camliste.js';
 import { projeAyarla } from './moduller.js';
 import { parcaKarekodu } from './parcakodu.js';
@@ -15,11 +15,11 @@ const anahtar = (malzeme, tur, renk, kalinlik, ad, boy, en) => [malzeme, tur || 
 // Projenin etiketleri: kesim planındaki sırayla (levha levha). Levhaya sığmayan parçalar sona, levhasız eklenir.
 // Her etiket: { no, levha, levhaSayisi, malzeme, renk, kalinlik, ad, boy, en, cam, poz, kod, oda, modulNo, modul, malzemeAdi, bant: [üst, alt, sol, sağ], desen }
 export function parcaEtiketleri(p) {
-  const plan = kesimPlani(p), yon = plan.ayar.yon;
+  const plan = kesimPlani(p);
   // kimlik havuzu: ölçüsü ve malzemesi aynı parçalar birbirinin yerine geçer; etiketler bu parçaların dolaplarına sırayla dağıtılır
   const havuz = new Map();
   for (const r of camParcalari(p)) {
-    const b = camParcaBilgisi(r.s, yon, r.ur), a = anahtar(r.s.malzeme, r.s.tur, r.s.renk, r.s.kalinlik, r.s.ad, r.s.boy, r.s.en);
+    const b = camParcaBilgisi(r.s, parcaYonu(plan.ayar, r.s), r.ur), a = anahtar(r.s.malzeme, r.s.tur, r.s.renk, r.s.kalinlik, r.s.ad, r.s.boy, r.s.en);
     const kuyruk = havuz.get(a) || havuz.set(a, []).get(a);
     let n = 0; // bu satırın kaçıncı parçası: karekod, ölçüsü aynı iki parçadan etiketin hangisine ait olduğunu bilir
     for (const [cam, adet] of b.adlar) for (let i = 0; i < adet; i++)

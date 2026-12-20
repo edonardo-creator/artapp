@@ -49,7 +49,7 @@ export function cihazListesi(p) {
 
 // Bir odanın sayısal özeti
 export function odaOzeti(p) {
-  const say = s => p.moduller.filter(m => TANIM[m.tip].sinif === s && !['panel_yan', 'panel_yatay', 'dolgu'].includes(m.tip)).length;
+  const say = s => p.moduller.filter(m => TANIM[m.tip].sinif === s && !['panel_yan', 'panel_yatay', 'dolgu', 'kapama_kavis'].includes(m.tip)).length;
   const tezgah = tezgahlar(p).reduce((t, b) => t + Math.max(b.x1 - b.x0, b.z1 - b.z0), 0);
   return { alt: say('alt'), ust: say('ust'), boy: say('boy'), tezgahM: Math.round(tezgah / 100) / 10 };
 }

@@ -52,7 +52,7 @@ export const parcaTabanRengi = (p, m, r) => p.renk || tabanRenk(p, m, r);
 function tabanRenk(p, m, r) {
   switch (p.mat) {
     case 'govde': return m.govdeRenk || r.govde;
-    case 'kapak': return m.kapakRenk || (TANIM[m.tip].sinif === 'ust' || (['panel_yan', 'panel_yatay', 'dolgu'].includes(m.tip) && m.y > 0) ? r.ustKapak : r.kapak);
+    case 'kapak': return m.kapakRenk || (TANIM[m.tip].sinif === 'ust' || (['panel_yan', 'panel_yatay', 'dolgu', 'kapama_kavis'].includes(m.tip) && m.y > 0) ? r.ustKapak : r.kapak);
     case 'baza': return r.baza;
     case 'duvar': return r.duvar;
     case 'tezgah': return r.tezgah;

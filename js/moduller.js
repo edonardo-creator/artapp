@@ -316,6 +316,7 @@ export const KATALOG = [
 
   // Bitiş parçaları: sıranın ucunu kapatır ya da dolap ile duvar arasını doldurur
   { tip: 'panel_yan',   ad: 'Harici yan panel',     grup: 'Bitiş parçaları', sinif: 'alt', w: 18, h: 870, d: 600, y: 0, tezgah: true, ara: 'yan bitiş paneli kapama dış yan' },
+  { tip: 'kapama_kavis', ad: 'Kavisli kapama',      grup: 'Bitiş parçaları', sinif: 'alt', w: 300, h: 870, d: 600, y: 0, korYon: 'sag', ara: 'kavisli bitiş paneli yuvarlak harici yan oval radyus' },
   { tip: 'panel_yatay', ad: 'Yatay ahşap panel',    grup: 'Bitiş parçaları', sinif: 'alt', w: 1200, h: 18, d: 600, y: 1400, ara: 'düz panel alt kapama üst kapama ara tabla harici' },
   { tip: 'dolgu',       ad: 'Duvar dolgusu',        grup: 'Bitiş parçaları', sinif: 'alt', w: 80, h: 870, d: 580, y: 0, tezgah: true },
 
@@ -394,7 +395,23 @@ export function tezgahaOturt(m, moduller, duvar = m.duvar, x = m.x) {
   return h >= 300 ? { y, h } : { y, h: m.h };
 }
 
-export const PANEL_TIP = new Set(['panel_yan', 'panel_yatay', 'dolgu']); // tek levhalık bitiş parçaları: ölçüleri küçük olabilir
+// Kavisli kapama: R kavis yarıçapı, a ön yüzdeki, b yandaki düz bölüm, n kaburga (üst, alt ve en çok 400 mm arayla ortadakiler)
+export function kavisOlcu(m) {
+  const R = Math.min(m.w, m.d);
+  return { R, a: m.w - R, b: m.d - R, n: Math.max(2, Math.ceil(m.h / 400) + 1), yay: Math.round(R * Math.PI / 2) };
+}
+// Kaburgalar: kavis yüzünün yapıştığı gövde levhaları. Kutu dış ölçüdür; dis: [[x, z], …] kavisli dış hat (modülün ekseninde, 10 mm'lik kirişlerle)
+export function kavisKaburga(m) {
+  const { R, a, b, n } = kavisOlcu(m), K = KAPAK_K, r = R - K, sx = m.w - K, sz = m.d - K, c = v => m.korYon === 'sol' ? m.w - v : v;
+  if (r < 20) return [];
+  const dis = [[0, 0], [sx, 0]], s = Math.max(6, Math.ceil(r * Math.PI / 2 / 10));
+  for (let i = 0; i <= s; i++) { const t = Math.PI / 2 * i / s, q = [a + r * Math.cos(t), b + r * Math.sin(t)]; if (Math.hypot(q[0] - dis.at(-1)[0], q[1] - dis.at(-1)[1]) > 1) dis.push(q); }
+  if (a > 1) dis.push([0, sz]);
+  return Array.from({ length: n }, (_, i) => ({ ad: 'Kavis kaburgası', x: m.korYon === 'sol' ? K : 0, y: (m.h - T) * i / (n - 1), z: 0, sx, sy: T, sz, mat: 'govde', tur: 'govde', dis: dis.map(([x, z]) => [c(x), z]) }));
+}
+// Yerde duran, tezgah altı boyundaki kavisli kapamanın üstünde tezgah vardır
+export const kavisTezgahi = m => m.tip === 'kapama_kavis' && m.y === 0 && m.h <= 1000;
+export const PANEL_TIP = new Set(['panel_yan', 'panel_yatay', 'dolgu', 'kapama_kavis']); // tek levhalık bitiş parçaları: ölçüleri küçük olabilir
 
 let sayac = 0;
 export function yeniKimlik() {
@@ -412,7 +429,7 @@ function standartOlcu(k) {
   const kavis = k.tip.includes('kavis');
   if (k.sinif === 'alt') {
     h = es(h, V.baza + V.altGovde, BAZA + ALT_GOVDE);
-    d = k.tip.startsWith('panel_ya') ? es(d, V.altDerin + V.kapak + 2, ALT_DERIN + KAPAK_K + 2) : es(d, V.altDerin, ALT_DERIN); // yan panel kapağı da örter
+    d = k.tip.startsWith('panel_ya') || k.tip === 'kapama_kavis' ? es(d, V.altDerin + V.kapak + 2, ALT_DERIN + KAPAK_K + 2) : es(d, V.altDerin, ALT_DERIN); // yan panel kapağı da örter
     kol = es(kol, V.altDerin, ALT_DERIN);
     if (kavis) w = es(w, V.altDerin, ALT_DERIN);
   } else if (k.sinif === 'ust') {
@@ -1387,6 +1404,24 @@ export function parcalar(m, kayit = null) {
     case 'panel_yan':
       k('Yan bitiş paneli', 0, 0, 0, w, h, d, 'kapak', 'kapak');
       break;
+    case 'kapama_kavis': { // sıranın açık ucunu yuvarlak kapatır: düz ön (a), çeyrek daire (R), düz yan (b). Kaburgalar kavisKaburga'dadır
+      const { R, a, b, n } = kavisOlcu(m), K = KAPAK_K;
+      P.push({ ad: 'Kavisli kapama', sekil: 'ceyrek', x: a, y: 0, z: b, rx: R, rz: R, h, mat: 'kapak', tur: 'kapak' });
+      if (b > 0) k('Yan bitiş paneli', w - K, 0, 0, K, h, b, 'kapak', 'kapak');
+      if (a > 0) k('Ön kapama paneli', 0, 0, d - K, a, h, K, 'kapak', 'kapak');
+      for (const y of [0, h - T]) { // üstten ve alttan görünen kaburganın düz bölümü; kendisi ayrıca kesildiği için süs sayılır
+        if (b > 0) { k('Kapama tablası', 0, y, 0, w - K, T, b, 'govde'); P[P.length - 1].sus = 1; }
+        if (a > 0) { k('Kapama tablası', 0, y, b, a, T, R - K, 'govde'); P[P.length - 1].sus = 1; }
+      }
+      if (kavisTezgahi(m)) {
+        const tas = Math.max(0, TEZGAH_TASMA - KAPAK_K - 2); // derinliği kapağı da örter: taşmanın kalanı
+        k('Tezgah', 0, h, 0, a, TEZGAH_K, d + tas, 'tezgah', 'tezgah');
+        k('Tezgah', a, h, 0, R, TEZGAH_K, b, 'tezgah', 'tezgah');
+        P.push({ ad: 'Tezgah', sekil: 'ceyrek', x: a, y: h, z: b, rx: R, rz: R + tas, h: TEZGAH_K, mat: 'tezgah', tur: 'tezgah' });
+      }
+      if (m.korYon === 'sol') aynala(0);
+      break;
+    }
     case 'panel_yatay':
       k('Yatay panel', 0, 0, 0, w, h, d, 'kapak', 'kapak');
       break;
@@ -2433,6 +2468,7 @@ export function alanlar(m) {
     case 'ust_ayna': a.kapak = true; a.raf = true; a.mentese = m.kapak === 1; a.kulp = false; a.kapakRenk = false; break;
     case 'tv': a.inc = true; a.kulp = false; a.kapakRenk = false; a.govdeRenk = false; break;
     case 'panel_yan': case 'panel_yatay': a.kulp = false; a.govdeRenk = false; break;
+    case 'kapama_kavis': a.kulp = false; a.korYon = true; break;
     case 'dolgu': a.kulp = false; a.govdeRenk = false; break;
     case 'ust_mikro': a.kapak = true; a.mikroStil = true; a.mentese = m.kapak === 1; break;
     case 'boy_ankastre': a.mentese = true; break;

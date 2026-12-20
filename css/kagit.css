@@ -48,6 +48,7 @@
 .sayfa svg.levha .pr { fill: #fff; stroke: #1b2530; stroke-width: 4; }
 .sayfa svg.levha text { text-anchor: middle; dominant-baseline: central; fill: #1b2530; font-variant-numeric: tabular-nums; }
 .sayfa svg.levha .prAd { fill: #4d5966; }
+.sayfa svg.levha .artik { fill: #eef6ee; stroke: #5c9a63; stroke-width: 4; stroke-dasharray: 24 16; }
 .sayfa svg.levha .prNo { font-weight: 700; }
 /* Parça etiketleri: ekranda ızgara, kağıtta her sayfa bir etiket (70 × 70 mm) */
 .etkIzgara { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 1144px; margin: 0 auto; padding: 4px 8px 28px; }

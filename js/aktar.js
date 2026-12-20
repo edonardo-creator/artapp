@@ -1,6 +1,6 @@
 // Dışa aktarım: AutoCAD için DXF (plan + duvar görünüşleri) ve SketchUp için Ruby betiği (3B model).
 // Bu dosya 3B kütüphaneye bağlı değildir; Node ile de çalıştırılıp sınanabilir.
-import { TANIM, TEZGAH_K, BAZA, projeAyarla, ozelOnCizgileri, kurulumCizgileri, ISARETLER, KALKAR_OLUR, AGACLI } from './moduller.js';
+import { kavisTezgahi, TANIM, TEZGAH_K, BAZA, projeAyarla, ozelOnCizgileri, kurulumCizgileri, ISARETLER, KALKAR_OLUR, AGACLI } from './moduller.js';
 import { kutu, yerelKutu, yerelNokta, duvarBoyu, DUVARLAR, DUVAR_LISTE, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
 import { kertilmisParcalar } from './kertme.js';
 import { tezgahlar, parcaRengi, SABIT, adaEkleri, egimCizgisi, egimGorunus, delikliDikler, BAR_KOTU } from './ortak.js';
@@ -81,7 +81,7 @@ export function dxf(proje) {
     if (m.tip.endsWith('_lkose')) { // L biçimi: köşe solda ise sol-arka köşeden başlayan altı köşeli çokgen
       const kd = Math.min(m.kol || 560, m.w - 150, m.d - 150), a = lx => m.korYon === 'sag' ? m.w - lx : lx;
       yol([[0, 0], [m.w, 0], [m.w, kd], [kd, kd], [kd, m.d], [0, m.d]].map(([lx, lz]) => N(a(lx), lz)), true);
-    } else if (m.tip === 'alt_kavis' || m.tip === 'ust_kavis' || m.tip === 'ust_kavis_acik') { // dış ön köşe çeyrek daire
+    } else if (m.tip === 'alt_kavis' || m.tip === 'ust_kavis' || m.tip === 'ust_kavis_acik' || m.tip === 'kapama_kavis') { // dış ön köşe çeyrek daire
       const R = Math.min(m.w, m.d), ax = m.w - R, bz = m.d - R, a = lx => m.korYon === 'sol' ? m.w - lx : lx;
       const pts = [[0, 0], [m.w, 0], [m.w, bz]];
       for (let i = 1; i <= 12; i++) { const t = Math.PI / 2 * i / 12; pts.push([ax + R * Math.cos(t), bz + R * Math.sin(t)]); }
@@ -167,7 +167,7 @@ export function dxf(proje) {
           cizgi(xo, ya, xh, (ya + yu) / 2, 'ACILIS'); cizgi(xh, (ya + yu) / 2, xo, yu, 'ACILIS');
         }
       }
-      if (t.tezgah || m.tip === 'alt_lkose' || m.tip === 'alt_kavis') dik(x, y + m.h, x + m.w, y + m.h + TEZGAH_K, 'TEZGAH');
+      if (t.tezgah || m.tip === 'alt_lkose' || m.tip === 'alt_kavis' || kavisTezgahi(m)) dik(x, y + m.h, x + m.w, y + m.h + TEZGAH_K, 'TEZGAH');
       yazi(x + m.w / 2, y + m.h / 2 - 35, 80, no[m.id]);
       (m.y === 0 ? altK : ustK).push(X(m.x, m.w), X(m.x, m.w) + m.w);
     }

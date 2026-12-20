@@ -25,7 +25,7 @@ const PROFIL = {
   m2: [[0, 1, 1]],
 };
 const DIS = { alt: 0.22, ust: 0.5, cik: 0.7, en: 22, adim: 44 }; // dişli taçta diş sırası (r3)
-const TACSIZ = new Set(['davlumbaz', 'davlumbaz_ada', 'ust_kavis', 'ust_kavis_acik', 'ust_ayna']); // üstüne taç dönmeyen üst modüller
+const TACSIZ = new Set(['davlumbaz', 'davlumbaz_ada', 'ust_kavis', 'ust_kavis_acik', 'ust_ayna', 'kapama_kavis']); // üstüne taç dönmeyen üst modüller
 export const TAC_ALT_EN = 80; // düz MDF taçın alt (yatay) parçasının eni: atölyenin kütüphane tarifindeki değer (TACDUZ: CORNICE_BOTTOM_HEI 80)
 export const TAC_EN_UZUN = 2780; // tek parça taçın en uzun boyu (levha boyu − kenar payı); uzunu ekli yapılır
 

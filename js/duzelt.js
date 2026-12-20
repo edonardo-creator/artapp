@@ -9,7 +9,7 @@ export const DARALIR = new Set(['alt_kapak', 'alt_cekmece', 'alt_sise', 'ust_kap
   'gar_aski', 'gar_cift', 'gar_raf', 'gar_cekmece', 'gar_kombine', 'gar_ayna', 'gar_acik', 'gar_ust', 'ves_mont', 'ves_ayakkabi', 'ves_oturak', 'ves_panel', 'ban_boy', 'ban_sepet', 'ban_ust',
   'tv_alt', 'tv_cekmece', 'tv_asma', 'tv_boy', 'tv_vitrin', 'tv_kitap', 'tv_ust', 'tv_kutu', 'tv_raf', 'tv_panel']);
 // Yeri başka bir modüle bağlı olanlar: taşınmaz, sığmıyorsa kaldırılır
-const BAGLI = new Set(['davlumbaz', 'davlumbaz_ada', 'ust_buzustu', 'panel_yan', 'panel_yatay', 'dolgu']);
+const BAGLI = new Set(['davlumbaz', 'davlumbaz_ada', 'ust_buzustu', 'panel_yan', 'panel_yatay', 'dolgu', 'kapama_kavis']);
 // Yeri odanın köşesine ya da sıranın ucuna bağlı olanlar: taşınmaz
 const DUVARA_BAGLI = /_lkose$|_kose$|kavis|_uc$/;
 const YER_MOBILYASI = new Set(['tabure', 'masa', 'sandalye']);

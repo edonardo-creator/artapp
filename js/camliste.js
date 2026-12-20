@@ -8,7 +8,7 @@
 import { TANIM, projeAyarla } from './moduller.js';
 import { modulNumaralari, modulKesimi, kesimListesi, telKutulari } from './kesim.js';
 import { odaGorunumleri } from './odalar.js';
-import { planAyari } from './kesimplan.js';
+import { planAyari, parcaYonu } from './kesimplan.js';
 import { renkAdi } from './renkler.js';
 import { DUVARLAR, DUVAR_LISTE } from './yerlesim.js';
 import { uretimAyari, ozelTur } from './uretim.js';
@@ -60,6 +60,7 @@ export function modulKodu(m) {
     case 'boy_kiler': return `B1K ${w}`;
     case 'boy_firin': case 'boy_firmik': return 'BAFM1K1C';
     case 'boy_ankastre': return `BZD KK ${w}`;
+    case 'kapama_kavis': return '';
     case 'panel_yan': return m.h > 1500 ? 'DK20$B' : TANIM[m.tip].sinif === 'ust' || m.y > 300 ? 'DK20$U' : 'DK20$A';
   }
   return '';
@@ -134,9 +135,9 @@ export function camParcaBilgisi(s, yon, ur = null) {
 export function camListesi(p) {
   const H = ['ModuleCode', 'ModulePoseNo', 'PartName', 'PartDescription', 'Material', 'MaterialThickness', 'PartWidth', 'PartHeight', 'Quantity', 'Grain',
     'TopEdgeBand.Thickness', 'BottomEdgeBand.Thickness', 'LeftEdgeBand.Thickness', 'RightEdgeBand.Thickness', 'IsDoor'];
-  const satirlar = [H], yon = planAyari(p).yon;
+  const satirlar = [H], ayar = planAyari(p);
   for (const r of camParcalari(p)) {
-    const b = camParcaBilgisi(r.s, yon, r.ur);
+    const b = camParcaBilgisi(r.s, parcaYonu(ayar, r.s), r.ur);
     for (const [etiket, adet] of b.adlar) satirlar.push([r.kod, r.poz, etiket, r.aciklama, b.malzeme, r.s.kalinlik, r.s.boy, r.s.en, adet, b.doner ? 0 : 1, ...b.bant.map(v => v ? CAM_BANT : 0), b.kapak]);
   }
   return satirlar;

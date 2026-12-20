@@ -1,5 +1,5 @@
 // Teknik çizim: 3B modelden ölçülü plan, duvar görünüşleri ve modül listesi üretir (SVG, yazdırılabilir).
-import { TANIM, TEZGAH_K, BAZA, KAPAK_K, projeAyarla, donanimAdi, ozelYerlesim, ozelOnCizgileri, kurulumCizgileri, ISARETLER, KALKAR_OLUR, AGACLI } from './moduller.js';
+import { kavisTezgahi, TANIM, TEZGAH_K, BAZA, KAPAK_K, projeAyarla, donanimAdi, ozelYerlesim, ozelOnCizgileri, kurulumCizgileri, ISARETLER, KALKAR_OLUR, AGACLI } from './moduller.js';
 import { kulpSecimAdi } from './kulpsuz.js';
 import { kutu, yerelKutu, yerelNokta, duvarBoyu, DUVARLAR, DUVAR_LISTE, xEksenli, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
 import { tezgahlar, adaEkleri, egimCizgisi, egimGorunus, BAR_KOTU } from './ortak.js';
@@ -84,7 +84,7 @@ function plan(p, no) {
       }
     }
     if (m.tip === 'nis') s += dik(yerelKutu(m, p.oda, 0, m.w, -Math.max(50, m.derin || 150), 0), 'nisIc'); // duvarın içindeki boşluk
-    if (m.tip === 'alt_kavis') s += kavisYolu(m, p.oda);
+    if (m.tip === 'alt_kavis' || m.tip === 'kapama_kavis') s += kavisYolu(m, p.oda, 'p-' + (m.y > 300 ? 'ust' : 'alt'));
     else for (const b of kutular) s += dik(b, 'p-' + sinif);
     if (no[m.id]) {
       // alt dolap numarası ön yarıda, üst dolap numarası duvar tarafında: üst üste binmesinler
@@ -110,11 +110,11 @@ function plan(p, no) {
 }
 
 // Kavisli bitiş dolabının plandaki gerçek biçimi (dış ön köşe çeyrek daire)
-function kavisYolu(m, oda) {
+function kavisYolu(m, oda, sinif = 'p-alt') {
   const R = Math.min(m.w, m.d), a = m.w - R, b = m.d - R, sol = m.korYon === 'sol';
   const N = (lx, lz) => yerelNokta(m, oda, sol ? m.w - lx : lx, lz).map(v => Math.round(v)).join(' ');
   // yerelden odaya dönüş el yönünü korur; aynalı (sol) halde yay yönü ters döner
-  return `<path d="M ${N(0, 0)} L ${N(m.w, 0)} L ${N(m.w, b)} A ${R} ${R} 0 0 ${sol ? 0 : 1} ${N(a, m.d)} L ${N(0, m.d)} Z" class="p-alt"/>`;
+  return `<path d="M ${N(0, 0)} L ${N(m.w, 0)} L ${N(m.w, b)} A ${R} ${R} 0 0 ${sol ? 0 : 1} ${N(a, m.d)} L ${N(0, m.d)} Z" class="${sinif}"/>`;
 }
 
 function lKollar(m, oda) {
@@ -276,7 +276,7 @@ function gorunus(p, duvar, no) {
     yK.push(m.y, m.y + m.h);
     if (!dolapMi(m)) continue;
     s += icDuzen(m, x, Y);
-    if (t.tezgah || m.tip === 'alt_lkose' || m.tip === 'alt_kavis') { s += `<rect x="${x}" y="${Y(m.h + TEZGAH_K)}" width="${m.w}" height="${TEZGAH_K}" class="tezgah"/>`; yK.push(m.h + TEZGAH_K); }
+    if (t.tezgah || m.tip === 'alt_lkose' || m.tip === 'alt_kavis' || kavisTezgahi(m)) { s += `<rect x="${x}" y="${Y(m.h + TEZGAH_K)}" width="${m.w}" height="${TEZGAH_K}" class="tezgah"/>`; yK.push(m.h + TEZGAH_K); }
     s += numara(x + m.w / 2, y + m.h / 2, no[m.id]);
     (m.y === 0 ? altK : ustK).push(x, x + m.w);
   }
