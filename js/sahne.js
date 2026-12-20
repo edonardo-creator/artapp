@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { parcalar, TANIM, TEZGAH_K, TEZGAH_TASMA, KAPAK_K, aksesuarBagla, MOBILYA, tezgahUstuMu } from './moduller.js';
 import { donusum, yerelKutu, yon, kutu, engelMi, xEksenli, DUVAR_LISTE } from './yerlesim.js';
-import { kertilmisParcalar, cikar, KERTME_PAYI } from './kertme.js';
+import { kertilmisParcalar, cikar, kertmePayi } from './kertme.js';
 import { TEZGAH_RESIMLI, tezgahSecimi } from './tezgahkatalog.js';
 import { dekorUret } from './dekor.js';
 import { tezgahlar, parcaRengi, parcaTabanRengi, koyult, adaEkleri, supurgelikler, tezgahSupurgelikleri, tezgahDamlaliklari, delikliDikler } from './ortak.js';
@@ -14,6 +14,7 @@ import { kulpAgi } from './kulpmodel.js';
 import { kabartmaHaritasi } from './kapakkabartma.js';
 import { kulpSatiri, kulpBilgisi, kulpParcaliMi } from './kulplar.js';
 import { cikisYuzeyi, yuzeyKoseleri, yuzeyMi } from './gorunurluk.js';
+import { olc, birimMetin } from './birim.js';
 import { golaKutulari, kendinBicimi, oyukluBicim } from './kulpsuz.js';
 
 const KUTU = new THREE.BoxGeometry(1, 1, 1);
@@ -549,6 +550,17 @@ function desenCizdir(k, yap, bitti) {
   cizSira.push([k, yap]); if (cizSira.length > 1) return;
   const adim = () => { const [k2, y2] = cizSira[0], c = y2(); if (c) tuvaldenDoku(k2, c); cizSira.shift(); if (cizSira.length) setTimeout(adim, 0); else bitti(); };
   setTimeout(adim, 0);
+}
+// Modüle yüklenen cihaz fotoğrafı: kendi dokusuyla bir kez hazırlanır; gelene dek yüz düz renk kalır
+const fotoOnbellek = new Map();
+function cihazFoto(veri) {
+  let k = fotoOnbellek.get(veri);
+  if (k) return k;
+  if (fotoOnbellek.size > 40) { for (const e of fotoOnbellek.values()) { e.tex?.dispose(); e.mal?.dispose(); } fotoOnbellek.clear(); }
+  k = { tex: null, veri: null, hazir: false, mal: null, no: fotoOnbellek.size };
+  fotoOnbellek.set(veri, k);
+  resimYukle(k, veri, () => { k.mal = new THREE.MeshStandardMaterial({ map: k.tex, roughness: 0.35, metalness: 0.1 }); k.mal.userData.cihazFoto = k; if (proje && sonOps) ciz(proje, sonOps); });
+  return k;
 }
 function plaka(id) {
   let k = plakaOnbellek.get(id);
@@ -1146,6 +1158,17 @@ export function ciz(p, ops = {}) {
         if (km) { const kg = new THREE.EdgesGeometry(geo), c = new THREE.LineSegments(kg, km); gecici.push(kg); c.raycast = () => {}; g.add(c); }
         continue;
       }
+      if (par.yuvarlak) { // ekseni öne bakan silindir: cihaz düğmesi, makine kapağı
+        const s = new THREE.Mesh(SIL, malzeme), cek = ops.kapakAcik && par.cek ? par.cek : 0;
+        s.scale.set(par.sx, par.sz, par.sy); s.rotation.x = Math.PI / 2;
+        s.position.set(par.x + par.sx / 2, par.y + par.sy / 2, par.z + par.sz / 2 + cek);
+        s.castShadow = s.receiveShadow = doluMod();
+        g.add(s); continue;
+      }
+      if (par.foto && doluMod()) {
+        const k = cihazFoto(par.foto);
+        if (k.mal) { const s = new THREE.Mesh(KUTU, k.mal); s.scale.set(par.sx, par.sy, par.sz); s.position.set(par.x + par.sx / 2, par.y + par.sy / 2, par.z + par.sz / 2); s.userData.fotoYuz = par.yuz; s.receiveShadow = true; g.add(s); continue; }
+      }
       const ozelBicim = parcaBicimi(par);
       if (par.sekil === 'sil') {
         const s = new THREE.Mesh(SIL, malzeme);
@@ -1221,8 +1244,8 @@ export function ciz(p, ops = {}) {
       kova.ana.add(ag);
     }
     if (m.tip === 'not_yazi' || m.tip === 'olcu_cizgi') { // yazısı duvarın önünde, her açıdan okunur
-      const etiket = etiketSprite(m.tip === 'olcu_cizgi' ? String(Math.round(Math.max(m.w, m.h))) : String(m.not || 'Not').slice(0, 40), m.tip === 'olcu_cizgi');
-      etiket.position.set(m.w / 2, m.h + (m.tip === 'olcu_cizgi' && m.h > m.w ? -m.h / 2 : 95), 70);
+      const etiket = etiketSprite(m.tip === 'olcu_cizgi' ? olc(Math.max(m.w, m.h)) : String(m.not || 'Not').slice(0, 40), m.tip === 'olcu_cizgi');
+      etiket.position.set(m.w / 2, m.h + (m.tip === 'olcu_cizgi' && m.h > m.w ? -m.h / 2 : 95), 70 + (m.on || 0));
       g.add(etiket);
     }
     lambaIsigi(g, m);
@@ -1253,15 +1276,15 @@ export function ciz(p, ops = {}) {
       al.raycast = () => {};
       g.add(al);
     }
-    if (m.id === secili) g.add(etiket(`${m.w} × ${m.h} × ${m.d}`, m.w / 2, m.h + 170, m.d / 2));
+    if (m.id === secili && m.tip !== 'olcu_cizgi') g.add(etiket(`${m.w} × ${m.h} × ${m.d}`, m.w / 2, m.h + 170, m.d / 2));
     kok.add(g);
   }
 
   // Tezgahlar
   const tk = gercek ? null : cizgi(tel ? 0xcfd8e3 : 0x23272d, tel ? 0.9 : 0.35);
   const kolonlar = p.moduller.filter(engelMi).map(o => {
-    const k = kutu(o, oda), g = KERTME_PAYI;
-    return { x0: k.x0 - g, x1: k.x1 + g, y0: k.y0 - g, y1: k.y1 + g, z0: k.z0 - g, z1: k.z1 + g };
+    const k = kutu(o, oda), g = kertmePayi(null, p), [gx, gz] = xEksenli(o.duvar) ? [g.x, g.z] : [g.z, g.x];
+    return { x0: k.x0 - gx, x1: k.x1 + gx, y0: k.y0 - g.y, y1: k.y1 + g.y, z0: k.z0 - gz, z1: k.z1 + gz };
   });
   // Listeden seçilen öğenin (tezgah, kaplama, taç…) parçaları vurgu renginde çerçevelenir. bas: kok'taki ilk parçanın sırası
   const yapiVurgu = (anahtar, bas) => {
@@ -1413,7 +1436,7 @@ function olcuCiz(p) {
     for (let i = 1; i < kenar.length; i++) {
       const uz = kenar[i] - kenar[i - 1];
       if (uz < 1) continue;
-      const s = yaziSprite(String(Math.round(uz)), tel);
+      const s = yaziSprite(olc(uz), tel);
       s.position.set(...P3((kenar[i] + kenar[i - 1]) / 2, 140));
       kok.add(s);
     }
@@ -1486,7 +1509,7 @@ function etiket(yazi, x, y, z) {
   g.beginPath(); g.roundRect(4, 4, 504, 88, 22); g.fill();
   g.fillStyle = '#fff'; g.font = '600 46px system-ui, sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(yazi + ' mm', 256, 50);
+  g.fillText(birimMetin(yazi + ' mm'), 256, 50);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false }));
@@ -1545,7 +1568,53 @@ function duvarNoktasi(e) {
 }
 let noktaAlici = null;
 // Bir sonraki tıklamalar seçim yerine duvar noktası olarak verilir (iki noktayla ölçü çizmek için); null ile kapanır
-export function noktaIste(fn) { noktaAlici = fn; renderer.domElement.style.cursor = fn ? 'crosshair' : ''; }
+// gez: işaretçi gezerken noktayla çağrılır (yapıştığı yer olcuImlec ile gösterilir)
+let noktaGez = null, imlecG = null;
+export function noktaIste(fn, gez = null) { noktaAlici = fn; noktaGez = fn ? gez : null; renderer.domElement.style.cursor = fn ? 'crosshair' : ''; if (!fn) olcuImlec(null); }
+// Ölçü noktası: işaretçi bir dolabın üstündeyse dolabın o noktası, değilse arkasındaki duvar (eğik bakışta da kenar tam bulunur)
+function olcuNoktasiBul(e) {
+  const h = modulBul(e), m = h && proje.moduller.find(o => o.id === h.id);
+  if (m && m.duvar !== 'ada' && TANIM[m.tip].sinif !== 'tesisat') return { duvar: m.duvar, a: xEksenli(m.duvar) ? h.nokta.x : h.nokta.z, y: h.nokta.y, id: m.id };
+  return duvarNoktasi(e);
+}
+// Ölçü imleci: yapışılan dikey ve yatay hat, nokta ve yazısı; ilk nokta seçildiyse aradaki ölçü de görünür. null ile gizlenir.
+// o: { duvar, a, y, on, yazi, ilk: { a, y } | null, yatay }
+export function olcuImlec(o) {
+  if (imlecG) { scene.remove(imlecG); imlecG.traverse(q => q.geometry?.dispose()); imlecG = null; }
+  kirli = true;
+  if (!o) return;
+  const { w: W, d: D, h: H } = proje.oda, L = xEksenli(o.duvar) ? W : D, g = imlecG = new THREE.Group();
+  g.scale.setScalar(0.001);
+  const P3 = (a, y) => o.duvar === 'arka' ? [a, y, o.on] : o.duvar === 'on' ? [a, y, D - o.on] : o.duvar === 'sol' ? [o.on, y, a] : [W - o.on, y, a];
+  const uz = aktifKam === cam ? cam.position.distanceTo(new THREE.Vector3(...P3(o.a, o.y)).multiplyScalar(0.001)) * 1000 : 6000; // uzaktan da yakından da aynı kalınlıkta ve okunur boyda
+  const ince = Math.max(2, uz * 0.0022);
+  const cubuk = (a0, a1, y0, y1, renk, op) => {
+    const ga = Math.max(ince, a1 - a0), gy = Math.max(ince, y1 - y0), x = xEksenli(o.duvar);
+    const ag = new THREE.Mesh(new THREE.BoxGeometry(x ? ga : 3, gy, x ? 3 : ga), new THREE.MeshBasicMaterial({ color: renk, transparent: true, opacity: op, depthTest: false }));
+    ag.position.set(...P3((a0 + a1) / 2, (y0 + y1) / 2)); ag.renderOrder = 8; ag.raycast = () => {}; g.add(ag);
+  };
+  if (!o.ilk || o.yatay) cubuk(o.a, o.a, 0, H, 0x1f7ae0, 0.55);
+  if (!o.ilk || !o.yatay) cubuk(0, L, o.y, o.y, 0x1f7ae0, o.ilk ? 0.55 : 0.3);
+  let ya = o.a, yy = o.y + uz * 0.04;
+  if (o.ilk) {
+    const { a, y } = o.ilk;
+    if (o.yatay) { cubuk(Math.min(a, o.a), Math.max(a, o.a), y - 4, y + 4, 0xe0442f, 1); cubuk(a, a, y - 60, y + 60, 0xe0442f, 1); cubuk(o.a, o.a, y - 60, y + 60, 0xe0442f, 1); ya = (a + o.a) / 2; yy = y + uz * 0.04; }
+    else { cubuk(a - 4, a + 4, Math.min(y, o.y), Math.max(y, o.y), 0xe0442f, 1); cubuk(a - 60, a + 60, y, y, 0xe0442f, 1); cubuk(a - 60, a + 60, o.y, o.y, 0xe0442f, 1); ya = a; yy = (y + o.y) / 2; }
+  } else cubuk(o.a - ince * 2.5, o.a + ince * 2.5, o.y - ince * 2.5, o.y + ince * 2.5, 0xe0442f, 1);
+  if (o.yazi) { const s = etiketSprite(o.yazi, true); s.position.set(...P3(ya, yy)); s.scale.multiplyScalar(uz * 0.036 / 130); s.renderOrder = 10; g.add(s); }
+  scene.add(g);
+}
+// Duvara tam karşıdan bakış: dolap kenarları üst üste binmeden görünür
+export function duvaraBak(duvar) {
+  const { w: W, d: D, h: H } = proje.oda, L = xEksenli(duvar) ? W : D;
+  kamera('3b');
+  cam.fov = 30; cam.updateProjectionMatrix(); cam.up.set(0, 1, 0);
+  const dusey = THREE.MathUtils.degToRad(cam.fov) / 2, yatay = Math.atan(Math.tan(dusey) * cam.aspect);
+  const u = Math.max(L / 2000 * 1.12 / Math.tan(yatay), H / 2000 * 1.25 / Math.tan(dusey)) + 0.6, h = H / 2000;
+  const [x, z, dx, dz] = duvar === 'arka' ? [W / 2000, 0, 0, 1] : duvar === 'on' ? [W / 2000, D / 1000, 0, -1] : duvar === 'sol' ? [0, D / 2000, 1, 0] : [W / 1000, D / 2000, -1, 0];
+  controls.target.set(x, h, z); cam.position.set(x + dx * u, h, z + dz * u);
+  controls.update(); kirli = true;
+}
 // Yerleştirme kipi: sürüklenmeden bırakılan tıklama seçim yerine oda yüzeyindeki nokta olarak verilir (kamera bu sırada çevrilebilir).
 // onizle: işaretçi gezerken noktayla (ya da null ile) çağrılır; yerleşecek kutuyu hayalet() ile gösterir.
 let yerAlici = null, yerOnizle = null, hayaletAg = null, hayaletIz = '', onizleKare = 0;
@@ -1554,6 +1623,7 @@ export function yerIste(fn, onizle = null) {
   renderer.domElement.style.cursor = fn ? 'copy' : '';
   if (!fn) hayalet(null);
 }
+export const yerNoktasi = e => yuzeyNoktasi(e); // sağ tık menüsünde "buraya yapıştır" için
 // İşaretçinin altındaki oda yüzeyi: oda içinde zemin { tur: 'zemin', x, z } ya da duvar { tur: 'duvar', duvar, a, y }
 function yuzeyNoktasi(e) {
   isin(e);
@@ -1595,16 +1665,18 @@ function bas(e) {
   if (saltOkunur) { surukle = null; return; }
   const dokun = e.pointerType === 'touch';
   if (dokun && parmak.size > 1) { surukle = null; return; } // ikinci parmak: görüş hareketi, seçim ya da taşıma yok
-  if (noktaAlici) { const n = duvarNoktasi(e); if (n) noktaAlici(n); surukle = null; return; }
+  if (noktaAlici) { surukle = { x: e.clientX, y: e.clientY, oynadi: false, id: null, esik: dokun ? 10 : 5, olcu: true }; return; } // bırakınca nokta olur; sürüklenirse görüş döner
   if (yerAlici) { surukle = { x: e.clientX, y: e.clientY, oynadi: false, id: null, esik: dokun ? 10 : 5, yer: true }; return; } // bırakınca yerleştirilir; sürüklenirse görüş döner
   const h = modulBul(e);
   surukle = { x: e.clientX, y: e.clientY, oynadi: false, id: h?.id || null, esik: dokun ? 10 : 5 }; // parmak fareden daha çok titrer
   if (!h) return;
   // Dokunmatik: seçili olmayan modül sürüklenmez. Parmak görüşü çevirir; dokunup bırakınca modül seçilir,
   // seçili modül sürüklenince taşınır. Böylece görüşü çevirirken dolaplar yanlışlıkla yerinden oynamaz.
-  if (dokun && secili !== h.id && !secimde(h.id)) { surukle.dokunSec = true; return; }
+  // Kapı, pencere ve kolon gibi oda öğelerinde aynı kural fareyle de geçerlidir: görüş çevrilirken yerlerinden oynamazlar.
   const m = proje.moduller.find(o => o.id === h.id);
   if (!m) return;
+  if ((dokun || TANIM[m.tip].sinif === 'yapi') && secili !== h.id && !secimde(h.id)) { surukle.dokunSec = true; surukle.ekle = e.shiftKey; return; }
+  if (m.kilit) { surukle.dokunSec = true; surukle.ekle = e.shiftKey; return; } // yeri kilitli: seçilir, sürüklenmez
   // Sürükleme düzlemi: duvar modülünde duvara paralel düşey düzlem, adada yatay düzlem
   const n = m.duvar === 'ada' ? new THREE.Vector3(0, 1, 0)
     : xEksenli(m.duvar) ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
@@ -1625,6 +1697,11 @@ const ZEMIN = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const duvarNormali = d => xEksenli(d) ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
 
 function oynat(e) {
+  if (noktaGez && !surukle && e.pointerType !== 'touch') {
+    cancelAnimationFrame(onizleKare);
+    onizleKare = requestAnimationFrame(() => { if (noktaGez) noktaGez(olcuNoktasiBul(e)); });
+    return;
+  }
   if (yerOnizle && !surukle && e.pointerType !== 'touch') { // yerleştirme kipinde işaretçi gezerken modülün oturacağı yer gösterilir
     cancelAnimationFrame(onizleKare);
     onizleKare = requestAnimationFrame(() => { if (yerOnizle) yerOnizle(yuzeyNoktasi(e)); });
@@ -1667,6 +1744,7 @@ function birak(e) {
   if (!surukle) return;
   const s = surukle; surukle = null;
   controls.enabled = true;
+  if (s.olcu) { if (noktaAlici && e.type === 'pointerup' && Math.hypot(e.clientX - s.x, e.clientY - s.y) < s.esik) { const n = olcuNoktasiBul(e); if (n) noktaAlici(n); } return; }
   if (s.yer) {
     if (yerAlici && e.type === 'pointerup' && Math.hypot(e.clientX - s.x, e.clientY - s.y) < s.esik) { const n = yuzeyNoktasi(e); if (n) yerAlici(n); }
     return;
@@ -1674,7 +1752,7 @@ function birak(e) {
   if (s.oynadi) cb.tasiBitti(s.id);
   else if (e.type === 'pointerup' && Math.hypot(e.clientX - s.x, e.clientY - s.y) < s.esik) {
     if (!s.id) cb.sec(null, false, yuzeyBul(e));
-    else if (s.dokunSec) cb.sec(s.id);
+    else if (s.dokunSec) cb.sec(s.id, !!s.ekle);
   }
 }
 
@@ -2052,6 +2130,24 @@ export function fotoSahne({ W = 1200, H: Histenen = 0, aksam = false, spot = tru
     if (!texNo.has(md.id)) { texNo.set(md.id, texler.length); texler.push({ w: v.w, h: v.h, d: v.d, en: md.en / 10, boy: md.boy / 10, g: md.parlak ? 1 : 0, dm: md.damar === 'y' ? 1 : md.damar === 'x' ? 2 : 0 }); }
     return 100 + texNo.get(md.id);
   };
+  // Cihaz fotoğrafı tek bir yüzü kaplar; motor dokuyu dünya ölçüsüne göre döşediğinden resim yüzün yerine göre kaydırılıp çevrilerek hazırlanır.
+  // e: parçanın dünya matrisi; b: dünya kutusu (cm). Dönen: malzeme kodu
+  const ters = new THREE.Matrix4(), fv = new THREE.Vector3();
+  const cihazFotoKod = (k, o, b) => {
+    const ust = o.userData.fotoYuz === 'ust', v = k.veri, xi = b.max.x - b.min.x, zi = b.max.z - b.min.z, ax = ust ? 1 : xi < zi ? 0 : 2; // yüzün normali: y, x ya da z
+    const a0 = (ax === 0 ? b.min.z : b.min.x) * 100, c0 = (ust ? b.min.z : b.min.y) * 100, en = (ax === 0 ? zi : xi) * 100, boy = (ust ? zi : b.max.y - b.min.y) * 100;
+    const W = Math.max(32, Math.min(700, Math.round(Math.max(v.w, v.h) * Math.min(1, en / boy)))), H = Math.max(32, Math.min(700, Math.round(Math.max(v.w, v.h) * Math.min(1, boy / en)))), d = new Uint8Array(W * H * 3), mod = t => ((t % 1) + 1) % 1;
+    ters.copy(o.matrixWorld).invert();
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const kv = (j + 0.5) / H, p = (a0 + en * mod((i + 0.5) / W - a0 / en)) / 100, q = (c0 + boy * mod((ust ? kv : 1 - kv) - c0 / boy)) / 100;
+      if (ust) fv.set(p, (b.min.y + b.max.y) / 2, q); else if (ax === 0) fv.set((b.min.x + b.max.x) / 2, q, p); else fv.set(p, q, (b.min.z + b.max.z) / 2);
+      fv.applyMatrix4(ters);
+      const x = Math.min(v.w - 1, Math.max(0, Math.floor((fv.x + 0.5) * v.w))), y = Math.min(v.h - 1, Math.max(0, Math.floor((ust ? fv.z + 0.5 : 0.5 - fv.y) * v.h))), s = (y * v.w + x) * 3, t = (j * W + i) * 3;
+      d[t] = v.d[s]; d[t + 1] = v.d[s + 1]; d[t + 2] = v.d[s + 2];
+    }
+    texler.push({ w: W, h: H, d, en, boy, g: 1, dm: 0 });
+    return 99 + texler.length;
+  };
   const bicim = [], daralma = [], egik = []; // dekor: cisim başına biçim ve koni daralması (kutularda boş kalır); eğik elipsoitlerin ek verisi
   const kbi = [], kab = [], kabNo = new Map(); // kabartmalı kapaklar: kutu başına kabartma sırası ve yön bilgisi; kabartma tabloları
   const b3 = new THREE.Box3();
@@ -2071,6 +2167,11 @@ export function fotoSahne({ W = 1200, H: Histenen = 0, aksam = false, spot = tru
     if (o.userData.ortu) return; // kabartma gölgesi örtüsü: fotoğrafta gölgeyi motor kabartmadan kendi hesaplar
     const mt = Array.isArray(o.material) ? o.material.find(x => x.userData.kab) || o.material[0] : o.material; // kabartmalı kapakta ön yüzün malzemesi
     if (!mt || !mt.color || mt.opacity === 0) return;
+    if (mt.userData.cihazFoto) {
+      b3.setFromObject(o);
+      if (mt.userData.cihazFoto.veri) ekle(b3.min.x * 100, b3.min.y * 100, b3.min.z * 100, b3.max.x * 100, b3.max.y * 100, b3.max.z * 100, 1, 1, 1, cihazFotoKod(mt.userData.cihazFoto, o, b3));
+      return;
+    }
     const plakali = mt.userData.tur === 'tezgah' && String(mt.userData.desen).startsWith('plaka:');
     const gmd = mt.userData.md || null, gkod = gmd ? fotoDokuKod(gmd) : 0; // gerçek malzeme: doku varsa kutunun rengi ton çarpanıdır
     const kod = mt === LED_MAT ? 9 : o.userData.gola && mt.userData.tur !== 'koyu' ? (mt.userData.tur === 'krom' ? 29 : 30) : gkod ? gkod : plakali ? (fotoTex ? 18 : 3) : mt.userData.parlak ? 6 : fotoKod(mt.userData.tur, gmd ? '' : mt.userData.desen);

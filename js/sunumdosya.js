@@ -28,8 +28,8 @@ export function cihazListesi(p) {
     if (m.tip === 'alt_firin') out.push('Ankastre fırın');
     if (m.tip === 'alt_solo') out.push('Solo fırın');
     if (m.tip === 'boy_firin') out.push(m.kule === 'firin' ? 'Ankastre fırın (kulede)' : m.kule === 'cift' ? 'Çift ankastre fırın (kulede)' : 'Ankastre fırın ve mikrodalga (kulede)');
-    if (m.tip === 'alt_bulasik') out.push('Bulaşık makinesi');
-    if (m.tip === 'alt_camasir') out.push('Çamaşır makinesi');
+    if (m.tip === 'alt_bulasik') out.push(m.bulTip === 'solo' ? 'Solo bulaşık makinesi' : m.bulTip === 'tam' ? 'Tam ankastre bulaşık makinesi' : 'Bulaşık makinesi');
+    if (m.tip === 'alt_camasir') out.push(m.makTip === 'kurutma' ? 'Kurutma makinesi' : 'Çamaşır makinesi');
     if (m.tip === 'boy_camasir') out.push('Çamaşır ve kurutma makinesi (kulede)');
     if (m.tip === 'alt_sarap') out.push('Şarap dolabı');
     if (m.tip === 'ust_mikro') out.push('Mikrodalga');
@@ -37,7 +37,7 @@ export function cihazListesi(p) {
     if (m.tip === 'boy_ankastre') out.push('Ankastre buzdolabı');
     if (m.tip === 'davlumbaz') out.push(`Davlumbaz: ${DAV[m.davTip] || DAV.baca}, ${m.w} mm`);
     if (m.tip === 'davlumbaz_ada') out.push(`Ada davlumbazı, ${m.w} mm`);
-    if (AGACLI.has(m.tip)) for (const o of ozelYerlesim(m).hucreler) if (o.don === 'makine') out.push('Çamaşır makinesi'); else if (o.don === 'somine') out.push('Elektrikli şömine');
+    if (AGACLI.has(m.tip)) for (const o of ozelYerlesim(m).hucreler) if (o.don === 'makine') out.push('Çamaşır makinesi'); else if (o.don === 'firin') out.push('Ankastre fırın'); else if (o.don === 'mikro') out.push('Ankastre mikrodalga'); else if (o.don === 'kahve') out.push('Ankastre kahve makinesi'); else if (o.don === 'somine') out.push('Elektrikli şömine');
     if (AGACLI.has(m.tip)) for (const { it } of modulAksesuarlari(m)) out.push('İç donanım: ' + aksAdi(it));
     if (donanimAdi(m)) out.push('İç donanım: ' + donanimAdi(m));
   }
@@ -49,7 +49,7 @@ export function cihazListesi(p) {
 
 // Bir odanın sayısal özeti
 export function odaOzeti(p) {
-  const say = s => p.moduller.filter(m => TANIM[m.tip].sinif === s && !['panel_yan', 'dolgu'].includes(m.tip)).length;
+  const say = s => p.moduller.filter(m => TANIM[m.tip].sinif === s && !['panel_yan', 'panel_yatay', 'dolgu'].includes(m.tip)).length;
   const tezgah = tezgahlar(p).reduce((t, b) => t + Math.max(b.x1 - b.x0, b.z1 - b.z0), 0);
   return { alt: say('alt'), ust: say('ust'), boy: say('boy'), tezgahM: Math.round(tezgah / 100) / 10 };
 }

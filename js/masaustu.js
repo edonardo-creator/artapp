@@ -9,6 +9,7 @@
 // Dar ekranda, telefonda ve "Sade düzen" ile "Klasik düzen"de bunların hiçbiri görünmez. Modül yüklenirken belgeye dokunmaz: sınamalar Node'da çalışır.
 import { TANIM } from './moduller.js';
 import { DUVARLAR, DUVAR_LISTE, duvarBoyu, xEksenli } from './yerlesim.js';
+import { olc, birimMetin } from './birim.js';
 import { canliCizim, modulNumaralari, adaYonleri } from './teknik.js';
 
 const $ = s => document.querySelector(s);
@@ -276,13 +277,13 @@ function listeCiz(uy) {
   if (!genisMi() || kapaliMi('liste')) { kap.innerHTML = listeHtml = ''; return; }
   const p = b.proje(), { secililer, gizli } = b.secim(), uyari = new Map(uy.map(u => [u.id, u.mesaj])), g = duvarGruplari(p);
   const adet = g.reduce((t, q) => t + q.moduller.filter(m => m.no).length, 0);
-  const html = `<div class="ml-bas"><h2>Modül listesi</h2><small>${adet} dolap</small></div><div class="ml-govde">` + (g.length ? g.map(q => {
+  const html = birimMetin(`<div class="ml-bas"><h2>Modül listesi</h2><small>${adet} dolap</small></div><div class="ml-govde">` + (g.length ? g.map(q => {
     const tasan = q.dolu > q.boy;
     return `<section><h3><span>${q.ad}</span>${q.boy ? `<em class="${tasan ? 'tasan' : ''}" title="Duvardaki alt sıranın doluluğu: ${q.dolu} / ${q.boy} mm">${tasan ? `taşma ${q.dolu - q.boy} mm` : q.dolu === q.boy ? 'dolu' : `boş ${q.boy - q.dolu} mm`}</em>` : ''}</h3>
       ${q.boy ? `<div class="cubuk${tasan ? ' tasan' : ''}"><i style="width:${Math.min(100, q.dolu / q.boy * 100)}%"></i></div>` : ''}
-      ${q.moduller.map(m => `<div class="ml-satir${secililer.has(m.id) ? ' secili' : ''}${gizli.has(m.id) ? ' kapali' : ''}${uyari.has(m.id) ? ' uyari' : ''}"><button type="button" data-ml="${m.id}" aria-pressed="${secililer.has(m.id)}" title="${kac(m.ad)} · ${m.w} × ${m.h} × ${m.d} mm${uyari.has(m.id) ? ' · ' + kac(uyari.get(m.id)) : ''}"><i>${m.no || '·'}</i><span>${kac(m.ad)}</span><em>${uyari.has(m.id) ? '⚠ ' : ''}${m.w}</em></button>
+      ${q.moduller.map(m => `<div class="ml-satir${secililer.has(m.id) ? ' secili' : ''}${gizli.has(m.id) ? ' kapali' : ''}${uyari.has(m.id) ? ' uyari' : ''}"><button type="button" data-ml="${m.id}" aria-pressed="${secililer.has(m.id)}" title="${kac(m.ad)} · ${m.w} × ${m.h} × ${m.d} mm${uyari.has(m.id) ? ' · ' + kac(uyari.get(m.id)) : ''}"><i>${m.no || '·'}</i><span>${kac(m.ad)}</span><em>${uyari.has(m.id) ? '⚠ ' : ''}${olc(m.w)}</em></button>
         <button type="button" class="ikon gozDugme${gizli.has(m.id) ? ' kapali' : ''}" data-mg="${m.id}" aria-label="${kac(m.ad)}: ${gizli.has(m.id) ? 'göster' : 'gizle'}" title="${gizli.has(m.id) ? 'Göster' : 'Çizimde gizle'}">${ikon(gizli.has(m.id) ? 'gozkapali' : 'goz')}</button></div>`).join('')}</section>`;
-  }).join('') : '<p class="ipucu">Henüz modül yok. Soldaki katalogdan bir modüle, sonra çizimde bir duvara tıklayın.</p>') + '</div>';
+  }).join('') : '<p class="ipucu">Henüz modül yok. Soldaki katalogdan bir modüle, sonra çizimde bir duvara tıklayın.</p>') + '</div>');
   if (html === listeHtml) return; // sürüklerken liste çoğu zaman değişmez
   const odak = kap.contains(document.activeElement) ? document.activeElement.closest('[data-ml]')?.dataset.ml : null, kay = kap.querySelector('.ml-govde')?.scrollTop || 0;
   kap.innerHTML = listeHtml = html;
@@ -379,7 +380,8 @@ function ikiKur() {
       if (e.button !== 0 && e.button !== 1) return;
       const r = e.button === 0 ? e.target.closest('[data-id]') : null, id = r && !b.bekliyor() ? r.dataset.id : null, m = id && b.proje().moduller.find(q => q.id === id);
       // Dokunmatik ekranda 3B'deki kural: parmak çizimi kaydırır, dokununca modül seçilir, yalnızca seçili modül sürüklenir
-      const dokunSec = id && e.pointerType === 'touch' && !b.secim().secililer.has(id) ? id : null;
+      // Kapı, pencere gibi oda öğeleri fareyle de önce seçilir; yeri kilitli modül hiç sürüklenmez
+      const dokunSec = id && (m?.kilit || ((e.pointerType === 'touch' || TANIM[m?.tip]?.sinif === 'yapi') && !b.secim().secililer.has(id))) ? id : null;
       t = { x: e.clientX, y: e.clientY, kx: o.kx, ky: o.ky, ol: o.ol, id: dokunSec ? null : id, dokunSec, ilk: m ? { x: m.x, z: m.z } : null, duvar: m?.duvar, oynadi: false, orta: e.button === 1, esik: e.pointerType === 'touch' ? 10 : 5 };
       if (t.id) { const s = b.secim(); if (e.shiftKey) b.sec(id, true); else if (!s.secililer.has(id)) b.sec(id, false); }
       if (e.button === 1) e.preventDefault();

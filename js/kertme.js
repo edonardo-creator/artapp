@@ -3,7 +3,12 @@
 import { parcalar, T, GZ } from './moduller.js';
 import { donusum, yon, kutu, kesisir, kertilirMi, engelMi, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
 
-export const KERTME_PAYI = 3; // engel ile panel arasında bırakılan montaj boşluğu (mm)
+export const KERTME_PAYI = 3; // engel ile panel arasında bırakılan montaj boşluğu (mm); kullanıcı proje ya da dolap için değiştirebilir
+// Geçerli boşluk: dolabın kendi payı, yoksa projenin payı, yoksa 3 mm. x: yanda, z: derinlikte, y: yükseklikte
+export function kertmePayi(m, proje) {
+  const g = m?.kertmePay || proje?.ayar?.kertmePay || {}, s = v => Number.isFinite(v) && v >= 0 ? Math.min(100, v) : KERTME_PAYI;
+  return { x: s(g.x), y: s(g.y), z: s(g.z) };
+}
 
 // Odadaki bir kutuyu modülün yerel eksenine çevirir
 function yerele(m, oda, k) {
@@ -27,13 +32,12 @@ function yerele(m, oda, k) {
 // Modülle kesişen kolon ve kirişler, modülün yerel ekseninde ve montaj payı eklenmiş olarak
 export function engeller(m, proje) {
   if (!kertilirMi(m)) return [];
-  const km = kutu(m, proje.oda);
+  const km = kutu(m, proje.oda), g = kertmePayi(m, proje);
   return proje.moduller
     .filter(o => engelMi(o) && kesisir(km, kutu(o, proje.oda)))
     .map(o => {
       const e = yerele(m, proje.oda, kutu(o, proje.oda));
-      return { x0: e.x0 - KERTME_PAYI, x1: e.x1 + KERTME_PAYI, y0: e.y0 - KERTME_PAYI, y1: e.y1 + KERTME_PAYI,
-        z0: e.z0 - KERTME_PAYI, z1: e.z1 + KERTME_PAYI };
+      return { x0: e.x0 - g.x, x1: e.x1 + g.x, y0: e.y0 - g.y, y1: e.y1 + g.y, z0: e.z0 - g.z, z1: e.z1 + g.z };
     });
 }
 

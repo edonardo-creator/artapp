@@ -404,7 +404,7 @@ const cikar = (liste, b0, b1) => liste.flatMap(([a0, a1]) => b1 <= a0 || b0 >= a
 export const KULLANIM_PAYI = 900;
 // Tezgah üstü kullanım alanları (mm): ocağın iki yanı, evye–ocak arası hazırlık yeri, buzdolabı ve fırın kulesinin yanındaki koyma yeri
 export const OCAK_YANI = 200, HAZIRLIK_TAM = 1500, HAZIRLIK_YAN = 600, KOYMA_YERI = 350;
-const CIHAZ_KAPAGI = { alt_bulasik: 650, alt_firin: 550, alt_solo: 550, boy_firin: 550, boy_camasir: 600 };
+const CIHAZ_KAPAGI = { alt_bulasik: 650, alt_firin: 550, alt_solo: 550, boy_firin: 550, boy_firmik: 550, boy_firtek: 550, boy_firtepsi: 550, boy_camasir: 600 };
 export function acilimAlanlari(p) {
   const { oda } = p, out = [];
   const ekle = (m, tur, lx0, lx1, lz0, lz1, y0, y1) => { if (lx1 > lx0 && lz1 > lz0) out.push({ ...yerelKutu(m, oda, lx0, lx1, lz0, lz1), y0, y1, tur, id: m.id }); };
@@ -494,7 +494,7 @@ export function dekorUret(p) {
       if (g1 - g0 <= HAZIRLIK_TAM) bos = cikar(bos, g0, g1); else { bos = cikar(bos, g0, g0 + HAZIRLIK_YAN); bos = cikar(bos, g1 - HAZIRLIK_YAN, g1); }
     }
     for (const k of kutular) {
-      if (!['buzdolabi', 'boy_firin', 'boy_ankastre'].includes(k.m.tip) || kesisir(k, b) || !kesisir(k, b, 40)) continue;
+      if (!['buzdolabi', 'boy_firin', 'boy_firmik', 'boy_firtek', 'boy_firtepsi', 'boy_mikro', 'boy_ankastre'].includes(k.m.tip) || kesisir(k, b) || !kesisir(k, b, 40)) continue;
       const lo = (xBoy ? k.x0 : k.z0) - a0, hi = (xBoy ? k.x1 : k.z1) - a0;
       if (lo >= L - 40) bos = cikar(bos, L - KOYMA_YERI, L); else if (hi <= 40) bos = cikar(bos, 0, KOYMA_YERI);
     }

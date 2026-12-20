@@ -149,7 +149,12 @@ aside h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; 
 .alan input[type=color] { width: 100%; height: 28px; padding: 2px; border: 1px solid var(--cizgi); border-radius: var(--r-k); background: var(--yuzey); cursor: pointer; }
 .renkler { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 .renkler .alan { grid-template-columns: 1fr 42px; }
-.satirDuzen { display: grid; grid-template-columns: 18px 1fr 64px 26px; gap: 5px; align-items: center; margin-bottom: 5px; }
+.satirDuzen select { min-width: 0; }
+.satirDuzen { display: grid; grid-template-columns: 14px minmax(0, 1fr) minmax(0, 1fr) 26px; gap: 4px 5px; align-items: center; margin-bottom: 10px; }
+.satirDuzen > :nth-child(2) { grid-column: 2 / 4; } /* tür: tam boy; altında adet ve yükseklik */
+.satirDuzen > :nth-child(3) { grid-area: 2 / 2; }
+.satirDuzen > :nth-child(4) { grid-area: 2 / 3; min-width: 0; }
+.satirDuzen > :nth-child(5) { grid-area: 1 / 4; }
 .satirDuzen span { color: var(--soluk); font-size: 12px; }
 .onay { display: flex; align-items: center; gap: 7px; cursor: pointer; }
 .onay.duz { padding: 7px 0; line-height: 1.4; }
@@ -247,7 +252,12 @@ body.sunum #fotoCanli, body.sunum #fotoIz, body.sunum #fotoRozet { display: none
 }
 /* Daha da darsa göz düğmesi ölçü satırına iner: çubuk fazladan bir satır kaplamaz */
 @container (max-width: 640px) { .ust-arac .g-goz { order: 5; } }
-#olcuIpucu { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); z-index: 6; background: var(--vurgu); color: var(--vurgu-yazi); padding: 6px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 500; box-shadow: var(--golge-2); pointer-events: none; }
+#olcuIpucu { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); z-index: 6; background: var(--vurgu); color: var(--vurgu-yazi); padding: 6px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 500; box-shadow: var(--golge-2); display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px); }
+#olcuIpucu button { height: 26px; min-height: 0; padding: 0 10px; flex: none; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font-size: 12px; }
+.kaydirSatir { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+.kaydirSatir button { flex: 1; min-height: 32px; }
+.kaydirSatir input { width: 70px; text-align: right; }
+.kaydirSatir em { font-style: normal; color: var(--soluk); font-size: 12px; }
 #olcuIpucu[hidden] { display: none; }
 
 .alt-bilgi { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; pointer-events: none; }
@@ -270,6 +280,8 @@ body.sunum #fotoCanli, body.sunum #fotoIz, body.sunum #fotoRozet { display: none
 #oneri > button.aktif b::before { content: "✓ "; color: var(--vurgu); }
 #oneri .not { color: var(--soluk); font-size: 11px; }
 .kart.bekliyor { border-color: var(--vurgu) !important; background: var(--vurgu-acik) !important; box-shadow: 0 0 0 2px var(--vurgu) inset; }
+#birimDugme { min-height: 28px; padding: 0 10px; font-size: 12px; border-radius: 999px; background: var(--panel); box-shadow: var(--golge-1); font-weight: 600; }
+#bitisListe small { display: block; color: var(--soluk, #66707b); }
 .alt-satir { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 #ozet { background: var(--koyu-cam); color: #fff; padding: 0 11px; height: 28px; display: flex; align-items: center; border-radius: 999px; font-size: 12px; font-variant-numeric: tabular-nums; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 #denetimAc { min-height: 28px; padding: 0 11px; font-size: 12px; border-radius: 999px; background: var(--panel); box-shadow: var(--golge-1); border-color: var(--basari-cizgi); color: var(--basari); font-weight: 600; }
@@ -758,8 +770,8 @@ body.sunum #tuval { cursor: default; }
   #olcuCiz span { display: inline; }
   #bakisSec { flex: 1; max-width: none; height: 36px; font-size: 16px; }
   #gosterimAc[aria-expanded=true] { background: var(--vurgu-acik); color: var(--vurgu); }
-  #olcuIpucu { top: 58px; pointer-events: auto; cursor: pointer; max-width: calc(100% - 16px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #olcuIpucu::after { content: "  ✕"; }
+  #olcuIpucu { top: 58px; width: max-content; max-width: calc(100% - 16px); border-radius: 16px; }
+  #olcuIpucu button { height: 34px; }
 
   /* Alt bilgi ve seçili modül çubuğu */
   #doluluk { display: none; }
@@ -913,3 +925,10 @@ img[data-ciz] { opacity: 0; } /* deseni henüz çizilmemiş kart: arkadaki düz 
 }
 @media (min-width: 1100px) and (max-width: 1750px) { html.kilavuz-acik body #alanSec, .kilavuz-acik #teknikAc span, .kilavuz-acik #gorsel span, .kilavuz-acik #projeAd { display: none !important; } }
 @media print { #kilavuzPano { display: none; } .kilavuz-acik body { padding-right: 0; } }
+
+/* Cihaz fotoğrafı: küçük resim, seçme düğmesi ve kaldırma */
+.cihazFoto { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.cihazFoto img { width: 44px; height: 44px; object-fit: contain; background: #fff; border: 1px solid var(--cizgi, #d5d5d5); border-radius: 4px; }
+.cihazFoto .dugmeGibi { flex: 1; min-height: 34px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--cizgi, #d5d5d5); border-radius: 6px; cursor: pointer; padding: 4px 8px; text-align: center; }
+.cihazFoto .dugmeGibi:hover, .cihazFoto .dugmeGibi:focus-within { border-color: currentColor; }
+.cihazFoto input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }

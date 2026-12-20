@@ -58,7 +58,7 @@ export function modulKodu(m) {
     case 'ust_buzustu': return `BDUM ${w}`;
     case 'davlumbaz': return `DVL ${w}`;
     case 'boy_kiler': return `B1K ${w}`;
-    case 'boy_firin': return 'BAFM1K1C';
+    case 'boy_firin': case 'boy_firmik': return 'BAFM1K1C';
     case 'boy_ankastre': return `BZD KK ${w}`;
     case 'panel_yan': return m.h > 1500 ? 'DK20$B' : TANIM[m.tip].sinif === 'ust' || m.y > 300 ? 'DK20$U' : 'DK20$A';
   }

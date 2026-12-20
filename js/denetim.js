@@ -75,6 +75,8 @@ export function mobilyaMaddeleri(p) {
           if (D < E.askiDerin) uyar(`iç derinlik ${Math.round(D)} mm; yan duran askı için en az ${E.askiDerin} mm gerekir. “Çekmeli askı (öne doğru)” seçin ya da dolabı derinleştirin.`);
           if (g > E.askiBoru) uyar(`askı borusu ${Math.round(g)} mm; ${E.askiBoru} mm'den uzun boru ortadan desteklenmeli ya da bölme ikiye ayrılmalı.`);
         }
+        const cb = { firin: [560, 585, 550], mikro: [560, 360, 350], kahve: [560, 440, 550] }[o.don]; // ankastre cihazın alışılmış niş ölçüsü: genişlik, yükseklik, derinlik
+        if (cb && (g < cb[0] - 0.5 || h < cb[1] - 12.5 || m.d < cb[2])) uyar(`${{ firin: 'fırın', mikro: 'mikrodalga', kahve: 'kahve makinesi' }[o.don]} bölmesi net ${Math.round(g)} × ${Math.round(h)} mm, dolap derinliği ${m.d} mm; ankastre cihaz için genelde en az ${cb[0]} × ${cb[1]} mm ve ${cb[2]} mm derinlik istenir. Cihazın montaj kılavuzuna bakın.`);
         if (o.raf && g > E.rafAcik) uyar(`raf açıklığı ${Math.round(g)} mm; ${E.rafAcik} mm'den uzun raf zamanla sarkar, araya dikme koyun.`);
         if (ac && IC_CEKMELI.has(o.don) && !ac.some(([a, b]) => o.ic.x0 >= a - 0.5 && o.ic.x1 <= b + 0.5)) uyar('çekmeli donanım sürgülü kapakların açtığı yere sığmıyor; açılırken kapağa çarpar. Bölmenin genişliğini değiştirin (açılan yerler: ' + ac.map(([a, b]) => `${Math.ceil(a)}–${Math.floor(b)}`).join(', ') + ' mm).');
       }
@@ -196,7 +198,7 @@ export function denetle(p) {
 
   // Üst dolap ile tezgah arası
   for (const u of moduller.filter(m => TANIM[m.tip].sinif === 'ust' && m.tip !== 'davlumbaz' && m.duvar !== 'ada' && !tezgahUstuMu(m))) {
-    const alt = moduller.find(m => TANIM[m.tip].sinif === 'alt' && m.duvar === u.duvar && m.x < u.x + u.w && m.x + m.w > u.x);
+    const alt = moduller.find(m => TANIM[m.tip].sinif === 'alt' && m.tip !== 'panel_yatay' && m.y < 300 && m.duvar === u.duvar && m.x < u.x + u.w && m.x + m.w > u.x);
     if (!alt) continue;
     const ara = u.y - (alt.h + TEZGAH_K);
     if (ara < 450) { ekle('uyari', `Üst dolap tezgahtan ${ara} mm yukarıda: en az 450 önerilir.`, u.id); break; }
@@ -225,7 +227,7 @@ export function denetle(p) {
   }
 
   // Tezgah yüksekliği
-  const yuk = [...new Set(moduller.filter(m => TANIM[m.tip].sinif === 'alt').map(m => m.h + TEZGAH_K))];
+  const yuk = [...new Set(moduller.filter(m => TANIM[m.tip].sinif === 'alt' && m.tip !== 'panel_yatay' && m.y < 300).map(m => m.h + TEZGAH_K))];
   if (yuk.length > 1) ekle('bilgi', `Tezgah yükseklikleri farklı: ${yuk.sort((a, b) => a - b).join(', ')} mm.`);
   else if (yuk.length && (yuk[0] < 850 || yuk[0] > 950)) ekle('uyari', `Tezgah yüksekliği ${yuk[0]} mm: genelde 850–950 arası kullanılır.`);
 

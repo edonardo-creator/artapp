@@ -6,6 +6,7 @@ import { tezgahlar, adaEkleri, egimCizgisi, egimGorunus, BAR_KOTU } from './orta
 import { taclar, tacCizgileri } from './tac.js';
 import { kertmeOlculeri } from './kertme.js';
 import { odaGorunumleri } from './odalar.js';
+import { olc, birimMetin } from './birim.js';
 
 const kac = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dolapMi = m => ['alt', 'ust', 'boy'].includes(TANIM[m.tip].sinif);
@@ -16,9 +17,9 @@ const YAZI = 'font-family="system-ui,Segoe UI,sans-serif"';
 let YK = 1, canli = false;
 const altPay = () => 14 + 78 * YK; // ölçü çizgisinin altındaki yazının çizgiye uzaklığı (YK 1 iken 92)
 const olcuYazisi = (u, x, y, dondur = '') => {
-  const sigar = u / (String(u).length * 45 * YK); // yazı iki çentiğin arasına sığıyor mu (1: tam boy sığar)
+  const yazi = olc(u), sigar = u / (String(yazi).length * 45 * YK); // yazı iki çentiğin arasına sığıyor mu (1: tam boy sığar)
   if (canli && sigar < 0.67) return ''; // üst üste binmesin; yakınlaştırınca görünür
-  return `<text x="${x}" y="${y}"${dondur} class="olcuYazi${(canli ? sigar < 1 : u < 260) ? ' dar' : ''}">${u}</text>`;
+  return `<text x="${x}" y="${y}"${dondur} class="olcuYazi${(canli ? sigar < 1 : u < 260) ? ' dar' : ''}">${yazi}</text>`;
 };
 
 // Ölçü zincirleri -------------------------------------------------------------------
@@ -55,7 +56,7 @@ export function egikNotu(m, p) {
   if (!d) return '';
   const a = Math.round(Math.min(m.h, d.h0)), b = Math.round(Math.min(m.h, d.h1)), boy = d.eksen === 'x' ? m.w : m.d;
   const aci = Math.round(Math.atan2(Math.abs(d.h1 - d.h0), boy) * 180 / Math.PI * 10) / 10;
-  return `Eğik kesim: ${d.eksen === 'x' ? `solda ${a}, sağda ${b}` : `arkada ${a}, önde ${b}`} mm; açı ${String(aci).replace('.', ',')}°`;
+  return `Eğik kesim: ${d.eksen === 'x' ? `solda ${a} mm, sağda ${b}` : `arkada ${a} mm, önde ${b}`} mm; açı ${String(aci).replace('.', ',')}°`;
 }
 const numara = (x, y, n) => n == null ? '' : `<text x="${x}" y="${y + 26 * YK}" class="no">${n}</text>`;
 
@@ -98,7 +99,7 @@ function plan(p, no) {
   if (eg) {
     const dikey = eg.x0 === eg.x1, tx = (eg.x0 + eg.x1) / 2 + (dikey ? (eg.duvar === 'sol' ? -40 : 110) : 0), ty = (eg.z0 + eg.z1) / 2 + (dikey ? 0 : (eg.duvar === 'arka' ? -40 : 110));
     s += `<line x1="${eg.x0}" y1="${eg.z0}" x2="${eg.x1}" y2="${eg.z1}" class="egim"/>`
-      + `<text x="${tx}" y="${ty}" class="egimYazi"${dikey ? ` transform="rotate(-90 ${tx} ${ty})"` : ''}>Eğimli tavan: duvarda ${eg.dusuk}, bu çizgide ${p.oda.h}</text>`;
+      + `<text x="${tx}" y="${ty}" class="egimYazi"${dikey ? ` transform="rotate(-90 ${tx} ${ty})"` : ''}>Eğimli tavan: duvarda ${olc(eg.dusuk)}, bu çizgide ${olc(p.oda.h)}</text>`;
   }
   const altKenar = d => p.moduller.filter(m => m.duvar === d && m.y === 0).flatMap(m => [m.x, m.x + m.w]);
   s += olcuYatay([0, W, ...altKenar('arka')], -200) + olcuYatay([0, W], -470);
@@ -254,7 +255,7 @@ function gorunus(p, duvar, no) {
     if (t.sinif === 'tesisat') { // işaret + kısa ad + soldan / yerden ölçüsü (merkeze göre)
       const cx = x + m.w / 2, cy = y + m.h / 2;
       s += `<rect x="${x}" y="${y}" width="${m.w}" height="${m.h}" class="tesisat"/>`
-        + `<text x="${cx}" y="${y - 22}" class="tesisatYazi">${t.kisa} ${Math.round(cx)} / ${Math.round(m.y + m.h / 2)}</text>`;
+        + `<text x="${cx}" y="${y - 22}" class="tesisatYazi">${t.kisa} ${olc(cx)} / ${olc(m.y + m.h / 2)}</text>`;
       continue;
     }
     const sinif = t.sinif === 'yapi' ? 'yapi ' + m.tip : t.sinif === 'dekor' ? 'dekor' : 'g-dolap ' + m.tip;
@@ -271,7 +272,7 @@ function gorunus(p, duvar, no) {
       continue;
     }
     s += `<rect x="${x}" y="${y}" width="${m.w}" height="${m.h}" class="${sinif}"/>`;
-    if (m.tip === 'nis') s += `<text x="${x + m.w / 2}" y="${y + m.h / 2 + 24}" class="tesisatYazi">Niş · derinlik ${Math.max(50, m.derin || 150)}</text>`;
+    if (m.tip === 'nis') s += `<text x="${x + m.w / 2}" y="${y + m.h / 2 + 24}" class="tesisatYazi">Niş · derinlik ${olc(Math.max(50, m.derin || 150))}</text>`;
     yK.push(m.y, m.y + m.h);
     if (!dolapMi(m)) continue;
     s += icDuzen(m, x, Y);
@@ -369,7 +370,7 @@ export function gorunusSvg(p, duvar) {
 // Sayfa -------------------------------------------------------------------------------------
 // Birden çok odalı projede her oda kendi sayfalarıyla, oda adı başlıkta yazılı olarak art arda gelir
 export function teknikSayfa(p) {
-  return odaGorunumleri(p).map(g => odaSayfalari(g.proje, g.ad)).join('');
+  return birimMetin(odaGorunumleri(p).map(g => odaSayfalari(g.proje, g.ad)).join(''));
 }
 
 function odaSayfalari(p, odaAdi) {
@@ -394,7 +395,7 @@ function odaSayfalari(p, odaAdi) {
         const L = duvarBoyu(m.duvar, p.oda), cx = m.x + m.w / 2;
         // duvara içeriden bakınca soldan ölçü (görünüş çizimiyle aynı yön)
         const soldan = m.duvar === 'sol' || m.duvar === 'on' ? L - cx : cx;
-        return `<tr><td>${TANIM[m.tip].kisa}</td><td>${kac(TANIM[m.tip].ad)}</td><td>${DUVARLAR[m.duvar]}</td><td>${Math.round(soldan)}</td><td>${Math.round(m.y + m.h / 2)}</td></tr>`;
+        return `<tr><td>${TANIM[m.tip].kisa}</td><td>${kac(TANIM[m.tip].ad)}</td><td>${DUVARLAR[m.duvar]}</td><td>${olc(soldan)}</td><td>${olc(m.y + m.h / 2)}</td></tr>`;
       }).join('') + `</tbody></table><p class="aciklama">Ölçüler noktanın merkezine, duvara oda içinden bakışa göredir. Görünüş çizimlerinde “işaret soldan / yerden” olarak yazar.</p></section>`;
   }
   for (const a of adaGorunusleri(p, no)) {
@@ -406,8 +407,8 @@ function odaSayfalari(p, odaAdi) {
   }
   h += `<section class="sayfa">${baslik('Modül listesi')}<table><thead><tr><th>No</th><th>Modül</th><th>Yer</th><th>Konum</th><th>Genişlik</th><th>Yükseklik</th><th>Derinlik</th><th>Not</th></tr></thead><tbody>`;
   for (const m of sirali) {
-    const konum = m.duvar === 'ada' ? `${m.x} / ${m.z}` : m.x;
-    h += `<tr><td>${no[m.id]}</td><td>${kac(TANIM[m.tip].ad)}</td><td>${DUVARLAR[m.duvar]}</td><td>${konum}</td><td>${m.w}</td><td>${m.h}</td><td>${m.d}</td><td>${[egikNotu(m, p), donanimAdi(m) ? 'İç donanım: ' + kac(donanimAdi(m)) : '', kac(m.not || ''), ...kertmeOlculeri(m, p).map(k => 'Kertme: ' + k.metin)].filter(Boolean).join('<br>')}</td></tr>`;
+    const konum = m.duvar === 'ada' ? `${olc(m.x)} / ${olc(m.z)}` : olc(m.x);
+    h += `<tr><td>${no[m.id]}</td><td>${kac(TANIM[m.tip].ad)}</td><td>${DUVARLAR[m.duvar]}</td><td>${konum}</td><td>${olc(m.w)}</td><td>${olc(m.h)}</td><td>${olc(m.d)}</td><td>${[egikNotu(m, p), donanimAdi(m) ? 'İç donanım: ' + kac(donanimAdi(m)) : '', kac(m.not || ''), ...kertmeOlculeri(m, p).map(k => 'Kertme: ' + k.metin)].filter(Boolean).join('<br>')}</td></tr>`;
   }
   return h + `</tbody></table><p class="aciklama">${sirali.length} modül. Konum: duvar boyunca köşeden uzaklık (mm); adada soldan / arkadan.</p></section>`;
 }

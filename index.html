@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '20.12.2026 16:54';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '20.12.2026 21:47';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
@@ -161,6 +161,7 @@
         <div class="hizli">
           <button id="doldur" title="Seçili duvarda boş kalan yerlere standart alt ve üst dolap yerleştirir">Boş yerleri doldur</button>
           <button id="bitis" title="Açıkta kalan sıra uçlarına yan panel, duvarla arada kalan dar boşluklara dolgu ekler">Bitiş parçaları</button>
+          <button type="button" data-tac-ac="1" title="Üst ve boy dolapların üstünde dönen taç (korniş) kataloğu">Taç ekle…</button>
           <button id="spotDiz" title="Tavana yaklaşık 1,3 m aralıkla spot yerleştirir; eski spotların yerine geçer">Tavana spot diz</button>
           <button id="genelHiza" title="Üst ve boy dolapların üst kenarını tek hatta toplar, davlumbazı oraya uzatır, buzdolabının üstünü dolapla kapatır. Yükseklik: Atölye standartları › Genel yükseklik">Yüksekliğe hizala</button>
           <button id="tavan" title="Üst ve boy dolapların üstünü tavana kadar tepe dolabıyla kapatır">Tavana tamamla</button>
@@ -250,7 +251,7 @@
         <div id="uyarilar" hidden></div>
         <div id="doluluk"></div>
         <div id="denetim" hidden></div>
-        <div class="alt-satir"><div id="ozet"></div><button id="denetimAc" aria-controls="denetim">Denetim</button></div>
+        <div class="alt-satir"><div id="ozet"></div><button id="birimDugme" title="Ölçü birimini değiştirir: milimetre ya da santimetre" aria-label="Ölçü birimi">mm</button><button id="denetimAc" aria-controls="denetim">Denetim</button></div>
       </div>
     </section>
 
@@ -335,6 +336,15 @@
       <p class="ipucu kisa"><b>Düzen.</b> Masaüstü düzeni geniş ekran içindir: menü çubuğu, 3B çizimin altında ya da yanında canlı plan ve duvar görünüşü, büyütülebilen çizimler, modül listesi ve çizimi örtmeden yanda açılan kataloglar. Küçük ekranda ve telefonda kendiliğinden sade düzene döner. Sade düzende yalnızca iki panel ve çizim vardır; klasik düzen en eski görünümdür.</p>
       <div class="secici" id="duzenListe"></div>
       <div class="dugmeler"><button value="kapat">Kapat</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="bitisPencere">
+    <form method="dialog">
+      <h2>Bitiş parçaları (harici yan, dolgu)</h2>
+      <p class="ipucu">Eklenmesini istemediğinizin işaretini kaldırın. Eklendikten sonra her panelin ölçüsü ayrıca değiştirilebilir.</p>
+      <div id="bitisListe"></div>
+      <div class="dugmeler"><button value="ekle" class="ana">İşaretlileri ekle</button><button value="kapat">Vazgeç</button></div>
     </form>
   </dialog>
 

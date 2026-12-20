@@ -118,6 +118,9 @@ export function modulKesimi(m, p) {
   if (ps.some(q => q.devrik)) ozel.push('Devrik ayakkabılık: gözler mekanizmayla hazır gelir, listede yok; gövde derinliğini mekanizmanın ölçüsüyle karşılaştırın');
   if (LAVABOLAR[m.lavabo]) ozel.push(`${LAVABOLAR[m.lavabo][0]}${LAVABOLAR[m.lavabo][2] ? ' ve tezgahı' : ''} hazır alınır; arkalıkta su ve gider deliği yerinde açılır`);
   if (AGACLI.has(m.tip) && ozelYerlesim(m).hucreler.some(o => o.don === 'makine')) ozel.push('Çamaşır makinesi bölmesi: arkalıkta su, gider ve priz için açıklık bırakın; makinenin ağırlığı alt tablada kalmasın, ortaya da ayak koyun');
+  if (AGACLI.has(m.tip) && ozelYerlesim(m).hucreler.some(o => ['firin', 'mikro', 'kahve'].includes(o.don))) ozel.push('Ankastre cihaz bölmesi: arkalıkta havalandırma ve priz için açıklık bırakın; bölmenin net ölçüsünü cihazın montaj kılavuzuyla karşılaştırmadan kesmeyin');
+  if (ps.some(q => q.katli)) ozel.push('Katlanır kalkar kapak: iki parça arasındaki orta menteşelerin ve mekanizmanın delikleri föyde yoktur, alınan mekanizmanın şablonuyla açılır');
+  if (m.tip === 'alt_sise' && m.siseTip === 'cek') ozel.push('Çekmeli şişelik hazır alınır; kapak mekanizmanın önüne, kendi bağlantı parçasıyla takılır');
   if (m.tip === 'tv_panel') {
     const pr = ps.filter(q => q.ad === 'TV paneli'), kg = Math.max(0, ...pr.map(q => q.sx * q.sy * q.sz / 1e9 * 720));
     ozel.push(`TV paneli: altlık çıtaları duvara dübellenir, panel önden takılır; en ağır parça yaklaşık ${Math.round(kg)} kg. Televizyon askısı panele değil, duvara ulaşan vidayla bağlanır`);

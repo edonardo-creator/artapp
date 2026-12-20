@@ -88,9 +88,9 @@ export function kesisir(a, b) {
 
 // Kertme: sade dolaplar kolon ve kirişle üst üste gelebilir, gövdeleri kertilir (kertme.js).
 // Cihazlı modüller (fırın, bulaşık makinesi, buzdolabı, davlumbaz) kertilemez.
-const KERTILMEZ = new Set(['alt_firin', 'alt_bulasik', 'alt_ocak', 'alt_evye', 'boy_firin', 'buzdolabi', 'boy_ankastre', 'davlumbaz', 'davlumbaz_ada', 'ust_mikro', 'alt_camasir', 'alt_sarap', 'alt_solo', 'boy_camasir']);
+const KERTILMEZ = new Set(['alt_firin', 'alt_bulasik', 'alt_ocak', 'alt_evye', 'boy_firin', 'boy_firmik', 'boy_firtek', 'boy_firtepsi', 'boy_mikro', 'buzdolabi', 'boy_ankastre', 'davlumbaz', 'davlumbaz_ada', 'ust_mikro', 'alt_camasir', 'alt_sarap', 'alt_solo', 'boy_camasir']);
 export const engelMi = m => m.tip === 'kolon' || m.tip === 'kiris';
-export const kertilirMi = m => /^(alt|ust(?!_tz)|boy)_/.test(m.tip) && !KERTILMEZ.has(m.tip);
+export const kertilirMi = m => /^(alt|ust(?!_tz)|boy)_|^panel_yatay$/.test(m.tip) && !KERTILMEZ.has(m.tip) && !m.kertmeYok; // kertmeYok: kullanıcı bu dolapta kertik istemiyor
 // TV arka paneli duvar kaplaması gibidir: aynı duvardaki dolap, raf ve televizyon onun önünde durabilir (çakışma sayılmaz)
 export const panelCifti = (a, b) => a.duvar === b.duvar && a.duvar !== 'ada' && (a.tip === 'tv_panel') !== (b.tip === 'tv_panel') && [a, b].every(m => ['alt', 'ust', 'boy', 'dekor'].includes(TANIM[m.tip].sinif));
 const kertmeCifti = (a, b) => (engelMi(a) && kertilirMi(b)) || (engelMi(b) && kertilirMi(a));
@@ -186,7 +186,9 @@ export function bosAraliklar(duvar, proje, sonda) {
 
 // Bitiş parçaları: dolap sırasının açıkta kalan ucuna yan panel, dolap ile duvar (ya da komşu) arasındaki
 // 150 mm'ye kadar boşluğa dolgu ekler. Eklenecek modülleri döndürür.
-export function bitisParcalari(proje, yeniModul) {
+// sec: { kalin: panel kalınlığı, derin: (gövde derinliği) => panel derinliği, bilgi: her parçanın yerini alan dizi }
+export function bitisParcalari(proje, yeniModul, sec = {}) {
+  const PK = sec.kalin || 18, PD = sec.derin || (d => d + KAPAK_K);
   const { moduller } = proje, out = [];
   const HARIC = new Set(['buzdolabi', 'alt_kavis', 'ust_kavis', 'ust_kavis_acik', 'alt_uc', 'ust_uc', 'davlumbaz', 'davlumbaz_ada', 'alt_tv', 'alt_banyo', 'ust_ayna', 'gar_ust']);
   for (const duvar of ['arka', 'sol', 'sag', 'on']) {
@@ -199,12 +201,14 @@ export function bitisParcalari(proje, yeniModul) {
       for (const [a, b] of bosAraliklar(duvar, proje, sonda)) {
         const L = b - a;
         const solK = sira.find(m => Math.abs(m.x + m.w - a) < 2), sagK = sira.find(m => Math.abs(m.x - b) < 2);
-        const ekle = (tip, x, w, kom) => out.push({ ...yeniModul(tip), duvar, x: Math.round(x), w: Math.round(w), y: kom.y, h: kom.h,
-          d: tip === 'dolgu' ? kom.d : kom.d + KAPAK_K, kulp: 'yok', kapakRenk: kom.kapakRenk });
-        if (L >= 5 && L <= 150 && (solK || sagK)) ekle('dolgu', a, L, solK || sagK);
+        const ekle = (tip, x, w, kom, uc) => {
+          out.push({ ...yeniModul(tip), duvar, x: Math.round(x), w: Math.round(w), y: kom.y, h: kom.h, d: tip === 'dolgu' ? kom.d : PD(kom.d), kulp: 'yok', kapakRenk: kom.kapakRenk });
+          sec.bilgi?.push({ uc, ad: [duvar, ust, kom.id, uc].join('|') }); // uc: komşu dolabın başında mı sonunda mı
+        };
+        if (L >= 5 && L <= 150 && (solK || sagK)) ekle('dolgu', a, L, solK || sagK, solK ? 'son' : 'bas');
         else if (L > 150) {
-          if (solK) ekle('panel_yan', a, 18, solK);
-          if (sagK && L > 200) ekle('panel_yan', b - 18, 18, sagK);
+          if (solK) ekle('panel_yan', a, PK, solK, 'son');
+          if (sagK && L > 200) ekle('panel_yan', b - PK, PK, sagK, 'bas');
         }
       }
     }
@@ -250,7 +254,7 @@ export function yukseklikHizala(proje, yeniModul, hat, yalniz = null) {
       // üstünde zaten bir dolap varsa onu hizala, yoksa yenisini ekle
       const ust = moduller.find(o => o.id !== m.id && o.duvar === m.duvar && TANIM[o.tip].sinif === 'ust' && o.y >= m.h - 20 && o.y < hat
         && (m.duvar === 'ada' ? Math.abs(o.x - m.x) < 5 && Math.abs((o.z || 0) - (m.z || 0)) < 5 : o.x < m.x + m.w - 5 && o.x + o.w > m.x + 5));
-      if (ust) { if (ust.y !== m.h || ust.h !== bosluk) degisen.push({ id: ust.id, y: m.h, h: bosluk }); }
+      if (ust) { const y = ust.y > m.h && ust.y <= m.h + 40 ? ust.y : m.h; if (ust.y !== y || ust.h !== hat - y) degisen.push({ id: ust.id, y, h: hat - y }); } // 40 mm'ye kadar hava payı korunur
       else eklenen.push({ ...yeniModul('ust_buzustu'), duvar: m.duvar, x: m.x, z: m.z, rot: m.rot, w: m.w, d: Math.min(m.d, 600), y: m.h, h: bosluk,
         kapak: m.w >= 600 ? 2 : 1, kulp: m.kulp || 'cubuk' });
       continue;
@@ -358,7 +362,7 @@ export function uyarilar(proje) {
       }
     }
     // Asma tavan duvar kenarlarında 150 mm düşüktür; duvardaki dolap bunun altına sığmalı
-    if (proje.ayar?.asmaTavan && m.duvar !== 'ada' && /^(alt|ust|boy)_|^buzdolabi$|^panel_yan$/.test(m.tip) && m.y + m.h > oda.h - 150 + EPS) {
+    if (proje.ayar?.asmaTavan && m.duvar !== 'ada' && /^(alt|ust|boy)_|^buzdolabi$|^panel_ya/.test(m.tip) && m.y + m.h > oda.h - 150 + EPS) {
       out.push({ id: m.id, mesaj: 'asma tavana sığmıyor' });
     }
     // Priz ve anahtar dolabın arkasında kalmamalı

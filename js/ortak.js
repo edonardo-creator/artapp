@@ -52,7 +52,7 @@ export const parcaTabanRengi = (p, m, r) => p.renk || tabanRenk(p, m, r);
 function tabanRenk(p, m, r) {
   switch (p.mat) {
     case 'govde': return m.govdeRenk || r.govde;
-    case 'kapak': return m.kapakRenk || (TANIM[m.tip].sinif === 'ust' || ((m.tip === 'panel_yan' || m.tip === 'dolgu') && m.y > 0) ? r.ustKapak : r.kapak);
+    case 'kapak': return m.kapakRenk || (TANIM[m.tip].sinif === 'ust' || (['panel_yan', 'panel_yatay', 'dolgu'].includes(m.tip) && m.y > 0) ? r.ustKapak : r.kapak);
     case 'baza': return r.baza;
     case 'duvar': return r.duvar;
     case 'tezgah': return r.tezgah;
@@ -78,19 +78,32 @@ export function tezgahlar(p) {
   };
   const dMax = k => Math.max(...k.uyeler.map(m => m.d)) + TEZGAH_TASMA;
   const arka = grupla(altlar.filter(m => m.duvar === 'arka'), m => m.x, m => m.x + m.w, m => m.h);
-  for (const k of arka) out.push({ x0: k.bas, x1: k.son, z0: 0, z1: dMax(k), y: k.anahtar });
+  // Köşe: arka koşu köşeye kadar uzanıyorsa köşe onundur. Uzanmıyorsa köşe yan duvardaki koşunundur (köşe dolabı yan duvardadır);
+  // arka koşu o zaman yan tezgahın önünde biter. Böylece köşenin tezgahı ne boş kalır ne iki kez çizilir.
+  const yanlar = ['sol', 'sag'].map(yan => [yan, grupla(altlar.filter(m => m.duvar === yan), m => m.x, m => m.x + m.w, m => m.h)]);
+  for (const k of arka) {
+    k.x0 = k.bas; k.x1 = k.son;
+    for (const [yan, l] of yanlar) for (const s of l) {
+      const d = dMax(s), uzak = yan === 'sol' ? k.bas : oda.w - k.son;
+      if (s.anahtar !== k.anahtar || uzak < 2 || uzak >= d || s.bas >= dMax(k) - TEZGAH_TASMA) continue;
+      s.kose = true;
+      if (s.bas < 2) { if (yan === 'sol') k.x0 = Math.max(k.x0, Math.min(d, k.son)); else k.x1 = Math.min(k.x1, Math.max(oda.w - d, k.bas)); }
+      else s.kose = false;
+    }
+    if (k.x1 - k.x0 >= 1) out.push({ x0: k.x0, x1: k.x1, z0: 0, z1: dMax(k), y: k.anahtar });
+  }
   for (const k of grupla(altlar.filter(m => m.duvar === 'on'), m => m.x, m => m.x + m.w, m => m.h)) {
     out.push({ x0: k.bas, x1: k.son, z0: oda.d - dMax(k), z1: oda.d, y: k.anahtar });
   }
-  for (const yan of ['sol', 'sag']) {
-    for (const k of grupla(altlar.filter(m => m.duvar === yan), m => m.x, m => m.x + m.w, m => m.h)) {
+  for (const [yan, kosular] of yanlar) {
+    for (const k of kosular) {
       const d = dMax(k);
       // Köşede arka tezgahla üst üste binmesin
       let bas = k.bas;
       for (const a of arka) {
         const kosede = yan === 'sol' ? a.bas < d : a.son > oda.w - d;
         const ad = dMax(a);
-        if (kosede && a.anahtar === k.anahtar && bas < ad) bas = Math.min(ad, k.son);
+        if (kosede && !k.kose && a.anahtar === k.anahtar && bas < ad) bas = Math.min(ad, k.son);
       }
       if (k.son - bas < 1) continue;
       out.push(yan === 'sol'

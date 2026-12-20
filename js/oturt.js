@@ -23,7 +23,7 @@ const duvarTipi = m => m.tip === 'tv' || (TANIM[m.tip].sinif === 'ust' && m.tip 
 const duvarAdi = d => DUVARLAR[d] || d;
 const sinirla = (v, az, cok) => Math.min(Math.max(v, az), Math.max(az, cok));
 const ALANLAR = ['duvar', 'x', 'z', 'rot', 'y', 'w', 'h', 'kapak', 'egikKes', 'korYon'];
-const koseTipi = m => /_lkose$/.test(m.tip) || m.tip === 'alt_kose'; // yeri odanın köşesidir
+const koseTipi = m => /_lkose$/.test(m.tip) || m.tip === 'alt_kose' || m.tip === 'ust_kose'; // yeri odanın köşesidir
 const kavisTipi = m => /kavis|_uc$/.test(m.tip);                       // yeri dolap sırasının açık ucudur
 // Modülün (önüne bakınca) hangi yanı duvarın sonuna, büyük koordinata bakar: sol ve ön duvarda sol yanı, arka ve sağ duvarda sağ yanı
 const sonYan = d => d === 'sol' || d === 'on' ? 'sol' : 'sag';
