@@ -188,7 +188,7 @@ export function bosAraliklar(duvar, proje, sonda) {
 // 150 mm'ye kadar boşluğa dolgu ekler. Eklenecek modülleri döndürür.
 export function bitisParcalari(proje, yeniModul) {
   const { moduller } = proje, out = [];
-  const HARIC = new Set(['buzdolabi', 'alt_kavis', 'ust_kavis', 'ust_kavis_acik', 'davlumbaz', 'davlumbaz_ada', 'alt_tv', 'alt_banyo', 'ust_ayna', 'gar_ust']);
+  const HARIC = new Set(['buzdolabi', 'alt_kavis', 'ust_kavis', 'ust_kavis_acik', 'alt_uc', 'ust_uc', 'davlumbaz', 'davlumbaz_ada', 'alt_tv', 'alt_banyo', 'ust_ayna', 'gar_ust']);
   for (const duvar of ['arka', 'sol', 'sag', 'on']) {
     for (const ust of [false, true]) {
       const sira = moduller.filter(m => m.duvar === duvar && /^(alt|ust|boy|gar)_|^ves_(port|mont)$/.test(m.tip) && !HARIC.has(m.tip)

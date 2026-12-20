@@ -6,13 +6,15 @@ import { yukseklikHizala, hizalamayiUygula } from './yerlesim.js';
 
 export const YERLESIMLER = {
   duz: 'Düz (tek duvar)', l: 'L mutfak', u: 'U mutfak', paralel: 'Paralel (karşılıklı)',
-  gardirop: 'Gardırop', vestiyer: 'Vestiyer', banyo: 'Banyo', tvunite: 'TV ünitesi', bos: 'Boş oda',
+  gardirop: 'Gardırop', vestiyer: 'Vestiyer', banyo: 'Banyo', tvunite: 'TV ünitesi', calisma: 'Çalışma odası', genc: 'Genç odası', bos: 'Boş oda',
 };
 // Mutfak dışındaki yerleşimlerin düzen seçenekleri (ilki varsayılan)
 export const DUZENLER = {
   gardirop: { kapakli: 'Kapaklı', surgu: 'Sürgülü', kose: 'Köşeli (L)' },
   vestiyer: { dolapli: 'Portmanto (dolap, askılık, oturak)', oturak: 'Oturak ve askılık paneli' },
   banyo: { etajer: 'Etajerli lavabo', canak: 'Tezgah üstü çanak lavabo', cift: 'Çift lavabo', makine: 'Lavabo ve çamaşır makinesi dolabı' },
+  calisma: { masa: 'Masa, kitaplık ve yazıcı dolabı', duvar: 'Boydan masa, iki yanda kitaplık' },
+  genc: { tek: 'Yatak, masa ve gardırop', iki: 'İki yataklı (kardeş odası)' },
   tvunite: { asma: 'Asma dolap ve çıtalı panel', yerde: 'Yere oturan dolap ve raflar', duvar: 'Duvar ünitesi (boy dolaplar ve üst dolap)', somine: 'Şömineli, düz panelli' },
 };
 const MUTFAK = new Set(['duz', 'l', 'u', 'paralel']);
@@ -234,6 +236,53 @@ export function mutfakOlustur(sec, p) {
       if (duzen === 'somine') e('tv_panel', 'arka', x, { w, y: ust, h: ph, kapakRenk: PANEL_RENK });
       ekran(x, w, ust);
       if (duzen === 'yerde' && x >= 600) for (const rx of [x - 560, x + w + 20]) for (const y of [1150, 1550]) e('tv_raf', 'arka', rx, { w: 540, y });
+      break;
+    }
+    case 'calisma': { // arka duvar: masa ve üstünde kitaplık; yer varsa yanlarında boy kitaplık ve yazıcı dolabı
+      const H = Math.min(2100, p.oda.h - 50), on10 = v => Math.round(v / 10) * 10, raf = (x, w) => e('gen_ust', 'arka', x, { w, h: H - 750 < 900 ? H - 750 : 900 });
+      let duvar = sec.duzen === 'duvar';
+      if (duvar && W < 2600) { duvar = false; notlar.push('Boydan düzen için duvar dar (en az 2600 mm); tek kitaplıklı düzen kuruldu.'); }
+      if (duvar) {
+        const w = Math.min(2400, W - 1600), x = on10((W - w - 1600) / 2);
+        e('gen_boy', 'arka', x, { h: H }); e('gen_boy', 'arka', x + 800 + w, { h: H });
+        e('gen_masa', 'arka', x + 800, { w, keson: w >= 1700 ? 'iki' : 'sag' });
+        if (w > 1500) { raf(x + 800, on10(w / 2)); raf(x + 800 + on10(w / 2), w - on10(w / 2)); } else raf(x + 800, w);
+        e('sandalye', 'ada', x + 800 + w / 2 - 225 - (w >= 1700 ? 0 : 225), { z: 660, rot: 2 });
+        break;
+      }
+      const boy = W >= 2600 ? 800 : 0, yaz = W >= 1800 ? 600 : 0, w = Math.max(900, Math.min(1600, W - boy - yaz)), x = on10(Math.max(0, W - boy - yaz - w) / 2);
+      if (boy) e('gen_boy', 'arka', x, { h: H });
+      e('gen_masa', 'arka', x + boy, { w, keson: yaz ? 'sol' : 'sag' });
+      raf(x + boy, w);
+      if (yaz) e('gen_yazici', 'arka', x + boy + w);
+      e('sandalye', 'ada', x + boy + w / 2 - 225 + (yaz ? 225 : -225), { z: 660, rot: 2 });
+      break;
+    }
+    case 'genc': { // yataklar baş ucu arka duvarda; masa yanında, gardırop duvarın öbür ucunda ya da yan duvarda
+      const h = Math.min(2200, p.oda.h), masa = (x, w) => {
+        e('gen_masa', 'arka', x, { w, keson: 'sag' }); e('gen_ust', 'arka', x, { w });
+        e('sandalye', 'ada', x + (w - 450) / 2 - 225, { z: 660, rot: 2 });
+      };
+      const derin = D >= 2550, yanda = !derin && W >= 2550 && D >= 2250; // sığ odada yatak başını yan duvara verir, ön tarafta durur
+      let iki = sec.duzen === 'iki';
+      if (iki && !derin) { iki = false; notlar.push('İki yatak için oda sığ (yan duvar en az 2550 mm); tek yataklı düzen kuruldu.'); }
+      if (iki && W < 2300) { iki = false; notlar.push('İki yatak için duvar dar (en az 2300 mm); tek yataklı düzen kuruldu.'); }
+      if (derin) e('gen_yatak', 'arka', 0); else if (yanda) e('gen_yatak', 'sol', D - 900); else notlar.push('Yatak odaya sığmadı (90 × 192 cm ve önünde 60 cm geçiş gerekir).');
+      if (iki) {
+        e('gen_yatak', 'arka', W - 900);
+        if (W >= 3200) { const w = Math.min(1600, W - 2100); masa(Math.round((W - w) / 2), w); }
+        else { e('gen_komodin', 'arka', Math.round((W - 450) / 2)); notlar.push('İki yatağın arasına masa sığmadı; komodin kondu.'); }
+        if (D >= 3250) { const w = Math.min(1200, W - 1000); e('gar_cekmece', 'on', Math.round((W - w) / 2), { w, h }); } // karşı duvarda; yatakla arada geçiş kalır
+        else notlar.push('Gardırop için yer kalmadı (yan duvar en az 3250 mm olmalı).');
+        break;
+      }
+      let x = derin ? 900 : 0;
+      if (derin && W >= 1350) { e('gen_komodin', 'arka', x); x += 450; }
+      const arkada = W - x - 900 >= 1100, gar = arkada ? Math.min(1200, W - x - 1100) : 0, mw = Math.min(1600, W - x - gar - 50);
+      if (mw >= 900) masa(x + 50 + (arkada ? Math.max(0, Math.floor((W - x - gar - 50 - mw) / 2)) : 0), mw); else notlar.push('Çalışma masası için yer kalmadı.');
+      if (arkada) e('gar_cekmece', 'arka', W - gar, { w: gar, h });
+      else if (W >= 2300 && D >= 2300) e('gar_cekmece', 'sag', 1400, { w: Math.min(1200, D - 1400), h });
+      else notlar.push('Gardırop için yer kalmadı.');
       break;
     }
     case 'banyo': { // lavabolu dolap, üstünde aynalı dolap, yanında dar boy dolap

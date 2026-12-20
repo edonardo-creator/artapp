@@ -24,7 +24,7 @@ const duvarAdi = d => DUVARLAR[d] || d;
 const sinirla = (v, az, cok) => Math.min(Math.max(v, az), Math.max(az, cok));
 const ALANLAR = ['duvar', 'x', 'z', 'rot', 'y', 'w', 'h', 'kapak', 'egikKes', 'korYon'];
 const koseTipi = m => /_lkose$/.test(m.tip) || m.tip === 'alt_kose'; // yeri odanın köşesidir
-const kavisTipi = m => m.tip.includes('kavis');                       // yeri dolap sırasının açık ucudur
+const kavisTipi = m => /kavis|_uc$/.test(m.tip);                       // yeri dolap sırasının açık ucudur
 // Modülün (önüne bakınca) hangi yanı duvarın sonuna, büyük koordinata bakar: sol ve ön duvarda sol yanı, arka ve sağ duvarda sağ yanı
 const sonYan = d => d === 'sol' || d === 'on' ? 'sol' : 'sag';
 const ters = y => y === 'sol' ? 'sag' : 'sol';
@@ -239,6 +239,18 @@ export function oturt(proje, m, nokta) {
   return { hedef, secenekler: [{ ad: 'Tıklanan yere', aciklama: 'başka bir modülle çakışıyor', deg: ozet(aday) }], durum: 'Tıklanan yer dolu; öğe yine de kondu, çizimde uyarı görünür.', mesaj: '' };
 }
 
+// Duvardaki tezgahın üstüne dolap konabilecek bölümleri: evye ve ocağın üstü ile ocağın iki yanındaki OCAK_PAYI kadar yer sayılmaz. Dönen: [[a, b]]
+export function bosTezgah(proje, duvar) {
+  const ocak = o => ['alt_ocak', 'alt_firin'].includes(o.tip) && o.ocakTip !== 'yok', l = proje.moduller.filter(o => o.duvar === duvar && TANIM[o.tip].tezgah).sort((p, q) => p.x - q.x), kosu = [];
+  for (const o of l) {
+    if (o.tip === 'alt_evye' || ocak(o)) continue;
+    const s = kosu[kosu.length - 1], komsu = l.filter(ocak), a = Math.max(o.x, ...komsu.filter(q => q.x < o.x).map(q => q.x + q.w + OCAK_PAYI)), b = Math.min(o.x + o.w, ...komsu.filter(q => q.x > o.x).map(q => q.x - OCAK_PAYI));
+    if (b - a < 1) continue;
+    if (s && Math.abs(s[1] - a) < 2) s[1] = b; else kosu.push([a, b]);
+  }
+  return kosu;
+}
+
 // "Boş yere koy": duvarda baştan ilk uygun yer. Tıklamadaki kuralların aynısı gözetilir (pencere önü, kapı önü ve açılma alanı, kolon, kiriş, tavan);
 // kertme yapılmaz, genişlik değişmez, yükseklik yalnızca tavan için kısalır. Köşe modülü ilk boş köşeye konur.
 // Dönen: modüle yazılacak alanlar; uygun yer yoksa null.
@@ -248,13 +260,7 @@ export function bosaOturt(proje, m, duvar) {
   const boy = duvarBoyu(duvar, proje.oda);
   if (tezgahUstuMu(m)) { // önce altında tezgah olan yer: evye ve ocağın üstü ile ocağın yanı atlanır
     m = { ...m, ...tezgahaOturt(m, proje.moduller, duvar, null) };
-    const ocak = o => ['alt_ocak', 'alt_firin'].includes(o.tip) && o.ocakTip !== 'yok', l = proje.moduller.filter(o => o.duvar === duvar && TANIM[o.tip].tezgah).sort((p, q) => p.x - q.x), kosu = [];
-    for (const o of l) {
-      if (o.tip === 'alt_evye' || ocak(o)) continue;
-      const s = kosu[kosu.length - 1], komsu = l.filter(ocak), a = Math.max(o.x, ...komsu.filter(q => q.x < o.x).map(q => q.x + q.w + OCAK_PAYI)), b = Math.min(o.x + o.w, ...komsu.filter(q => q.x > o.x).map(q => q.x - OCAK_PAYI));
-      if (b - a < 1) continue;
-      if (s && Math.abs(s[1] - a) < 2) s[1] = b; else kosu.push([a, b]);
-    }
+    const kosu = bosTezgah(proje, duvar);
     for (const g of bosluklar(seritEngelleri(proje, { ...m, duvar, x: 0 }), boy)) for (const [a, b] of kosu) {
       const p0 = Math.max(g.g0, Math.ceil(a)), p1 = Math.min(g.g1, Math.floor(b));
       if (p1 - p0 < m.w) continue;

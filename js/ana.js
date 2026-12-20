@@ -32,7 +32,7 @@ import { rehberBaslat, rehberGerekirse } from './rehber.js';
 import { odaListesi, odaSec, odaEkle, odaSil, odaAdlandir, odaGorunumleri, odaKopyala, modulleriTasi } from './odalar.js';
 import { sunumDosyasi } from './sunumdosya.js';
 import { cakismalariGider, giderOzeti } from './duzelt.js';
-import { akilliPlanla } from './planla.js';
+import { akilliPlanla, tezgahUstuKur } from './planla.js';
 import { kesimSayfa, kesimCsv } from './kesim.js';
 import { kesimPlaniSayfa, kesimPlani } from './kesimplan.js';
 import { oturt, secenekUygula, bosaOturt, tasimaOnerileri } from './oturt.js';
@@ -522,6 +522,7 @@ function sihirbazDuzen() { // gardırop, vestiyer ve banyoda düzen seçimi; ada
   el.innerHTML = Object.entries(s || {}).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
   el.closest('label').hidden = !s;
   d.querySelector('[name=ada]').closest('label').hidden = !['duz', 'l', 'u', 'paralel'].includes(tip);
+  d.querySelector('[name=tezgahUstu]').closest('label').hidden = !['duz', 'l', 'u', 'paralel'].includes(tip);
   d.querySelector('[name=aksesuar]').closest('label').hidden = !DONATILIR.has(tip);
 }
 function sihirbazAc(odaOlarak = false, tip = '') {
@@ -554,12 +555,19 @@ function sihirbazUygula(f) {
     const n = akilliPlanla(hedef);
     if (n.length) notlar.push('Odadaki pencere, kapı ve tavana göre düzenlendi:', ...n.slice(0, 9).map(x => '• ' + x), ...(n.length > 9 ? [`… ve ${n.length - 9} değişiklik daha`] : []));
   };
+  const tezgahUstu = hedef => { // seçilen çeşit, dolaplar son yerini aldıktan sonra üst sıraya yerleşir
+    if (!v.tezgahUstu || !['duz', 'l', 'u', 'paralel'].includes(v.tip)) return;
+    if (tezgahUstuKur(hedef, v.tezgahUstu)) return;
+    if (v.tezgahUstu === 'ust_tz_surgu' && tezgahUstuKur(hedef, 'ust_tz_kapak')) notlar.push('Sürme kapaklı dolap en az 700 mm boş tezgah ister; yerine kapaklı tezgah üstü dolap kondu.');
+    else notlar.push('Tezgah üstü dolap konmadı: evye ve ocaktan uzakta yeterli tezgah kalmadı.');
+  };
   degistir(() => {
     if (v.odaOlarak) { // açık projeye yeni oda: diğer odalar yerinde kalır
       odaEkle(P, v.odaAd || yerlesimAdi, { w, d: dd, h });
       notlar = mutfakOlustur({ tip: v.tip, duzen: v.duzen, ada: !!v.ada, aksesuar: donat }, P);
       P.moduller.push(...girilen);
       if (girilen.length) duzenle(P);
+      tezgahUstu(P);
     } else {
       const yeni = bosProje();
       projeAyarla(yeni.ayar); // dolaplar yeni projenin standardındaki ölçülerle gelsin
@@ -572,6 +580,7 @@ function sihirbazUygula(f) {
       notlar = mutfakOlustur({ tip: v.tip, duzen: v.duzen, ada: !!v.ada, aksesuar: donat }, yeni);
       yeni.moduller.push(...korunan, ...girilen);
       if (korunan.length || girilen.length || yeni.ayar.egim || yeni.ayar.asmaTavan) duzenle(yeni);
+      tezgahUstu(yeni);
       if (String(v.odaAd || '').trim()) odaAdlandir(yeni, 0, v.odaAd);
       P = yeni;
     }
@@ -589,7 +598,7 @@ const seciliModuller = () => P.moduller.filter(m => secililer.has(m.id));
 // Köşe ve kavis tarafını duvara göre ayarla: köşe dolabında köşe arka köşede, kavisli dolapta kavis serbest uçta
 function yonAyarla(m) {
   if (m.tip.endsWith('_lkose')) m.korYon = m.duvar === 'sol' || m.duvar === 'on' ? 'sag' : 'sol';
-  if (m.tip.includes('kavis')) m.korYon = m.duvar === 'sol' ? 'sol' : 'sag';
+  if (/kavis|_uc$/.test(m.tip)) m.korYon = m.duvar === 'sol' ? 'sol' : 'sag';
 }
 
 // Çoklu seçimde sürükleme: tutulan modülle aynı yerdeki (aynı duvar ya da ada) seçili modüller birlikte kayar.
@@ -939,6 +948,8 @@ function tahtaKapatSor() {
 const simgeler = new Map();
 function modulSimgesi(k) {
   if (k.tip === 'tv_panel') return `<svg class="simgeSvg" viewBox="0 0 60 48" aria-hidden="true"><rect x="3" y="3" width="54" height="42"/><path d="${[12, 21, 30, 39, 48].map(x => `M${x} 3V45`).join('')}"/></svg>`;
+  const SIMGE = { gen_masa: 'M3 12H57M6 12V44M54 12V44M38 12V44M38 22H54M38 33H54', gen_yatak: 'M4 6V44H56V30H4M4 24Q14 18 22 24H56V30', gen_cift: 'M4 4V44H56V30H4M4 24Q12 18 18 24Q26 18 32 24H56V30', alt_uc: 'M12 4V44H46M12 4H46M12 24H46M18 4V44', ust_uc: 'M12 8V40H44M12 8H44M12 24H44M18 8V40', boy_cekkiler: 'M22 2H38V46H22ZM30 18V30', boy_lkose: 'M6 4H54V24H26V44H6Z' }[k.tip];
+  if (SIMGE) return `<svg class="simgeSvg" viewBox="0 0 60 48" aria-hidden="true"><path d="${SIMGE}" fill="none"/></svg>`;
   if (k.tip === 'tv_raf') return '<svg class="simgeSvg" viewBox="0 0 60 48" aria-hidden="true"><rect x="3" y="22" width="54" height="5"/></svg>';
   if (!AGACLI.has(k.tip) || k.grup === 'Özel modül') return `<i class="simge s-${k.sinif} t-${k.tip}"></i>`;
   if (!simgeler.has(k.tip)) {
@@ -2636,9 +2647,10 @@ function ozellikCiz(uy) {
     for (let i = 0; i <= m.bolme; i++) ic += secim('bolmeIc.' + i, `${i + 1}. bölme`, m.bolmeIc?.[i] || '', secenek);
   }
   if (a.mentese) ic += secim('mentese', 'Menteşe', m.mentese, { sol: 'Solda', sag: 'Sağda' });
+  if (a.keson) ic += secim('keson', 'Çekmeceler', m.keson || '', { sag: 'Sağda', sol: 'Solda', iki: 'İki yanda', '': 'Yok' });
   if (a.cekmece) ic += secim('cekmece', 'Çekmece', m.cekmece, { 1: '1', 2: '2', 3: '3', 4: '4', 5: '5' });
   if (a.raf) ic += secim('raf', 'Raf', m.raf, { 0: 'Yok', 1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6' });
-  if (a.korYon) ic += secim('korYon', m.tip.includes('kavis') ? 'Kavis' : m.tip === 'alt_kose' ? 'Kör taraf' : 'Köşe', m.korYon, { sol: 'Solda', sag: 'Sağda' });
+  if (a.korYon) ic += secim('korYon', m.tip.includes('kavis') ? 'Kavis' : /_uc$/.test(m.tip) ? 'Açık uç' : m.tip === 'alt_kose' ? 'Kör taraf' : 'Köşe', m.korYon, { sol: 'Solda', sag: 'Sağda' });
   if (a.lavabo) {
     ic += secim('lavabo', 'Lavabo', m.lavabo || '', { '': 'Yok', ...Object.fromEntries(Object.entries(LAVABOLAR).map(([k, v]) => [k, v[0]])) });
     if (!m.lavabo) ic += secim('ustu', 'Üstü', m.ustu || '', { '': 'Gövde', ...USTLER });

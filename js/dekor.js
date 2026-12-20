@@ -2,7 +2,7 @@
 // Eşyalar projeye modül olarak eklenmez; odanın düzenine bakılarak kendiliğinden yerleştirilir ve yalnızca gerçekçi görünümde,
 // Foto kipinde ve fotoğrafik görüntüde çizilir. Aynı proje ve aynı "tohum" her zaman aynı düzeni verir.
 // Çıktı basit cisimlerdir (kutu, elipsoit, silindir, kesik koni); 3B çizim ve fotoğraf motoru aynı listeyi kullanır.
-import { TANIM, parcalar, TEZGAH_K } from './moduller.js';
+import { TANIM, parcalar, TEZGAH_K, ozelYerlesim } from './moduller.js';
 import { tezgahlar } from './ortak.js';
 import { kutu, yerelKutu, DUVAR_LISTE } from './yerlesim.js';
 
@@ -514,18 +514,24 @@ export function dekorUret(p) {
 
   // --- Raf ve vitrin içi; vitrin ışığı ---
   if (A.raf || A.vitrin) for (const m of p.moduller) {
-    if (!['ust_acik', 'ust_cam', 'ust_kavis_acik', 'tv_kutu', 'tv_kitap', 'tv_vitrin', 'ust_tz_cam', 'ust_tz_camraf', 'ust_tz_camcek'].includes(m.tip) && !(m.tip === 'boy_kiler' && false)) continue;
+    if (!['ust_acik', 'ust_cam', 'ust_kavis_acik', 'tv_kutu', 'tv_kitap', 'tv_vitrin', 'ust_tz_cam', 'ust_tz_camraf', 'ust_tz_camcek', 'boy_kahve', 'gen_boy', 'gen_ust'].includes(m.tip)) continue;
+    const acikGoz = /^(boy_kahve|gen_)/.test(m.tip) ? ozelYerlesim(m).hucreler.filter(o => !o.ortulu && o.tur === 'acik') : null; // altı kapaklı ya da çekmeceli dolapta yalnızca açık gözler dolar
     const ps = parcalar(m).filter(q => !q.sekil && (q.mat === 'govde' || q.ad === 'Cam raf') && Number.isFinite(q.sy) && q.sy <= 30 && q.sx > 150 && q.sz > 120).sort((x, y) => x.y - y.y);
     if (ps.length < 2) continue;
     const C = Cizer(liste, DUVAR_LISTE.includes(m.duvar) ? m.duvar : '');
     for (let i = 0; i < ps.length - 1; i++) {
       if (i === 0 && m.tip === 'ust_tz_camcek') continue; // altta çekmece var
-      const q = ps[i], ust = ps[i + 1], bosluk = ust.y - (q.y + q.sy), R = yerelKutu(m, oda, q.x + 25, q.x + q.sx - 25, q.z + 25, q.z + q.sz - 20), yy = m.y + q.y + q.sy;
+      const q = ps[i];
+      if (acikGoz && !acikGoz.some(o => q.x + q.sx / 2 > o.x0 && q.x + q.sx / 2 < o.x1 && q.y + q.sy + 5 > o.ic.y0 && q.y + q.sy < o.ic.y1 - 60)) continue;
+      const ust = acikGoz ? ps.find(o => o.y > q.y + 60 && o.x < q.x + q.sx - 20 && o.x + o.sx > q.x + 20) : ps[i + 1];
+      if (!ust) continue;
+      const bosluk = ust.y - (q.y + q.sy), R = yerelKutu(m, oda, q.x + 25, q.x + q.sx - 25, q.z + 25, q.z + q.sz - 20), yy = m.y + q.y + q.sy;
       const xBoy = m.duvar === 'arka' || m.duvar === 'on' || (!DUVAR_LISTE.includes(m.duvar) && R.x1 - R.x0 >= R.z1 - R.z0);
       const F = xBoy ? cerceve(R.x0, R.z0, [1, 0], [0, 1]) : cerceve(R.x0, R.z0, [0, 1], [1, 0]), L = xBoy ? R.x1 - R.x0 : R.z1 - R.z0, D = xBoy ? R.z1 - R.z0 : R.x1 - R.x0;
       if (A.vitrin && m.tip === 'ust_cam' && i === ps.length - 2) C.kutu(F, 20, L - 20, m.y + ust.y - 9, m.y + ust.y - 2, D * 0.55, D * 0.55 + 16, '#ffd9a0', M.isik);
       if (!A.raf || bosluk < 150 || L < 240 || D < 150) continue;
-      const adaylar = r.kar([['tabakYigini', 125, 150], ['kaseYigini', 85, 180], ['bardaklar', 150, 140], ['kitaplar', 200, 270], ['kavanozlar', 170, 230], ['saksi', 115, 330], ['vazo', 150, 620], ['baharatlik', 140, 120]]
+      if (m.tip === 'boy_kahve' && L >= 400 && bosluk >= 420 && D > 260) { ESYA.kahveMakinesi(C, F, L * 0.36, yy, D * 0.45, r); if (L > 640) ESYA.bardaklar(C, F, L - 170, yy, D / 2, r); continue; }
+      const adaylar = r.kar((m.tip.startsWith('gen_') ? [['kitaplar', 200, 270], ['kitaplar', 200, 270], ['kitaplar', 200, 270], ['saksi', 115, 330], ['vazo', 150, 620]] : [['tabakYigini', 125, 150], ['kaseYigini', 85, 180], ['bardaklar', 150, 140], ['kitaplar', 200, 270], ['kavanozlar', 170, 230], ['saksi', 115, 330], ['vazo', 150, 620], ['baharatlik', 140, 120]])
         .filter(e => e[2] <= bosluk - 12 && (e[0] !== 'saksi' || A.bitki) && (m.tip !== 'ust_cam' || !['kitaplar', 'saksi', 'vazo'].includes(e[0]))));
       let a = r.ar(20, 70);
       for (const [ad, yari] of adaylar) {

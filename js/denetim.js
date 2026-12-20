@@ -1,6 +1,6 @@
 // Ergonomi denetimi: çizimi yaygın mutfak tasarım ölçülerine göre kontrol eder.
 // Sonuçlar öneridir; çizimi engellemez. Eşikler genel kabul gören değerlerdir, atölye tercihine göre değişebilir.
-import { TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene, tezgahUstuMu } from './moduller.js';
+import { TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene, tezgahUstuMu, masaKesonlari, yatakMi } from './moduller.js';
 import { aksSira, aksAdi, aksSecenek } from './dolapaksesuar.js';
 import { tvMaddeleri } from './tvunite.js';
 import { aksesuarMenteseCakismasi, islemeKurali } from './isleme.js';
@@ -33,7 +33,7 @@ function elleKulplar(p) {
 
 // Gardırop, vestiyer ve banyo: yaygın kullanım ölçüleri
 export const MOBILYA_ESIK = { askiKisa: 950, askiDerin: 500, askiBoru: 1200, rafAcik: 1000, onGecis: 700, lavaboAlt: 800, lavaboUst: 900 };
-const BANYO_TIP = m => LAVABOLAR[m.lavabo] || m.tip === 'alt_banyo', mobilyaMi = m => MOBILYA.test(m.tip) || ['boy_gardirop', 'boy_vestiyer', 'alt_banyo', 'ust_ayna'].includes(m.tip) || !!LAVABOLAR[m.lavabo];
+const T2 = 36, BANYO_TIP = m => LAVABOLAR[m.lavabo] || m.tip === 'alt_banyo', mobilyaMi = m => MOBILYA.test(m.tip) || ['boy_gardirop', 'boy_vestiyer', 'alt_banyo', 'ust_ayna'].includes(m.tip) || !!LAVABOLAR[m.lavabo];
 // Duvardaki dolabın önündeki serbest derinlik: karşı duvara ya da karşıdaki dolaba kadar
 function onBosluk(m, p) {
   const a = kutu(m, p.oda), y = yon(m), xli = y % 2 === 0;
@@ -66,7 +66,12 @@ export function mobilyaMaddeleri(p) {
       }
       for (const x of aksesuarMenteseCakismasi(m, islemeKurali(p))) uyar(`${x}: rayı menteşeyle aynı yüksekliğe geliyor ve menteşeye kayacak yer yok. Ürünü biraz yukarı ya da aşağı alın.`);
     } else if (m.tip === 'boy_gardirop' && m.d < E.askiDerin) uyar(`derinlik ${m.d} mm; yan duran askı için en az ${E.askiDerin} mm gerekir.`);
-    if (TANIM[m.tip].sinif !== 'ust' && !m.tip.endsWith('_lkose')) { const b = onBosluk(m, p); if (b < E.onGecis) uyar(`önünde ${b} mm boşluk var; kapak ve çekmeceyi rahat kullanmak için en az ${E.onGecis} mm önerilir.`); }
+    if (TANIM[m.tip].sinif !== 'ust' && !m.tip.endsWith('_lkose')) { const b = onBosluk(m, p); if (yatakMi(m)) { if (b < 600) uyar(`ayak ucunda ${b} mm boşluk var; geçiş için en az 600 mm önerilir.`); } else if (b < E.onGecis) uyar(`önünde ${b} mm boşluk var; kapak ve çekmeceyi rahat kullanmak için en az ${E.onGecis} mm önerilir.`); }
+    if (m.tip === 'gen_masa') {
+      const bos = m.w - Math.max(T2, masaKesonlari(m).reduce((t, k) => t + k[1], 0));
+      if (m.h < 720 || m.h > 780) uyar(`masa yüksekliği ${m.h} mm; oturarak çalışmak için 720–780 mm önerilir.`);
+      if (bos < 600) uyar(`diz boşluğu ${Math.round(bos)} mm; en az 600 mm gerekir.`);
+    }
     if (BANYO_TIP(m)) {
       const ust = m.y + m.h + (LAVABOLAR[m.lavabo]?.[2] ? 30 : 22) + (String(m.lavabo).endsWith('canak') ? 120 : 0);
       if (ust < E.lavaboAlt || ust > E.lavaboUst + (String(m.lavabo).endsWith('canak') ? 60 : 0)) uyar(`lavabonun üst kenarı yerden ${Math.round(ust)} mm; ${E.lavaboAlt}–${E.lavaboUst} mm arası önerilir.`);
@@ -74,7 +79,7 @@ export function mobilyaMaddeleri(p) {
       if (gider.length && !gider.some(o => o.x + o.w / 2 > m.x && o.x + o.w / 2 < m.x + m.w)) uyar('pis su gideri lavabolu dolabın arkasında değil.');
     }
   }
-  if (l.length && !M.some(m => m.tur === 'uyari')) M.push({ tur: 'iyi', mesaj: l.every(m => /^tv_/.test(m.tip)) ? 'TV ünitesinin ölçüleri kullanıma uygun.' : 'Gardırop, vestiyer ve banyo ölçüleri kullanıma uygun.' });
+  if (l.length && !M.some(m => m.tur === 'uyari')) M.push({ tur: 'iyi', mesaj: l.every(m => /^tv_/.test(m.tip)) ? 'TV ünitesinin ölçüleri kullanıma uygun.' : l.some(m => /^gen_/.test(m.tip)) ? 'Oda mobilyasının ölçüleri kullanıma uygun.' : 'Gardırop, vestiyer ve banyo ölçüleri kullanıma uygun.' });
   return M;
 }
 

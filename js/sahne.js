@@ -1066,7 +1066,7 @@ export function ciz(p, ops = {}) {
     // Oynatırken eski hareket bilgileri de (çekme, yana kayma, kapak ekseni) aynı düzene çevrilir
     const hareketeCevir = q => {
       const a = q.ac, dikey = a && (a.yon === 'ust' || a.yon === 'alt'), anahtar = a ? [a.x, a.y, a.z, a.yon].join('|') : q.cek + '|' + q.kay;
-      if (!eskiHg.has(anahtar)) eskiHg.set(anahtar, a ? { oge: anahtar, don: { p: dikey ? [0, a.y, a.z] : [a.x, 0, a.z], eksen: dikey ? 'x' : 'y', aci: dikey ? (a.yon === 'alt' ? a.aci ?? 0.6 : -1.2) : a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75) } }
+      if (!eskiHg.has(anahtar)) eskiHg.set(anahtar, a ? { oge: anahtar, don: { p: dikey ? [0, a.y, a.z] : [a.x, 0, a.z], eksen: dikey ? 'x' : 'y', aci: dikey ? (a.yon === 'alt' ? a.aci ?? 0.6 : -(a.aci ?? 1.2)) : a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75) } }
         : { oge: anahtar, ek: [q.kay || 0, 0, q.cek || 0] });
       return eskiHg.get(anahtar);
     };
@@ -1104,7 +1104,7 @@ export function ciz(p, ops = {}) {
             if (!eksen) {
               eksen = new THREE.Group();
               eksen.position.set(ust ? 0 : a.x, ust ? a.y : 0, a.z);
-              if (ust) eksen.rotation.x = a.yon === 'alt' ? a.aci ?? 0.6 : -1.2; else eksen.rotation.y = a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75);
+              if (ust) eksen.rotation.x = a.yon === 'alt' ? a.aci ?? 0.6 : -(a.aci ?? 1.2); else eksen.rotation.y = a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75);
               eksenler.set(anahtar, eksen);
               g.add(eksen);
             }
@@ -1122,7 +1122,7 @@ export function ciz(p, ops = {}) {
           if (!eksen) {
             eksen = new THREE.Group();
             eksen.position.set(ust ? 0 : a.x, ust ? a.y : 0, a.z);
-            if (ust) eksen.rotation.x = a.yon === 'alt' ? a.aci ?? 0.6 : -1.2; else eksen.rotation.y = a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75);
+            if (ust) eksen.rotation.x = a.yon === 'alt' ? a.aci ?? 0.6 : -(a.aci ?? 1.2); else eksen.rotation.y = a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75);
             eksenler.set(anahtar, eksen);
             g.add(eksen);
           }
@@ -1197,7 +1197,7 @@ export function ciz(p, ops = {}) {
         if (!eksen) {
           eksen = new THREE.Group();
           eksen.position.set(ust ? 0 : a.x, ust ? a.y : 0, a.z);
-          if (ust) eksen.rotation.x = a.yon === 'alt' ? a.aci ?? 0.6 : -1.2; // kalkar kapak üst kenarı etrafında yukarı kalkar
+          if (ust) eksen.rotation.x = a.yon === 'alt' ? a.aci ?? 0.6 : -(a.aci ?? 1.2); // kalkar kapak üst kenarı etrafında yukarı kalkar
           else eksen.rotation.y = a.aci ?? (a.yon === 'sol' ? -1.75 : 1.75);
           eksenler.set(anahtar, eksen);
           g.add(eksen);

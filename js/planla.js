@@ -4,7 +4,8 @@
 // - Üst dolap sırası boşluklara göre yeniden kurulur: pencerenin iki yanı dolar, önü boş kalır.
 // - Kalan çakışmalar (kapı, tavan) çakışma gidermeyle temizlenir.
 // 3B kütüphaneye bağlı değildir.
-import { TANIM, yeniModul } from './moduller.js';
+import { TANIM, yeniModul, tezgahaOturt, surguluMu } from './moduller.js';
+import { bosTezgah, seritEngelleri } from './oturt.js';
 import { bosAraliklar, DUVARLAR } from './yerlesim.js';
 import { cakismalariGider } from './duzelt.js';
 
@@ -14,7 +15,7 @@ const yakin = (a, b) => Math.abs(a - b) < 2;
 
 // Bir duvardaki, yeri değiştirilebilen tezgahlı alt modüller (köşe, kavis ve bitiş parçaları hariç), soldan sağa
 const altSira = (p, duvar) => p.moduller.filter(m => m.duvar === duvar && m.y === 0 && TANIM[m.tip].sinif === 'alt' && TANIM[m.tip].tezgah
-  && !/_lkose$|_kose$|kavis|^panel_yan$|^dolgu$/.test(m.tip)).sort((a, b) => a.x - b.x);
+  && !/_lkose$|_kose$|kavis|_uc$|^panel_yan$|^dolgu$/.test(m.tip)).sort((a, b) => a.x - b.x);
 
 // İki modülün sıradaki yerini değiştirir; aradakiler kaydırılır. Yalnızca aynı bitişik koşudaysalar yapılır.
 function yerDegis(p, duvar, a, b) {
@@ -118,6 +119,54 @@ export function altBosluklariDoldur(p, duvar) {
     }
   }
   return eklenen;
+}
+
+// Sihirbazdaki "tezgah üstü dolap" seçimi: sade üst dolap sırasının bir bölümü, tezgaha inen dolapla değişir. Yer, evye ve ocağın üstünde ve ocağın
+// yanında olmayan tezgahlardan seçilir: önce sıranın ucu (duvar ya da boy dolap yanı), eşitse evye ve ocaktan en uzak olan. Sıranın yanda kalan
+// bölümleri yeniden bölünür; dar parça bırakılmaz. Dönen: eklenen modül, uygun yer yoksa null
+const TZ_EN = [600, 650, 700, 750, 800, 550, 500, 450, 400], TZ_EN_SURGU = [900, 1000, 1100, 1200, 800, 700], TZ_ARTIK = 300; // sürme kapak dar dolapta iyi açılmaz
+export function tezgahUstuKur(p, tip) {
+  let en = null;
+  const enler = surguluMu(yeniModul(tip)) ? TZ_EN_SURGU : TZ_EN;
+  for (const duvar of Object.keys(DUVARLAR)) {
+    if (duvar === 'ada') continue;
+    const sade = p.moduller.filter(m => m.duvar === duvar && m.tip === 'ust_kapak' && !m.bolme && !m.donanim).sort((a, b) => a.x - b.x), sira = [];
+    for (const m of sade) { const s = sira[sira.length - 1]; if (s && yakin(s.b, m.x) && yakin(s.l[0].y, m.y) && yakin(s.l[0].h, m.h)) { s.l.push(m); s.b = m.x + m.w; } else sira.push({ a: m.x, b: m.x + m.w, l: [m] }); }
+    const uzak = p.moduller.filter(m => m.duvar === duvar && (m.tip === 'alt_evye' || OCAKLI.has(m.tip))), kosular = bosTezgah(p, duvar);
+    for (const s of sira) {
+      const kalan = { ...p, moduller: p.moduller.filter(m => !s.l.includes(m)) };
+      for (const [t0, t1] of kosular) {
+        const a = Math.ceil(Math.max(s.a, t0)), b = Math.floor(Math.min(s.b, t1));
+        for (const w of enler) {
+          if (b - a < w) continue;
+          for (const x of new Set([a, b - w, Math.max(a, s.a + TZ_ARTIK), Math.min(b, s.b - TZ_ARTIK) - w])) {
+            const sol = x - s.a, sag = s.b - x - w;
+            if (x < a || x + w > b || [sol, sag].some(v => v >= 2 && v < TZ_ARTIK)) continue;
+            const m = { ...yeniModul(tip), duvar, x, w }, yer = tezgahaOturt(m, p.moduller, duvar, x);
+            m.y = yer.y; m.h = s.l[0].y + s.l[0].h - yer.y;
+            if (m.h < 600 || seritEngelleri(kalan, m).some(e => e.a < x + w - 1 && e.b > x + 1)) continue;
+            const uzaklik = Math.min(1500, ...uzak.map(o => Math.max(o.x - x - w, x - o.x - o.w))), puan = (sol < 2 || sag < 2 ? 800 : 0) + uzaklik - enler.indexOf(w) * 150;
+            if (!en || puan > en.puan) en = { puan, m, s };
+          }
+        }
+      }
+    }
+  }
+  if (!en) return null;
+  const { m, s } = en, ornek = s.l[0];
+  m.kulp = ornek.kulp;
+  p.moduller = p.moduller.filter(o => !s.l.includes(o));
+  for (const [a, b] of [[s.a, m.x], [m.x + m.w, s.b]]) {
+    if (b - a < 2) continue;
+    const n = Math.max(1, Math.round((b - a) / 600));
+    for (let i = 0, x = a; i < n; i++) {
+      const w = i === n - 1 ? b - x : Math.round((b - a) / n / 10) * 10;
+      p.moduller.push({ ...ornek, id: yeniModul('ust_kapak').id, x, w, kapak: w >= 700 ? 2 : 1, mentese: i % 2 ? 'sag' : 'sol' });
+      x += w;
+    }
+  }
+  p.moduller.push(m);
+  return m;
 }
 
 // Sihirbaz sonrası tek çağrı: pencereye göre düzenle, üst sırayı yenile, kalan çakışmaları gider.

@@ -1,5 +1,5 @@
 // Teknik çizim: 3B modelden ölçülü plan, duvar görünüşleri ve modül listesi üretir (SVG, yazdırılabilir).
-import { TANIM, TEZGAH_K, BAZA, KAPAK_K, projeAyarla, donanimAdi, ozelYerlesim, ozelOnCizgileri, ISARETLER, KALKAR_OLUR, AGACLI } from './moduller.js';
+import { TANIM, TEZGAH_K, BAZA, KAPAK_K, projeAyarla, donanimAdi, ozelYerlesim, ozelOnCizgileri, kurulumCizgileri, ISARETLER, KALKAR_OLUR, AGACLI } from './moduller.js';
 import { kulpSecimAdi } from './kulpsuz.js';
 import { kutu, yerelKutu, yerelNokta, duvarBoyu, DUVARLAR, DUVAR_LISTE, xEksenli, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
 import { tezgahlar, adaEkleri, egimCizgisi, egimGorunus, BAR_KOTU } from './ortak.js';
@@ -126,6 +126,8 @@ function lKollar(m, oda) {
 function icDuzen(m, x, Y) {
   const t = TANIM[m.tip];
   const cz = (x1, y1, x2, y2, sinif = 'ince') => `<line x1="${x1}" y1="${Y(y1)}" x2="${x2}" y2="${Y(y2)}" class="${sinif}"/>`;
+  const kc = kurulumCizgileri(m);
+  if (kc) return kc.map(c => cz(x + c[0], m.y + c[1], x + c[2], m.y + c[3])).join('');
   const baza = t.sinif !== 'ust' && m.tip !== 'buzdolabi' && m.y === 0 ? BAZA : 0;
   const y0 = m.y + baza, y1 = m.y + m.h;
   let s = baza ? cz(x, m.y + baza, x + m.w, m.y + baza) : '';

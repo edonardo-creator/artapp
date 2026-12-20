@@ -26,15 +26,16 @@ const SIRA = { alt: 'Alt dolap', ust: 'Üst dolap', boy: 'Boy dolap' };
 // Metre hesabına giren modüller: gövdeli dolaplar (cihaz yuvaları dahil); solo cihazlar, davlumbaz ve bitiş parçaları girmez
 const metreyeGirer = m => { const t = TANIM[m.tip]; return !!t && ['alt', 'ust', 'boy'].includes(t.sinif) && !['Cihazlar', 'Bitiş parçaları'].includes(t.grup) && !['buzdolabi', 'davlumbaz', 'davlumbaz_ada'].includes(m.tip); };
 // Gardırop, vestiyer ve banyo kendi fiyat kalemleriyle yazılır; mutfak dolapları sıraya göre
-const URUN = { gardirop: 'Gardırop', vestiyer: 'Vestiyer', banyo: 'Banyo', tv: 'TV ünitesi' }, DOLAP_GRUPLARI = new Set(['Dolaplar', ...Object.values(URUN)]);
-const urunu = m => /^gar_|^boy_gardirop$/.test(m.tip) ? 'gardirop' : /^ves_|^boy_vestiyer$/.test(m.tip) ? 'vestiyer' : /^ban_|^(alt_banyo|ust_ayna)$/.test(m.tip) ? 'banyo' : /^tv_|^alt_tv$/.test(m.tip) ? 'tv' : '';
-const ADETLE = new Set(['ban_ayna', 'ves_ayna', 'tv_raf']); // dolap olmayan ayna ve duvar rafı: ölçüsüyle, adetle
-const URUN_ADI = { gardirop: { boy: 'Gardırop', ust: 'Yüklük (gardırop üstü)' }, vestiyer: { boy: 'Vestiyer', alt: 'Ayakkabılık ve oturak', ust: 'Askılık paneli' }, banyo: { alt: 'Lavabo dolabı', ust: 'Banyo üst dolabı', boy: 'Banyo boy dolabı' }, tv: { alt: 'TV alt dolabı', ust: 'TV üst dolabı ve kutu raf', boy: 'TV yan dolabı, vitrin ve kitaplık' } };
+const URUN = { gardirop: 'Gardırop', vestiyer: 'Vestiyer', banyo: 'Banyo', tv: 'TV ünitesi', genc: 'Çalışma ve genç odası' }, DOLAP_GRUPLARI = new Set(['Dolaplar', ...Object.values(URUN)]);
+const urunu = m => /^gar_|^boy_gardirop$/.test(m.tip) ? 'gardirop' : /^ves_|^boy_vestiyer$/.test(m.tip) ? 'vestiyer' : /^ban_|^(alt_banyo|ust_ayna)$/.test(m.tip) ? 'banyo' : /^tv_|^alt_tv$/.test(m.tip) ? 'tv' : /^gen_/.test(m.tip) ? 'genc' : '';
+const ADETLE = new Set(['ban_ayna', 'ves_ayna', 'tv_raf', 'gen_masa', 'gen_yatak', 'gen_cift']); // dolap olmayan ayna ve duvar rafı: ölçüsüyle, adetle
+const URUN_ADI = { gardirop: { boy: 'Gardırop', ust: 'Yüklük (gardırop üstü)' }, vestiyer: { boy: 'Vestiyer', alt: 'Ayakkabılık ve oturak', ust: 'Askılık paneli' }, banyo: { alt: 'Lavabo dolabı', ust: 'Banyo üst dolabı', boy: 'Banyo boy dolabı' }, tv: { alt: 'TV alt dolabı', ust: 'TV üst dolabı ve kutu raf', boy: 'TV yan dolabı, vitrin ve kitaplık' }, genc: { alt: 'Komodin, şifonyer ve yazıcı dolabı', ust: 'Masa üstü kitaplık', boy: 'Kitaplık' } };
+const adetBoyu = m => /^gen_/.test(m.tip) ? m.d : m.h; // masa ve baza eni × derinliğiyle, ayna ve raf eni × yüksekliğiyle yazılır
 const acikMi = m => m.tip === 'gar_acik';
 // Gardırop ve vestiyerin kapak türü ayrı fiyatlanır: sürgülü, aynalı, sürgülü aynalı, açık
 const kapakTuru = m => surguluMu(m) ? (/a$/.test(m.onYuz) ? 'surguayna' : 'surgu') : /^ayna/.test(m.onYuz || '') ? 'ayna' : acikMi(m) ? 'acik' : '';
 const TUR_ADI = { surgu: 'sürgülü', surguayna: 'sürgülü aynalı', ayna: 'aynalı', acik: 'açık' };
-const onMetre = m => (m.tip === 'gar_lkose' ? m.w + m.d - (m.kol || 600) : m.w) / 1000; // köşe gardırop iki duvardaki ön boyuyla
+const onMetre = m => (/^(gar|boy)_lkose$/.test(m.tip) ? m.w + m.d - (m.kol || 600) : m.w) / 1000; // köşe gardırop iki duvardaki ön boyuyla
 const aksAdi = x => x.ad + ([x.kod, x.renk].filter(Boolean).length ? ` (${[x.kod, x.renk].filter(Boolean).join(', ')})` : '');
 
 // Teklif numarası: projeye yazılmışsa o, yoksa tarih ve proje kimliğinden türetilir (aynı gün aynı proje için değişmez)
@@ -60,15 +61,15 @@ export function teklifVerisi(p, fiyat = {}) {
       if (!metreyeGirer(m)) continue;
       const u = urunu(m);
       if (u) {
-        const s = TANIM[m.tip].sinif, stil = modulKapakStili(m), tur = kapakTuru(m), panel = m.tip === 'tv_panel' ? (m.panelTip === 'cita' ? 'çıtalı' : 'düz') : '', alan = !!panel || (m2 && u !== 'banyo' && u !== 'tv');
-        const an = ADETLE.has(m.tip) ? `adet|${m.tip}|${m.w}x${m.h}` : [alan ? 'm2' : 'mtul', u, panel ? (m.panelTip === 'cita' ? 'panelcita' : 'panel') : s, tur, panel ? '' : stil].filter(Boolean).join('|');
+        const s = TANIM[m.tip].sinif, stil = modulKapakStili(m), tur = kapakTuru(m), panel = m.tip === 'tv_panel' ? (m.panelTip === 'cita' ? 'çıtalı' : 'düz') : '', alan = !!panel || (m2 && !['banyo', 'tv', 'genc'].includes(u));
+        const an = ADETLE.has(m.tip) ? `adet|${m.tip}|${m.w}x${adetBoyu(m)}` : [alan ? 'm2' : 'mtul', u, panel ? (m.panelTip === 'cita' ? 'panelcita' : 'panel') : s, tur, panel ? '' : stil].filter(Boolean).join('|');
         const e = urun.get(an) || urun.set(an, { grup: URUN[u], m: 0, birim: ADETLE.has(m.tip) ? 'adet' : alan ? 'm²' : 'mtül', yedek: ADETLE.has(m.tip) || alan ? '' : `mtul|${s}|${stil}`,
-          ad: ADETLE.has(m.tip) ? `${TANIM[m.tip].ad}, ${sayi(m.w / 10, 1)} × ${sayi(m.h / 10, 1)} cm` : panel ? `TV arka paneli, ${panel}` : [URUN_ADI[u][s], TUR_ADI[tur], m.tip === 'ves_panel' || acikMi(m) ? '' : `${KAPAK_MODELLERI[stil] || 'Düz'} kapak`].filter(Boolean).join(', ') }).get(an);
+          ad: ADETLE.has(m.tip) ? `${TANIM[m.tip].ad.replace(/ \(.*/, '')}, ${sayi(m.w / 10, 1)} × ${sayi(adetBoyu(m) / 10, 1)} cm` : panel ? `TV arka paneli, ${panel}` : [URUN_ADI[u][s], TUR_ADI[tur], m.tip === 'ves_panel' || acikMi(m) ? '' : `${KAPAK_MODELLERI[stil] || 'Düz'} kapak`].filter(Boolean).join(', ') }).get(an);
         e.m += ADETLE.has(m.tip) ? 1 : alan ? onMetre(m) * m.h / 1000 : onMetre(m);
         continue;
       }
       const a = `mtul|${TANIM[m.tip].sinif}|${modulKapakStili(m)}`;
-      metre.set(a, (metre.get(a) || 0) + m.w / 1000);
+      metre.set(a, (metre.get(a) || 0) + (m.tip === 'boy_lkose' ? onMetre(m) : m.w / 1000));
     }
     for (const c of cihazListesi(g.proje)) {
       const [, ad, n] = /^(.*?)(?: × (\d+))?$/.exec(c);
@@ -125,7 +126,7 @@ export function teklifVerisi(p, fiyat = {}) {
   if (a.aksIskonto > 0 && aksToplam > 0) kalemler.push({ grup: 'Aksesuar', anahtar: '', ad: `Aksesuar iskontosu %${sayi(a.aksIskonto)}`, miktar: 1, birim: '', fiyat: -yuv(aksToplam * a.aksIskonto / 100), tutar: -yuv(aksToplam * a.aksIskonto / 100), eksi: true });
   if (yontem === 'metre' && a.nakliye > 0) kalemler.push({ grup: 'Hizmet', anahtar: '', ad: 'Montaj ve nakliye', miktar: 1, birim: 'hizmet', fiyat: a.nakliye, tutar: a.nakliye });
   const araToplam = yuv(kalemler.reduce((t, k) => t + k.tutar, 0)), iskonto = yuv(araToplam * a.iskonto / 100), kdv = yuv((araToplam - iskonto) * a.kdv / 100);
-  return { kalemler, girisler, aksesuar, takilar, araToplam, iskonto, kdv, genelToplam: yuv(araToplam - iskonto + kdv), ayar: a, yontem, tezgahVar: tezgah > 0, gardVar: [...urun.values()].some(e => !['Banyo', 'TV ünitesi'].includes(e.grup) && e.birim !== 'adet'),
+  return { kalemler, girisler, aksesuar, takilar, araToplam, iskonto, kdv, genelToplam: yuv(araToplam - iskonto + kdv), ayar: a, yontem, tezgahVar: tezgah > 0, gardVar: [...urun.values()].some(e => !['Banyo', 'TV ünitesi', 'Çalışma ve genç odası'].includes(e.grup) && e.birim !== 'adet'),
     fiyatsiz: girisler.filter(k => !k.fiyat && (yontem === 'metre' || !DOLAP_GRUPLARI.has(k.grup))).length };
 }
 

@@ -5,13 +5,13 @@ import { TANIM, KAPAK_K, tezgahUstuMu } from './moduller.js';
 import { kutu, kesisir, duvarBoyu, xEksenli, DUVARLAR, DUVAR_LISTE, serbestMi, tavanYuksekligi, acikliklar, egikDuzlem, egikUygun, EGIK_OLUR } from './yerlesim.js';
 
 // Genişliği değiştirilebilen sade dolaplar (cihazlı ve köşe modülleri daraltılmaz)
-export const DARALIR = new Set(['alt_kapak', 'alt_cekmece', 'alt_sise', 'ust_kapak', 'ust_cam', 'ust_acik', 'ust_tepe', 'ust_tz_kapak', 'ust_tz_cam', 'ust_tz_camraf', 'ust_tz_cekmece', 'ust_tz_camcek', 'boy_kiler', 'boy_gardirop', 'ozel_alt', 'ozel_ust', 'ozel_boy',
+export const DARALIR = new Set(['alt_kapak', 'alt_cekmece', 'alt_sise', 'ust_kapak', 'ust_cam', 'ust_acik', 'ust_tepe', 'ust_tz_kapak', 'ust_tz_cam', 'ust_tz_camraf', 'ust_tz_cekmece', 'ust_tz_camcek', 'ust_tz_surgu', 'boy_kahve', 'gen_masa', 'gen_ust', 'gen_boy', 'gen_yazici', 'gen_sifonyer', 'boy_kiler', 'boy_gardirop', 'ozel_alt', 'ozel_ust', 'ozel_boy',
   'gar_aski', 'gar_cift', 'gar_raf', 'gar_cekmece', 'gar_kombine', 'gar_ayna', 'gar_acik', 'gar_ust', 'ves_mont', 'ves_ayakkabi', 'ves_oturak', 'ves_panel', 'ban_boy', 'ban_sepet', 'ban_ust',
   'tv_alt', 'tv_cekmece', 'tv_asma', 'tv_boy', 'tv_vitrin', 'tv_kitap', 'tv_ust', 'tv_kutu', 'tv_raf', 'tv_panel']);
 // Yeri başka bir modüle bağlı olanlar: taşınmaz, sığmıyorsa kaldırılır
 const BAGLI = new Set(['davlumbaz', 'davlumbaz_ada', 'ust_buzustu', 'panel_yan', 'dolgu']);
 // Yeri odanın köşesine ya da sıranın ucuna bağlı olanlar: taşınmaz
-const DUVARA_BAGLI = /_lkose$|_kose$|kavis/;
+const DUVARA_BAGLI = /_lkose$|_kose$|kavis|_uc$/;
 const YER_MOBILYASI = new Set(['tabure', 'masa', 'sandalye']);
 // Vazgeçilmez cihazlar: kendi duvarında yer yoksa başka duvara taşınır. Sade dolaplar başka duvara atılmaz;
 // kendi duvarında yer yoksa kaldırılır (tek başına, yersiz bir dolap kalmasın).
@@ -25,7 +25,7 @@ const hedefMi = m => dolapMi(m) || YER_MOBILYASI.has(m.tip);
 export function enAzYukseklik(m) {
   const sinif = TANIM[m.tip].sinif;
   if (sinif === 'ust') return m.tip === 'davlumbaz' || m.tip === 'davlumbaz_ada' ? 300 : m.tip === 'ust_mikro' ? 650 : tezgahUstuMu(m) ? 600 : m.tip.includes('kavis') || m.tip === 'ust_lkose' ? 400 : m.tip === 'ves_panel' || m.tip === 'ves_ayna' ? 700 : m.tip === 'tv_raf' ? Infinity : m.tip === 'tv_panel' ? 500 : 250;
-  if (sinif === 'boy') return { boy_kiler: 1200, boy_gardirop: 1500, boy_vestiyer: 1400, ozel_boy: 1000, boy_firin: 1720 }[m.tip] || (/^gar_/.test(m.tip) ? 1500 : /^ves_/.test(m.tip) ? 1400 : /^ban_(boy|sepet)|^tv_/.test(m.tip) ? 1000 : Infinity);
+  if (sinif === 'boy') return { boy_kiler: 1200, boy_cekkiler: 1200, boy_kahve: 1900, boy_lkose: 1500, gen_boy: 1000, boy_gardirop: 1500, boy_vestiyer: 1400, ozel_boy: 1000, boy_firin: 1720 }[m.tip] || (/^gar_/.test(m.tip) ? 1500 : /^ves_/.test(m.tip) ? 1400 : /^ban_(boy|sepet)|^tv_/.test(m.tip) ? 1000 : Infinity);
   return Infinity; // alt dolaplar ve cihazlar sabit yüksekliktedir
 }
 
