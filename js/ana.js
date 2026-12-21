@@ -44,7 +44,11 @@ import { maliyetSayfa, maliyet, maliyetDegerleri, maliyetCsv, projeHirdavati } f
 import { TAC_MODELLERI, tacAyari, tacResmi, tacRengi, taclar, tacCizgileri } from './tac.js';
 import { FOTO_KALITE, fotoBaslat } from './foto.js';
 import { fotoCanli, sahneIzi } from './fotocanli.js';
-import { teklifSayfa, teklifGiris } from './teklif.js';
+import { teklifSayfa, teklifGiris, teklifVerisi } from './teklif.js';
+import { siparisSayfa, siparisKalemleri, siparisler, siparisMetni, siparisNo, tedarikAyari } from './siparis.js';
+import { paylasimVerisi, kodla, coz, baglantiBasi, ON_EK, UZUN_SINIR } from './baglanti.js';
+import { OLCU_DUVARLARI, OLCU_TURLERI, ALAN_ADI, ogeVarsayilan, taslakTemizle, olcuUyarilari, olcudenOda, duvarSvg, planSvg } from './yerindeolcu.js';
+import { DURUMLAR, DURUM_ADI, TARIHLER, ODEME_TURLERI, isBilgisi, isOzeti, isPanosu, durumDegis, sonrakiDurum, bugunu } from './istakip.js';
 import { AKSESUAR_GENEL, AKSESUAR_GRUPLARI, aksesuarAra, aksesuarKaydi, aksesuarListesi, aksesuarGrubu } from './aksesuarlar.js';
 import { CIHAZ_ADI, CIHAZ_STIL, CIHAZ_RENK, OCAK_RENK, BATARYA_RENK, modulCihazlari, fotoGecerli } from './cihazlar.js';
 import { donanimSecenekleri, yatakOlcusu, yatakOlcuVer, yatakSecenekleri } from './moduller.js';
@@ -80,7 +84,9 @@ import { esitKur, esitle, esitPlanla, esitSilindi, esitAyarDegisti, esitDurum, s
 const ANAHTAR = 'kurgu.proje.v1';
 const $ = s => document.querySelector(s);
 
-let P = yukle() || ornekProje();
+// Müşteriye gönderilen 3B bağlantıyla açıldı: çizim adresten gelir, bu cihazda hiçbir şey kaydedilmez ve eşitlenmez
+const MISAFIR = location.hash.startsWith(ON_EK);
+let P = MISAFIR ? bosProje() : yukle() || ornekProje();
 let secili = null;            // birincil seçim (özellik paneli bunu gösterir)
 let secililer = new Set();    // Shift ile çoklu seçim; guncelle() içinde secili ile tutarlı hale getirilir
 let yapiSecili = null;        // modül olmayan seçili öğe: duvar, tavan, zemin, tezgah… (gorunurluk.js anahtarı); modül seçiliyken boştur
@@ -163,6 +169,7 @@ function kitaplikYaz(k) {
 }
 function simdiKaydet() {
   clearTimeout(kayitZamani); kayitZamani = null;
+  if (MISAFIR) return;
   if (ilkBekle) return; // yeni cihaz: ortak depoda proje var mı diye bakılana kadar örnek proje kaydedilmez
   const yeni = JSON.stringify(P);
   try { localStorage.setItem(ANAHTAR, yeni); } catch { /* depolama kapalı olabilir */ }
@@ -268,15 +275,206 @@ function projelerCiz() {
   $('#esitDurum').textContent = ESIT_METIN[esitDurum()] + (globalThis.ARTAPP_SURUM ? ` Yayın sürümü: ${globalThis.ARTAPP_SURUM}.` : '');
   $('#esitDurum').dataset.durum = esitDurum();
   const k = kitaplikOku().filter(e => e?.proje?.oda && Array.isArray(e.proje.moduller)).sort((a, b) => b.tarih - a.tarih); // bozuk kayıt listeyi çökertmesin
-  $('#projeListe').innerHTML = k.map(e => {
+  const bugun = bugunu(), ozetler = new Map(k.map(e => [e.id, isOzeti(e.proje, teklifToplami(e), bugun)]));
+  const pano = isPanosu(k.map(e => ({ id: e.id, ad: e.ad, ozet: ozetler.get(e.id) })));
+  const suz = isSuzgec, gorunen = k.filter(e => { const d = ozetler.get(e.id).durum; return suz === 'hepsi' || (suz === 'acik' ? !['teslim', 'iptal'].includes(d) : d === suz); });
+  $('#isPano').innerHTML = k.length ? `<div class="isSuz" role="group" aria-label="İşleri süz">${[['hepsi', 'Tümü', k.length], ['acik', 'Açık işler', k.length - pano.sayi.teslim - pano.sayi.iptal], ...DURUMLAR.map(([d, a]) => [d, a, pano.sayi[d]]).filter(x => x[2])]
+    .map(([d, a, n]) => `<button type="button" data-suz="${d}" class="${suz === d ? 'secili' : ''}" aria-pressed="${suz === d}">${a} <span>${n}</span></button>`).join('')}</div>`
+    + (pano.alacak > 0 ? `<p class="isAlacak">Onaylanan işlerde alınacak para: <b>${tl(pano.alacak)}</b></p>` : '')
+    + (pano.dikkat.length ? `<ul class="isDikkat">${pano.dikkat.slice(0, 6).map(u => `<li class="u-${u.tur}"><button type="button" data-p="is" data-id="${u.id}">${kacis(u.ad)}</button> ${kacis(u.yazi)}</li>`).join('')}</ul>` : '') : '';
+  $('#projeListe').innerHTML = gorunen.map(e => {
     const n = e.proje.moduller.filter(m => ['alt', 'ust', 'boy'].includes(TANIM[m.tip]?.sinif)).length;
     const ad = String(e.ad).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const o = ozetler.get(e.id), musteri = e.proje.bilgi?.musteri ? kacis(e.proje.bilgi.musteri) + ' · ' : '';
+    const para = o.anlasilan > 0 && !['teklif', 'verildi', 'iptal'].includes(o.durum) ? (o.kalan > 0.009 ? ` · kalan ${tl(o.kalan)}` : ' · ödendi') : o.anlasilan > 0 ? ` · ${tl(o.anlasilan)}` : '';
     return `<li class="${e.id === P.id ? 'acik' : ''}"><div><b>${ad}</b>
-      <small>${n} modül · ${e.proje.oda.w} × ${e.proje.oda.d} mm · ${new Date(e.tarih).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}${e.id === P.id ? ' · açık' : ''}</small></div>
+      <small>${musteri}${n} modül · ${e.proje.oda.w} × ${e.proje.oda.d} mm · ${new Date(e.tarih).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}${e.id === P.id ? ' · açık' : ''}</small>
+      <small class="isSatir"><span class="isDurum d-${o.durum}">${o.durumAdi}</span>${para}${o.uyarilar.length ? ` · <em>${kacis(o.uyarilar[0].yazi)}</em>` : ''}</small></div>
+      <button data-p="is" data-id="${e.id}" title="Durum, tarihler ve ödemeler">İş</button>
       <button data-p="ac" data-id="${e.id}"${e.id === P.id ? ' disabled' : ''}>Aç</button>
       <button data-p="kopya" data-id="${e.id}">Kopyala</button>
       <button data-p="sil" data-id="${e.id}" class="tehlike">Sil</button></li>`;
-  }).join('') || '<li><small>Kayıtlı proje yok.</small></li>';
+  }).join('') || (k.length ? '<li><small>Bu durumda iş yok.</small></li>' : '<li><small>Kayıtlı proje yok.</small></li>');
+}
+
+// ---- Müşteriye 3B bağlantı ----
+let baglantiMetni = '';
+async function baglantiAc() {
+  const d = $('#baglantiPen');
+  $('#bgAdres').value = 'Hazırlanıyor…';
+  d.showModal();
+  try {
+    baglantiMetni = baglantiBasi(location) + ON_EK + await kodla(paylasimVerisi(P, firmaOku()));
+  } catch { baglantiMetni = ''; }
+  $('#bgAdres').value = baglantiMetni || 'Bağlantı hazırlanamadı.';
+  const uzun = baglantiMetni.length > UZUN_SINIR, oda = odaListesi(P).length > 1;
+  $('#bgBilgi').textContent = baglantiMetni ? `Bağlantı ${baglantiMetni.length.toLocaleString('tr-TR')} harf.${uzun ? ' Çok uzun: bazı mesaj uygulamaları kesebilir. Kopyalayıp e-postayla göndermeyi deneyin.' : ''}${oda ? ` Yalnızca açık oda (“${odaListesi(P)[P.aktifOda].ad}”) gönderilir.` : ''}` : '';
+  $('#bgBilgi').classList.toggle('uyariYazi', uzun);
+  $('#bgOnizle').href = baglantiMetni || '#';
+  $('#bgPaylas').hidden = !navigator.share;
+  $('#bgWhatsapp').href = 'https://wa.me/?text=' + encodeURIComponent('Mutfağınızın 3B görünümü: ' + baglantiMetni);
+  $('#bgWhatsapp').hidden = uzun || !baglantiMetni;
+}
+async function misafirAc() {
+  const v = await coz(location.hash);
+  if (!v) { document.body.classList.add('misafir'); alert('Bu bağlantı bozuk ya da eksik kopyalanmış. Bağlantıyı gönderenden yeniden isteyin.'); return; }
+  P = v.proje; P.id = yeniKimlik();
+  projeAyarla(P.ayar);
+  gecmis.length = 0; ileri.length = 0; secili = null; $('#oda').dataset.yenile = '1';
+  document.body.classList.add('misafir');
+  const f = v.firma || {};
+  $('#misafirFirma').textContent = f.ad || 'Mutfak tasarımı';
+  $('#misafirIletisim').textContent = f.iletisim || '';
+  document.title = (f.ad ? f.ad + ' — ' : '') + '3B görünüm';
+  guncelle(); sahne.kamera('3b');
+  vitrinAyarla(true);
+  bildir('Parmağınızla çevirip yakınlaştırabilirsiniz. Renk ve kapak seçeneklerini sol bölümden deneyin.', 7000);
+}
+
+// ---- Yerinde ölçü: müşterinin evinde odayı duvar duvar girme ----
+const YO_ANAHTAR = 'kurgu.yerinde.v1';
+let yoTaslak = null, yoAdim = 0;
+function yoOku() { try { return taslakTemizle(JSON.parse(localStorage.getItem(YO_ANAHTAR)) || {}); } catch { return taslakTemizle({}); } }
+function yoYaz() { try { localStorage.setItem(YO_ANAHTAR, JSON.stringify({ ...yoTaslak, adim: yoAdim })); } catch { /* depolama kapalı olabilir */ } }
+const yoSon = OLCU_DUVARLARI.length + 1; // son adım: özet
+const yoKutu = (ad, etiket, mm, ek = '') => `<label class="alan"><span>${etiket}</span><input type="number" inputmode="decimal" min="0" step="any" data-yo="${ad}" value="${mm === null || mm === undefined ? '' : kutuDeger(mm)}" ${ek}><em>${birim()}</em></label>`;
+function yoCizimYenile() {
+  const c = $('#yoCizim'), u = $('#yoUyari');
+  const duvar = OLCU_DUVARLARI[yoAdim - 1]?.[0];
+  if (c) c.innerHTML = birimMetin(yoAdim === 0 || yoAdim === yoSon ? planSvg(yoTaslak) : duvarSvg(yoTaslak, duvar));
+  if (u) {
+    const l = olcuUyarilari(yoTaslak).filter(x => yoAdim === yoSon || (yoAdim === 0 ? x.duvar === 'oda' && x.tur !== 'eksik' : x.duvar === duvar));
+    u.innerHTML = birimMetin(l.map(x => `<p class="isUyari u-${x.tur === 'hata' ? 'gecikti' : 'bekliyor'}">${kacis(x.yazi)}</p>`).join(''));
+  }
+}
+function yoCiz() {
+  const t = yoTaslak, adlar = ['Oda', ...OLCU_DUVARLARI.map(d => d[1].replace(' duvar', '')), 'Özet'];
+  $('#yoAdimlar').innerHTML = adlar.map((a, i) => `<li class="${i === yoAdim ? 'simdi' : i < yoAdim ? 'gecti' : ''}"><button type="button" data-yo-git="${i}">${a}${i > 0 && i < yoSon && t.ogeler[OLCU_DUVARLARI[i - 1][0]].length ? ` <small>${t.ogeler[OLCU_DUVARLARI[i - 1][0]].length}</small>` : ''}</button></li>`).join('');
+  let h = '';
+  if (yoAdim === 0) {
+    h = `<p class="ipucu kisa">Dolapların çoğunun geleceği duvarın karşısına geçin: o duvar <b>arka duvar</b>, solunuzdaki <b>sol</b>, sağınızdaki <b>sağ duvar</b>dır. Karşılıklı duvarları ikisini de ölçerseniz oda dikdörtgen mi, görürsünüz.</p>
+      <div class="form ikili yoForm">${yoKutu('oda.arka', 'Arka duvar', t.oda.arka, 'required')}${yoKutu('oda.sol', 'Sol duvar', t.oda.sol)}${yoKutu('oda.sag', 'Sağ duvar', t.oda.sag, 'placeholder="isteğe bağlı"')}${yoKutu('oda.on', 'Ön duvar', t.oda.on, 'placeholder="isteğe bağlı"')}${yoKutu('oda.h', 'Tavan yüksekliği', t.oda.h)}</div>
+      <h3 class="araBaslik">Müşteri</h3>
+      <div class="form ikili yoForm"><label class="alan genis"><span>Ad soyad</span><input type="text" maxlength="80" data-yo="musteri" value="${kacis(t.musteri)}" placeholder="ör. Ayşe Yılmaz"></label><label class="alan genis"><span>Adres</span><input type="text" maxlength="120" data-yo="adres" value="${kacis(t.adres)}" placeholder="Montaj adresi"></label><label class="alan genis"><span>Telefon</span><input type="tel" maxlength="30" data-yo="tel" value="${kacis(t.tel)}"></label></div>`;
+  } else if (yoAdim < yoSon) {
+    const [duvar, ad, kose] = OLCU_DUVARLARI[yoAdim - 1];
+    h = `<p class="ipucu kisa"><b>${ad}:</b> yatay ölçüleri <b>${kose}</b> alın. Pencere, kapı ve kolonda köşeden kenarına; su, gider, doğalgaz ve prizde köşeden <b>ortasına</b> ölçün. Duvarda bir şey yoksa “İleri”ye geçin.</p>
+      <ul class="yoOgeler">${t.ogeler[duvar].map((g, i) => { const T = OLCU_TURLERI[g.tur];
+        return `<li><div class="yoOgeBas"><b>${i + 1}. ${T.ad}</b><button type="button" class="mini tehlike" data-yo-sil="${i}">Sil</button></div><div class="form ikili yoForm">${T.alanlar.map(a => yoKutu(`oge.${i}.${a}`, a === 'x' ? (T.orta ? 'Köşeden ortasına' : 'Köşeden kenarına') : a === 'y' && T.yAd ? T.yAd : a === 'h' && T.hAd ? T.hAd : ALAN_ADI[a], g[a], a === 'x' ? 'required' : '')).join('')}</div></li>`; }).join('')}</ul>
+      <div class="yoEkle"><span>Ekle:</span>${Object.entries(OLCU_TURLERI).map(([k, v]) => `<button type="button" data-yo-ekle="${k}">${v.ad}</button>`).join('')}</div>`;
+  } else {
+    const n = OLCU_DUVARLARI.reduce((s, [d]) => s + t.ogeler[d].length, 0);
+    h = `<p class="ipucu kisa">Oda ve ${n} öğe ölçüldü. “Odayı oluştur” yeni bir proje açar; müşteri bilgisi ve iş takibine “Ölçü alındı” notu yazılır. Sonra dolap yerleşimini seçersiniz; dolaplar pencere, kapı ve tesisata göre dizilir.</p>
+      <label class="onay duz"><input type="checkbox" data-yo-sec="dolap" checked> Ardından dolap yerleşimini seç</label>
+      <label class="onay duz"><input type="checkbox" data-yo-sec="oda"> Açık projeye yeni oda olarak ekle (“${kacis(P.ad)}”)</label>
+      <h3 class="araBaslik">Ölçü notu</h3><textarea data-yo="not" rows="3" maxlength="1000" placeholder="Duvar eğrilikleri, sıva, zemin kotu, müşterinin istekleri…">${kacis(t.not)}</textarea>
+      <p><button type="button" class="baglanti" data-yo-temizle="1">Ölçüyü sil ve baştan başla</button></p>`;
+  }
+  $('#yoIcerik').innerHTML = birimMetin(h) + '<div id="yoCizim"></div><div id="yoUyari"></div>';
+  $('#yoGeri').disabled = yoAdim === 0;
+  $('#yoIleri').textContent = yoAdim === yoSon ? 'Odayı oluştur' : yoAdim === yoSon - 1 ? 'Özete geç ›' : 'İleri ›';
+  yoCizimYenile();
+}
+function yerindeAc() {
+  yoTaslak = yoOku(); yoAdim = Math.min(yoTaslak.adim, yoSon);
+  if ($('#sihirbaz').open) $('#sihirbaz').close();
+  yoCiz();
+  $('#yerinde').showModal();
+}
+function yerindeOlustur() {
+  const t = yoTaslak, engel = olcuUyarilari(t).filter(x => x.duvar === 'oda' && x.tur !== 'kare');
+  if (engel.length) { alert(engel.map(x => x.yazi).join('\n')); yoAdim = 0; yoCiz(); return; }
+  const { oda, moduller } = olcudenOda(t), odaOlarak = $('#yoIcerik [data-yo-sec="oda"]')?.checked, dolap = $('#yoIcerik [data-yo-sec="dolap"]')?.checked;
+  const gun = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const not = [`Ölçü alındı: ${gun}.`, t.tel ? 'Telefon: ' + t.tel : '', t.not].filter(Boolean).join('\n');
+  degistir(() => {
+    if (odaOlarak) { odaEkle(P, t.musteri ? t.musteri + ' (ölçü)' : 'Ölçülen oda', oda); P.moduller.push(...moduller); }
+    else {
+      const yeni = bosProje();
+      projeAyarla(yeni.ayar);
+      yeni.oda = oda; yeni.moduller = moduller;
+      yeni.ad = (t.musteri ? t.musteri + ' — ' : '') + 'ölçü ' + new Date().toLocaleDateString('tr-TR');
+      yeni.bilgi = { ...(t.musteri ? { musteri: t.musteri } : {}), ...(t.adres ? { adres: t.adres } : {}) };
+      yeni.is = { durum: 'teklif', not };
+      P = yeni;
+    }
+    secili = null; $('#oda').dataset.yenile = '1';
+  });
+  sahne.kamera('3b');
+  try { localStorage.removeItem(YO_ANAHTAR); } catch { /* yok say */ }
+  $('#yerinde').close();
+  bildir(`Oda oluşturuldu: ${olcB(oda.w)} × ${olcB(oda.d)}, ${moduller.length} öğe.`);
+  if (dolap) setTimeout(() => sihirbazAc(false, '', true), 60);
+}
+
+// ---- İş takibi: durum, tarihler, anlaşılan fiyat ve ödemeler (projenin `is` alanı) ----
+let isSuzgec = 'hepsi', isAcikId = null;
+const teklifBellek = new Map();
+// Teklifin genel toplamı (KDV dahil). Proje ya da fiyat listesi değişmedikçe yeniden hesaplanmaz.
+function teklifToplami(e) {
+  const f = fiyatOku(), proje = e.id === P.id ? P : e.proje;
+  const an = JSON.stringify(f) + '|' + JSON.stringify([proje.moduller, proje.ayar, proje.odalar, proje.aksesuar, proje.renk, proje.oda]).length + '|' + (e.id === P.id ? JSON.stringify(P.moduller).length : e.tarih);
+  const b = teklifBellek.get(e.id);
+  if (b && b.an === an) return b.toplam;
+  let toplam = 0;
+  try { toplam = teklifVerisi(proje, f).genelToplam || 0; } catch { toplam = 0; }
+  projeAyarla(P.ayar);
+  teklifBellek.set(e.id, { an, toplam });
+  return toplam;
+}
+function isKaydi(id) {
+  if (id === P.id) return { id: P.id, ad: P.ad, proje: P, tarih: Date.now() };
+  return kitaplikOku().find(x => x.id === id) || null;
+}
+// İş bilgisini değiştirir: açık projede geri alınabilir değişiklik, öteki projede kitaplıktaki kayıt
+function isYaz(id, fn) {
+  if (id === P.id) { degistir(() => { P.is = fn(isBilgisi(P)); }); return; }
+  if (kayitZamani) simdiKaydet();
+  const k = kitaplikOku(), e = k.find(x => x.id === id);
+  if (!e) return;
+  e.proje.is = fn(isBilgisi(e.proje));
+  e.tarih = sonrakiTarih(e.es);
+  kitaplikYaz(k);
+  esitPlanla();
+}
+const tarihYazi = g => g ? new Date(g + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+function isCiz() {
+  const e = isKaydi(isAcikId);
+  if (!e) { $('#isTakip').close(); return; }
+  const o = isOzeti(e.proje, teklifToplami(e)), sonra = sonrakiDurum(o.durum), b = e.proje.bilgi || {};
+  $('#isBaslik').textContent = 'İş takibi: ' + (e.ad || 'Adsız');
+  const odenme = o.anlasilan > 0 ? Math.max(0, Math.min(100, Math.round(o.alinan / o.anlasilan * 100))) : 0;
+  $('#isIcerik').innerHTML = `<p class="ipucu kisa">${b.musteri ? kacis(b.musteri) + (b.adres ? ' · ' + kacis(b.adres) : '') : 'Müşteri adı yazılmamış (Oda › Müşteri).'}</p>
+    <h3 class="araBaslik">Durum</h3>
+    <div class="isAdimlar" role="group" aria-label="İşin durumu">${DURUMLAR.map(([d, a]) => `<button type="button" data-ist-durum="${d}" class="d-${d}${o.durum === d ? ' secili' : ''}" aria-pressed="${o.durum === d}">${a}</button>`).join('')}</div>
+    ${sonra ? `<button type="button" class="ana isSonraki" data-ist-durum="${sonra}">${DURUM_ADI[sonra]} olarak işaretle ›</button>` : ''}
+    ${o.uyarilar.map(u => `<p class="isUyari u-${u.tur}">${kacis(u.yazi)}</p>`).join('')}
+    <h3 class="araBaslik">Tarihler</h3>
+    <div class="form ikili">${TARIHLER.map(([k, a]) => `<label class="alan"><span>${a}</span><input type="date" data-ist-tarih="${k}" value="${o.tarih[k] || ''}"></label>`).join('')}</div>
+    <h3 class="araBaslik">Para</h3>
+    <div class="isPara">
+      <label class="alan"><span>Anlaşılan fiyat</span><input type="number" min="0" step="0.01" data-ist="tutar" value="${o.tutar || ''}" placeholder="${o.teklifToplam ? Math.round(o.teklifToplam) : 'TL'}"><em>TL</em></label>
+      <p class="ipucu kisa">${o.teklifToplam ? `Teklifin genel toplamı ${tl(o.teklifToplam)} (KDV dahil). ${o.tutar ? 'Pazarlıkla değişen fiyat yazılmış.' : 'Boş bırakılırsa bu tutar geçerlidir.'}` : o.tutar ? 'Anlaşılan fiyat yazılmış (teklifte fiyat yok).' : 'Teklifte fiyat yok: anlaşılan fiyatı buraya yazın.'}</p>
+      <div class="isToplam"><span>Anlaşılan <b>${tl(o.anlasilan)}</b></span><span>Alınan <b>${tl(o.alinan)}</b></span><span class="${o.kalan > 0.009 ? 'kalan' : 'tamam'}">Kalan <b>${tl(Math.max(0, o.kalan))}</b></span></div>
+      <div class="isCubuk" role="img" aria-label="Ödenen yüzde ${odenme}"><i style="width:${odenme}%"></i></div>
+    </div>
+    <h3 class="araBaslik">Ödemeler</h3>
+    <ul class="isOdemeler">${o.odemeler.map((x, i) => `<li><span>${tarihYazi(x.tarih) || 'Tarihsiz'}</span><span>${ODEME_TURLERI.find(t => t[0] === x.tur)[1]}</span><b>${tl(x.tutar)}</b><span class="not">${kacis(x.not)}</span><button type="button" class="tehlike" data-ist-sil="${i}" title="Bu ödemeyi siler">Sil</button></li>`).join('') || '<li><small>Henüz ödeme yazılmadı.</small></li>'}</ul>
+    <div class="isYeni">
+      <label class="alan"><span>Tarih</span><input type="date" name="ystTarih" value="${bugunu()}"></label>
+      <label class="alan"><span>Ödeme</span><select name="ystTur">${ODEME_TURLERI.map(([k, a]) => `<option value="${k}">${a}</option>`).join('')}</select></label>
+      <label class="alan"><span>Tutar</span><input type="number" min="0" step="0.01" name="ystTutar" placeholder="${o.kalan > 0.009 ? Math.round(o.kalan) : ''}"><em>TL</em></label>
+      <label class="alan genis"><span>Not</span><input type="text" name="ystNot" maxlength="120" placeholder="ör. Kapora, ikinci taksit"></label>
+      <button type="button" data-ist-ekle="1">Ödeme ekle</button>
+    </div>
+    <h3 class="araBaslik">İş notu</h3>
+    <textarea data-ist="not" rows="3" maxlength="2000" placeholder="Görüşme notları, ölçü günü, müşterinin istekleri…">${kacis(o.not)}</textarea>
+    ${e.id === P.id ? '' : '<p class="ipucu kisa">Bu proje şu an açık değil; yazdıklarınız yine de projeye kaydedilir.</p>'}`;
+}
+function isAc(id) {
+  isAcikId = id;
+  isCiz();
+  if (!$('#isTakip').open) $('#isTakip').showModal();
 }
 
 function gecmiseAt() {
@@ -627,14 +825,21 @@ function sihirbazDuzen() { // gardırop, vestiyer ve banyoda düzen seçimi; ada
   d.querySelector('[name=tezgahUstu]').closest('label').hidden = !['duz', 'l', 'u', 'paralel'].includes(tip);
   d.querySelector('[name=aksesuar]').closest('label').hidden = !DONATILIR.has(tip);
 }
-function sihirbazAc(odaOlarak = false, tip = '') {
+let sihirbazAyni = false; // yerinde ölçüden sonra: dolaplar açık odaya, ölçülen öğeler korunarak yerleşir
+function sihirbazAc(odaOlarak = false, tip = '', ayni = false) {
   const d = $('#sihirbaz');
+  sihirbazAyni = ayni;
+  d.querySelector('[name=odaOlarak]').closest('label').hidden = ayni;
+  d.querySelector('[name=koru]').closest('label').hidden = ayni;
+  d.querySelector('[name=odaAd]').closest('label').hidden = ayni;
+  $('#sihYerinde').hidden = ayni;
   if (tip) d.querySelector(`[name=tip][value="${tip}"]`).checked = true;
   sihirbazDuzen();
   d.querySelector('[name=odaOlarak]').checked = odaOlarak;
   d.querySelector('[name=koru]').checked = !odaOlarak;
   d.querySelector('[name=odaAd]').value = '';
-  d.querySelector('h2').textContent = odaOlarak ? 'Yeni oda' : 'Yeni çizim';
+  d.querySelector('h2').textContent = ayni ? 'Dolap yerleşimi' : odaOlarak ? 'Yeni oda' : 'Yeni çizim';
+  if (ayni) d.querySelector('[name=koru]').checked = true;
   d.querySelector('[name=w]').value = P.oda.w;
   d.querySelector('[name=d]').value = P.oda.d;
   d.querySelector('[name=h]').value = P.oda.h;
@@ -667,7 +872,15 @@ function sihirbazUygula(f) {
     else notlar.push('Tezgah üstü dolap konmadı: evye ve ocaktan uzakta yeterli tezgah kalmadı.');
   };
   degistir(() => {
-    if (v.odaOlarak) { // açık projeye yeni oda: diğer odalar yerinde kalır
+    if (sihirbazAyni) { // yerinde ölçülen oda: proje, müşteri ve iş bilgisi aynı kalır; ölçülen öğeler korunur
+      const korunan = P.moduller.filter(m => ['yapi', 'tesisat'].includes(TANIM[m.tip].sinif) && m.duvar !== 'ada');
+      P.oda = { w, d: dd, h };
+      P.moduller = [];
+      notlar = mutfakOlustur({ tip: v.tip, duzen: v.duzen, ada: !!v.ada, aksesuar: donat }, P);
+      P.moduller.push(...korunan, ...girilen);
+      duzenle(P);
+      tezgahUstu(P);
+    } else if (v.odaOlarak) { // açık projeye yeni oda: diğer odalar yerinde kalır
       odaEkle(P, v.odaAd || yerlesimAdi, { w, d: dd, h });
       notlar = mutfakOlustur({ tip: v.tip, duzen: v.duzen, ada: !!v.ada, aksesuar: donat }, P);
       P.moduller.push(...girilen);
@@ -1274,6 +1487,14 @@ function bakisIslemi(v) {
 }
 
 // Firma bilgisi: sunum dosyasında kullanılır, tarayıcıda saklanır
+// Tedarikçiler ve hangi malzemenin kimden alınacağı (bütün projelerde ortak, ortak depoyla eşitlenir)
+function tedarikOku() {
+  try { return tedarikAyari(JSON.parse(localStorage.getItem('kurgu.tedarik.v1'))); } catch { return tedarikAyari({}); }
+}
+function tedarikYaz(fn) {
+  const a = tedarikOku(); fn(a);
+  try { localStorage.setItem('kurgu.tedarik.v1', JSON.stringify(tedarikAyari(a))); esitAyarDegisti('tedarik'); } catch { /* depolama kapalı olabilir */ }
+}
 function firmaOku() {
   try { const f = JSON.parse(localStorage.getItem('kurgu.firma.v1')); return f && typeof f === 'object' ? f : {}; } catch { return {}; }
 }
@@ -1301,7 +1522,7 @@ function fiyatOku() {
 }
 // Kağıt görünümleri (teknik çizim, kesim listesi, kesim planı, maliyet): aynı katmanda gösterilir
 let kagit = '';
-const KAGIT = { tahta: 'Modül teknik resmi', teknik: 'Teknik çizim', kesim: 'Kesim listesi', plan: 'Kesim planı', etiket: 'Parça etiketleri', maliyet: 'Hırdavat ve maliyet', teklif: 'Teklif dosyası', montaj: 'Montaj şablonu', deneme: 'Atölye deneme sayfası', isleme: 'İşleme föyü' };
+const KAGIT = { tahta: 'Modül teknik resmi', teknik: 'Teknik çizim', kesim: 'Kesim listesi', plan: 'Kesim planı', etiket: 'Parça etiketleri', maliyet: 'Hırdavat ve maliyet', teklif: 'Teklif dosyası', montaj: 'Montaj şablonu', deneme: 'Atölye deneme sayfası', isleme: 'İşleme föyü', siparis: 'Tedarikçi siparişi' };
 // Teklif dosyasının kapak görüntüsü: bu projenin son fotoğrafik görüntüsü varsa o, yoksa ekrandaki bakış (gerçekçi, seçimsiz, ölçüsüz)
 let teklifGorsel = '', fotoSon = null;
 const planEk = new Set(); // kesim planında birlikte planlanan projelerin kimlikleri
@@ -1343,6 +1564,7 @@ function aksesuarSil(i) {
 }
 function kagitIcerik() {
   if (kagit === 'tahta') { const h = tahta ? tahtaSayfa(tahta.m, P, tahta.ad) : ''; projeAyarla(P.ayar); return h; }
+  if (kagit === 'siparis') { const h = siparisSayfa(P, fiyatOku(), firmaOku(), tedarikOku()); projeAyarla(P.ayar); return h; }
   if (kagit === 'teklif') { const f = fiyatOku(), t = teklifGiris(P, f) + birimMetin(teklifSayfa(P, f, firmaOku(), teklifGorsel)); projeAyarla(P.ayar); return t; }
   // kesim planında birlikte planlanacak projeler (yalnızca bu oturumda; projeye yazılmaz)
   const kitap = kagit === 'plan' ? kitaplikOku().filter(e => e?.id !== P.id && e?.proje?.oda && Array.isArray(e.proje.moduller)) : [];
@@ -1377,6 +1599,9 @@ function maliyetYenile() {
 }
 function kagitDegisti(e) {
   const el = e.target;
+  if (el.dataset.tedAlan) { const [i, ad] = el.dataset.tedAlan.split('.'); tedarikYaz(a => { if (a.liste[i]) a.liste[i][ad] = el.value.trim(); }); kagitYenidenKur(); return; }
+  if (el.dataset.tedGrup) { tedarikYaz(a => { if (el.value) a.grup[el.dataset.tedGrup] = el.value; else delete a.grup[el.dataset.tedGrup]; }); kagitYenidenKur(); return; }
+  if (el.dataset.tedKalem) { tedarikYaz(a => { if (el.value) a.kalem[el.dataset.tedKalem] = el.value; else delete a.kalem[el.dataset.tedKalem]; }); kagitYenidenKur(); return; }
   if (el.dataset.planek) { if (el.checked) planEk.add(el.dataset.planek); else planEk.delete(el.dataset.planek); kagitYenidenKur(); return; }
   if (el.dataset.isleme) { // işleme kuralı: boş bırakılan kutu varsayılana döner
     const ad = el.dataset.isleme;
@@ -2538,8 +2763,8 @@ function paletKomutlari() {
   const duvarAdi = DUVARLAR[hedefDuvar].replace(' (serbest)', '');
   return [
     dugme('yeni', 'Yeni mutfak, gardırop ya da oda', 'sihirbaz'),
-    ...Object.keys(DUZENLER).map(t => ({ tur: 'Komut', ad: `Yeni ${YERLESIMLER[t].toLocaleLowerCase('tr')}`, ek: 'sihirbaz', calistir: () => sihirbazAc(false, t) })), dugme('projelerAc', 'Projeler', 'kayıtlı projeleri aç'), dugme('kesimAc', 'Kesim listesi', 'parça ölçüleri, levha, kenar bandı'), dugme('planAc', 'Kesim planı', 'levhaya yerleşim, levha sayısı, fire'), dugme('etiketAc', 'Parça etiketleri', '70 × 70 mm, her parçaya bir etiket'),
-    dugme('maliyetAc', 'Hırdavat ve maliyet', 'hırdavat, fiyat, kâr, KDV'), dugme('teklifAc', 'Teklif dosyası', 'müşteri teklifi, metre fiyatı, PDF'), dugme('aksAc', 'Aksesuar kataloğu', 'kiler, çöp kovası, sepet, köşe mekanizması'), dugme('tezgahAc', 'Tezgah kataloğu', 'mermer, taş, kuvars, plaka'), dugme('montajAc', 'Montaj şablonu', 'patlatılmış görünüş, parça ve hırdavat listesi'), dugme('denemeAc', 'Atölye deneme sayfası', 'ilk kesim, kontrol listesi'), dugme('denemeKur', 'Atölye deneme projesi', 'yeni modüllerin küçük örnekleri'), dugme('islemeAc', 'İşleme föyü', 'delik, menteşe yuvası, kulp deliği, gola kertmesi'), dugme('dekorAc', 'Sahne dekoru', 'bitki, halı, tablo, tezgah üstü eşya, vitrin ışığı'), dugme('fotoAc', 'Fotoğrafik görüntü', 'ışın izleme, render, fotoğraf'), dugme('renderAc', 'Yüksek kalite görüntü', 'hızlı, yumuşak gölge'), dugme('videoAc', 'Sunum videosu', 'video, mp4, gezinti, whatsapp'),
+    ...Object.keys(DUZENLER).map(t => ({ tur: 'Komut', ad: `Yeni ${YERLESIMLER[t].toLocaleLowerCase('tr')}`, ek: 'sihirbaz', calistir: () => sihirbazAc(false, t) })), dugme('projelerAc', 'Projeler', 'kayıtlı projeleri aç'), { tur: 'Komut', ad: 'İş takibi', ek: 'açık projenin durumu, tarihleri ve ödemeleri', calistir: () => isAc(P.id) }, { tur: 'Komut', ad: 'Müşteriye 3B bağlantı', ek: 'müşteri telefonda çevirip renk seçer', calistir: () => baglantiAc() }, { tur: 'Komut', ad: 'Yerinde ölçü', ek: 'müşteri evinde duvar duvar ölç, pencere, kapı, tesisat', calistir: yerindeAc }, dugme('kesimAc', 'Kesim listesi', 'parça ölçüleri, levha, kenar bandı'), dugme('planAc', 'Kesim planı', 'levhaya yerleşim, levha sayısı, fire'), dugme('etiketAc', 'Parça etiketleri', '70 × 70 mm, her parçaya bir etiket'),
+    dugme('maliyetAc', 'Hırdavat ve maliyet', 'hırdavat, fiyat, kâr, KDV'), dugme('siparisAc', 'Tedarikçi siparişi', 'levha, bant, hırdavat siparişi, whatsapp'), dugme('teklifAc', 'Teklif dosyası', 'müşteri teklifi, metre fiyatı, PDF'), dugme('aksAc', 'Aksesuar kataloğu', 'kiler, çöp kovası, sepet, köşe mekanizması'), dugme('tezgahAc', 'Tezgah kataloğu', 'mermer, taş, kuvars, plaka'), dugme('montajAc', 'Montaj şablonu', 'patlatılmış görünüş, parça ve hırdavat listesi'), dugme('denemeAc', 'Atölye deneme sayfası', 'ilk kesim, kontrol listesi'), dugme('denemeKur', 'Atölye deneme projesi', 'yeni modüllerin küçük örnekleri'), dugme('islemeAc', 'İşleme föyü', 'delik, menteşe yuvası, kulp deliği, gola kertmesi'), dugme('dekorAc', 'Sahne dekoru', 'bitki, halı, tablo, tezgah üstü eşya, vitrin ışığı'), dugme('fotoAc', 'Fotoğrafik görüntü', 'ışın izleme, render, fotoğraf'), dugme('renderAc', 'Yüksek kalite görüntü', 'hızlı, yumuşak gölge'), dugme('videoAc', 'Sunum videosu', 'video, mp4, gezinti, whatsapp'),
     dugme('teknikAc', 'Teknik çizim', 'plan, görünüş, liste'), { tur: 'Komut', ad: 'Modül tasarım tahtası', ek: 'yeni modül tasarla, bölme, teknik resim', calistir: () => { const m = seciliModul(); if (cevrilirMi(m)) tahtaAc(m); else tahtaAc('alt'); } }, dugme('dosyaAc', 'Sunum PDF', 'müşteri dosyası'), dugme('gorsel', 'Görsel al', 'resim kaydet'),
     dugme('aktarAc', 'Dışa aktar', 'DXF, AutoCAD, SketchUp'), dugme('sunumAc', 'Sunum modu', 'tam ekran, döner'), dugme('vitrinAc', 'Müşteri gösterimi', 'çizim kilitli; renk, kapak, akşam, fotoğraf'),
     dugme('indir', 'Dosyaya kaydet', 'proje dosyası indir'), dugme('ac', 'Dosyadan aç', 'proje dosyası yükle'), dugme('paylas', 'Paylaş', 'proje dosyasını WhatsApp ya da e-postayla gönder'), dugme('ornek', 'Örnek mutfak'),
@@ -3422,7 +3647,7 @@ function olaylar() {
     const d = e.target.closest?.('[data-vt]');
     if (!d || !vitrinde()) return;
     const is = d.dataset.vt;
-    if (is === 'cik') { vitrinAyarla(false); return; }
+    if (is === 'cik') { if (!MISAFIR) vitrinAyarla(false); return; }
     if (is === 'aksesuar') aksOynatAyarla(!gorunum.aksOynat);
     else if (is === 'acik') { aksOynatAyarla(false); $('#kapakAcik').click(); }
     else if (is === 'aksam') $('#aksam').click();
@@ -3506,10 +3731,74 @@ function olaylar() {
   $('#denetim').addEventListener('click', e => { const li = e.target.closest('[data-sec]'); if (li) { secili = li.dataset.sec; guncelle(); } });
   $('#denetim').addEventListener('change', e => { if (e.target.id === 'ucgen') { gorunum.ucgen = e.target.checked; guncelle(); } });
   $('#projelerAc').onclick = () => { projelerCiz(); $('#projeler').showModal(); esitle().then(() => { if ($('#projeler').open) projelerCiz(); }); };
+  $('#isPano').addEventListener('click', e => {
+    const s = e.target.closest('[data-suz]');
+    if (s) { isSuzgec = s.dataset.suz; projelerCiz(); return; }
+    const b = e.target.closest('[data-p="is"]');
+    if (b) { $('#projeler').close(); isAc(b.dataset.id); }
+  });
+  $('#yerindeAc').onclick = yerindeAc;
+  $('#baglantiAc').onclick = () => baglantiAc();
+  $('#bgKopya').onclick = async () => { if (!baglantiMetni) return; try { await navigator.clipboard.writeText(baglantiMetni); bildir('Bağlantı kopyalandı. WhatsApp ya da e-postaya yapıştırıp gönderin.'); } catch { $('#bgAdres').select(); bildir('Kopyalanamadı: bağlantı seçildi, Ctrl+C ile kopyalayın.'); } };
+  $('#bgPaylas').onclick = async () => { try { await navigator.share({ title: 'Mutfağınızın 3B görünümü', url: baglantiMetni }); } catch { /* vazgeçildi */ } };
+  $('#sihYerinde').addEventListener('click', () => yerindeAc());
+  $('#yoAdimlar').addEventListener('click', e => { const b = e.target.closest('[data-yo-git]'); if (b) { yoAdim = Number(b.dataset.yoGit); yoYaz(); yoCiz(); } });
+  $('#yoGeri').onclick = () => { if (yoAdim > 0) { yoAdim--; yoYaz(); yoCiz(); } };
+  $('#yoIleri').onclick = () => {
+    if (yoAdim === yoSon) return yerindeOlustur();
+    if (yoAdim === 0 && !(yoTaslak.oda.arka && (yoTaslak.oda.sol || yoTaslak.oda.sag))) { bildir('Önce arka ve yan duvarın boyunu yazın.'); $('#yoIcerik [data-yo="oda.arka"]')?.focus(); return; }
+    yoAdim++; yoYaz(); yoCiz(); $('#yoIcerik').scrollIntoView?.({ block: 'start' });
+  };
+  $('#yoIcerik').addEventListener('change', e => {
+    const el = e.target, ad = el.dataset.yo;
+    if (!ad) return;
+    if (['musteri', 'adres', 'tel', 'not'].includes(ad)) yoTaslak[ad] = el.value.trim();
+    else {
+      const v = el.value.trim() === '' ? null : Math.max(0, Math.round(kutudan(el.value)));
+      const [a, b, c] = ad.split('.');
+      if (a === 'oda') yoTaslak.oda[b] = v;
+      else if (a === 'oge') { const g = yoTaslak.ogeler[OLCU_DUVARLARI[yoAdim - 1][0]][Number(b)]; if (g) g[c] = v; }
+    }
+    yoYaz(); yoCizimYenile();
+  });
+  $('#yoIcerik').addEventListener('click', e => {
+    const ek = e.target.closest('[data-yo-ekle]'), duvar = OLCU_DUVARLARI[yoAdim - 1]?.[0];
+    if (ek && duvar) { const g = ogeVarsayilan(ek.dataset.yoEkle); g.x = null; yoTaslak.ogeler[duvar].push(g); yoYaz(); yoCiz(); const l = $('#yoIcerik').querySelectorAll('[data-yo$=".x"]'); l[l.length - 1]?.focus(); return; }
+    const s = e.target.closest('[data-yo-sil]');
+    if (s && duvar) { yoTaslak.ogeler[duvar].splice(Number(s.dataset.yoSil), 1); yoYaz(); yoCiz(); return; }
+    if (e.target.closest('[data-yo-temizle]') && confirm('Bu ölçü silinsin mi? Girilen bütün duvar ölçüleri kaybolur.')) { yoTaslak = taslakTemizle({}); yoAdim = 0; yoYaz(); yoCiz(); }
+  });
+  $('#sihirbaz').addEventListener('close', () => { sihirbazAyni = false; });
+  $('#isGeri').onclick = () => { $('#isTakip').close(); projelerCiz(); $('#projeler').showModal(); };
+  $('#isIcerik').addEventListener('click', e => {
+    const d = e.target.closest('[data-ist-durum]');
+    if (d) { isYaz(isAcikId, is => durumDegis(is, d.dataset.istDurum)); isCiz(); return; }
+    const s = e.target.closest('[data-ist-sil]');
+    if (s) {
+      const i = Number(s.dataset.istSil), o = isBilgisi(isKaydi(isAcikId)?.proje).odemeler[i];
+      if (o && confirm(`${tl(o.tutar)} tutarındaki ödeme silinsin mi?`)) { isYaz(isAcikId, is => ({ ...is, odemeler: is.odemeler.filter((x, j) => j !== i) })); isCiz(); }
+      return;
+    }
+    if (e.target.closest('[data-ist-ekle]')) {
+      const f = $('#isIcerik'), tutar = Number(f.querySelector('[name=ystTutar]').value);
+      if (!(tutar > 0)) { f.querySelector('[name=ystTutar]').focus(); bildir('Ödeme tutarını yazın.'); return; }
+      const yeni = { tarih: f.querySelector('[name=ystTarih]').value, tur: f.querySelector('[name=ystTur]').value, tutar, not: f.querySelector('[name=ystNot]').value.trim() };
+      isYaz(isAcikId, is => ({ ...is, odemeler: [...is.odemeler, yeni].sort((a, b) => (a.tarih || '9').localeCompare(b.tarih || '9')) }));
+      isCiz();
+      bildir(`${tl(tutar)} ödeme yazıldı.`);
+    }
+  });
+  $('#isIcerik').addEventListener('change', e => {
+    const el = e.target;
+    if (el.dataset.istTarih) { const k = el.dataset.istTarih; isYaz(isAcikId, is => { const t = { ...is.tarih }; if (el.value) t[k] = el.value; else delete t[k]; return { ...is, tarih: t }; }); isCiz(); }
+    else if (el.dataset.ist === 'tutar') { isYaz(isAcikId, is => ({ ...is, tutar: Math.max(0, Number(el.value) || 0) })); isCiz(); }
+    else if (el.dataset.ist === 'not') isYaz(isAcikId, is => ({ ...is, not: el.value }));
+  });
   $('#projeListe').addEventListener('click', e => {
     const b = e.target.closest('[data-p]');
     if (!b) return;
     const { p, id } = b.dataset;
+    if (p === 'is') { $('#projeler').close(); isAc(id); return; }
     if (p === 'ac') { projeAc(id); $('#projeler').close(); return; }
     if (p === 'kopya') projeKopyala(id);
     if (p === 'sil' && confirm(esitDurum() === 'bagli' ? 'Bu proje bütün cihazlardan silinecek. Devam edilsin mi?' : 'Bu proje silinecek. Devam edilsin mi?')) projeSil(id);
@@ -3520,6 +3809,7 @@ function olaylar() {
   $('#planAc').onclick = () => kagitAc('plan');
   $('#etiketAc').onclick = () => kagitAc('etiket');
   $('#maliyetAc').onclick = () => kagitAc('maliyet');
+  $('#siparisAc').onclick = () => kagitAc('siparis');
   $('#teklifAc').onclick = () => kagitAc('teklif');
   $('#aksAc').onclick = () => aksKatalogAc('proje');
   document.addEventListener('click', e => { const b = e.target.closest('[data-aks-ac]'); if (b) aksKatalogAc(b.dataset.aksAc); });
@@ -3563,6 +3853,16 @@ function olaylar() {
   $('#teknikIcerik').addEventListener('click', e => {
     const sil = e.target.closest('[data-aks-sil]');
     if (sil) { aksesuarSil(Number(sil.dataset.aksSil)); return; }
+    if (e.target.closest('[data-ted-ekle]')) { tedarikYaz(a => a.liste.push({ id: yeniKimlik(), ad: '', tel: '', not: '' })); kagitYenidenKur(); setTimeout(() => { const l = $('#teknikIcerik').querySelectorAll('[data-ted-alan$=".ad"]'); l[l.length - 1]?.focus(); }, 0); return; }
+    const tsil = e.target.closest('[data-ted-sil]');
+    if (tsil) { const t = tedarikOku().liste[Number(tsil.dataset.tedSil)]; if (t && confirm(`“${t.ad || 'Adsız tedarikçi'}” listeden çıkarılsın mı? Ona ayrılan kalemler “Tedarikçi seçilmedi” bölümüne geçer.`)) { tedarikYaz(a => a.liste.splice(Number(tsil.dataset.tedSil), 1)); kagitYenidenKur(); } return; }
+    const kopya = e.target.closest('[data-ted-kopya]');
+    if (kopya) {
+      const a = tedarikOku(), s = siparisler(siparisKalemleri(P, fiyatOku()), a).find(x => x.ted?.id === kopya.dataset.tedKopya); projeAyarla(P.ayar);
+      const f = firmaOku(), metin = s ? siparisMetni(s, { firma: f.ad, no: siparisNo(P), tarih: new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }), proje: [P.ad, P.bilgi?.musteri].filter(Boolean).join(' · '), iletisim: f.iletisim }) : '';
+      if (metin) navigator.clipboard?.writeText(metin).then(() => bildir('Sipariş metni kopyalandı; mesaja yapıştırabilirsiniz.'), () => bildir('Kopyalanamadı: tarayıcı izin vermedi.'));
+      return;
+    }
     if (e.target.closest('[data-teklif="gorsel"]')) { teklifGorsel = teklifGorselAl(true); kagitYenidenKur(); }
     const is = e.target.closest('[data-isleme-is]')?.dataset.islemeIs;
     if (is === 'varsayilan') { // projedeki ölçüler bu cihazın başlangıç ölçüsü olur
@@ -3736,7 +4036,7 @@ function olaylar() {
     if (e.key === 'Escape' && yandaki() && !pencereVar() && $('#teknik').hidden && !(document.activeElement?.type === 'search' && document.activeElement.value)) { e.preventDefault(); katalogKapat(); return; } // Esc önce yandaki kataloğu kapatır
     if (vitrinde()) { // müşteri gösterimi: yalnızca bakış kısayolları (1–5) ve Esc çalışır; çizim kısayolları kapalıdır
       const yaz = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName), pencere = pencereVar();
-      if (e.key === 'Escape' && !pencere) { vitrinAyarla(false); return; }
+      if (e.key === 'Escape' && !pencere) { if (!MISAFIR) vitrinAyarla(false); return; }
       if (!yaz && !pencere && !e.ctrlKey && !e.metaKey && !e.altKey && ['1', '2', '3', '4', '5'].includes(e.key)) sahne.kamera(['3b', 'ic', 'on', 'sol', 'ust'][Number(e.key) - 1]);
       if (!yaz && (e.ctrlKey || e.metaKey) && ['k', 'z', 'y', 'd', 'a', 'v'].includes(e.key.toLowerCase())) e.preventDefault();
       return;
@@ -3853,10 +4153,11 @@ guncelle();
 sahne.kamera('3b');
 temaSahneyeYansit(); // seçim çerçevesi açılışta da temanın vurgu renginde olsun
 // Ortak projeler: kitaplık sunucudaki depoyla eşitlenir (sunucu yoksa uygulama eskisi gibi yalnızca bu cihazda çalışır)
-esitKur({ oku: kitaplikOku, yaz: kitaplikYaz, once: () => { if (kayitZamani) simdiKaydet(); }, sonra: esitSonra });
+if (!MISAFIR) esitKur({ oku: kitaplikOku, yaz: kitaplikYaz, once: () => { if (kayitZamani) simdiKaydet(); }, sonra: esitSonra });
 
 // Adres "#teknik" ile bitiyorsa teknik çizim doğrudan açılır (yazdırma ve bağlantı paylaşımı için); tur başlamaz
-if (location.hash === '#teknik') $('#teknikAc').click();
+if (MISAFIR) misafirAc();
+else if (location.hash === '#teknik') $('#teknikAc').click();
 else if (location.hash === '#kesim') $('#kesimAc').click();
 else if (location.hash === '#plan') $('#planAc').click();
 else if (location.hash === '#etiket') $('#etiketAc').click();

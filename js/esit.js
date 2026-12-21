@@ -35,7 +35,7 @@ export const sonrakiTarih = (es, simdi = Date.now()) => Math.max(simdi, (Number(
 
 // ---- Uygulama ----
 const DURUM = 'kurgu.esit.v1';
-const AYAR_ANAHTAR = { modullerim: 'kurgu.modullerim.v1', standart: 'kurgu.standart.v1', firma: 'kurgu.firma.v1', fiyat: 'kurgu.fiyat.v1' };
+const AYAR_ANAHTAR = { modullerim: 'kurgu.modullerim.v1', standart: 'kurgu.standart.v1', firma: 'kurgu.firma.v1', fiyat: 'kurgu.fiyat.v1', tedarik: 'kurgu.tedarik.v1' };
 let kanca = null;          // { oku(), yaz(k), once(), sonra(sonuc) } — ana.js verir
 // Sunucusuz kopya (internetteki yayın kopyası; index.html içinde ARTAPP_SUNUCUSUZ = true): ortak depo yoktur,
 // projeler yalnızca açıldığı cihazda saklanır ve sunucuya hiç istek gönderilmez.
@@ -159,7 +159,7 @@ async function birKez() {
 // Ortak ayarlar (kayıtlı modüller, varsayılan atölye standardı, firma bilgisi): son yazan geçerli.
 // İlk karşılaşmada iki yanda da liste varsa (kayıtlı modüller) birleştirilir, hiçbiri atılmaz.
 async function ayarlariEsitle(d, uzakTarih, sonuc, ayarYeni) {
-  for (const [ad, anahtar] of Object.entries(AYAR_ANAHTAR)) {
+  for (const [ad, anahtar] of Object.entries(AYAR_ANAHTAR)) try { // bir ayarı tanımayan eski sunucu öteki ayarların eşitlenmesini durdurmasın
     let ham = null;
     try { ham = localStorage.getItem(anahtar); } catch { /* depolama kapalı */ }
     const yerelT = d.ayar[ad] || 0, uzakT = uzakTarih[ad] || 0;
@@ -180,5 +180,5 @@ async function ayarlariEsitle(d, uzakTarih, sonuc, ayarYeni) {
       const y = await iste('api/ayar/' + ad, 'PUT', { tarih: t, deger });
       if (!y.cakisti) ayarYeni[ad] = t;
     }
-  }
+  } catch (h) { if (h?.durum !== 404) throw h; }
 }

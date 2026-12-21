@@ -639,6 +639,93 @@ details.acilir .form.ikili { margin-top: 6px; }
 #projeListe small { color: var(--soluk); }
 #projeListe li.acik b { color: var(--vurgu); }
 #projeListe button { min-height: 28px; padding: 0 10px; font-size: 12.5px; }
+/* İş takibi */
+#projeler { width: min(96vw, 720px); }
+#isPano:empty { display: none; }
+.isSuz { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.isSuz button { min-height: 28px; padding: 0 10px; font-size: 12.5px; border-radius: 999px; }
+.isSuz button span { color: var(--soluk); margin-left: 2px; }
+.isSuz button.secili { background: var(--vurgu); color: var(--vurgu-yazi); border-color: var(--vurgu); }
+.isSuz button.secili span { color: inherit; opacity: .8; }
+.isAlacak { margin: 10px 0 0; font-size: 13px; }
+.isDikkat { list-style: none; margin: 8px 0 0; padding: 8px 10px; border-radius: var(--r-k); background: var(--uyari-acik); border: 1px solid var(--uyari-cizgi); font-size: 12.5px; color: var(--uyari); }
+.isDikkat li + li { margin-top: 3px; }
+.isDikkat button { min-height: 0; height: auto; padding: 0; border: 0; background: none; color: inherit; font-weight: 650; text-decoration: underline; font-size: inherit; }
+.isDikkat .u-gecikti { color: var(--tehlike); }
+#projeListe small { display: block; }
+.isSatir em { font-style: normal; color: var(--uyari); }
+.isDurum { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 11.5px; line-height: 18px; background: var(--panel-2); border: 1px solid var(--cizgi); color: var(--yazi); }
+.isDurum.d-verildi { border-color: var(--vurgu); color: var(--vurgu-koyu); }
+.isDurum.d-onay { background: var(--basari-acik); border-color: var(--basari-cizgi); color: var(--basari); }
+.isDurum.d-uretim { background: var(--uyari-acik); border-color: var(--uyari-cizgi); color: var(--uyari); }
+.isDurum.d-montaj { background: var(--vurgu-acik); border-color: var(--vurgu); color: var(--vurgu-koyu); }
+.isDurum.d-teslim { background: var(--basari); border-color: var(--basari); color: var(--panel); }
+.isDurum.d-iptal { color: var(--soluk); text-decoration: line-through; }
+#isTakip { width: min(96vw, 640px); }
+#isTakip .araBaslik { margin: 16px 0 6px; font-size: 14px; }
+.isAdimlar { display: flex; flex-wrap: wrap; gap: 6px; }
+.isAdimlar button { min-height: 30px; padding: 0 10px; font-size: 12.5px; border-radius: 999px; }
+.isAdimlar button.secili { background: var(--vurgu); color: var(--vurgu-yazi); border-color: var(--vurgu); font-weight: 650; }
+.isSonraki { margin-top: 8px; }
+.isUyari { margin: 8px 0 0; padding: 6px 10px; border-radius: var(--r-k); background: var(--uyari-acik); color: var(--uyari); font-size: 12.5px; }
+.isUyari.u-gecikti, .isUyari.u-fazla { background: var(--tehlike-acik); color: var(--tehlike); }
+.isPara .alan { max-width: 280px; }
+.isToplam { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 13px; color: var(--soluk); }
+.isToplam b { color: var(--yazi); margin-left: 4px; }
+.isToplam .kalan b { color: var(--tehlike); }
+.isToplam .tamam b { color: var(--basari); }
+.isCubuk { height: 6px; border-radius: 3px; background: var(--panel-2); margin-top: 6px; overflow: hidden; }
+.isCubuk i { display: block; height: 100%; background: var(--basari); }
+.isOdemeler { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.isOdemeler li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 0; border-bottom: 1px solid var(--cizgi); }
+.isOdemeler li .not { flex: 1; min-width: 0; color: var(--soluk); }
+.isOdemeler li button { min-height: 26px; padding: 0 8px; font-size: 12px; margin-left: auto; }
+.isYeni { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; margin-top: 8px; }
+.isYeni .genis { grid-column: 1 / 3; }
+.isYeni button { min-height: 34px; }
+#isTakip .alan { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; row-gap: 3px; margin: 0; }
+#isTakip .alan > span { grid-column: 1 / -1; }
+#isTakip .alan select, #isTakip .alan.genis input, #isTakip .alan input[type=date] { grid-column: 1 / -1; }
+#isTakip .alan input, #isTakip .alan select { width: 100%; box-sizing: border-box; min-width: 0; }
+#isTakip .alan input[type=date] { height: 30px; padding: 0 8px; border: 1px solid var(--cizgi); border-radius: var(--r-k); background: var(--yuzey); color: var(--yazi); font: inherit; font-size: 13px; }
+#isTakip .form.ikili { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+/* Müşteriye 3B bağlantı */
+#baglantiPen { width: min(96vw, 560px); }
+#bgAdres { width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, Consolas, monospace; padding: 8px; border: 1px solid var(--cizgi); border-radius: var(--r-k); background: var(--panel-2); color: var(--yazi); word-break: break-all; resize: vertical; }
+.bgDugmeler { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
+.bgDugmeler a.dugme { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--cizgi); border-radius: var(--r-k); color: var(--yazi); text-decoration: none; background: var(--panel); }
+.bgDugmeler a[hidden], .bgDugmeler button[hidden] { display: none; }
+.vt-misafir { display: none; }
+body.misafir .vt-misafir { display: flex; flex-direction: column; line-height: 1.15; margin-right: auto; }
+body.misafir .vt-misafir small { color: var(--soluk); font-size: 12px; }
+body.misafir .vt-etiket, body.misafir [data-vt=cik], body.misafir #projeAd, body.misafir #menuCubuk, body.misafir header > nav, body.misafir #digerMenuAc { display: none !important; }
+
+/* Yerinde ölçü */
+#yerinde { width: min(96vw, 680px); }
+#yoAdimlar { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 8px 0 10px; padding: 0; }
+#yoAdimlar button { min-height: 30px; padding: 0 11px; font-size: 12.5px; border-radius: 999px; }
+#yoAdimlar .gecti button { border-color: var(--basari-cizgi); color: var(--basari); }
+#yoAdimlar .simdi button { background: var(--vurgu); border-color: var(--vurgu); color: var(--vurgu-yazi); font-weight: 650; }
+#yoAdimlar small { opacity: .8; }
+#yerinde .araBaslik { margin: 14px 0 6px; font-size: 14px; }
+#yerinde .yoForm { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px 10px; }
+#yerinde .yoForm .alan { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; row-gap: 3px; align-items: center; margin: 0; }
+#yerinde .yoForm .alan > span { grid-column: 1 / -1; }
+#yerinde .yoForm .alan.genis input { grid-column: 1 / -1; }
+#yerinde .yoForm input { height: 38px; font-size: 16px; width: 100%; box-sizing: border-box; }
+.yoOgeler { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.yoOgeler li { border: 1px solid var(--cizgi); border-radius: var(--r-k); padding: 8px 10px; background: var(--panel-2); }
+.yoOgeBas { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.yoOgeBas button { min-height: 26px; padding: 0 8px; font-size: 12px; }
+.yoEkle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.yoEkle span { color: var(--soluk); font-size: 12.5px; }
+.yoEkle button { min-height: 34px; padding: 0 12px; font-size: 13px; }
+#yoCizim { margin-top: 12px; }
+#yoCizim svg { display: block; width: 100%; max-height: 300px; }
+#yerinde textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border: 1px solid var(--cizgi); border-radius: var(--r-k); background: var(--panel); color: var(--yazi); }
+#yerinde .dugmeler { position: sticky; bottom: -22px; background: var(--panel); padding: 10px 0; margin-bottom: -10px; }
+#isTakip textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border: 1px solid var(--cizgi); border-radius: var(--r-k); background: var(--panel); color: var(--yazi); resize: vertical; }
+@media (max-width: 560px) { .isYeni { grid-template-columns: 1fr 1fr; } .isYeni .genis { grid-column: 1 / -1; } .isYeni button { grid-column: 1 / -1; } }
 #firmaLogoOn { display: flex; align-items: center; gap: 10px; grid-column: 1 / -1; }
 #firmaLogoOn img { max-height: 44px; max-width: 160px; border: 1px solid var(--cizgi); border-radius: 4px; padding: 3px; background: #fff; }
 
