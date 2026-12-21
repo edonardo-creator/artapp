@@ -934,3 +934,6 @@ img[data-ciz] { opacity: 0; } /* deseni henüz çizilmemiş kart: arkadaki düz 
 .cihazFoto .dugmeGibi { flex: 1; min-height: 34px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--cizgi, #d5d5d5); border-radius: 6px; cursor: pointer; padding: 4px 8px; text-align: center; }
 .cihazFoto .dugmeGibi:hover, .cihazFoto .dugmeGibi:focus-within { border-color: currentColor; }
 .cihazFoto input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+/* 3B çizim açılamadığında (WebGL kapalı) çizim alanındaki açıklama */
+#ucBoyutYok { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 5; width: min(460px, calc(100% - 24px)); background: var(--yuzey, #fff); border: 1px solid var(--cizgi, #ddd); border-radius: 14px; padding: 14px 18px; box-shadow: var(--golge-2); font-size: 13px; line-height: 1.45; }
+#ucBoyutYok p { margin: 6px 0 0; }

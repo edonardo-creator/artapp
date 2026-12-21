@@ -928,6 +928,15 @@ function olcuNoktasi(n) {
   });
 }
 
+// Tarayıcıda 3B çizim (WebGL) kapalıysa çizim alanında ne yapılacağı yazar; plan, ön görünüş, listeler ve çıktılar yine çalışır
+function ucBoyutUyarisi() {
+  const k = document.createElement('div');
+  k.id = 'ucBoyutYok'; k.setAttribute('role', 'alert');
+  k.innerHTML = `<b>3B çizim bu tarayıcıda açılamadı</b><p>Tarayıcının grafik hızlandırması (WebGL) kapalı. Plan ve ön görünüşler, modül listesi, kesim listesi ve öbür çıktılar çalışır.</p>
+    <p><b>Chrome’da açmak için:</b> Ayarlar › Sistem › <b>“Kullanılabilir olduğunda grafik hızlandırmayı kullan”</b> açık olsun, sonra Chrome’u kapatıp yeniden açın. Açıksa ekran kartı sürücüsünü güncelleyin ya da Edge ile deneyin.</p>`;
+  $('#tuval').after(k);
+}
+
 // Sağ tık menüsü: modülün üstünde modül işlemleri, boş yerde yapıştırma
 // kimlik verilirse ekran noktasına bakılmaz (telefondaki seçim çubuğu); yukari: menü noktanın üstüne açılır
 let menuNokta = null; // menünün açıldığı oda noktası: "buraya yapıştır" oraya koyar
@@ -3831,7 +3840,7 @@ const cizimIs = {
     if (h) tasimaOner(h); // bırakılan yere göre ölçü önerileri (varsa)
   },
 };
-sahne.kur($('#tuval'), { cizildi: kameraOynadi => canliCizildi(kameraOynadi), durgun: () => canliDurgun(), ...cizimIs });
+if (!sahne.kur($('#tuval'), { cizildi: kameraOynadi => canliCizildi(kameraOynadi), durgun: () => canliDurgun(), ...cizimIs })) ucBoyutUyarisi();
 katalogCiz();
 olaylar();
 masaustuKur({

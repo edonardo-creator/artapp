@@ -205,9 +205,13 @@ const ray = new THREE.Raycaster();
 const fare = new THREE.Vector2();
 let surukle = null;
 
+// 3B çizim kurulamazsa (tarayıcıda WebGL kapalı) yok = true olur, sahne işlevleri boş döner; uygulamanın geri kalanı çalışır. Dönen: kuruldu mu
+let yok = false;
+export const ucBoyutYok = () => yok;
 export function kur(canvas, geriCagri) {
   cb = geriCagri;
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); }
+  catch (h) { yok = true; console.warn('3B çizim açılamadı:', h.message); return false; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -351,6 +355,7 @@ export function kur(canvas, geriCagri) {
     requestAnimationFrame(dongu);
   };
   dongu();
+  return true;
 }
 
 // Kamera bir duvarın belirgin biçimde arkasına geçince o duvarın dolapları da (duvarın kendisi gibi) gizlenir;
@@ -378,10 +383,10 @@ function gorunurluk() {
 
 // Müşteri gösterimi: çizim kilitlenir. Dokunma ve tıklama yalnızca görüşü çevirir; modül seçilmez, taşınmaz, yerleştirilmez.
 let saltOkunur = false;
-export function saltOku(acik) { saltOkunur = !!acik; if (saltOkunur) { surukle = null; controls.enabled = true; } }
+export function saltOku(acik) { if (yok) return null; saltOkunur = !!acik; if (saltOkunur) { surukle = null; controls.enabled = true; } }
 
 // Sunum modu: kamera odanın çevresinde kendiliğinden döner
-export function sunum(acik) {
+export function sunum(acik) { if (yok) return null;
   controls.autoRotate = acik;
   controls.autoRotateSpeed = 0.9;
 }
@@ -869,7 +874,7 @@ function dekorCiz(p) {
 
 // ---- Çizim --------------------------------------------------------------------
 
-export function ciz(p, ops = {}) {
+export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
   proje = p; sonOps = ops; plakaSec = tezgahSecimi(p); dokuSayac = 0;
   secili = ops.secili ?? null;
   seciliKume = ops.secililer || new Set();
@@ -1550,7 +1555,7 @@ function yuzeyBul(e) {
   return !a || a === 'zemin' || gizliKume.has(a) ? null : a;
 }
 // Sağ tık menüsü için: noktada modül yoksa altındaki yüzey
-export const yuzeyKimligi = e => modulBul(e) ? null : yuzeyBul(e);
+export const yuzeyKimligi = e => yok ? null : modulBul(e) ? null : yuzeyBul(e);
 
 // İşaretçinin altındaki duvar noktası: { duvar, a: duvar boyunca konum (mm), y: yerden (mm) }.
 // Kameraya en uzak geçerli duvar alınır (öndeki duvar gizli olduğu için içerideki, görünen duvar budur).
@@ -1574,7 +1579,7 @@ let noktaAlici = null;
 let noktaGez = null, imlecG = null;
 // serbest: noktalar duvara bağlı değildir, oda içindeki herhangi bir yerdir ({ p: [x, y, z], ad, tur }); miknatis: köşe ve kenarlara yapışır
 let noktaSerbest = false, miknatis = true, yakalama = null;
-export function noktaIste(fn, gez = null, serbest = false, mik = true) { noktaAlici = fn; noktaGez = fn ? gez : null; noktaSerbest = !!fn && serbest; miknatis = mik; renderer.domElement.style.cursor = fn ? 'crosshair' : ''; if (!fn) { olcuImlec(null); serbestImlec(null); } }
+export function noktaIste(fn, gez = null, serbest = false, mik = true) { if (yok) return null; noktaAlici = fn; noktaGez = fn ? gez : null; noktaSerbest = !!fn && serbest; miknatis = mik; renderer.domElement.style.cursor = fn ? 'crosshair' : ''; if (!fn) { olcuImlec(null); serbestImlec(null); } }
 // Ölçü noktası: işaretçi bir dolabın üstündeyse dolabın o noktası, değilse arkasındaki duvar (eğik bakışta da kenar tam bulunur)
 function olcuNoktasiBul(e) {
   if (noktaSerbest) { const n = serbestNokta(e); return n && { ...n, shift: e.shiftKey }; }
@@ -1634,7 +1639,7 @@ const trilin = (e2, s) => { // birim kutudaki noktanın parça kutusundaki karş
 // Serbest ölçü çizimi: o = { nokta, ilk, yazi, olcumler: [{ p, q, yazi }] }; null ile gizlenir. Noktanın rengi yapıştığı yeri söyler.
 let serbestG = null;
 const NOKTA_RENK = { kose: 0xe8590c, oda: 0xe8590c, orta: 0x1f7ae0, kenar: 0x2f9e44, yuzey: 0x6b7480 };
-export function serbestImlec(o) {
+export function serbestImlec(o) { if (yok) return null;
   if (serbestG) { scene.remove(serbestG); serbestG.traverse(q => q.geometry?.dispose()); serbestG = null; }
   kirli = true;
   if (!o) return;
@@ -1668,7 +1673,7 @@ export function serbestImlec(o) {
 }
 // Ölçü imleci: yapışılan dikey ve yatay hat, nokta ve yazısı; ilk nokta seçildiyse aradaki ölçü de görünür. null ile gizlenir.
 // o: { duvar, a, y, on, yazi, ilk: { a, y } | null, yatay }
-export function olcuImlec(o) {
+export function olcuImlec(o) { if (yok) return null;
   if (imlecG) { scene.remove(imlecG); imlecG.traverse(q => q.geometry?.dispose()); imlecG = null; }
   kirli = true;
   if (!o) return;
@@ -1694,7 +1699,7 @@ export function olcuImlec(o) {
   scene.add(g);
 }
 // Duvara tam karşıdan bakış: dolap kenarları üst üste binmeden görünür
-export function duvaraBak(duvar) {
+export function duvaraBak(duvar) { if (yok) return null;
   const { w: W, d: D, h: H } = proje.oda, L = xEksenli(duvar) ? W : D;
   kamera('3b');
   cam.fov = 30; cam.updateProjectionMatrix(); cam.up.set(0, 1, 0);
@@ -1707,12 +1712,12 @@ export function duvaraBak(duvar) {
 // Yerleştirme kipi: sürüklenmeden bırakılan tıklama seçim yerine oda yüzeyindeki nokta olarak verilir (kamera bu sırada çevrilebilir).
 // onizle: işaretçi gezerken noktayla (ya da null ile) çağrılır; yerleşecek kutuyu hayalet() ile gösterir.
 let yerAlici = null, yerOnizle = null, hayaletAg = null, hayaletIz = '', onizleKare = 0;
-export function yerIste(fn, onizle = null) {
+export function yerIste(fn, onizle = null) { if (yok) return null;
   yerAlici = fn; yerOnizle = fn ? onizle : null;
   renderer.domElement.style.cursor = fn ? 'copy' : '';
   if (!fn) hayalet(null);
 }
-export const yerNoktasi = e => yuzeyNoktasi(e); // sağ tık menüsünde "buraya yapıştır" için
+export const yerNoktasi = e => yok ? null : yuzeyNoktasi(e); // sağ tık menüsünde "buraya yapıştır" için
 // İşaretçinin altındaki oda yüzeyi: oda içinde zemin { tur: 'zemin', x, z } ya da duvar { tur: 'duvar', duvar, a, y }
 function yuzeyNoktasi(e) {
   isin(e);
@@ -1725,7 +1730,7 @@ function yuzeyNoktasi(e) {
   return n ? { tur: 'duvar', ...n } : null;
 }
 // Yerleştirme önizlemesi: kutu (mm, oda ekseninde) yarı saydam çizilir; null ile gizlenir
-export function hayalet(k, renk = VURGU) {
+export function hayalet(k, renk = VURGU) { if (yok) return null;
   const iz = k ? [k.x0, k.x1, k.y0, k.y1, k.z0, k.z1, renk].map(Math.round).join() : '';
   if (iz === hayaletIz) return;
   hayaletIz = iz;
@@ -1744,7 +1749,7 @@ export function hayalet(k, renk = VURGU) {
   hayaletAg.visible = true; kirli = true;
 }
 // Ekran noktasındaki modülün kimliği (sağ tık menüsü için)
-export function modulKimligi(e) { return modulBul(e)?.id || null; }
+export function modulKimligi(e) { if (yok) return null; return modulBul(e)?.id || null; }
 
 let hafif = false;
 const parmak = new Set(); // ekrana değen parmaklar (pointerId)
@@ -1847,7 +1852,7 @@ function birak(e) {
 
 // ---- Kamera ve çıktı ---------------------------------------------------------------
 
-export function kamera(ad) {
+export function kamera(ad) { if (yok) return null;
   if (!proje) return;
   kirli = true;
   const W = proje.oda.w / 1000, D = proje.oda.d / 1000, H = proje.oda.h / 1000;
@@ -1909,13 +1914,13 @@ export function kamera(ad) {
 }
 
 // Kayıtlı bakış: kameranın yeri, baktığı nokta (metre) ve görüş açısı. Plan görünüşü kaydedilmez.
-export function bakisAl() {
+export function bakisAl() { if (yok) return null;
   if (aktifKam !== cam) return null;
   controls.update();
   const yuv = v => Math.round(v * 1000) / 1000;
   return { pos: cam.position.toArray().map(yuv), hedef: controls.target.toArray().map(yuv), fov: cam.fov };
 }
-export function bakisKoy(b) {
+export function bakisKoy(b) { if (yok) return null;
   if (!b || !Array.isArray(b.pos) || !Array.isArray(b.hedef)) return false;
   aktifKam = cam; controls.object = cam; controls.enableRotate = true;
   cam.fov = b.fov || 42; cam.updateProjectionMatrix(); cam.up.set(0, 1, 0);
@@ -2073,14 +2078,14 @@ export async function render({ genislik = 3840, ornek = 48, ilerleme } = {}) {
 }
 
 // Bir karenin çizim süresi (ms, ekran kartı bitene kadar) ve çizim çağrısı sayısı; hız ölçümü için
-export function kareOlc(n = 10) {
+export function kareOlc(n = 10) { if (yok) return null;
   const gl = renderer.getContext(), t = performance.now();
   for (let i = 0; i < n; i++) { renderer.render(scene, aktifKam); gl.finish(); }
   return { ms: Math.round((performance.now() - t) / n * 10) / 10, cagri: renderer.info.render.calls, ucgen: renderer.info.render.triangles };
 }
 
 // Oda koordinatındaki (mm) bir noktanın ekrandaki yeri; sınama için
-export function ekranNoktasi(x, y, z) {
+export function ekranNoktasi(x, y, z) { if (yok) return null;
   controls.update(); aktifKam.updateMatrixWorld();
   const v = new THREE.Vector3(x / 1000, y / 1000, z / 1000).project(aktifKam);
   const r = renderer.domElement.getBoundingClientRect();
@@ -2088,7 +2093,7 @@ export function ekranNoktasi(x, y, z) {
 }
 
 // Görsel: ekrandaki bakışı verilen genişlikte (varsayılan 2560 px) yeniden çizer; ekran boyutu değişmez
-export function png(genislik = 2560, tur = 'image/png') {
+export function png(genislik = 2560, tur = 'image/png') { if (yok) return null;
   const c = renderer.domElement, w = c.clientWidth, h = c.clientHeight, oran = renderer.getPixelRatio();
   try {
     renderer.setPixelRatio(1);
@@ -2106,7 +2111,7 @@ export function png(genislik = 2560, tur = 'image/png') {
 // ---- Sunum videosu (video.js) ----
 // Kayıt sürerken ekran çizimi bekler; kareler istenen boyda çizilir, bitince ekran eski haline döner.
 let videoOnce = null;
-export function videoBasla() {
+export function videoBasla() { if (yok) return null;
   if (renderde) return false;
   renderde = true; controls.enabled = false;
   if (!aoHedef) aoKur();
@@ -2115,11 +2120,11 @@ export function videoBasla() {
   return true;
 }
 // Hazır bakış ('genel' ya da 'kose') videonun en/boy oranına göre hesaplanır
-export function videoBakis(ad, oran) {
+export function videoBakis(ad, oran) { if (yok) return null;
   cam.aspect = oran; cam.updateProjectionMatrix(); kamera(ad === 'genel' ? '3b' : ad);
   return { pos: cam.position.toArray(), hedef: controls.target.toArray(), fov: cam.fov };
 }
-export function videoKare(g, b, W, H, aksSure = 0, odak = '', kat = 1) { // odak: yalnızca bu dolabın parçaları oynar
+export function videoKare(g, b, W, H, aksSure = 0, odak = '', kat = 1) { if (yok) return null; // odak: yalnızca bu dolabın parçaları oynar
   const c = renderer.domElement, w = Math.round(W * kat), h = Math.round(H * kat);
   if (c.width !== w || c.height !== h) { renderer.setPixelRatio(1); renderer.setSize(w, h, false); }
   aktifKam = cam; cam.aspect = W / H; cam.fov = b.fov; cam.up.set(0, 1, 0); cam.position.fromArray(b.pos); cam.lookAt(...b.hedef);
@@ -2128,7 +2133,7 @@ export function videoKare(g, b, W, H, aksSure = 0, odak = '', kat = 1) { // odak
   gorunurluk(); kareCiz();
   g.drawImage(c, 0, 0, W, H);
 }
-export function videoBitir() {
+export function videoBitir() { if (yok) return null;
   if (!videoOnce) return;
   const c = renderer.domElement, o = videoOnce; videoOnce = null;
   aoHedef.samples = 0; aoHedef.dispose();
@@ -2193,7 +2198,7 @@ function fotoDilimle(o) {
 
 // W: görüntü genişliği (px); yükseklik ekrandaki çizim alanının oranından gelir. aksam: akşam ışığı. spot: projede lamba yoksa
 // tavana kendiliğinden spot dizilir. Plan görünüşünde (perspektifsiz) null döner.
-export function fotoSahne({ W = 1200, H: Histenen = 0, aksam = false, spot = true } = {}) {
+export function fotoSahne({ W = 1200, H: Histenen = 0, aksam = false, spot = true } = {}) { if (yok) return null;
   if (!proje || aktifKam !== cam) return null;
   kok.updateMatrixWorld(true); cam.updateMatrixWorld(); gorunurluk();
   // H verilmişse aynen kullanılır (canlı fotoğraf ekrandaki bakışla birebir örtüşmeli); verilmezse ekran oranından, en çok 1,5 kat boy
