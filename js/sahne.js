@@ -15,6 +15,7 @@ import { kabartmaHaritasi } from './kapakkabartma.js';
 import { kulpSatiri, kulpBilgisi, kulpParcaliMi } from './kulplar.js';
 import { cikisYuzeyi, yuzeyKoseleri, yuzeyMi } from './gorunurluk.js';
 import { olc, birimMetin } from './birim.js';
+import { yakalamaListesi, kutuYakalama, yapistir } from './miknatis.js';
 import { golaKutulari, kendinBicimi, oyukluBicim } from './kulpsuz.js';
 
 const KUTU = new THREE.BoxGeometry(1, 1, 1);
@@ -874,6 +875,7 @@ export function ciz(p, ops = {}) {
   seciliKume = ops.secililer || new Set();
   uyariSet = ops.uyari || new Set();
   gizliKume = ops.gizli || new Set(); // göz düğmesiyle gizlenen öğeler (gorunurluk.js)
+  yakalama = null;
   durum.mod = ops.mod || 'kati';
   durum.kapakGizle = !!ops.kapakGizle;
   hareketler = [];
@@ -1570,12 +1572,99 @@ let noktaAlici = null;
 // Bir sonraki tıklamalar seçim yerine duvar noktası olarak verilir (iki noktayla ölçü çizmek için); null ile kapanır
 // gez: işaretçi gezerken noktayla çağrılır (yapıştığı yer olcuImlec ile gösterilir)
 let noktaGez = null, imlecG = null;
-export function noktaIste(fn, gez = null) { noktaAlici = fn; noktaGez = fn ? gez : null; renderer.domElement.style.cursor = fn ? 'crosshair' : ''; if (!fn) olcuImlec(null); }
+// serbest: noktalar duvara bağlı değildir, oda içindeki herhangi bir yerdir ({ p: [x, y, z], ad, tur }); miknatis: köşe ve kenarlara yapışır
+let noktaSerbest = false, miknatis = true, yakalama = null;
+export function noktaIste(fn, gez = null, serbest = false, mik = true) { noktaAlici = fn; noktaGez = fn ? gez : null; noktaSerbest = !!fn && serbest; miknatis = mik; renderer.domElement.style.cursor = fn ? 'crosshair' : ''; if (!fn) { olcuImlec(null); serbestImlec(null); } }
 // Ölçü noktası: işaretçi bir dolabın üstündeyse dolabın o noktası, değilse arkasındaki duvar (eğik bakışta da kenar tam bulunur)
 function olcuNoktasiBul(e) {
+  if (noktaSerbest) { const n = serbestNokta(e); return n && { ...n, shift: e.shiftKey }; }
   const h = modulBul(e), m = h && proje.moduller.find(o => o.id === h.id);
   if (m && m.duvar !== 'ada' && TANIM[m.tip].sinif !== 'tesisat') return { duvar: m.duvar, a: xEksenli(m.duvar) ? h.nokta.x : h.nokta.z, y: h.nokta.y, id: m.id };
   return duvarNoktasi(e);
+}
+// Serbest ölçü noktası: işaretçinin altındaki ilk görünen yüzey (dolap parçası, duvar, zemin, tavan); mıknatıs açıksa (Alt basılı değilse)
+// yakındaki köşe, kenar ortası ya da kenar çizgisi. Dönen: { p: [x, y, z] mm, ad, tur: 'kose' | 'orta' | 'kenar' | 'oda' | 'yuzey' }
+function serbestNokta(e) {
+  isin(e);
+  const r = renderer.domElement.getBoundingClientRect(), o = ray.ray.origin.clone().multiplyScalar(1000), d = ray.ray.direction.clone();
+  let yuzey = null, parca = null;
+  for (const h of ray.intersectObjects(kok.children, true)) {
+    let g = h.object; while (g && !g.userData.id) g = g.parent;
+    if (g && !g.visible) continue;
+    if (!g || !(h.object.isMesh)) break;
+    const m = proje.moduller.find(q => q.id === g.userData.id);
+    if (!m || TANIM[m.tip].sinif === 'tesisat' && m.tip !== 'pencere' && m.tip !== 'kapi') continue;
+    yuzey = { p: h.point.toArray().map(v => v * 1000), ad: TANIM[m.tip].ad, tur: 'yuzey', t: h.distance * 1000 };
+    const geo = h.object.geometry; if (!geo.boundingBox) geo.computeBoundingBox();
+    const b = geo.boundingBox, mw = h.object.matrixWorld, K = [];
+    for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) K.push(new THREE.Vector3(x, y, z).applyMatrix4(mw).multiplyScalar(1000).toArray());
+    if (K.every(q => isFinite(q[0]))) { // parçanın kendi kutusu: köşeleri ve kenarları (tezgah, kapak, raf…)
+      const y = kutuYakalama(TANIM[m.tip].ad + ' parçası', [0, 0, 0], 0, 1, 1, 1), e2 = (i, j, k) => K[i * 4 + j * 2 + k];
+      const ad = TANIM[m.tip].ad + ' parçası';
+      y.noktalar.forEach(q => { q.p = trilin(e2, q.p); q.ad = `${ad}: ${q.tur === 'kose' ? 'köşe' : /yüz/.test(q.ad) ? 'yüz ortası' : 'kenar ortası'}`; });
+      y.kenarlar.forEach(k => { k.a = trilin(e2, k.a); k.b = trilin(e2, k.b); k.ad = ad + ': kenar'; });
+      parca = y;
+    }
+    break;
+  }
+  if (!yuzey) { // oda yüzeyi: kameranın görebildiği ilk yüz (dışarıdan bakınca öndeki duvarlar gizlidir)
+    const { w: W, d: Dd, h: H } = proje.oda, c = o;
+    for (const [ad, i, v, ic] of [['zemin', 1, 0, c.y > 0], ['tavan', 1, H, c.y < H && !gizliKume.has('tavan')], ['arka duvar', 2, 0, c.z > 0 && !gizliKume.has('duvar:arka')], ['ön duvar', 2, Dd, c.z < Dd && !gizliKume.has('duvar:on')], ['sol duvar', 0, 0, c.x > 0 && !gizliKume.has('duvar:sol')], ['sağ duvar', 0, W, c.x < W && !gizliKume.has('duvar:sag')]]) {
+      const dv = d.getComponent(i); if (!ic || Math.abs(dv) < 1e-9) continue;
+      const t = (v - c.getComponent(i)) / dv; if (t <= 0) continue;
+      const p = [c.x + d.x * t, c.y + d.y * t, c.z + d.z * t]; p[i] = v;
+      if (p[0] < -1 || p[0] > W + 1 || p[1] < -1 || p[1] > H + 1 || p[2] < -1 || p[2] > Dd + 1) continue;
+      if (!yuzey || t < yuzey.t) yuzey = { p, ad: ad[0].toUpperCase() + ad.slice(1), tur: 'yuzey', t };
+    }
+  }
+  if (miknatis && !e.altKey) {
+    if (!yakalama) yakalama = yakalamaListesi(proje, gizliKume);
+    const v = new THREE.Vector3(), ekran = p => { v.set(p[0] / 1000, p[1] / 1000, p[2] / 1000).project(aktifKam); return v.z > 1 || v.z < -1 ? null : [(v.x + 1) / 2 * r.width, (1 - v.y) / 2 * r.height]; };
+    const liste = parca ? { noktalar: [...parca.noktalar, ...yakalama.noktalar], kenarlar: [...parca.kenarlar, ...yakalama.kenarlar] } : yakalama;
+    const y = yapistir([e.clientX - r.left, e.clientY - r.top], liste, ekran, { o: o.toArray(), d: d.toArray() }, e.pointerType === 'touch' ? 26 : 14);
+    if (y) return { p: y.p.map(q => Math.round(q * 10) / 10), ad: y.ad, tur: y.tur };
+  }
+  return yuzey && { p: yuzey.p.map(q => Math.round(q)), ad: yuzey.ad, tur: 'yuzey' };
+}
+const trilin = (e2, s) => { // birim kutudaki noktanın parça kutusundaki karşılığı (köşelerin ağırlıklı toplamı)
+  const p = [0, 0, 0];
+  for (const i of [0, 1]) for (const j of [0, 1]) for (const k of [0, 1]) { const w = (i ? s[0] : 1 - s[0]) * (j ? s[1] : 1 - s[1]) * (k ? s[2] : 1 - s[2]); if (w) { const q = e2(i, j, k); p[0] += q[0] * w; p[1] += q[1] * w; p[2] += q[2] * w; } }
+  return p;
+};
+// Serbest ölçü çizimi: o = { nokta, ilk, yazi, olcumler: [{ p, q, yazi }] }; null ile gizlenir. Noktanın rengi yapıştığı yeri söyler.
+let serbestG = null;
+const NOKTA_RENK = { kose: 0xe8590c, oda: 0xe8590c, orta: 0x1f7ae0, kenar: 0x2f9e44, yuzey: 0x6b7480 };
+export function serbestImlec(o) {
+  if (serbestG) { scene.remove(serbestG); serbestG.traverse(q => q.geometry?.dispose()); serbestG = null; }
+  kirli = true;
+  if (!o) return;
+  const g = serbestG = new THREE.Group(), V = p => new THREE.Vector3(p[0] / 1000, p[1] / 1000, p[2] / 1000);
+  const uzak = p => aktifKam === cam ? cam.position.distanceTo(V(p)) : 6;
+  const mat = (renk, op = 1) => new THREE.MeshBasicMaterial({ color: renk, transparent: true, opacity: op, depthTest: false });
+  const cubuk = (a, b, renk, op = 1, kat = 1) => {
+    const A = V(a), B = V(b), L = A.distanceTo(B); if (L < 1e-5) return;
+    const k = Math.max(0.0015, (uzak(a) + uzak(b)) / 2 * 0.0018) * kat, m = new THREE.Mesh(new THREE.CylinderGeometry(k, k, L, 6), mat(renk, op));
+    m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+    m.renderOrder = 8; m.raycast = () => {}; g.add(m);
+  };
+  const isaret = (p, tur) => {
+    const s = uzak(p) * 0.009, m = new THREE.Mesh(tur === 'kose' || tur === 'oda' ? new THREE.OctahedronGeometry(s) : new THREE.SphereGeometry(s * 0.8, 12, 8), mat(NOKTA_RENK[tur] || 0x6b7480));
+    m.position.copy(V(p)); m.renderOrder = 9; m.raycast = () => {}; g.add(m);
+  };
+  const yazi = (p, metin) => { const s = etiketSprite(metin, true); s.scale.multiplyScalar(uzak(p) * 0.036 / 130); s.position.copy(V(p)); s.renderOrder = 10; g.add(s); };
+  const olcu = (p, q, metin, renk) => {
+    cubuk(p, q, renk);
+    const f = [0, 1, 2].filter(i => Math.abs(q[i] - p[i]) >= 1);
+    if (f.length > 1) { const a = [...p]; for (const i of [0, 2, 1]) { const b = [...a]; b[i] = q[i]; if (b[i] !== a[i]) cubuk(a, b, [0xd9480f, 0x2f9e44, 0x1971c2][i], 0.45, 0.6); a[i] = b[i]; } } // eksen bileşenleri: soldan sağa, yükseklik, derinlik
+    isaret(p, 'kose'); isaret(q, 'kose');
+    const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2]; m[1] += uzak(m) * 30;
+    yazi(m, metin);
+  };
+  for (const k of o.olcumler || []) olcu(k.p, k.q, k.yazi, 0x1f7ae0);
+  if (o.ilk && o.nokta) olcu(o.ilk.p, o.nokta.p, o.yazi || '', 0xe0442f);
+  else if (o.ilk) isaret(o.ilk.p, 'kose');
+  if (o.nokta) { isaret(o.nokta.p, o.nokta.tur); if (!o.ilk && o.yazi) { const p = [...o.nokta.p]; p[1] += uzak(p) * 40; yazi(p, o.yazi); } }
+  scene.add(g);
 }
 // Ölçü imleci: yapışılan dikey ve yatay hat, nokta ve yazısı; ilk nokta seçildiyse aradaki ölçü de görünür. null ile gizlenir.
 // o: { duvar, a, y, on, yazi, ilk: { a, y } | null, yatay }

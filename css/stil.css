@@ -259,6 +259,8 @@ body.sunum #fotoCanli, body.sunum #fotoIz, body.sunum #fotoRozet { display: none
 .kaydirSatir input { width: 70px; text-align: right; }
 .kaydirSatir em { font-style: normal; color: var(--soluk); font-size: 12px; }
 #olcuIpucu[hidden] { display: none; }
+#olcuIpucu { flex-wrap: wrap; justify-content: center; border-radius: 16px; width: max-content; row-gap: 6px; }
+#olcuIpucu span { flex: 1 1 auto; min-width: min(24em, 100%); max-width: 44em; text-align: center; }
 
 .alt-bilgi { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; pointer-events: none; }
 .alt-bilgi > * { pointer-events: auto; }

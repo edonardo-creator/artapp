@@ -27,6 +27,7 @@ import { TV_INC, tvInci, tvOlcuVer, tvYeri, panelOtur } from './tvunite.js';
 import { teknikSayfa } from './teknik.js';
 import { denetle } from './denetim.js';
 import { olcuYapis, olcuArasi, olcuYazi } from './olcum.js';
+import { hizala as eksenHizala, bilesenYazi } from './miknatis.js';
 import { BIRIMLER, birim, birimAyarla, olc, olcB, kutuDeger, kutuAdim, kutudan, birimMetin, formBirimle, formMm } from './birim.js';
 import { kertmeOlculeri, kertmePayi, engeller } from './kertme.js';
 import { dxf, sketchupBetigi } from './aktar.js';
@@ -865,17 +866,43 @@ function aynaKopya() {
 
 // İki noktayla ölçü: duvarda iki tıklama arasına ölçü çizgisi eklenir. Noktalar 10 mm'ye ve o duvardaki
 // modül kenarlarına (40 mm içinde) yapışır.
-let olcuIlk = null;
+// Serbest ölçü (başlangıç): odadaki herhangi iki nokta, her yönde; mıknatıs köşe, kenar ortası ve kenara yapıştırır. Ölçüler çizimde
+// araç açık kaldıkça durur, projeye kaydedilmez. "Duvara çizgi" eski yoldur: aynı duvarda yatay ya da dikey ölçü çizgisi ekler.
+let olcuIlk = null, olcuSerbest = [], olcuSon = null;
+const olcuTercih = (() => { try { return { tur: 'serbest', miknatis: true, ...JSON.parse(localStorage.getItem('kurgu.olcu.v1') || '{}') }; } catch { return { tur: 'serbest', miknatis: true }; } })();
+const olcuKaydet = () => { try { localStorage.setItem('kurgu.olcu.v1', JSON.stringify(olcuTercih)); } catch { /* depolama kapalı olabilir */ } };
 function olcuModu(acik) {
-  olcuIlk = null;
+  olcuIlk = null; olcuSon = null;
+  if (!acik) olcuSerbest = [];
   gosterimKapat(); // telefonda açık seçenekler çizimin üstünü örtmesin
   $('#olcuCiz').classList.toggle('aktif', acik);
   $('#olcuIpucu').hidden = !acik;
-  olcuIpucuYaz('Başlangıç noktasına tıklayın: dolabın kenarına ve tam ortasına yapışır.');
   if (acik && bekleyen) yerlestirBitir();
-  sahne.noktaIste(acik ? olcuNoktasi : null, acik ? olcuGezdir : null);
+  sahne.noktaIste(null);
+  if (!acik) return;
+  const serbest = olcuTercih.tur === 'serbest';
+  olcuIpucuYaz(serbest ? (olcuTercih.miknatis ? 'Başlangıç noktasına tıklayın. Mıknatıs köşeye ve kenara yapıştırır.' : 'Başlangıç noktasına tıklayın.') : 'Başlangıç noktasına tıklayın: dolabın kenarına ve tam ortasına yapışır.');
+  sahne.noktaIste(serbest ? serbestNoktasi : olcuNoktasi, serbest ? serbestGezdir : olcuGezdir, serbest, olcuTercih.miknatis);
+  if (serbest) serbestGoster(null);
 }
-const olcuIpucuYaz = yazi => { $('#olcuIpucu').innerHTML = `<span>${kacis(yazi)}</span><button type="button" data-olcu="karsi" title="Duvara tam karşıdan bakar; kenarlar üst üste binmez">Karşıdan bak</button><button type="button" data-olcu="bitir">Vazgeç</button>`; };
+const serbestGoster = (nokta, yazi) => sahne.serbestImlec({ nokta, ilk: olcuIlk, yazi, olcumler: olcuSerbest });
+const serbestSon = (n, ilk) => n.shift && ilk ? { ...n, p: eksenHizala(ilk.p, n.p), ad: 'düz hizalı' } : n; // Shift: tek eksen boyunca
+function serbestGezdir(n) {
+  if (!n) { serbestGoster(null); return; }
+  const q = serbestSon(n, olcuIlk);
+  serbestGoster(q, olcuIlk ? bilesenYazi(olcuIlk.p, q.p) : q.ad);
+}
+function serbestNoktasi(n) {
+  const q = serbestSon(n, olcuIlk);
+  if (!olcuIlk) { olcuIlk = q; serbestGoster(q); olcuIpucuYaz(`Başlangıç: ${q.ad}. Bitiş noktasına tıklayın. Shift: düz hizalar, Alt: mıknatıssız.`); return; }
+  if (Math.hypot(...q.p.map((v, i) => v - olcuIlk.p[i])) < 1) return;
+  olcuSon = { p: olcuIlk.p, q: q.p, yazi: olcB(Math.hypot(...q.p.map((v, i) => v - olcuIlk.p[i]))), ayrinti: bilesenYazi(olcuIlk.p, q.p), bas: olcuIlk.ad, son: q.ad };
+  olcuSerbest = [...olcuSerbest.slice(-7), olcuSon]; olcuIlk = null; // en çok sekiz ölçü çizimde kalır
+  serbestGoster(null);
+  olcuIpucuYaz(`${olcuSon.ayrinti}: ${olcuSon.bas} → ${olcuSon.son}. Yeni ölçü için yine tıklayın.`);
+}
+const olcuIpucuYaz = yazi => { const s = olcuTercih.tur === 'serbest';
+  $('#olcuIpucu').innerHTML = `<span>${kacis(yazi)}</span><button type="button" data-olcu="tur" title="${s ? 'Aynı duvarda yatay ya da dikey ölçü çizgisi ekler; teknik çizime de girer' : 'Odadaki herhangi iki nokta arası, her yönde'}">${s ? 'Duvara çizgi' : 'Serbest ölçü'}</button>${s ? `<button type="button" data-olcu="miknatis" aria-pressed="${olcuTercih.miknatis}" title="Açıkken nokta köşeye, kenar ortasına ve kenara yapışır (Alt basılıyken geçici olarak kapanır)">Mıknatıs: ${olcuTercih.miknatis ? 'açık' : 'kapalı'}</button>${olcuSerbest.length ? '<button type="button" data-olcu="temizle">Temizle</button>' : ''}` : ''}<button type="button" data-olcu="karsi" title="Duvara tam karşıdan bakar; kenarlar üst üste binmez">Karşıdan bak</button><button type="button" data-olcu="bitir">Vazgeç</button>`; };
 // İşaretçi gezerken: yapışılan yer mavi hatla, ilk noktadan sonra aradaki ölçü kırmızıyla gösterilir
 function olcuGezdir(n) {
   if (!n) { sahne.olcuImlec(olcuIlk ? { ...olcuIlk, yazi: olcuYazi(olcuIlk, P.oda) } : null); return; }
@@ -3416,6 +3443,8 @@ function olaylar() {
   $('#olcuIpucu').addEventListener('click', e => {
     const is = e.target.closest('[data-olcu]')?.dataset.olcu;
     if (is === 'bitir') olcuModu(false);
+    if (is === 'tur' || is === 'miknatis') { if (is === 'tur') olcuTercih.tur = olcuTercih.tur === 'serbest' ? 'duvar' : 'serbest'; else olcuTercih.miknatis = !olcuTercih.miknatis; olcuKaydet(); const l = olcuSerbest; olcuModu(true); olcuSerbest = l; if (olcuTercih.tur === 'serbest') { serbestGoster(null); olcuIpucuYaz(olcuTercih.miknatis ? 'Mıknatıs açık: köşeye, kenar ortasına ve kenara yapışır.' : 'Mıknatıs kapalı: nokta tam tıkladığınız yerdir.'); } }
+    if (is === 'temizle') { olcuSerbest = []; olcuIlk = null; serbestGoster(null); olcuIpucuYaz('Ölçüler silindi. Başlangıç noktasına tıklayın.'); }
     if (is === 'karsi') sahne.duvaraBak(olcuIlk?.duvar || (seciliModul() && seciliModul().duvar !== 'ada' ? seciliModul().duvar : hedefDuvar === 'ada' ? 'arka' : hedefDuvar));
   });
   // Göz düğmesi ve görünürlük listesi
@@ -3728,7 +3757,7 @@ function olaylar() {
     }
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); modulSil(); return; }
     if (e.key === 'Escape' && document.body.classList.contains('sunum')) { $('#sunumCik').click(); return; }
-    if (e.key === 'Escape') { $('#sagMenu').hidden = true; if (bekleyen) { yerlestirBitir(); return; } if ($('#olcuCiz').classList.contains('aktif')) { olcuModu(false); return; } if (!$('#teknik').hidden) { $('#teknikKapat').click(); return; } if (!$('#gorunurluk').hidden) { gorunurlukAc(false); return; } if (!secili && !yapiSecili && alanGeri()) return; secili = null; yapiSecili = null; guncelle(); return; }
+    if (e.key === 'Escape') { $('#sagMenu').hidden = true; if (bekleyen) { yerlestirBitir(); return; } if ($('#olcuCiz').classList.contains('aktif')) { if (olcuIlk && olcuTercih.tur === 'serbest') { olcuIlk = null; serbestGoster(null); olcuIpucuYaz('Başlangıç noktası bırakıldı. Yeniden tıklayın; araçtan çıkmak için Esc.'); return; } olcuModu(false); return; } if (!$('#teknik').hidden) { $('#teknikKapat').click(); return; } if (!$('#gorunurluk').hidden) { gorunurlukAc(false); return; } if (!secili && !yapiSecili && alanGeri()) return; secili = null; yapiSecili = null; guncelle(); return; }
     if (!$('#teknik').hidden) return; // teknik çizim açıkken çizim kısayolları çalışmasın
     if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); if (e.shiftKey) hepsiniGoster(); else if (!e.repeat) gozDugmesi(); return; } // H: seçileni gizle / göster
     if (genisMi() && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && ['f', 'g'].includes(e.key.toLowerCase())) { e.preventDefault(); if (e.key.toLowerCase() === 'f') buyut(); else odakAyarla(); return; } // F: çizimi büyüt, G: geniş çizim
