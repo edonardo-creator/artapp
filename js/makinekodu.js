@@ -277,20 +277,22 @@ export function makineProgramlari(p, o = {}) {
   const basili = new Map(parcaEtiketleri(q).etiketler.map(t => [t.no, t]));
   const tarih = o.tarih || tarihYaz(new Date()), programlar = [];
   let eslesmeyen = 0;
-  for (const g of plan.gruplar) g.levhalar.forEach((l, i) => {
+  for (const g of plan.gruplar) [...g.levhalar, ...(g.stokLevha || [])].forEach((l, j) => {
+    const stokta = j >= g.levhalar.length, i = stokta ? j - g.levhalar.length : j; // stoktaki artık: kendi ölçüsünde, A1 / A2
+    const lx = stokta ? l.olcu.boy : a.boy, ly = stokta ? l.olcu.en : a.en, sira = stokta ? 'A' + (i + 1) : i + 1, sayi = stokta ? 'A' + g.stokLevha.length : g.levhalar.length;
     const parcalar = l.konan.map(c => {
       const e = havuz.get(anahtar(g.malzeme, g.tur, g.renk, g.kalinlik, c.ad, c.boy, c.en))?.shift();
       if (!e) eslesmeyen++;
       const s = e?.s || { malzeme: g.malzeme, tur: g.tur, renk: g.renk, kalinlik: g.kalinlik, ad: c.ad, boy: c.boy, en: c.en, bant: 0 };
       const P = e?.P || { ad: c.ad, malzeme: g.malzeme, boy: c.boy, en: c.en, kalinlik: g.kalinlik, islem: [], alin: 0, alinKavela: 0 };
       const b = camParcaBilgisi(s, parcaYonu(a, s), ur);
-      const etiket = basili.get(c.no) || { no: c.no, levha: i + 1, levhaSayisi: g.levhalar.length, malzeme: g.malzeme, tur: g.tur, renk: g.renk, kalinlik: g.kalinlik, ad: c.ad, boy: c.boy, en: c.en,
+      const etiket = basili.get(c.no) || { no: c.no, levha: sira, levhaSayisi: sayi, malzeme: g.malzeme, tur: g.tur, renk: g.renk, kalinlik: g.kalinlik, ad: c.ad, boy: c.boy, en: c.en,
         cam: e && !e.kalan ? camEtiketi(P.ad, s.malzeme, e.sira) : camEtiketi(c.ad, g.malzeme), poz: e?.poz || 0, kod: e?.kod || '', oda: e?.oda || '', modulNo: e?.no || 0,
         modul: e?.modul || (e?.grup === 'baza' ? 'Baza' : e?.grup === 'üst bitiş' ? 'Taç' : e?.grup ? 'Ada' : ''), malzemeAdi: b.malzeme, bant: b.bant, desen: !b.doner };
-      return { x: c.x, y: a.en - c.y - c.h, w: c.w, h: c.h, don: c.don, P, e, no: c.no, etiket };
+      return { x: c.x, y: ly - c.y - c.h, w: c.w, h: c.h, don: c.don, P, e, no: c.no, etiket };
     });
-    const prg = levhaProgrami({ lx: a.boy, ly: a.en, lz: g.kalinlik, parcalar }, { tarih, cep: kural.cncCep >= 0.5, mentese: kural.cncMentese >= 0.5 });
-    programlar.push({ ad: l.program, grup: g, levha: i + 1, levhaSayisi: g.levhalar.length, parcalar, ...prg });
+    const prg = levhaProgrami({ lx, ly, lz: g.kalinlik, parcalar }, { tarih, cep: kural.cncCep >= 0.5, mentese: kural.cncMentese >= 0.5 });
+    programlar.push({ ad: l.program, grup: g, levha: sira, levhaSayisi: sayi, olcu: { boy: lx, en: ly }, parcalar, ...prg });
   });
   projeAyarla(p.ayar);
   const sigmayan = plan.gruplar.flatMap(g => g.sigmayan.map(s => ({ grup: g, s })));
@@ -358,7 +360,8 @@ export async function makinePaketi(p, o = {}) {
     '  PROGRAM_00.PNG, PROGRAM_01.PNG … (70 × 70 mm, 560 × 560 piksel). Programı ve resimlerini aynı klasörde tutun.',
     '  Etiketteki karekod telefonun kamerasıyla okutulunca dolabın tel görünüşü açılır, o parça kırmızı görünür (telefonda internet gerekir).',
     '  levha-listesi.csv: her levhadaki parçalar, etiket resmi, parça numarası, dolap, konum ve işlemler (Excel ile açılır).',
-    ...is.programlar.map(x => `    ${x.ad.padEnd(44)} ${String(x.parcalar.length).padStart(3)} parça  ${camMalzemeAdi(x.grup)}`),
+    ...is.programlar.map(x => `    ${x.ad.padEnd(44)} ${String(x.parcalar.length).padStart(3)} parça  ${camMalzemeAdi(x.grup)}${String(x.levha).startsWith('A') ? `  (stoktaki artık ${x.olcu.boy} × ${x.olcu.en} mm)` : ''}`),
+    ...(is.programlar.some(x => String(x.levha).startsWith('A')) ? ['  Levha sütununda A ile başlayanlar stoktaki artıklardır: makineye artığı koyun, sol üst köşesini levha köşesi gibi sıfırlayın.'] : []),
     '',
     'MAKİNE AYARLARI (örnek dosyalardaki değerler)',
     `  Levha ${is.ayar.boy} × ${is.ayar.en} mm (kalınlık levha türüne göre). Parçalar sol üst köşeden dizilir; kenardan ${is.ayar.kenar} mm, aralarında ${MAKINE.freze.cap} mm.`,

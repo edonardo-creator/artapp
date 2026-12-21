@@ -27,13 +27,14 @@ export function parcaEtiketleri(p) {
   }
   projeAyarla(p.ayar);
   const etiketler = [];
-  const ekle = (g, c, levha) => {
+  const ekle = (g, c, levha, sayi = g.levhalar.length) => {
     const k = havuz.get(anahtar(g.malzeme, g.tur, g.renk, g.kalinlik, c.ad, c.boy, c.en))?.shift();
     const s = { malzeme: g.malzeme, tur: g.tur, renk: g.renk, kalinlik: g.kalinlik, ad: c.ad, boy: c.boy, en: c.en };
-    etiketler.push({ no: c.no, levha, levhaSayisi: g.levhalar.length, ...s,
+    etiketler.push({ no: c.no, levha, levhaSayisi: sayi, ...s,
       ...(k || { cam: camEtiketi(c.ad, g.malzeme), poz: 0, kod: '', oda: '', modulNo: 0, modul: '', malzemeAdi: camMalzemeAdi(s), bant: [0, 0, 0, 0], desen: false }) });
   };
   for (const g of plan.gruplar) g.levhalar.forEach((l, i) => { for (const c of l.konan) ekle(g, c, i + 1); });
+  for (const g of plan.gruplar) (g.stokLevha || []).forEach((l, i) => { for (const c of l.konan) ekle(g, c, 'A' + (i + 1), 'A' + g.stokLevha.length); }); // stoktaki artıklar: A1 / A2
   let no = etiketler.length;
   for (const g of plan.gruplar) for (const s of g.sigmayan) for (let i = 0; i < (s.adet || 1); i++) ekle(g, { ...s, no: ++no }, 0);
   return { plan, etiketler };

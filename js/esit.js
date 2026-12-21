@@ -35,7 +35,7 @@ export const sonrakiTarih = (es, simdi = Date.now()) => Math.max(simdi, (Number(
 
 // ---- Uygulama ----
 const DURUM = 'kurgu.esit.v1';
-const AYAR_ANAHTAR = { modullerim: 'kurgu.modullerim.v1', standart: 'kurgu.standart.v1', firma: 'kurgu.firma.v1', fiyat: 'kurgu.fiyat.v1', tedarik: 'kurgu.tedarik.v1' };
+const AYAR_ANAHTAR = { modullerim: 'kurgu.modullerim.v1', standart: 'kurgu.standart.v1', firma: 'kurgu.firma.v1', fiyat: 'kurgu.fiyat.v1', tedarik: 'kurgu.tedarik.v1', artik: 'kurgu.artik.v1' };
 let kanca = null;          // { oku(), yaz(k), once(), sonra(sonuc) } — ana.js verir
 // Sunucusuz kopya (internetteki yayın kopyası; index.html içinde ARTAPP_SUNUCUSUZ = true): ortak depo yoktur,
 // projeler yalnızca açıldığı cihazda saklanır ve sunucuya hiç istek gönderilmez.

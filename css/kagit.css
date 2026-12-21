@@ -202,6 +202,37 @@
 .tk-giris td small { margin-left: 6px; font-size: 11.5px; }
 .tk-giris td select { height: 26px; font: inherit; font-size: 12px; margin-left: 6px; }
 .tk-giris .dugmeler { display: flex; gap: 8px; margin-top: 10px; }
+/* Aylık gelir raporu */
+.gr-kutular { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 4px 0 14px; }
+.gr-kutu { border: 1px solid #d9dfe5; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; break-inside: avoid; }
+.gr-kutu small { color: #5b6672; font-size: 11.5px; }
+.gr-kutu b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.gr-kaydir { overflow-x: auto; }
+.gr-tablo tr.gr-secili td { background: #eef4fb; font-weight: 600; }
+.gr-cubukHucre { width: 22%; min-width: 80px; }
+.gr-cubuk { display: block; height: 6px; border-radius: 3px; margin: 2px 0; min-width: 1px; }
+.gr-anahtar .gr-cubuk { display: inline-block; width: 18px; vertical-align: middle; margin: 0 4px 0 10px; }
+.gr-tahsilat { background: #2f7d4f; }
+.gr-teslim { background: #7a8fa6; }
+.gr-anahtar { font-size: 11.5px; color: #5b6672; margin: 4px 0 0; }
+.gelirRapor .gr-tablo td, .gelirRapor .gr-tablo th { white-space: nowrap; }
+@media (max-width: 600px) { .gr-cubukHucre { display: none; } .gelirRapor .maliyetTablo { font-size: 11px; } .gelirRapor .gr-tablo td, .gelirRapor .gr-tablo th { white-space: normal; } }
+@media print { .gr-cubuk { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+
+/* Artık stoğu (kesim planı; ekranda) */
+.kagitAyar.artikStok { display: block; }
+.artikStok h2.araBaslik { margin: 0 0 4px; }
+.artikStok h3 { margin: 10px 0 4px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.artikListe { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 4px; }
+.artikListe li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 4px 8px; border: 1px solid #d9dfe5; border-radius: 6px; }
+.artikListe li .onay { padding: 2px 0; }
+.artikListe button, .artikEkle button { min-height: 30px; padding: 0 10px; font-size: 12.5px; }
+.artikYeni { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 8px; }
+#teknikIcerik .artikYeni .alan input[type=number], #teknikIcerik .artikYeni select { width: 84px; background: #fff; border: 1px solid #aeb8c2; border-radius: 6px; height: 32px; }
+.artikYeni select { width: auto; }
+.artikYeni select { max-width: 100%; }
+.artikEkle { margin: 6px 0 0; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #4d5966; }
+
 /* Tedarikçi siparişi */
 .siparisGiris .tedListe input { width: 100%; box-sizing: border-box; height: 28px; font: inherit; font-size: 12.5px; padding: 0 6px; border: 1px solid #d0d5dd; border-radius: 6px; }
 .siparisGiris td select { margin-left: 0; max-width: 100%; }
@@ -363,3 +394,5 @@
   .sayfa:last-child { break-after: auto; }
   .sayfa svg { max-height: 165mm; }
 }
+.sayfa.gelirRapor table.maliyetTablo th, .sayfa.gelirRapor table.maliyetTablo td { text-align: left; }
+.sayfa.gelirRapor table.maliyetTablo td.sag, .sayfa.gelirRapor table.maliyetTablo th.sag, .sayfa.gelirRapor table.maliyetTablo tfoot th[colspan] { text-align: right; }

@@ -689,6 +689,44 @@ details.acilir .form.ikili { margin-top: 6px; }
 #isTakip .alan input, #isTakip .alan select { width: 100%; box-sizing: border-box; min-width: 0; }
 #isTakip .alan input[type=date] { height: 30px; padding: 0 8px; border: 1px solid var(--cizgi); border-radius: var(--r-k); background: var(--yuzey); color: var(--yazi); font: inherit; font-size: 13px; }
 #isTakip .form.ikili { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+/* İş takvimi */
+.isSuz .isTakvimDug { margin-left: auto; }
+#takvim { width: min(96vw, 760px); }
+.tkBas { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; }
+.tkBas b { min-width: 9em; text-align: center; font-size: 16px; }
+.tkBas button { min-height: 34px; padding: 0 12px; }
+.tkBas button[data-tk="0"] { margin-left: auto; }
+.tkHafta { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-bottom: 3px; }
+.tkGunAd span { font-size: 11.5px; color: var(--soluk); text-align: center; }
+.tkHafta > button { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px; min-height: 64px; height: auto; padding: 3px 4px; border-radius: var(--r-k); text-align: left; font-weight: 400; overflow: hidden; }
+.tkHafta > button b { font-size: 12.5px; }
+.tkHafta > button.bugun { border-color: var(--vurgu); }
+.tkHafta > button.bugun b { color: var(--vurgu); }
+.tkHafta > button.secili { background: var(--vurgu-acik, var(--panel-2)); box-shadow: inset 0 0 0 2px var(--vurgu); }
+.tkHafta > button small { display: block; font-size: 11px; line-height: 1.25; padding: 0 3px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--panel-2); }
+.tkNokta { display: flex; flex-wrap: wrap; gap: 2px; }
+.tkNokta i { width: 6px; height: 6px; border-radius: 50%; background: var(--soluk); }
+small.tv-montaj, .tkOlaylar .tv-montaj .tkTur { color: var(--vurgu); }
+small.tv-montaj { background: color-mix(in srgb, var(--vurgu) 14%, transparent); }
+small.tv-olcu { background: color-mix(in srgb, #2e90fa 16%, transparent); }
+small.tv-teslim { background: color-mix(in srgb, var(--basari) 16%, transparent); }
+small.gec, .tkOlaylar .gec .tkTur { color: var(--tehlike, #c5161d); }
+.tkNokta i.tv-odeme { background: var(--basari); }
+.tkNokta i.tv-olcu { background: #2e90fa; }
+.tkNokta i.tv-montaj { background: var(--vurgu); }
+.tkOlaylar { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.tkOlaylar li { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--cizgi); border-radius: var(--r-k); }
+.tkOlaylar li.plan { border-style: dashed; }
+.tkOlaylar .tkTarih { color: var(--soluk); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.tkOlaylar button { min-height: 30px; padding: 0 10px; max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 560px) {
+  .tkHafta > button { min-height: 46px; }
+  .tkHafta > button small { display: none; }
+  .tkHafta > button.dolu::after { content: ''; display: block; height: 3px; border-radius: 2px; background: var(--vurgu); opacity: .7; }
+  .tkOlaylar li { grid-template-columns: 3.6em minmax(0, 1fr); }
+  .tkOlaylar li button { grid-column: 1 / -1; justify-self: start; max-width: 100%; }
+}
+
 /* Müşteriye 3B bağlantı */
 #baglantiPen { width: min(96vw, 560px); }
 #bgAdres { width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, Consolas, monospace; padding: 8px; border: 1px solid var(--cizgi); border-radius: var(--r-k); background: var(--panel-2); color: var(--yazi); word-break: break-all; resize: vertical; }

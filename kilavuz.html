@@ -111,7 +111,7 @@
     <a href="#is-kesim"><b>Üretim</b>Teknik çizim, kesim listesi, levha planı, işleme föyü, karekodlu etiket.</a>
     <a href="#is-cnc"><b>CNC ve CAM</b>Makine programı, parça DXF’leri, CAM parça listesi.</a>
     <a href="#is-maliyet"><b>Maliyet</b>Levha, kenar bandı ve hırdavat çizimden sayılır; fiyatı siz yazarsınız.</a>
-    <a href="#is-istakip"><b>İş ve sipariş</b>İş aşamaları, ödemeler, tedarikçiye sipariş formu.</a>
+    <a href="#is-istakip"><b>İş ve sipariş</b>İş aşamaları, ödemeler, takvim, gelir raporu, tedarikçi ve kapak siparişi.</a>
     <a href="#is-yerinde"><b>Yerinde ölçü</b>Müşteri evinde telefonla oda ölçüsü; müşteriye 3B bağlantı.</a>
     <a href="#is-telefon"><b>Her cihazda</b>Bilgisayar, tablet ve telefon; ilk açılıştan sonra internetsiz de çalışır.</a></div>
   <h2 id="ekran">Ekranı tanıyın</h2>
@@ -607,6 +607,17 @@
       <figure><a class="resim" href="img/kilavuz/maliyet.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/maliyet.webp" alt="Hırdavat ve maliyet sayfası" width="1440" height="860" loading="lazy"></a></figure>
     </div>
   </details>
+  <details class="is" id="is-artik">
+    <summary><b>Artık levhaları stokta tutun ve kullanın</b><span>Kalan parçayı stoğa ekleyin, sonraki işte önce artık kesilsin.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Üretim › Kesim planı</b>’nı açın. Artık kalan her levhanın altında <b>Artığı stoğa ekle</b> düğmesi çıkar; basınca artık ölçüsü ve malzemesiyle stoğa yazılır.</li>
+        <li>Elinizdeki başka bir parçayı eklemek için üstteki <b>Artık stoğu</b> bölümünde malzemeyi seçin, boyunu ve enini yazıp <b>Stoğa ekle</b>’ye basın (iki kenar da en az 150 mm).</li>
+        <li>Yeni bir işin kesim planında, o işin malzemesine uyan artıklar listelenir. Kullanmak istediklerinizi işaretleyin: parçalar önce artıklara dizilir, sığmayanlar yeni levhaya geçer ve yeni levha sayısı düşer.</li>
+        <li>Artığa dizilen parçalar ayrı sayfada “stoktaki artık A1” diye çıkar; etiketlerde ve CNC dosyasında da A1, A2 diye yazar. Makineye artığı koyun, sol üst köşesini levha köşesi gibi sıfırlayın.</li>
+        <li>Artığı kestikten sonra ya da elinizde kalmadıysa <b>Stoktan düş</b>’e basın.</li></ol>
+      <p class="not">Artık stoğu bütün projelerde ortaktır ve ortak depoda öbür cihazlara da gider. Bir artık bir işe ayrılınca öbür işlerde “… işine ayrılmış” diye görünür.</p><p class="baglar"><button type="button" data-ac="planAc">Uygulamada aç</button></p></div>
+    </div>
+  </details>
   <details class="is" id="is-siparis">
     <summary><b>Tedarikçilere sipariş verin</b><span>Levha, bant, tezgah, cam, hırdavat ve aksesuar firma firma.</span></summary>
     <div class="is-ic dar">
@@ -618,6 +629,16 @@
       <p class="not">Sipariş formunda fiyat yazmaz; yalnızca ne ve ne kadar istendiği yazar.</p><p class="baglar"><button type="button" data-ac="siparisAc">Uygulamada aç</button></p></div>
     </div>
   </details>
+  <details class="is" id="is-kapaksiparis">
+    <summary><b>Kapak atölyesine kapak siparişi verin</b><span>Lake, membran, akrilik kapakların kapak kapak ölçü listesi.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Üretim › Kapak siparişi</b>’ni açın. Atölyeden hazır gelen kapaklar kapak kapak listelenir: modül numarası, parça, model, kulp, malzeme ve renk, boy × en × kalınlık, adet, menteşe yuvası ve kulp delikleri.</li>
+        <li><b>Atölyeden hazır gelen kapak türleri</b>’ni işaretleyin (başta lake, membran, akrilik, highgloss ve masif işaretlidir). Lake kapakları kendiniz boyuyorsanız lake işaretini kaldırın.</li>
+        <li>Kapak atölyesini seçin. Listede yoksa önce <b>Tedarikçi siparişi</b> sayfasında <b>Tedarikçi ekle</b> ile adını ve telefonunu yazın.</li>
+        <li><b>WhatsApp ile gönder</b> listeyi yazı olarak atölyeye gönderir; <b>Sipariş metnini kopyala</b> ile başka yere yapıştırırsınız. <b>Yazdır / PDF</b> imzalı form çıkarır.</li></ol>
+      <p class="not">Hazır gelen kapakların levhası malzeme siparişine yazılmaz, malzeme siparişinde “Kapak” kalemi olarak adet ve m² ile görünür; bütün kapaklar hazır geliyorsa boya da yazılmaz. Delik yerleri için atölyeye İşleme föyünü de gönderin. Maliyet sayfası kapakları hâlâ levha ve boya olarak hesaplar; atölyenin kapak fiyatını oraya ayrıca yazın.</p><p class="baglar"><button type="button" data-ac="kapakSipAc">Uygulamada aç</button></p></div>
+    </div>
+  </details>
   <details class="is" id="is-istakip">
     <summary><b>İşleri ve ödemeleri takip edin</b><span>Teklif verildi, onaylandı, üretimde, montaj, teslim; alınan ve kalan para.</span></summary>
     <div class="is-ic dar">
@@ -627,6 +648,26 @@
         <li><b>Anlaşılan fiyat</b>’ı yazın (boş bırakırsanız teklifteki toplam alınır). Her ödemeyi tarihi, türü ve tutarıyla ekleyin; kalan para kendiliğinden hesaplanır.</li>
         <li>Üstteki seçeneklerle listeyi süzün: açık işler, yalnızca üretimdekiler, yalnızca montajdakiler gibi.</li></ol>
       <p class="not">İş bilgileri projeyle birlikte kaydedilir ve ortak projelerde öbür cihazlara da gider; müşteriye giden 3B bağlantıya ve teklife girmez.</p><p class="baglar"><button type="button" data-ac="projelerAc">Uygulamada aç</button></p></div>
+    </div>
+  </details>
+  <details class="is" id="is-takvim">
+    <summary><b>Ölçü ve montaj günlerini takvimde görün</b><span>Bütün işlerin ölçü, montaj, teslim günleri ve ödemeleri ay ay.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Proje › İş takvimi</b>’ni açın (ya da Projeler penceresinde <b>Takvim</b>). Ay görünümünde her günün işleri küçük etiketlerle görünür: ölçü, montaj, teslim, ödeme.</li>
+        <li>Bir güne basın; o günün işleri aşağıda listelenir. Oklarla önceki ve sonraki aya geçin, <b>Bugün</b> ile bu aya dönün.</li>
+        <li>Listeden bir işe basınca İş penceresi açılır; tarihi ya da ödemeyi oradan değiştirin, geri dönünce takvim güncellenir.</li>
+        <li>Günü geçtiği hâlde yapılmamış montajlar “gecikti” diye işaretlenir; başka aylarda geciken işler de ayın listesinin altında hatırlatılır.</li></ol>
+      <p class="not">Takvim, işlerin İş penceresindeki tarihlerinden kurulur. Yerinde ölçüden açılan projelerde ölçü günü kendiliğinden yazılır. Vazgeçilen işler takvimde görünmez.</p><p class="baglar"><button type="button" data-ac="takvimAc">Uygulamada aç</button></p></div>
+    </div>
+  </details>
+  <details class="is" id="is-gelir">
+    <summary><b>Aylık gelir raporunu çıkarın</b><span>Alınan ödemeler, teslim edilen işler, malzeme maliyeti ve alacaklar.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Proje › Aylık gelir raporu</b>’nu açın (ya da Projeler penceresinde <b>Gelir raporu</b>). Üstteki kutularda seçili ayın alınan ödemeleri, teslim edilen işleri ve malzemesi, ay sonundaki alacak ve yeni onaylanan işler görünür.</li>
+        <li>Altta son 12 ayın tablosu vardır: yeni iş, teslim, teslim tutarı, malzeme, alınan ödeme ve ay sonu alacak; çubuklar ayları karşılaştırmayı kolaylaştırır.</li>
+        <li>Ay seçerek geçmiş bir ayın ayrıntısına bakın: o ay teslim edilen işler (fiyat − malzeme), ödemeler türlerine göre ve ay sonundaki alacaklar.</li>
+        <li><b>Yazdır / PDF</b> ile raporu saklayın ya da muhasebecinize gönderin.</li></ol>
+      <p class="not">Rapor iş takibindeki anlaşılan fiyat, ödeme ve teslim tarihlerinden hesaplanır; tarihi boş ödemeler rapora girmez (sayfada uyarı çıkar). Malzeme, Hırdavat ve maliyet sayfasındaki birim fiyatlarla hesaplanır; işçilik, nakliye ve kâr dahil değildir.</p><p class="baglar"><button type="button" data-ac="gelirAc">Uygulamada aç</button></p></div>
     </div>
   </details>
   <h2 id="grup5" class="grup">Projeler ve telefon</h2>

@@ -2,9 +2,9 @@
 // Kılavuzdaki “Uygulamada aç” düğmeleri yalnızca ISLER listesindeki ekranları açabilir.
 
 // Açık kağıt görünümüne karşılık gelen tarif
-export const KONU = { tahta: 'is-tahta', teknik: 'is-teknik', kesim: 'is-kesim', plan: 'is-kesim', etiket: 'is-etiket', maliyet: 'is-maliyet', teklif: 'is-teklif', montaj: 'is-isleme', deneme: 'is-deneme', isleme: 'is-isleme', dosya: 'is-sunum', siparis: 'is-siparis' };
+export const KONU = { tahta: 'is-tahta', teknik: 'is-teknik', kesim: 'is-kesim', plan: 'is-kesim', etiket: 'is-etiket', maliyet: 'is-maliyet', teklif: 'is-teklif', montaj: 'is-isleme', deneme: 'is-deneme', isleme: 'is-isleme', dosya: 'is-sunum', siparis: 'is-siparis', kapak: 'is-kapaksiparis', gelir: 'is-gelir' };
 // Doğrudan tıklanabilecek düğmeler (index.html kimlikleri); öbürleri 'sekme:…', 'katalog:…' ve 'tahta'
-export const ISLER = ['yeni', 'projelerAc', 'teknikAc', 'kesimAc', 'etiketAc', 'islemeAc', 'maliyetAc', 'teklifAc', 'aktarAc', 'standartKisayol', 'vitrinAc', 'fotoAc', 'videoAc', 'dosyaAc', 'tezgahAc', 'aksAc', 'denemeAc', 'yerindeAc', 'baglantiAc', 'siparisAc'];
+export const ISLER = ['yeni', 'projelerAc', 'teknikAc', 'kesimAc', 'etiketAc', 'islemeAc', 'maliyetAc', 'teklifAc', 'aktarAc', 'standartKisayol', 'vitrinAc', 'fotoAc', 'videoAc', 'dosyaAc', 'tezgahAc', 'aksAc', 'denemeAc', 'yerindeAc', 'baglantiAc', 'siparisAc', 'planAc', 'kapakSipAc', 'takvimAc', 'gelirAc'];
 export const SEKMELER = ['modul', 'oda', 'gorunum'], KATALOGLAR = ['renk', 'kapak', 'kulp', 'tac'];
 export const isGecerli = ad => ISLER.includes(ad) || ad === 'tahta' || (ad.startsWith('sekme:') && SEKMELER.includes(ad.slice(6))) || (ad.startsWith('katalog:') && KATALOGLAR.includes(ad.slice(8)));
 

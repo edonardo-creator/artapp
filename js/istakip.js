@@ -15,6 +15,7 @@ export const DURUM_ADI = Object.fromEntries(DURUMLAR);
 // Her adımın tarihi: adıma geçildiği gün kendiliğinden yazılır, sonra elle değiştirilebilir.
 // montaj tarihi ileri bir gün de olabilir (planlanan montaj günü).
 export const TARIHLER = [
+  ['olcu', 'Ölçü günü'],
   ['verildi', 'Teklif verildi'],
   ['onay', 'Onay ve kapora'],
   ['uretim', 'Üretime başlandı'],
@@ -80,6 +81,10 @@ export function isOzeti(p, teklifToplam = 0, bugun = bugunu()) {
     if (f < 0 && is.durum !== 'montaj') uyarilar.push({ tur: 'gecikti', yazi: `Montaj günü ${-f} gün geçti` });
     else if (f >= 0 && f <= 7 && ['onay', 'uretim'].includes(is.durum)) uyarilar.push({ tur: 'yakin', yazi: f === 0 ? 'Montaj bugün' : `Montaja ${f} gün var` });
   }
+  if (is.durum === 'teklif' && is.tarih.olcu) {
+    const f = gunFarki(is.tarih.olcu, bugun);
+    if (f >= 0 && f <= 3) uyarilar.push({ tur: 'yakin', yazi: f === 0 ? 'Ölçü bugün' : f === 1 ? 'Ölçü yarın' : `Ölçüye ${f} gün var` });
+  }
   if (is.durum === 'verildi' && is.tarih.verildi) {
     const f = gunFarki(bugun, is.tarih.verildi);
     if (f >= 7) uyarilar.push({ tur: 'bekliyor', yazi: `Teklif ${f} gündür yanıt bekliyor` });
@@ -87,6 +92,39 @@ export function isOzeti(p, teklifToplam = 0, bugun = bugunu()) {
   if (is.durum === 'teslim' && kalan > 0.009) uyarilar.push({ tur: 'alacak', yazi: 'Teslim edildi, ödeme tamamlanmadı' });
   if (kalan < -0.009) uyarilar.push({ tur: 'fazla', yazi: 'Alınan para anlaşılan fiyattan fazla' });
   return { ...is, durumAdi: DURUM_ADI[is.durum], anlasilan, teklifToplam: para(teklifToplam), alinan, kalan, uyarilar, acik };
+}
+
+// Takvim: işlerin tarihleri ve ödemeleri gün gün. kayitlar: [{ id, ad, musteri, proje }]
+// Dönen: [{ gun, tur, id, ad, yazi, plan, tutar? }] tarihe göre sıralı. plan: henüz gelmemiş ya da yapılmamış iş (montaj günü, ölçü günü)
+const TAKVIM_YAZI = { olcu: 'Ölçü', verildi: 'Teklif verildi', onay: 'Onay', uretim: 'Üretime başlandı', montaj: 'Montaj', teslim: 'Teslim' };
+export function takvimOlaylari(kayitlar, bugun = bugunu()) {
+  const l = [];
+  for (const k of kayitlar) {
+    const is = isBilgisi(k.proje), ad = k.musteri || k.ad || 'Adsız';
+    if (is.durum === 'iptal') continue;
+    for (const [t] of TARIHLER) {
+      const g = is.tarih[t];
+      if (!g) continue;
+      const plan = (t === 'montaj' && !['montaj', 'teslim'].includes(is.durum)) || (t === 'olcu' && g > bugun);
+      l.push({ gun: g, tur: t, id: k.id, ad, yazi: TAKVIM_YAZI[t] + (plan && g < bugun ? ' (gecikti)' : ''), plan, gecikti: plan && g < bugun });
+    }
+    for (const o of is.odemeler) if (o.tarih) l.push({ gun: o.tarih, tur: 'odeme', id: k.id, ad, yazi: 'Ödeme', tutar: o.tutar, plan: false, gecikti: false });
+  }
+  const sira = { olcu: 0, montaj: 1, teslim: 2, uretim: 3, onay: 4, verildi: 5, odeme: 6 };
+  return l.sort((a, b) => a.gun.localeCompare(b.gun) || sira[a.tur] - sira[b.tur] || a.ad.localeCompare(b.ad, 'tr'));
+}
+
+// Ayın takvim ızgarası, pazartesiden başlar: haftalar × 7 gün ('YYYY-AA-GG' ya da ay dışındaysa null). ay: 1–12
+export function ayIzgarasi(yil, ay) {
+  const ilk = new Date(Date.UTC(yil, ay - 1, 1)), gunSay = new Date(Date.UTC(yil, ay, 0)).getUTCDate();
+  const bas = (ilk.getUTCDay() + 6) % 7, h = [];
+  let hafta = Array(bas).fill(null);
+  for (let g = 1; g <= gunSay; g++) {
+    hafta.push(`${yil}-${String(ay).padStart(2, '0')}-${String(g).padStart(2, '0')}`);
+    if (hafta.length === 7) { h.push(hafta); hafta = []; }
+  }
+  if (hafta.length) h.push([...hafta, ...Array(7 - hafta.length).fill(null)]);
+  return h;
 }
 
 // Bütün işlerin panosu: her durumda kaç iş var, açık işlerde toplam alacak, dikkat isteyen işler.
