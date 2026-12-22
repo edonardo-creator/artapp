@@ -25,13 +25,89 @@ export function tedarikAyari(a) {
     .map(t => ({ id: String(t.id).slice(0, 24), ad: String(t.ad || '').slice(0, 60), tel: String(t.tel || '').slice(0, 30), not: String(t.not || '').slice(0, 120) }));
   const var_ = new Set(liste.map(t => t.id)), sec = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([, v]) => var_.has(v)));
   const disKapak = Array.isArray(a?.disKapak) ? URETIM_SECENEK.kapak.filter(t => a.disKapak.includes(t)) : [...DIS_KAPAK];
-  return { liste, grup: sec(a?.grup), kalem: sec(a?.kalem), disKapak };
+  // Hırdavat stoğu: { anahtar: { ad, birim, miktar } } (sipariş kalemi anahtarıyla; bütün projelerde ortak)
+  const stok = {};
+  for (const [k, v] of Object.entries(a?.stok && typeof a.stok === 'object' ? a.stok : {}).slice(0, 400)) {
+    const m = Math.round((Number(v?.miktar) || 0) * 100) / 100;
+    if (STOK_GRUPLARI.has(String(v?.grup)) && m > 0) stok[String(k).slice(0, 120)] = { grup: v.grup, ad: String(v?.ad || '').slice(0, 120), birim: String(v?.birim || 'adet').slice(0, 12), miktar: m };
+  }
+  // fiyat listesi eşleştirmeleri: { kalem anahtarı: { ad (kalemin adı), urun (dosyadaki ürün adı, normal yazım) } }
+  const esle = {};
+  for (const [k, v] of Object.entries(a?.esle && typeof a.esle === 'object' ? a.esle : {}).slice(0, 1000)) if (v && typeof v.urun === 'string' && v.urun) esle[String(k).slice(0, 120)] = { ad: String(v.ad || '').slice(0, 120), urun: v.urun.slice(0, 200) };
+  // montaj ekipleri ve atölyenin hız katsayısı (süre tahmini, %)
+  const ekipler = (Array.isArray(a?.ekipler) ? a.ekipler : []).filter(e => e && e.id).slice(0, 12)
+    .map(e => ({ id: String(e.id).slice(0, 24), ad: String(e.ad || '').slice(0, 40), kisi: Math.min(9, Math.max(1, Math.round(Number(e.kisi) || 2))) }));
+  // müşteri mesaj kalıpları (değiştirilenler) ve teslim belgesindeki garanti
+  const mesaj = {};
+  for (const [k, v] of Object.entries(a?.mesaj && typeof a.mesaj === 'object' ? a.mesaj : {}).slice(0, 30)) if (/^[a-z]{2,20}$/.test(k) && typeof v === 'string' && v.trim()) mesaj[k] = v.slice(0, 1500);
+  const gy = Math.round(Number(a?.garanti?.yil));
+  const garanti = { yil: Number.isFinite(gy) && a?.garanti?.yil !== '' && a?.garanti?.yil != null ? Math.min(15, Math.max(0, gy)) : 2, metin: String(a?.garanti?.metin || '').slice(0, 2500) };
+  const kat = v => Math.min(300, Math.max(30, Math.round(Number(v) || 100)));
+  return { liste, grup: sec(a?.grup), kalem: sec(a?.kalem), disKapak, stok, stokKullan: a?.stokKullan !== false, mesaj, garanti, esle, ekipler, sure: { uretim: kat(a?.sure?.uretim), montaj: kat(a?.sure?.montaj) } };
 }
 
-// Projenin sipariş kalemleri: [{ grup, anahtar, ad, renk, olcu, miktar, birim }]
+// Birkaç işin tek siparişi: aynı malzeme (renk ve ölçüsüyle) toplanır, stok toplamdan bir kez düşülür. Hırdavatı daha önce
+// stoktan düşülmüş işlerde yalnızca eksik kalan girer. Levha sayısı iş iş hesaplanıp toplanır (işler ayrı kesilse de yeter).
+export function topluKalemler(projeler, fiyat = {}, ham = null) {
+  const A = tedarikAyari(ham || {}), m = new Map(), y = n => Math.round(n * 100) / 100;
+  for (const p of projeler) {
+    const dus = p.ayar?.hirdavatDusulen, D = dus?.kalem || {};
+    for (const k of hamKalemler(p, fiyat, ham)) {
+      const stoklu = STOK_GRUPLARI.has(k.grup), an = [k.grup, k.anahtar, k.ad, k.renk, k.alan ? '' : k.olcu].join('¦');
+      const e = m.get(an) || m.set(an, { ...k, miktar: 0, alan: 0, serbest: 0, isler: new Set(), ...(stoklu ? { ihtiyac: 0 } : {}) }).get(an);
+      const net = stoklu && dus ? Math.max(0, k.miktar - (Number(D[k.anahtar]) || 0)) : k.miktar;
+      e.miktar = y(e.miktar + net); e.alan += k.alan || 0; e.isler.add(p.id);
+      if (stoklu) { e.ihtiyac = y(e.ihtiyac + k.miktar); if (!dus) e.serbest = y(e.serbest + k.miktar); }
+    }
+  }
+  const kalan = Object.fromEntries(Object.entries(A.stok).map(([a, s]) => [a, s.miktar])), out = [];
+  for (const e of m.values()) {
+    if (STOK_GRUPLARI.has(e.grup) && A.stokKullan) { const d = Math.min(e.serbest, kalan[e.anahtar] || 0); if (d > 0) { e.miktar = y(e.miktar - d); kalan[e.anahtar] -= d; } }
+    const { alan, serbest, isler, ...k } = e;
+    if (k.miktar > 0) out.push({ ...k, ...(alan ? { olcu: sayi(alan) + ' m²' } : {}), isSayi: isler.size });
+  }
+  const sira = g => SIPARIS_GRUPLARI.indexOf(g);
+  return out.sort((a, b) => sira(a.grup) - sira(b.grup));
+}
+
+export const STOK_GRUPLARI = new Set(['Hırdavat', 'Aksesuar']); // stokta tutulan kalemler
+// Projenin sipariş kalemleri: [{ grup, anahtar, ad, renk, olcu, miktar, birim }]; hırdavat ve aksesuarda stoktaki miktar düşülür
 export function siparisKalemleri(p, fiyat = {}, ham = null) {
+  return tumKalemler(p, fiyat, ham).filter(k => k.miktar > 0);
+}
+// Projenin bütün kalemleri; hırdavat ve aksesuarda { ihtiyac, stokta, dusulen } ve miktar = siparişe giren (0 olabilir)
+export function tumKalemler(p, fiyat = {}, ham = null) {
+  const A = tedarikAyari(ham || {}), D = p.ayar?.hirdavatDusulen?.kalem || {};
+  return hamKalemler(p, fiyat, ham).map(k => {
+    if (!STOK_GRUPLARI.has(k.grup)) return k;
+    const dusulen = Number(D[k.anahtar]) || 0, stokta = A.stok[k.anahtar]?.miktar || 0;
+    const miktar = dusulen > 0 || p.ayar?.hirdavatDusulen ? Math.max(0, k.miktar - dusulen) : A.stokKullan ? Math.max(0, Math.round((k.miktar - stokta) * 100) / 100) : k.miktar;
+    return { ...k, ihtiyac: k.miktar, stokta, dusulen, miktar };
+  });
+}
+// Bu işin hırdavatını stoktan düşmek: düşülecek miktarlar ve yeni stok (ham ayar değiştirilmez)
+export function stoktanDus(p, fiyat, ham) {
+  const A = tedarikAyari(ham || {}), stok = JSON.parse(JSON.stringify(A.stok)), kalem = {};
+  for (const k of hamKalemler(p, fiyat, ham)) {
+    if (!STOK_GRUPLARI.has(k.grup) || !stok[k.anahtar]) continue;
+    const d = Math.min(k.miktar, stok[k.anahtar].miktar);
+    if (d > 0) { kalem[k.anahtar] = d; stok[k.anahtar].miktar = Math.round((stok[k.anahtar].miktar - d) * 100) / 100; if (!(stok[k.anahtar].miktar > 0)) delete stok[k.anahtar]; }
+  }
+  return { kalem, stok };
+}
+// Düşmeyi geri almak: düşülen miktarlar stoğa geri eklenir
+export function stogaGeriKoy(p, fiyat, ham) {
+  const A = tedarikAyari(ham || {}), stok = JSON.parse(JSON.stringify(A.stok)), D = p.ayar?.hirdavatDusulen?.kalem || {};
+  const ad = new Map(hamKalemler(p, fiyat, ham).map(k => [k.anahtar, k]));
+  for (const [a, m] of Object.entries(D)) {
+    const k = ad.get(a), s = stok[a] || (stok[a] = { grup: k?.grup || 'Hırdavat', ad: k?.ad || a, birim: k?.birim || 'adet', miktar: 0 });
+    s.miktar = Math.round((s.miktar + (Number(m) || 0)) * 100) / 100;
+  }
+  return stok;
+}
+function hamKalemler(p, fiyat = {}, ham = null) {
   const out = [], U = uretimAyari(p), dis = new Set(tedarikAyari(ham || {}).disKapak);
-  const ekle = (grup, anahtar, ad, miktar, birim, renk = '', olcu = '') => { if (miktar > 0) out.push({ grup, anahtar, ad, renk, olcu, miktar, birim }); };
+  const ekle = (grup, anahtar, ad, miktar, birim, renk = '', olcu = '', alan = 0) => { if (miktar > 0) out.push({ grup, anahtar, ad, renk, olcu, miktar, birim, ...(alan ? { alan } : {}) }); };
   // Levha: kesim planındaki levha sayısı (renk ve kalınlığa göre)
   const plan = kesimPlani(p), pa = planAyari(p);
   for (const g of plan.gruplar) {
@@ -45,7 +121,7 @@ export function siparisKalemleri(p, fiyat = {}, ham = null) {
     const a = `${s.tur}|${s.renk}`, h = hazir.get(a) || hazir.set(a, { tur: s.tur, renk: s.renk, adet: 0, alan: 0 }).get(a);
     h.adet += s.adet; h.alan += s.boy * s.en * s.adet / 1e6;
   }
-  for (const [a, h] of hazir) ekle('Kapak', 'kapak|' + a, `${h.tur} kapak (ölçüleri kapak siparişi formunda)`, h.adet, 'adet', renkYazi(h.renk), `${sayi(h.alan)} m²`);
+  for (const [a, h] of hazir) ekle('Kapak', 'kapak|' + a, `${h.tur} kapak (ölçüleri kapak siparişi formunda)`, h.adet, 'adet', renkYazi(h.renk), `${sayi(h.alan)} m²`, h.alan);
   // Kenar bandı: levha rengine göre metre (kesim ve uç payıyla yukarı yuvarlanır)
   const bant = new Map();
   for (const o of odaGorunumleri(p)) {
@@ -173,14 +249,44 @@ export function siparisNo(p, tarih = new Date()) {
   return `S-${tarih.getFullYear()}${String(tarih.getMonth() + 1).padStart(2, '0')}${String(tarih.getDate()).padStart(2, '0')}-${h + 100}`;
 }
 
+// Ekranda hırdavat stoğu bölümü (baskıya çıkmaz)
+function stokBolumu(p, fiyat, ham, ayar) {
+  const T = tumKalemler(p, fiyat, ham).filter(k => STOK_GRUPLARI.has(k.grup)), D = p.ayar?.hirdavatDusulen;
+  const bu = new Set(T.map(k => k.anahtar)), diger = Object.entries(ayar.stok).filter(([a]) => !bu.has(a));
+  const giris = (a, k, m) => `<input type="number" min="0" step="any" inputmode="decimal" class="fiyatGiris" data-hs-miktar="${kac(a)}" data-hs-ad="${kac(k.ad)}" data-hs-birim="${kac(k.birim)}" data-hs-grup="${kac(k.grup)}" value="${m || ''}" placeholder="0" aria-label="${kac(k.ad)} stokta">`;
+  const tarih = D?.tarih ? new Date(D.tarih + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) : '';
+  const durum = D ? `<p class="hsDurum">Bu işin hırdavatı ${tarih} günü stoktan düşüldü (${Object.keys(D.kalem || {}).length} kalem); siparişe yalnızca eksik kalanlar girer. <button type="button" class="mini" data-hs-geri="1">Geri al</button></p>`
+    : `<p class="hsDurum"><label class="onay"><input type="checkbox" data-hs-kullan="1"${ayar.stokKullan ? ' checked' : ''}> Stoktakini siparişten düş</label> <button type="button" data-hs-dus="1"${T.some(k => k.stokta > 0) ? '' : ' disabled'} title="Üretime başlarken: bu işte kullanılacak miktarlar stoktan çıkar">Bu işin hırdavatını stoktan düş</button></p>`;
+  if (!T.length && !diger.length) return '';
+  return `<section class="sayfa maliyet tk-giris yazdirma hsStok"><header><h1>Hırdavat stoğu<small>Bu bölüm baskıya çıkmaz. Stok bütün projelerde ortaktır.</small></h1><span>${Object.keys(ayar.stok).length} kalem stokta</span></header>
+    ${durum}
+    ${T.length ? `<table class="maliyetTablo"><thead><tr><th>Kalem</th><th class="sag">Bu işe gereken</th><th class="sag">Stokta</th><th class="sag">Siparişe giren</th></tr></thead><tbody>${T.map(k => `<tr><td>${kac(k.ad)}</td><td class="sag">${sayi(k.ihtiyac)} ${kac(k.birim)}</td><td class="sag">${giris(k.anahtar, k, k.stokta)}</td><td class="sag">${k.miktar > 0 ? `<b>${sayi(k.miktar)}</b>` : 'stoktan'}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${diger.length ? `<details class="acilir"><summary>Stoktaki öbür kalemler (${diger.length})</summary><table class="maliyetTablo"><tbody>${diger.map(([a, s]) => `<tr><td>${kac(s.ad)}</td><td class="sag">${giris(a, s, s.miktar)} ${kac(s.birim)}</td></tr>`).join('')}</tbody></table></details>` : ''}
+    <p class="aciklama">Stokta kaç tane olduğunu yazın; sipariş formuna yalnızca eksik kalan girer. Üretime başlarken “Bu işin hırdavatını stoktan düş” deyin: kullanılan miktar stoktan çıkar, öbür işlerin siparişi buna göre hesaplanır. Tedarikçiden mal gelince stok sayısını güncelleyin.</p></section>`;
+}
+
+// Siparişin "İş" satırı: tek işte proje ve müşteri, birkaç işte adları yan yana
+export const siparisIsi = l => l.length > 1 ? `${l.length} iş: ` + l.map(p => p.bilgi?.musteri || p.ad || 'Adsız').join(', ') : [l[0].ad, l[0].bilgi?.musteri].filter(Boolean).join(' · ');
+// Ekranda "başka işlerle birlikte sipariş" bölümü ve sipariş edildi işareti (baskıya çıkmaz)
+function topluBolumu(p, { ekler = [], isler = [], siparis = '' } = {}) {
+  const g = t => new Date(t + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }), n = ekler.length + 1;
+  return `<section class="sayfa maliyet tk-giris yazdirma spToplu"><header><h1>Hangi işler?<small>Birkaç işin malzemesini tek siparişte toplayın.</small></h1><span>${n} iş</span></header>
+    ${isler.length ? `<details class="acilir"${ekler.length ? ' open' : ''}><summary>Başka işlerle birlikte sipariş et (${isler.length} iş seçilebilir)</summary>
+    <div class="spIsler">${isler.map(x => `<label class="onay"><input type="checkbox" data-sp-ek="${kac(x.id)}"${x.secili ? ' checked' : ''}> <span>${kac(x.ad)} <small>${kac(x.durum)}${x.siparis ? ' · ' + g(x.siparis) + ' sipariş edildi' : ''}</small></span></label>`).join('')}</div></details>` : ''}
+    <p>${siparis ? `Bu işin malzemesi <b>${g(siparis)}</b> günü sipariş edildi. <button type="button" class="mini" data-sp-geri="1">İşareti kaldır</button> ` : ''}${!siparis || ekler.length ? `<button type="button" data-sp-edildi="1">${n > 1 ? `Bu ${n} iş` : 'Bu iş'} sipariş edildi olarak işaretle</button>` : ''}</p>
+    ${ekler.length ? '<p class="aciklama">Aynı malzemeler toplandı, stok bir kez düşüldü. Levha sayısı işler ayrı ayrı kesilecekmiş gibi toplanır; işleri kesim planında birlikte planlarsanız daha az levha yetebilir. Kesim planında aynı işleri seçip sayıya bakın.</p>' : ''}</section>`;
+}
+
 // Sayfa: ekranda tedarikçi ayarları (baskıya çıkmaz), ardından her tedarikçi için bir sipariş formu
-export function siparisSayfa(p, fiyat = {}, firma = {}, ham = {}, tarih = new Date()) {
-  const ayar = tedarikAyari(ham), kalemler = siparisKalemleri(p, fiyat, ham), S = siparisler(kalemler, ayar);
+// toplu: { ekler: [birlikte sipariş edilecek öbür projeler], isler: [{ id, ad, durum, siparis, secili }] (seçilebilecek işler) }
+export function siparisSayfa(p, fiyat = {}, firma = {}, ham = {}, tarih = new Date(), toplu = {}) {
+  const ekler = toplu.ekler || [], coklu = ekler.length > 0;
+  const ayar = tedarikAyari(ham), kalemler = coklu ? topluKalemler([p, ...ekler], fiyat, ham) : siparisKalemleri(p, fiyat, ham), S = siparisler(kalemler, ayar);
   const no = siparisNo(p, tarih), gun = tarih.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
-  const b = p.bilgi || {}, is = [p.ad, b.musteri].filter(Boolean).join(' · ');
+  const is = siparisIsi([p, ...ekler]);
   const secim = (veri, deger, bosYazi) => `<select ${veri}><option value="">${bosYazi}</option>${ayar.liste.map(t => `<option value="${kac(t.id)}"${t.id === deger ? ' selected' : ''}>${kac(t.ad || 'Adsız tedarikçi')}</option>`).join('')}</select>`;
   const gruplar = SIPARIS_GRUPLARI.filter(g => kalemler.some(k => k.grup === g));
-  const giris = `<section class="sayfa maliyet tk-giris yazdirma siparisGiris"><header><h1>Tedarikçiler<small>Bu bölüm baskıya çıkmaz. Tedarikçi listesi ve seçimler bütün projelerde geçerlidir.</small></h1><span>${kalemler.length} kalem</span></header>
+  const giris = topluBolumu(p, toplu) + (coklu ? '' : stokBolumu(p, fiyat, ham, ayar)) + `<section class="sayfa maliyet tk-giris yazdirma siparisGiris"><header><h1>Tedarikçiler<small>Bu bölüm baskıya çıkmaz. Tedarikçi listesi ve seçimler bütün projelerde geçerlidir.</small></h1><span>${kalemler.length} kalem</span></header>
     <table class="maliyetTablo tedListe"><thead><tr><th>Tedarikçi</th><th>Telefon</th><th>Not</th><th></th></tr></thead><tbody>
     ${ayar.liste.map((t, i) => `<tr><td><input type="text" maxlength="60" data-ted-alan="${i}.ad" value="${kac(t.ad)}" placeholder="ör. Kaya Levha" aria-label="Tedarikçi adı"></td><td><input type="tel" maxlength="30" data-ted-alan="${i}.tel" value="${kac(t.tel)}" placeholder="0532 000 00 00" aria-label="Telefon"></td><td><input type="text" maxlength="120" data-ted-alan="${i}.not" value="${kac(t.not)}" placeholder="Ödeme, teslim günü…" aria-label="Not"></td><td><button type="button" class="mini tehlike" data-ted-sil="${i}" title="Tedarikçiyi listeden çıkarır">Sil</button></td></tr>`).join('')
       || '<tr><td colspan="4">Henüz tedarikçi yok. “Tedarikçi ekle” ile levhacınızı, hırdavatçınızı, camcınızı ekleyin.</td></tr>'}
@@ -195,7 +301,7 @@ export function siparisSayfa(p, fiyat = {}, firma = {}, ham = {}, tarih = new Da
     let satirlar = '', grup = '', n = 0;
     for (const k of s.kalemler) {
       if (k.grup !== grup) { grup = k.grup; satirlar += `<tr class="grupSatir"><th colspan="5">${kac(grup)}</th></tr>`; }
-      satirlar += `<tr><td>${++n}</td><td>${kac(k.ad)}</td><td>${kac([k.renk, k.olcu].filter(Boolean).join(' · ')) || '—'}</td><td class="sag">${sayi(k.miktar)}</td><td>${kac(k.birim)}</td></tr>`;
+      satirlar += `<tr><td>${++n}</td><td>${kac(k.ad)}</td><td>${kac([k.renk, k.olcu, k.ihtiyac > k.miktar ? `gereken ${sayi(k.ihtiyac)}, stoktan ${sayi(k.ihtiyac - k.miktar)}` : '', coklu && k.isSayi > 1 ? k.isSayi + ' iş' : ''].filter(Boolean).join(' · ')) || '—'}</td><td class="sag">${sayi(k.miktar)}</td><td>${kac(k.birim)}</td></tr>`;
     }
     const tel = telefonNo(ted?.tel);
     return `<section class="sayfa maliyet siparisForm"><header><h1>${firma.logo ? `<img class="sp-logo" src="${kac(firma.logo)}" alt="">` : ''}Malzeme siparişi<small>${kac(firma.ad || '')}${firma.iletisim ? ' · ' + kac(firma.iletisim) : ''}</small></h1><span>${no}${S.length > 1 ? '/' + (i + 1) : ''}<br>${gun}</span></header>

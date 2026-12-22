@@ -1062,3 +1062,19 @@ img[data-ciz] { opacity: 0; } /* deseni henüz çizilmemiş kart: arkadaki düz 
 /* 3B çizim açılamadığında (WebGL kapalı) çizim alanındaki açıklama */
 #ucBoyutYok { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 5; width: min(460px, calc(100% - 24px)); background: var(--yuzey, #fff); border: 1px solid var(--cizgi, #ddd); border-radius: 14px; padding: 14px 18px; box-shadow: var(--golge-2); font-size: 13px; line-height: 1.45; }
 #ucBoyutYok p { margin: 6px 0 0; }
+.isOdemeler li.bos { color: var(--soluk); }
+.isKar small { font-weight: 400; color: var(--soluk); }
+.tkEkip { margin-top: 12px; }
+.tkEkipSatir { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0; }
+.tkEkipSatir input[type=text] { flex: 1; min-width: 140px; }
+.tkEkipSatir input[type=number] { width: 64px; }
+.isUyari.u-tamam { background: var(--basari-acik, #edf7f0); color: var(--basari); }
+.isMesaj textarea { width: 100%; box-sizing: border-box; margin: 6px 0; font: inherit; }
+.dugmeSira { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.dugmeSira a.dugme { display: inline-flex; align-items: center; text-decoration: none; }
+.isServis { list-style: none; margin: 8px 0; padding: 0; }
+.isServis li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--cizgi); font-size: 13px; }
+.isServis li > div { flex: 1 1 180px; } .isServis small { display: block; color: var(--soluk); }
+.isServis li.bitti b { font-weight: 400; color: var(--soluk); }
+.isServis label { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.tkNokta i.tv-servis { background: #7a5af8; }

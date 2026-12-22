@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '22.12.2026 01:00';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '22.12.2026 21:02';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
@@ -102,7 +102,9 @@
       <button id="yeni" title="Oda ölçüsünden hazır mutfak ya da yeni oda"><svg class="ik" aria-hidden="true"><use href="#i-arti"/></svg><span>Yeni</span></button>
       <button id="yerindeAc" hidden style="display: none" title="Müşterinin evinde odayı duvar duvar ölçüp girin"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Yerinde ölçü</button>
       <button id="takvimAc" hidden style="display: none" title="Ölçü, montaj ve teslim günleri, ödemeler ay ay"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>İş takvimi</button>
+      <button id="bugunAc" hidden style="display: none" title="Bugünün işleri, gecikenler, aranacak müşteriler ve sipariş bekleyen işler"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Bugün</button>
       <button id="gelirAc" hidden style="display: none" title="Ay ay alınan ödemeler, teslim edilen işler, malzeme maliyeti ve alacaklar"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Aylık gelir raporu</button>
+      <button id="yedekAc" hidden style="display: none" title="Bütün projelerin, fiyatların ve ayarların yedeği: indir, geri yükle, her gün kendiliğinden klasöre yaz"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Yedekler</button>
       <button id="projelerAc" title="Kayıtlı projeler"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg><span>Projeler</span></button>
       <span class="ayrac"></span>
       <button id="teknikAc" title="Ölçülü plan, duvar görünüşleri ve modül listesi"><svg class="ik" aria-hidden="true"><use href="#i-cizim"/></svg><span>Teknik çizim</span></button>
@@ -112,8 +114,10 @@
         <button id="digerAc" class="ikon" title="Diğer işlemler" aria-label="Diğer işlemler" aria-haspopup="menu" aria-expanded="false"><svg class="ik" aria-hidden="true"><use href="#i-nokta"/></svg></button>
         <div id="digerMenu" class="menu" role="menu" hidden>
           <button class="yalniz-dar" data-tikla="yeni" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-arti"/></svg>Yeni mutfak, gardırop ya da oda</button>
+          <button data-tikla="bugunAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Bugün</button>
           <button data-tikla="takvimAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>İş takvimi</button>
           <button data-tikla="gelirAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Aylık gelir raporu</button>
+          <button data-tikla="yedekAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Yedekler</button>
           <button data-tikla="yerindeAc" role="menuitem" title="Müşterinin evinde odayı duvar duvar ölçüp girin: pencere, kapı, kolon, su, gider, doğalgaz"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Yerinde ölçü (müşteri evinde)</button>
           <button class="yalniz-dar" data-tikla="projelerAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Projeler</button>
           <button class="yalniz-telefon" data-tikla="teknikAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-cizim"/></svg>Teknik çizim</button>
@@ -125,13 +129,19 @@
           <button id="kesimAc" role="menuitem" title="Dolapların levha parçaları: ölçü, adet, malzeme, kenar bandı"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Kesim listesi</button>
           <button id="planAc" role="menuitem" title="Kesim listesindeki parçaları levhalara yerleştirir: levha çizimleri, levha sayısı, doluluk"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Kesim planı</button>
           <button id="etiketAc" role="menuitem" title="Kesim planındaki her parça için 70 × 70 mm etiket: numara, dolap, parça adı, ölçü, bantlı kenar"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Parça etiketleri</button>
+          <button id="uretimAc" role="menuitem" title="Parçaları aşama aşama işaretleyin: kesildi, bantlandı, delindi, paketlendi. Telefonla etiketteki karekodu okutun ya da numarasını yazın"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Üretim takibi</button>
           <button id="islemeAc" role="menuitem" title="Her parçanın delikleri, menteşe yuvaları, kulp delikleri ve gola kertmeleri: çizim ve koordinatlarıyla"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>İşleme föyü</button>
           <button id="montajAc" role="menuitem" title="Her dolap için tek sayfa: patlatılmış görünüş, iç düzen, bitmiş hali, parça ve hırdavat listesi"><svg class="ik" aria-hidden="true"><use href="#i-cizim"/></svg>Montaj şablonu</button>
+          <button id="montajKartAc" role="menuitem" title="Montaj ekibi için telefonda tek sayfa: müşteri, adres ve telefon, dolap dolap takıldı işareti, kontrol listesi, eksik notu ve fotoğraflar"><svg class="ik" aria-hidden="true"><use href="#i-cizim"/></svg>Montaj günü kartı</button>
           <button id="denemeAc" role="menuitem" title="Yeni bir modülü ilk kez kesmeden önce: kesim, delik ve toplama için madde madde kontrol sayfası"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Atölye deneme sayfası</button>
           <button id="denemeKur" role="menuitem" title="Yeni modüllerin küçültülmüş birer örneğinden hazır proje: az levhayla her birleşim denenir"><svg class="ik" aria-hidden="true"><use href="#i-ornek"/></svg>Atölye deneme projesi</button>
           <button id="maliyetAc" role="menuitem" title="Hırdavat listesi ve birim fiyatlarla maliyet hesabı (atölye içi)"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Hırdavat ve maliyet</button>
+          <button id="fiyatListeAc" role="menuitem" title="Tedarikçinin Excel ya da CSV fiyat listesini okuyup levha, bant ve hırdavat fiyatlarını bir kerede güncelleyin"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Fiyat listesini dosyadan al</button>
           <button id="siparisAc" role="menuitem" title="Levha, kenar bandı, hırdavat, cam ve aksesuar siparişi: tedarikçilere göre ayrılmış, yazdırılır ya da WhatsApp ile gönderilir"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Tedarikçi siparişi</button>
           <button id="kapakSipAc" role="menuitem" title="Lake, membran, akrilik, highgloss ve masif kapakların kapak atölyesine sipariş formu: kapak kapak ölçü, adet, model, renk, delik; yazdırılır ya da WhatsApp ile gönderilir"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Kapak siparişi</button>
+          <button id="secenekAc" role="menuitem" title="Aynı işin farklı hâllerini resim ve fiyatıyla yan yana karşılaştırır"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Teklif seçenekleri</button>
+          <button id="tutanakAc" role="menuitem" title="Teslim tutanağı, garanti şartları ve ekranda müşteri imzası"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Teslim ve garanti belgesi</button>
+          <button id="musteriAc" role="menuitem" title="Bütün müşteriler: telefon, adres, işleri, toplam ödeme ve alacak; eski müşteriye tek dokunuşla yeni iş"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Müşteri rehberi</button>
           <button id="teklifAc" role="menuitem" title="Müşteriye verilecek teklif dosyası: kapak, özet, çizimler, ölçü listesi, fiyat dökümü, şartlar ve onay (A4 dikey)"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Teklif dosyası</button>
           <button id="dekorAc" role="menuitem" title="Sahne dekoru: hangi eşyaların konacağı, yoğunluk ve yeniden düzenleme"><svg class="ik" aria-hidden="true"><use href="#i-parla"/></svg>Sahne dekoru</button>
           <button id="tezgahAc" role="menuitem" title="Tezgah kataloğu: temel renkler ve plaka katalogları; seçilen plaka çizimde ve fotoğrafta doku olur"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Tezgah kataloğu</button>

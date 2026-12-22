@@ -27,7 +27,7 @@ export { URETIM_SECENEK, uretimAyari };
 export const BOYA_SARF = { astar: 0.25, sonkat: 0.2, tiner: 0.3 };
 // (uretimAyari ve seçenekler uretim.js içindedir)
 // Proje analizi: gider grupları ve ağırlık hesabındaki yoğunluklar (kg/m³; yonga levha ve MDF ortalaması, düz cam)
-const ANALIZ_GRUPLARI = ['Levha', 'Kenar bandı', 'Tezgah', 'Cam', 'Hırdavat', 'Fason', 'Boya'];
+const ANALIZ_GRUPLARI = ['Levha', 'Hazır kapak', 'Kenar bandı', 'Tezgah', 'Cam', 'Hırdavat', 'Fason', 'Boya'];
 const SECMELI_GRUP = new Set(['Fason', 'Boya']); // fiyatı girilmese de "eksik fiyat" uyarısı vermeyen kalemler
 const LEVHA_YOGUNLUK = 720, CAM_YOGUNLUK = 2500;
 // (menteşe sayısı kuralı isleme.js içindedir; buradan da dışa verilir)
@@ -140,6 +140,11 @@ export function maliyetAyari(p) {
   return a;
 }
 
+// Kapak atölyesinden hazır gelen kapak türleri (ortak tedarik ayarındaki disKapak; ekran her hesaptan önce bildirir).
+// Bu türlerde kapak levhası, bandı ve boyası hesaba girmez; yerine "Hazır kapak" m² fiyatıyla yazılır.
+let HAZIR = new Set();
+export function hazirKapakAyarla(liste) { HAZIR = new Set(Array.isArray(liste) ? liste : []); }
+
 // Maliyet hesabı. fiyat: { anahtar: birim fiyat (TL) }
 export function maliyet(p, fiyat = {}) {
   const kalemler = [];
@@ -152,18 +157,22 @@ export function maliyet(p, fiyat = {}) {
   const plan = kesimPlani(p), U = uretimAyari(p);
   for (const g of plan.gruplar) { // levha fiyatı malzeme türüne göre ayrı tutulur (varsayılan türlerde eski anahtar korunur)
     // tür kesim planı grubundan gelir (modül kendi malzemesini seçmiş olabilir); yoksa projenin türü
-    const tur = g.tur || (g.malzeme === 'Kapak' ? U.kapak : g.malzeme === 'Gövde' ? U.govde : ''), ozel = tur && tur !== (g.malzeme === 'Kapak' ? 'MDFlam' : 'Suntalam');
+    const tur = g.tur || (g.malzeme === 'Kapak' ? U.kapak : g.malzeme === 'Gövde' ? U.govde : '');
+    if (g.malzeme === 'Kapak' && HAZIR.has(tur)) continue; // hazır kapak: levhası alınmaz
+    const ozel = tur && tur !== (g.malzeme === 'Kapak' ? 'MDFlam' : 'Suntalam');
     const anahtar = `levha|${g.malzeme}|${g.kalinlik}${ozel ? '|' + tur : ''}`, var_ = kalemler.find(k => k.anahtar === anahtar && k.renk === g.renk);
     if (!var_) ekle('Levha', anahtar, `${g.malzeme} levhası ${g.kalinlik} mm${tur ? ' · ' + tur : ''}`, g.levhalar.length, 'levha', g.renk);
   }
   const bant = new Map(), diger = { tezgah: 0, tezgahSup: 0, cam: 0, camRaf: 0 }, hazirTac = new Map();
   let islemeli = 0, kapakAlan = 0, boyaliAlan = 0, laminatAlan = 0; // fason işleme, pres ve boya hesabı için
+  const hazir = new Map(); // hazır kapak: türe göre m²
   const kendin = new Map(); // kapağın kendinden kulpu: J oluk ve pah metreyle, parmak oyması adetle
   let mtul = 0, agirlik = 0, hacim = 0; // proje analizi: dolap metresi, levha ve cam ağırlığı (kg), toplanmış dolapların hacmi (m³)
   for (const g of odaGorunumleri(p)) {
     for (const o of g.proje.moduller) if (dolapMi(o) && TANIM[o.tip].grup !== 'Bitiş parçaları' && !['buzdolabi', 'davlumbaz', 'davlumbaz_ada'].includes(o.tip)) { mtul += o.w / 1000; hacim += o.w * o.h * o.d / 1e9; }
     for (const s of kesimListesi(g.proje).satirlar) {
       const kapakTur = s.malzeme === 'Kapak' ? s.tur || U.kapak : ''; // satırın kendi kapak türü (modüle özel olabilir)
+      if (s.malzeme === 'Kapak' && HAZIR.has(kapakTur)) { hazir.set(kapakTur, (hazir.get(kapakTur) || 0) + s.boy * s.en * s.adet / 1e6); if (s.islem) islemeli += s.adet; agirlik += s.boy * s.en * s.adet / 1e6 * s.kalinlik / 1000 * LEVHA_YOGUNLUK; continue; }
       if (s.bant && !(s.malzeme === 'Kapak' && BANTSIZ_KAPAK.has(kapakTur))) bant.set(s.malzeme, (bant.get(s.malzeme) || 0) + s.bant / 1000);
       if (s.islem) islemeli += s.adet;
       if (s.malzeme === 'Kapak') { const alan = s.boy * s.en * s.adet / 1e6; kapakAlan += alan; if (kapakTur === 'Lake' || (!s.bant && !BANTSIZ_KAPAK.has(kapakTur))) boyaliAlan += alan; /* boyalı: lake türü ya da boyalı (lake) kapak modeli; membran ve masif boyanmaz */ if (kapakTur === 'Laminat') laminatAlan += alan; }
@@ -182,6 +191,7 @@ export function maliyet(p, fiyat = {}) {
       e.metre += tc.metre;
     }
   }
+  for (const [t, m2] of hazir) ekle('Hazır kapak', 'hazirkapak|' + t, `Hazır kapak · ${t} (atölyeden, ölçülü)`, Math.round(m2 * 100) / 100, 'm²');
   for (const [malzeme, m] of bant) ekle('Kenar bandı', 'bant|' + malzeme, `${malzeme} kenar bandı`, Math.round(m * 10) / 10, 'm');
   ekle('Tezgah', 'tezgah', 'Tezgah', Math.round(diger.tezgah * 100) / 100, 'm');
   ekle('Tezgah', 'tezgahSup', 'Tezgah süpürgeliği', Math.round(diger.tezgahSup * 100) / 100, 'm');
