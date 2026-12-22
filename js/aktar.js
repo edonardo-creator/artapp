@@ -138,7 +138,7 @@ export function dxf(proje) {
         else { cizgi(x + m.w / 2, y, x + m.w / 2, y + m.h, 'OLCU'); for (const v of [y, y + m.h]) cizgi(x + m.w / 2 - 30, v - 30, x + m.w / 2 + 30, v + 30, 'OLCU'); yazi(x + m.w / 2 - 60, y + m.h / 2, 70, Math.round(m.h), 'OLCU', 1, 90); }
         continue;
       }
-      const egik = m.egikKes && EGIK_OLUR.has(m.tip) ? egikDuzlem(m, p) : null;
+      const egik = m.tip === 'boy_egik' || (m.egikKes && EGIK_OLUR.has(m.tip)) ? egikDuzlem(m, p) : null;
       if (egik) { // üstü eğik kesilmiş dolap: yan yana eğimde yamuk, öne-arkaya eğimde ön yükseklik ve arka kot çizgisi
         const hs = Math.min(m.h, egik.eksen === 'x' ? egik.h0 : egik.h1), hd = Math.min(m.h, egik.h1);
         cizgi(x, y, x + m.w, y, katman); cizgi(x, y, x, y + hs, katman); cizgi(x + m.w, y, x + m.w, y + hd, katman); cizgi(x, y + hs, x + m.w, y + hd, katman);

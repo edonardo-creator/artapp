@@ -1199,14 +1199,16 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
         const ek = new THREE.Mesh(geo, malzeme);
         ek.position.set(par.x, par.y, par.z);
         ek.castShadow = ek.receiveShadow = doluMod();
-        g.add(ek);
+        const a = ops.kapakAcik && par.ac; let yer = g; // eğik dolabın kapağı da menteşesinde açılır
+        if (a) { yer = new THREE.Group(); yer.position.set(a.x, 0, a.z); yer.rotation.y = a.yon === 'sol' ? -1.75 : 1.75; g.add(yer); ek.position.set(par.x - a.x, par.y, par.z - a.z); }
+        yer.add(ek);
         const kenar = par.tur === 'kulp' ? null : km || (par.tur === 'kapak' ? kapakCizgi : null);
         if (kenar) {
           const kg = new THREE.EdgesGeometry(geo);
           gecici.push(kg);
           const l = new THREE.LineSegments(kg, kenar);
           l.position.copy(ek.position); l.raycast = () => {};
-          g.add(l);
+          yer.add(l);
         }
       } else if (par.sekil === 'ceyrek') {
         const c = new THREE.Mesh(par.ayna ? CEYREK_AYNA : CEYREK, malzeme);
@@ -2105,6 +2107,35 @@ export function png(genislik = 2560, tur = 'image/png') { if (yok) return null;
     renderer.setPixelRatio(oran);
     renderer.setSize(w, h, false);
     renderer.render(scene, aktifKam);
+  }
+}
+
+// Müşterinin odasında (odasinda.js): dolaplar verilen kameradan, bir siyah bir beyaz zeminde çizilir; iki karenin farkından saydamlık çıkar.
+// k: { x, y, z, yaw, pitch, roll, f }; o: { duvar, zemin: çizimdeki yüzey de görünsün, golge: görünmeyen yüzeye gölge düşsün }
+let golgeMat = null;
+export function odaKaresi(k, eksen, W, H, o = {}) { if (yok || renderde || !proje) return null;
+  const c = renderer.domElement, w = c.clientWidth, h = c.clientHeight, oran = renderer.getPixelRatio(), onceKam = aktifKam, once = { pos: cam.position.clone(), don: cam.quaternion.clone(), fov: cam.fov, aspect: cam.aspect }, zeminRengi = scene.background;
+  const geri = [], tip = new Map(proje.moduller.map(m => [m.id, m]));
+  golgeMat ||= new THREE.ShadowMaterial({ opacity: 0.32 });
+  try {
+    renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+    aktifKam = cam; cam.aspect = W / H; cam.fov = 2 * Math.atan(0.5 / k.f) * 180 / Math.PI; cam.position.set(k.x / 1000, k.y / 1000, k.z / 1000);
+    cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...eksen.sag), new THREE.Vector3(...eksen.ust), new THREE.Vector3(...eksen.ileri).negate()));
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld(); gorunurluk();
+    for (const a of kok.children) {
+      const m = tip.get(a.userData.id), t = m && TANIM[m.tip]; let gizle = false;
+      if (m) gizle = t.sinif === 'tesisat' || (t.sinif === 'yapi' && !o.duvar);
+      else if (a.isSprite || a.isLine) gizle = true;
+      else if (a.userData.yapi && !(a.userData.zemin ? o.zemin : o.duvar && a.geometry?.type === 'ShapeGeometry')) { if (o.golge && a.isMesh && (a.userData.zemin || a.geometry?.type === 'ShapeGeometry')) { const eski = a.material; geri.push(() => { a.material = eski; }); a.material = golgeMat; } else gizle = true; }
+      if (gizle && a.visible) { a.visible = false; geri.push(() => { a.visible = true; }); }
+    }
+    renderer.shadowMap.needsUpdate = true;
+    const al = renk => { scene.background = new THREE.Color(renk); kareCiz(); const t = document.createElement('canvas'); t.width = W; t.height = H; const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0); return g.getImageData(0, 0, W, H).data; };
+    return { siyah: al('#000000'), beyaz: al('#ffffff') };
+  } finally {
+    for (const f of geri) f();
+    scene.background = zeminRengi; aktifKam = onceKam; cam.aspect = once.aspect; cam.fov = once.fov; cam.position.copy(once.pos); cam.quaternion.copy(once.don); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    renderer.setPixelRatio(oran); renderer.setSize(w, h, false); renderer.shadowMap.needsUpdate = true; kirli = true;
   }
 }
 

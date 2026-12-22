@@ -52,7 +52,7 @@ function olcuDusey(kenarlar, x, yaziSolda = true) {
 }
 // Eğik kesimli dolabın ölçü notu: iki uçtaki yükseklik ve kesim açısı
 export function egikNotu(m, p) {
-  const d = m.egikKes && EGIK_OLUR.has(m.tip) ? egikDuzlem(m, p) : null;
+  const d = m.tip === 'boy_egik' || (m.egikKes && EGIK_OLUR.has(m.tip)) ? egikDuzlem(m, p) : null;
   if (!d) return '';
   const a = Math.round(Math.min(m.h, d.h0)), b = Math.round(Math.min(m.h, d.h1)), boy = d.eksen === 'x' ? m.w : m.d;
   const aci = Math.round(Math.atan2(Math.abs(d.h1 - d.h0), boy) * 180 / Math.PI * 10) / 10;
@@ -259,7 +259,7 @@ function gorunus(p, duvar, no) {
       continue;
     }
     const sinif = t.sinif === 'yapi' ? 'yapi ' + m.tip : t.sinif === 'dekor' ? 'dekor' : 'g-dolap ' + m.tip;
-    const egik = m.egikKes && EGIK_OLUR.has(m.tip) ? egikDuzlem(m, p) : null;
+    const egik = m.tip === 'boy_egik' || (m.egikKes && EGIK_OLUR.has(m.tip)) ? egikDuzlem(m, p) : null;
     if (egik) { // üstü eğik kesilmiş dolap: yamuk dış çizgi; iç bölünmeler bu biçimin içinde kalır
       const hs = Math.min(m.h, egik.eksen === 'x' ? egik.h0 : egik.h1), hd = Math.min(m.h, egik.h1);
       const kose = `${x},${Y(m.y)} ${x + m.w},${Y(m.y)} ${x + m.w},${Y(m.y + hd)} ${x},${Y(m.y + hs)}`;
@@ -365,6 +365,21 @@ export function gorunusSvg(p, duvar) {
   if (!p.moduller.some(m => m.duvar === duvar && dolapMi(m))) return '';
   projeAyarla(p.ayar);
   return gorunus(p, duvar, {});
+}
+
+// Tesisat planı: duvar görünüşünün üstünde numaralı noktalar, üstte noktaların köşeden ölçü zinciri. l: [{ no, soldan, y, tip, oneri }]
+export function tesisatSvg(p, duvar, l) {
+  projeAyarla(p.ayar);
+  const H = p.oda.h, L = duvarBoyu(duvar, p.oda), g = gorunus({ ...p, moduller: p.moduller.filter(m => !['priz', 'anahtar', 'su_giris', 'gider', 'dogalgaz'].includes(m.tip)) }, duvar, {}), R = 62;
+  let s = olcuYatay([0, ...l.map(n => n.soldan), L], -400);
+  const konan = [];
+  for (const n of l) {
+    const cx = n.soldan, cy = H - n.y; let bx = cx, by = cy; // numara noktanın üstünde; başka numaraya değerse yana ya da yukarı kayar
+    for (const [dx, dy] of [[0, 0], [0, -150], [150, 0], [-150, 0], [150, -150], [-150, -150], [0, 150], [150, 150], [-150, 150], [300, 0], [-300, 0], [300, -150], [-300, -150]]) { bx = cx + dx; by = cy + dy; if (!konan.some(k => Math.hypot(k[0] - bx, k[1] - by) < 2 * R + 6)) break; }
+    konan.push([bx, by]);
+    s += `<line x1="${cx}" y1="-400" x2="${cx}" y2="${cy}" class="tsHat"/>${bx !== cx || by !== cy ? `<line x1="${cx}" y1="${cy}" x2="${bx}" y2="${by}" class="tsBag"/><circle cx="${cx}" cy="${cy}" r="16" class="tsMerkez"/>` : ''}<circle cx="${bx}" cy="${by}" r="${R}" class="tsNokta ts-${n.tip}${n.oneri ? ' oneri' : ''}"/><text x="${bx}" y="${by + 25}" class="tsNo">${n.no}</text>`;
+  }
+  return g.replace(/<\/svg>$/, s + '</svg>');
 }
 
 // Sayfa -------------------------------------------------------------------------------------

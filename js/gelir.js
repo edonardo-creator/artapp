@@ -1,6 +1,6 @@
 // Aylık gelir raporu: teslim edilen işler, alınan ödemeler, alacaklar ve teslim edilen işlerin malzeme maliyeti ay ay.
 // İş takibindeki tarih ve ödemelerden hesaplanır (istakip.js); bu dosya ekrana ve 3B kütüphaneye bağlı değildir.
-import { isOzeti, bugunu, DURUM_ADI, ODEME_TURLERI, GIDER_TURLERI } from './istakip.js';
+import { isGiderleri, isOzeti, bugunu, DURUM_ADI, ODEME_TURLERI, GIDER_TURLERI } from './istakip.js';
 
 const y = n => Math.round(n * 100) / 100;
 const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -41,7 +41,7 @@ export function gelirRaporu(kayitlar, ay, { bugun = bugunu(), malzeme = () => 0,
       if (s) s.tahsilat += od.tutar;
       if (od.tarih.slice(0, 7) === ay) odemeler.push({ id: k.id, ad, gun: od.tarih, tutar: od.tutar, tur: od.tur, not: od.not });
     }
-    for (const g of o.giderler) {
+    for (const g of isGiderleri(o)) {
       if (!g.tarih) continue;
       const s = satir[g.tarih.slice(0, 7)];
       if (s) s.gider += g.tutar;

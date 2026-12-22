@@ -740,10 +740,10 @@ body.misafir .vt-etiket, body.misafir [data-vt=cik], body.misafir #projeAd, body
 
 /* Yerinde ölçü */
 #yerinde { width: min(96vw, 680px); }
-#yoAdimlar { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 8px 0 10px; padding: 0; }
-#yoAdimlar button { min-height: 30px; padding: 0 11px; font-size: 12.5px; border-radius: 999px; }
-#yoAdimlar .gecti button { border-color: var(--basari-cizgi); color: var(--basari); }
-#yoAdimlar .simdi button { background: var(--vurgu); border-color: var(--vurgu); color: var(--vurgu-yazi); font-weight: 650; }
+:is(#yoAdimlar, #puAdimlar, #omAdimlar) { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 8px 0 10px; padding: 0; }
+:is(#yoAdimlar, #puAdimlar, #omAdimlar) button { min-height: 30px; padding: 0 11px; font-size: 12.5px; border-radius: 999px; }
+:is(#yoAdimlar, #puAdimlar, #omAdimlar) .gecti button { border-color: var(--basari-cizgi); color: var(--basari); }
+:is(#yoAdimlar, #puAdimlar, #omAdimlar) .simdi button { background: var(--vurgu); border-color: var(--vurgu); color: var(--vurgu-yazi); font-weight: 650; }
 #yoAdimlar small { opacity: .8; }
 #yerinde .araBaslik { margin: 14px 0 6px; font-size: 14px; }
 #yerinde .yoForm { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px 10px; }
@@ -1078,3 +1078,29 @@ img[data-ciz] { opacity: 0; } /* deseni henüz çizilmemiş kart: arkadaki düz 
 .isServis li.bitti b { font-weight: 400; color: var(--soluk); }
 .isServis label { display: flex; align-items: center; gap: 6px; font-size: 12px; }
 .tkNokta i.tv-servis { background: #7a5af8; }
+.tkNokta i.tv-taksit { background: #dc8a00; }
+.planListe { list-style: none; margin: 6px 0; padding: 0; }
+.planListe li { display: grid; grid-template-columns: minmax(90px, 1fr) 140px 130px minmax(70px, auto) auto; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--cizgi); font-size: 13px; }
+.planListe input { width: 100%; box-sizing: border-box; min-width: 0; } .planListe label { display: flex; align-items: center; gap: 4px; }
+.planListe .p-odendi small { color: var(--basari); } .planListe .p-gecikti small, .planListe .p-bugun small { color: var(--tehlike); font-weight: 600; }
+@media (max-width: 600px) { .planListe li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; } .planListe li > input:first-child { grid-column: 1 / 4; } .planListe li small { grid-column: 1 / 4; grid-row: 3; } .planListe li button { grid-column: 3; grid-row: 2; } .planListe small:empty { display: none; } }
+/* Planın üstünden çiz ve müşterinin odasında: resim üstünde işaretleme */
+#planUstu, #odasinda { width: min(96vw, 1000px); }
+#puAlan { position: relative; height: 52vh; overflow: auto; border: 1px solid var(--cizgi); border-radius: var(--r-k); background: var(--zemin, #eef0f3); touch-action: pan-x pan-y; }
+#puAlan svg { display: block; margin: 0 auto; cursor: crosshair; } #puAlan [data-pu-nokta] { cursor: move; touch-action: none; }
+#puYakin { display: flex; gap: 6px; justify-content: flex-end; margin: 6px 0; } #puYakin[hidden], #puAlan[hidden] { display: none; }
+#puYakin button { width: 40px; font-size: 17px; }
+.puOzet svg { display: block; width: 100%; max-width: 420px; height: auto; margin: 8px auto; }
+#planUstu .dugmeler, #odasinda .dugmeler { position: sticky; bottom: -22px; background: var(--panel); padding: 10px 0; margin-bottom: -10px; z-index: 2; }
+@media (max-width: 600px) { #puAlan { height: 46vh; } }
+#omAlan { border: 1px solid var(--cizgi); border-radius: var(--r-k); overflow: hidden; } #omAlan[hidden], #omAyar[hidden] { display: none; }
+#omAlan svg { display: block; width: 100%; max-height: 60vh; background: #1b2027; } #omAlan [data-om-nokta] { cursor: grab; touch-action: none; }
+#omDurum { margin: 0; border-radius: 0; } #omDurum.u-iyi { background: var(--basari-zemin, #e7f6ec); color: var(--basari); }
+#omAyar { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px 18px; margin-top: 10px; } #omAyar input[type="range"] { width: 130px; }
+@media (max-width: 600px) { #odasinda .dugmeler { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #odasinda .dugmeler button { width: auto; } }
+/* Merdiven altı ve çatı eğimi penceresi */
+.mrSvg { display: block; width: 100%; max-height: 230px; margin: 8px 0; }
+.mrDolap { fill: #dfe7ef; stroke: #1b2530; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.mrSvg text { fill: #1b2530; }
+.mrEgim { fill: none; stroke: #c2410c; stroke-width: 3; vector-effect: non-scaling-stroke; }
+.mrYer { fill: none; stroke: #667085; stroke-width: 2; vector-effect: non-scaling-stroke; }

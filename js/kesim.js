@@ -1,6 +1,6 @@
 // Kesim listesi: çizimdeki dolapların levha parçaları (ölçü, adet, malzeme, kenar bandı), tezgahlar ve özet.
 // Parçalar 3B çizimde kullanılan aynı parça üreticisinden (parcalar) gelir; çizim ile liste birbirini tutar.
-import { kavisOlcu, kavisKaburga, TANIM, parcalar, projeAyarla, donanimAdi, modulKapakStili, T, ARK, TEZGAH_K, KAPAK_K, GOLA, AYNA_K, CAM_RAF_K, LAVABOLAR, AGACLI, ozelYerlesim, surguluMu, masaKesonlari, yatakMi, masaMi, cekmeceliBazaMi, bazaYanlari, yerelCephe, yerelModul, geriCephe, YENI_KURAL, RAY, RAY_OLCU, KOSE_KURAL, LKOSE_KURAL, ARK_KANAL, KANAL_ARKA, KANAL_DERIN } from './moduller.js';
+import { EGIK_VIDA, egikOlcu, kavisOlcu, kavisKaburga, TANIM, parcalar, projeAyarla, donanimAdi, modulKapakStili, T, ARK, TEZGAH_K, KAPAK_K, GOLA, AYNA_K, CAM_RAF_K, LAVABOLAR, AGACLI, ozelYerlesim, surguluMu, masaKesonlari, yatakMi, masaMi, cekmeceliBazaMi, bazaYanlari, yerelCephe, yerelModul, geriCephe, YENI_KURAL, RAY, RAY_OLCU, KOSE_KURAL, LKOSE_KURAL, ARK_KANAL, KANAL_ARKA, KANAL_DERIN } from './moduller.js';
 import { kapakStili, aluminyumMu, boyaliMi, camTuru } from './kapaklar.js';
 import { DUVAR_LISTE, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
 import { parcaRengi, tezgahlar, adaEkleri, tezgahSupurgelikleri, yatayBoyEkseni, YATAY_PARCA, bazaKosuda, bazaKosulari } from './ortak.js';
@@ -54,7 +54,8 @@ export function modulKesimi(m, p) {
       continue;
     }
     if (!['govde', 'kapak', 'baza', 'cam'].includes(q.mat)) continue;
-    if (q.sekil) { kavisli.push(q.ad.toLocaleLowerCase('tr')); continue; }
+    if (q.ad === 'Eğik üst tabla') { const E = egikOlcu(m); ekle('Gövde', parcaRengi(q, m, r), T, q.ad, E.tabla, q.sz, yuv(E.tabla)); continue; }
+    if (q.sekil && q.sekil !== 'egik') { kavisli.push(q.ad.toLocaleLowerCase('tr')); continue; }
     const renk = q.mat === 'cam' ? '' : parcaRengi(q, m, r);
     if (q.ad === 'Çekmece kasası') { // çizimde tek kutu; listede gövde levhasından kasa parçalarına açılır
       const ro = YENI_KURAL ? RAY_OLCU[RAY] : null; // ray türüne göre ölçü yalnızca yeni kurallarda
@@ -112,6 +113,20 @@ export function modulKesimi(m, p) {
   if (KOSE_KURAL && ARK_KANAL && String(m.tip).endsWith('_lkose') && m.tip !== 'gen_lkose') ozel.push(LKOSE_KURAL ? 'L köşe: iki arkalık köşede birbirine dayanır (orada kanal yoktur), elde tutturulur' : 'L köşe: iki arkalık köşede birbirine dayanır (orada kanal yoktur), elde tutturulur; raf iki parçadır');
   if (LKOSE_KURAL && ps.some(q => q.lRaf === 'A')) ozel.push('L raf tek parçadır: CNC dosyasında L dış hatlıdır; bu listede ve kesim planında dış ölçüsüyle (dikdörtgen) yer alır');
   if (kertmeOlculeri(m, p).length) ozel.push('Kolon ya da kiriş için kertme var: ölçüsü teknik çizimde, modül ayrıntılarında');
+  if (m.tip === 'boy_egik') {
+    const E = egikOlcu(m), on = v => String(Math.round(v * 10) / 10).replace('.', ','), kp = ps.find(q => q.ad === 'Kapak'), ar = ps.find(q => q.ad === 'Arkalık'), yl = ps.find(q => q.ad === 'Sol yan'), yr = ps.find(q => q.ad === 'Sağ yan');
+    if (E.aci > 0.05) {
+      ozel.push(`Üst eğim ${on(E.aci)}°. Yan panellerin üst kenarı testere ${on(E.aci)}° yatırılarak kesilir: sol yan dışta ${on(yl.e.u0)}, içte ${on(yl.e.u1)} mm; sağ yan içte ${on(yr.e.u0)}, dışta ${on(yr.e.u1)} mm (listede ve CNC dosyasında uzun yüzün ölçüsü var, uç düz kesilidir)`);
+      ozel.push(`Eğik üst tabla: listedeki boy kaba ölçüdür; iki ucu da ${on(E.aci)}° ve birbirine paralel kesilir, kesimden sonra her yüzü ${on(E.net)} mm`);
+      ozel.push(`Yamuk parçalar (listede dış ölçüsüyle, CNC dosyasında eğik dış hattıyla): arkalık solda ${on(ar.e.u0)}, sağda ${on(ar.e.u1)} mm${kp ? `; kapak solda ${on(kp.e.u0)}, sağda ${on(kp.e.u1)} mm (önden bakışta)` : ''}`);
+      if (E.aci > EGIK_VIDA) ozel.push('Eğik üst tablanın vidası CNC’de delinmez: dik giren vida tablanın yüzünden çıkar. Tablanın doğrultusunda açılı vidalayın ya da içeriden takozla bağlayın');
+      if (E.aci > 45) ozel.push('Eğim 45°’den dik: çoğu yatar daire testere bu açıyla kesemez, parçaları elde ya da CNC’de kesmeyi planlayın');
+      ozel.push('Üretimden önce bir dolabı deneme kesimiyle toplayın ve eğimi yerinde şablonla karşılaştırın');
+    }
+    if (ps.filter(q => q.ad === 'Raf' || q.ad === 'Cam raf').length < (m.raf || 0)) ozel.push('İstenen rafların hepsi alçak yanın boyuna sığmadı; sığanlar kondu');
+    if (kp && !ps.some(q => q.tur === 'kulp')) ozel.push('Eğik kapakta bu kulp türü uygulanmaz: kapak kulpsuzdur, bas-aç kullanın ya da çubuk kulp seçin');
+    if (kp && kapakStili(modulKapakStili(m)).gorunum !== 'duz') ozel.push('Eğik kapak düz levhadır; çerçeveli ya da camlı model bu biçimde ayrıca sipariş edilir');
+  }
   if (m.egikKes && EGIK_OLUR.has(m.tip) && egikDuzlem(m, p)) ozel.push('Üstü eğimli tavana göre kesilir: ölçü ve açı teknik çizimde');
   const tut = ps.filter(q => q.kendin), gola = ps.filter(q => q.gola);
   if (tut.length) {

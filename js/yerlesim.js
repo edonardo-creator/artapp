@@ -2,7 +2,7 @@
 // Oda ekseni: x = arka duvar boyunca (0..oda.w), z = arka duvardan odaya doğru (0..oda.d), y = yukarı.
 // Duvar modüllerinde m.x = duvar boyunca arka-sol köşeden (yan duvarlarda arka köşeden) uzaklık.
 // Ada modüllerinde (m.x, m.z) = gövdenin plandaki sol-arka (en küçük) köşesi, m.rot = 0..3 (x90°).
-import { KAPAK_K, TANIM, MOBILYA, tezgahUstuMu } from './moduller.js';
+import { egikOlcu, KAPAK_K, TANIM, MOBILYA, tezgahUstuMu } from './moduller.js';
 
 // Ön duvarda da m.x odanın solundan (x ekseninde) ölçülür; modülün önü arka duvara bakar.
 export const DUVARLAR = { arka: 'Arka duvar', sol: 'Sol duvar', sag: 'Sağ duvar', on: 'Ön duvar', ada: 'Ada (serbest)' };
@@ -262,7 +262,7 @@ export function yukseklikHizala(proje, yeniModul, hat, yalniz = null) {
         kapak: m.w >= 600 ? 2 : 1, kulp: m.kulp || 'cubuk' });
       continue;
     }
-    if (yalniz || MOBILYA.test(m.tip)) continue;
+    if (yalniz || MOBILYA.test(m.tip) || m.tip === 'boy_egik') continue; // eğik dolabın boyu eğimden gelir
     if (sinif === 'boy' && m.y === 0 && m.h !== hat) degisen.push({ id: m.id, h: hat });
     else if (sinif === 'ust' && m.tip !== 'davlumbaz_ada' && (m.y >= 1000 || tezgahUstuMu(m)) && m.y < hat - 150 && m.y + m.h !== hat
       && !moduller.some(b => b.tip === 'buzdolabi' && b.duvar === m.duvar && m.y >= b.h - 20 && m.x < b.x + b.w - 5 && m.x + m.w > b.x + 5)) {
@@ -293,6 +293,7 @@ export function tavanYuksekligi(proje, k) {
 // Yükseklikler modülün alt kenarından ölçülür; tavanla arada 15 mm montaj payı bırakılır.
 export const EGIK_OLUR = new Set(['ust_kapak', 'ust_acik', 'ust_tepe', 'ust_cam', 'boy_kiler', 'boy_gardirop', 'ozel_ust', 'ozel_boy', 'ust_tz_kapak', 'ust_tz_cam', 'ust_tz_camraf', 'ust_tz_cekmece', 'ust_tz_camcek', 'gar_aski', 'gar_cift', 'gar_raf', 'gar_cekmece', 'gar_kombine', 'gar_acik', 'gar_ust']);
 export function egikDuzlem(m, proje) {
+  if (m.tip === 'boy_egik') { const E = egikOlcu(m); return { eksen: 'x', h0: E.sol, h1: E.sag }; } // eğimi dolabın kendi ölçüsündedir
   const e = proje.ayar?.egim, { oda } = proje;
   if (!e?.duvar) return null;
   const H = (lx, lz) => {
@@ -306,6 +307,10 @@ export function egikDuzlem(m, proje) {
 }
 // Eğik kesimli modül tavana uyuyor mu: alçak ucunda en az 250 mm gövde kalmalı
 export function egikUygun(m, proje) {
+  if (m.tip === 'boy_egik') { // kendi eğimi tavanın altında kalıyor mu (tavan iki uç arasında çökmez: uçlara bakmak yeter)
+    const E = egikOlcu(m), d = egikDuzlem({ ...m, tip: 'boy_kiler', h: 1e5 }, proje);
+    return !d || (d.eksen === 'x' ? E.sol <= d.h0 + 16 && E.sag <= d.h1 + 16 : Math.max(E.sol, E.sag) <= Math.min(d.h0, d.h1) + 16);
+  }
   if (!m.egikKes || !EGIK_OLUR.has(m.tip)) return false;
   const d = egikDuzlem(m, proje);
   return !d || Math.min(d.h0, d.h1) >= 250;

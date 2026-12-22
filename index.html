@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '22.12.2026 21:02';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '22.12.2026 21:39';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
@@ -100,9 +100,14 @@
       <button id="paletAc" title="Komut, modül ya da oda arayın (Ctrl+K)" aria-label="Ara ya da komut çalıştır"><svg class="ik" aria-hidden="true"><use href="#i-ara"/></svg><span>Ara ya da komut çalıştır</span><kbd>Ctrl K</kbd></button>
       <span class="ayrac"></span>
       <button id="yeni" title="Oda ölçüsünden hazır mutfak ya da yeni oda"><svg class="ik" aria-hidden="true"><use href="#i-arti"/></svg><span>Yeni</span></button>
+      <button id="odasindaAc" hidden style="display: none" title="Çizilen dolapları müşterinin kendi mutfağının fotoğrafında gösterin"><svg class="ik" aria-hidden="true"><use href="#i-kamera"/></svg>Müşterinin odasında göster</button>
+      <button id="planUstuAc" hidden style="display: none" title="Mimarın planının ya da krokinin fotoğrafı üstünden odayı çizin"><svg class="ik" aria-hidden="true"><use href="#i-cizim"/></svg>Planın üstünden çiz</button>
+      <button id="merdivenAc" hidden style="display: none" title="Eğimin iki ucundaki yükseklikten, eğimi izleyen dolaplar kurar"><svg class="ik" aria-hidden="true"><use href="#i-modul"/></svg>Merdiven altı dolabı</button>
       <button id="yerindeAc" hidden style="display: none" title="Müşterinin evinde odayı duvar duvar ölçüp girin"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Yerinde ölçü</button>
       <button id="takvimAc" hidden style="display: none" title="Ölçü, montaj ve teslim günleri, ödemeler ay ay"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>İş takvimi</button>
       <button id="bugunAc" hidden style="display: none" title="Bugünün işleri, gecikenler, aranacak müşteriler ve sipariş bekleyen işler"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Bugün</button>
+      <button id="tesisatAc" hidden style="display: none" title="Elektrikçiye ve tesisatçıya: priz, su, gider ve doğalgaz yerleri ölçüleriyle"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Tesisat planı</button>
+      <button id="iscilikAc" hidden style="display: none" title="Kim hangi işte kaç saat çalıştı; işçilik gideri ve kendi hızınız"><svg class="ik" aria-hidden="true"><use href="#i-ayar"/></svg>İşçilik takibi</button>
       <button id="gelirAc" hidden style="display: none" title="Ay ay alınan ödemeler, teslim edilen işler, malzeme maliyeti ve alacaklar"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Aylık gelir raporu</button>
       <button id="yedekAc" hidden style="display: none" title="Bütün projelerin, fiyatların ve ayarların yedeği: indir, geri yükle, her gün kendiliğinden klasöre yaz"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Yedekler</button>
       <button id="projelerAc" title="Kayıtlı projeler"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg><span>Projeler</span></button>
@@ -115,9 +120,14 @@
         <div id="digerMenu" class="menu" role="menu" hidden>
           <button class="yalniz-dar" data-tikla="yeni" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-arti"/></svg>Yeni mutfak, gardırop ya da oda</button>
           <button data-tikla="bugunAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Bugün</button>
+          <button data-tikla="tesisatAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Tesisat planı</button>
+          <button data-tikla="iscilikAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-ayar"/></svg>İşçilik takibi</button>
           <button data-tikla="takvimAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>İş takvimi</button>
           <button data-tikla="gelirAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Aylık gelir raporu</button>
           <button data-tikla="yedekAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Yedekler</button>
+          <button data-tikla="odasindaAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-kamera"/></svg>Müşterinin odasında göster</button>
+          <button data-tikla="merdivenAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-modul"/></svg>Merdiven altı dolabı</button>
+          <button data-tikla="planUstuAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-cizim"/></svg>Planın üstünden çiz</button>
           <button data-tikla="yerindeAc" role="menuitem" title="Müşterinin evinde odayı duvar duvar ölçüp girin: pencere, kapı, kolon, su, gider, doğalgaz"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Yerinde ölçü (müşteri evinde)</button>
           <button class="yalniz-dar" data-tikla="projelerAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Projeler</button>
           <button class="yalniz-telefon" data-tikla="teknikAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-cizim"/></svg>Teknik çizim</button>
@@ -140,6 +150,7 @@
           <button id="siparisAc" role="menuitem" title="Levha, kenar bandı, hırdavat, cam ve aksesuar siparişi: tedarikçilere göre ayrılmış, yazdırılır ya da WhatsApp ile gönderilir"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Tedarikçi siparişi</button>
           <button id="kapakSipAc" role="menuitem" title="Lake, membran, akrilik, highgloss ve masif kapakların kapak atölyesine sipariş formu: kapak kapak ölçü, adet, model, renk, delik; yazdırılır ya da WhatsApp ile gönderilir"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Kapak siparişi</button>
           <button id="secenekAc" role="menuitem" title="Aynı işin farklı hâllerini resim ve fiyatıyla yan yana karşılaştırır"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Teklif seçenekleri</button>
+          <button id="sozlesmeAc" role="menuitem" title="Sipariş sözleşmesi, ödeme planı ve ekranda müşteri imzası"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Sipariş sözleşmesi</button>
           <button id="tutanakAc" role="menuitem" title="Teslim tutanağı, garanti şartları ve ekranda müşteri imzası"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Teslim ve garanti belgesi</button>
           <button id="musteriAc" role="menuitem" title="Bütün müşteriler: telefon, adres, işleri, toplam ödeme ve alacak; eski müşteriye tek dokunuşla yeni iş"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Müşteri rehberi</button>
           <button id="teklifAc" role="menuitem" title="Müşteriye verilecek teklif dosyası: kapak, özet, çizimler, ölçü listesi, fiyat dökümü, şartlar ve onay (A4 dikey)"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Teklif dosyası</button>
@@ -628,11 +639,44 @@
     </form>
   </dialog>
 
+  <dialog id="odasinda">
+    <form method="dialog">
+      <h2>Müşterinin odasında göster</h2>
+      <div id="omBas"></div>
+      <div id="omAlan" hidden><svg id="omSvg" xmlns="http://www.w3.org/2000/svg"><image id="omResim"/><g id="omTel"></g></svg><p id="omDurum" role="status"></p></div>
+      <div id="omAyar" class="form" hidden></div>
+      <input type="file" id="omDosya" accept="image/*" hidden>
+      <div class="dugmeler"><button value="kapat" formnovalidate>Kapat</button><button type="button" id="omKapak">Teklif kapağı yap</button><button type="button" id="omPaylas">Paylaş</button><button type="button" id="omIndir" class="ana">Resmi indir</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="planUstu">
+    <form method="dialog">
+      <h2>Planın üstünden çiz</h2>
+      <ol id="puAdimlar" class="adimlar" aria-label="Adımlar"></ol>
+      <div id="puYazi"></div>
+      <div id="puYakin" hidden><button type="button" class="mini" data-pu-yakin="-" aria-label="Uzaklaştır">−</button><button type="button" class="mini" data-pu-yakin="+" aria-label="Yakınlaştır">+</button></div>
+      <div id="puAlan" hidden><svg id="puSvg" xmlns="http://www.w3.org/2000/svg"><image id="puResim"/><g id="puKatman"></g></svg></div>
+      <input type="file" id="puDosya" accept="image/*" hidden>
+      <div class="dugmeler"><button value="kapat" formnovalidate>Kapat</button><button type="button" id="puGeri">‹ Geri</button><button type="button" id="puIleri" class="ana">İleri ›</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="merdiven">
+    <form method="dialog">
+      <h2>Merdiven altı ve çatı eğimi</h2>
+      <p class="ipucu kisa">Eğimin iki ucunda yerden yüksekliği ölçün; dolaplar eğimi izleyerek yan yana dizilir.</p>
+      <div id="mrYazi"></div>
+      <div id="mrSonuc" aria-live="polite"></div>
+      <div class="dugmeler"><button value="kapat" formnovalidate>Vazgeç</button><button type="button" id="mrKur" class="ana">Dolapları kur</button></div>
+    </form>
+  </dialog>
+
   <dialog id="sihirbaz">
     <form method="dialog">
       <h2>Yeni çizim</h2>
       <p class="ipucu">Yerleşimi ve oda ölçüsünü seçin; dolaplar otomatik yerleşir, sonra istediğiniz gibi değiştirirsiniz. Mevcut çizimin yerine geçer (geri alınabilir).</p>
-      <p class="ipucu kisa" id="sihYerinde"><button type="button" class="baglanti" data-tikla="yerindeAc">Müşterinin evindeyim: odayı duvar duvar ölçerek gir ›</button></p>
+      <p class="ipucu kisa" id="sihYerinde"><button type="button" class="baglanti" data-tikla="yerindeAc">Müşterinin evindeyim: odayı duvar duvar ölçerek gir ›</button><br><button type="button" class="baglanti" data-tikla="planUstuAc">Elimde mimarın planı ya da kroki var: üstünden çiz ›</button></p>
       <div class="secenekler">
         <label><input type="radio" name="tip" value="duz"><span><i class="yer y-duz"></i>Düz</span></label>
         <label><input type="radio" name="tip" value="l" checked><span><i class="yer y-l"></i>L</span></label>

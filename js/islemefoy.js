@@ -68,11 +68,11 @@ export function islemeSayfa(p) {
     for (const { m, nolar } of gruplar(g.proje)) {
       // aynı ölçüde ve aynı işlemli parçalar tek kartta, adediyle
       const tekil = new Map();
-      for (const P of modulIslemleri(m, R).filter(P => P.islem.length || P.arka || P.alin || P.alinKavela)) { const a = JSON.stringify(P), e = tekil.get(a); if (e) e.adet++; else tekil.set(a, { ...P, adet: 1 }); }
+      for (const P of modulIslemleri(m, R).filter(P => P.islem.length || P.arka || P.alin || P.alinKavela || P.egik)) { const a = JSON.stringify(P), e = tekil.get(a); if (e) e.adet++; else tekil.set(a, { ...P, adet: 1 }); }
       const paneller = [...tekil.values()];
       if (!paneller.length) continue;
       h += `<section class="sayfa isleme"><header><h1>${kac(p.ad)}<small>${g.ad ? kac(g.ad) + ' · ' : ''}İşleme föyü</small></h1><span>No ${nolar.join(', ')} · ${kac(TANIM[m.tip].ad)}${nolar.length > 1 ? ` × ${nolar.length}` : ''}</span><span>${m.w} × ${m.h} × ${m.d} mm · ${tarih}</span></header>
-        <div class="if-izgara">${paneller.map(P => `<figure><figcaption><b>${kac(P.ad)}</b> ${P.boy} × ${P.en} × ${P.kalinlik} · ${P.malzeme}${P.adet > 1 ? ` · <b>${P.adet} adet</b>` : ''}<span>${P.yuz ? `İşlenen: ${P.yuz}` : ''}${P.kose ? ` · başlangıç: ${P.kose}` : ''}</span></figcaption>${P.islem.length ? parcaSvg(P) : ''}<ul>${islemDokumu(P, R)}</ul></figure>${P.arka ? arkaKart(P) : ''}`).join('')}</div>${aksesuarNotu(m)}</section>`;
+        <div class="if-izgara">${paneller.map(P => `<figure><figcaption><b>${kac(P.ad)}</b> ${P.boy} × ${P.en} × ${P.kalinlik} · ${P.malzeme}${P.adet > 1 ? ` · <b>${P.adet} adet</b>` : ''}<span>${P.yuz ? `İşlenen: ${P.yuz}` : ''}${P.kose ? ` · başlangıç: ${P.kose}` : ''}${P.egik ? `${P.yuz ? ' · ' : ''}<b>${P.egik}</b>` : ''}</span></figcaption>${P.islem.length || P.dis ? parcaSvg(P) : ''}<ul>${islemDokumu(P, R)}</ul></figure>${P.arka ? arkaKart(P) : ''}`).join('')}</div>${aksesuarNotu(m)}</section>`;
     }
   }
   projeAyarla(p.ayar);

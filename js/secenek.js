@@ -55,6 +55,8 @@ function ozellik(p, fiyat) {
     'Modül sayısı': String(dolap), 'Aksesuar': T.aksesuar.concat(T.takilar).reduce((t, x) => t + x.adet, 0) ? T.aksesuar.concat(T.takilar).reduce((t, x) => t + x.adet, 0) + ' adet' : '' },
     renkler: [p.renk?.kapak, p.renk?.ustKapak, p.renk?.govde, p.renk?.tezgah].filter(Boolean) };
 }
+// İşin malzeme özeti (sözleşmede): { 'Kapak malzemesi': … }
+export const isIcerigi = (p, fiyat = {}) => ozellik(p, fiyat).satir;
 // Karşılaştırma sütunları: saklanan seçenekler, ekrandaki çizim bunlardan farklıysa o da eklenir
 export function karsilastir(p, fiyat = {}, gorsel = '') {
   const L = secenekListesi(p), acik = ekrandakiSecenek(p, L);

@@ -196,6 +196,7 @@ export const KATALOG = [
   { tip: 'boy_lkose',   ad: 'Köşe boy dolap (L)',   grup: 'Boy dolaplar', sinif: 'boy', w: 900, h: 2220, d: 900, kol: 580, y: 0, raf: 4, korYon: 'sol' },
   { tip: 'boy_firin',   ad: 'Fırın + mikrodalga kulesi', grup: 'Boy dolaplar', sinif: 'boy', w: 600, h: 2220, d: 580, y: 0, gizli: true },
   { tip: 'buzdolabi',   ad: 'Buzdolabı',            grup: 'Boy dolaplar', sinif: 'boy', w: 700, h: 1900, d: 640, y: 0 },
+  { tip: 'boy_egik',    ad: 'Üstü eğik dolap (merdiven altı)', grup: 'Boy dolaplar', sinif: 'boy', w: 600, h: 1700, d: 580, y: 0, kapak: 1, raf: 2, korYon: 'sol', ara: 'merdiven altı çatı katı eğimli eğik', ek: { alcak: 1200 } },
   { tip: 'boy_ankastre', ad: 'Ankastre buzdolabı dolabı', grup: 'Boy dolaplar', sinif: 'boy', w: 600, h: 2220, d: 580, y: 0 },
 
   // Mutfak dışı mobilya
@@ -809,6 +810,13 @@ export function aksesuarBagla(p) {
 // Parça: { ad, x, y, z, sx, sy, sz, mat, tur }  veya silindir: { sekil:'sil', x, y, z, r, h, mat, tur }
 // mat: govde | kapak | baza | inox | siyah | koyu | cam | kulp     tur: govde | kapak | kulp | cihaz
 // kayit: dizi verilirse modülün kulplarının yerleri içine yazılır (kulpYerleri)
+// Üstü eğik dolap: m.h yüksek yanın, m.alcak alçak yanın dış yüksekliği; m.korYon alçak taraf. ust(x): eğimin x'teki yüksekliği (dolabın altından)
+export const EGIK_EN_AZ = 350; // alçak yan bundan kısa olamaz: baza, iki tabla ve kullanılabilir iç boşluk
+export const EGIK_VIDA = 12; // bu eğimden dikte yan panelden dik giren vida eğik tablanın yüzünden çıkar: delik verilmez, elde açılı vidalanır
+export function egikOlcu(m) {
+  const a = Math.max(EGIK_EN_AZ, Math.min(m.h, Number(m.alcak) || m.h)), sol = m.korYon === 'sag' ? m.h : a, sag = m.korYon === 'sag' ? a : m.h, tan = (sag - sol) / m.w, cos = 1 / Math.hypot(1, tan);
+  return { sol, sag, tan, cos, aci: Math.atan(Math.abs(tan)) * 180 / Math.PI, ust: x => sol + tan * x, tabla: (m.w - 2 * T) / cos + T * Math.abs(tan), net: (m.w - 2 * T) / cos }; // tabla: iki ucu eğik kesilmeden önceki boy
+}
 export function parcalar(m, kayit = null) {
   const donanimli = !!donanimAdi(m);
   if (donanimli && m.raf) m = { ...m, raf: 0 }; // donanım rafların yerini alır
@@ -1585,6 +1593,27 @@ export function parcalar(m, kayit = null) {
       const altH = Math.round((h - BAZA) * 0.6);
       bolmeKapak(BAZA, altH, 'ust');
       bolmeKapak(BAZA + altH, h - BAZA - altH, 'alt');
+      break;
+    }
+    case 'boy_egik': { // üstü eğik: yanlar farklı boyda, üst tabla eğimli, kapak ve arkalık yamuk (kesim ve işleme kesim.js, isleme.js'te 'egik' biçiminden okunur)
+      const E = egikOlcu(m), dt = T / E.cos, y0 = BAZA;
+      const eg = (ad, x, y, z, sx, sz, u, a, mat, tur = 'govde') => { P.push({ ad, sekil: 'egik', x, y, z, sx, sy: Math.max(u[0], u[1]) - y, sz, mat, tur, e: { eksen: 'x', a0: a ? a[0] - y : 0, a1: a ? a[1] - y : 0, u0: u[0] - y, u1: u[1] - y } }); return P[P.length - 1]; };
+      baza();
+      if (ARK_KANAL) { const et = T - KANAL_DERIN; eg('Arkalık', et, y0 + et, KANAL_ARKA, w - 2 * et, ARK, [E.ust(et) - dt, E.ust(w - et) - dt], null, 'govde'); } else eg('Arkalık', 0, y0, 0, w, ARK, [E.ust(0), E.ust(w)], null, 'govde');
+      const yl = eg('Sol yan', 0, y0, GZ, T, d - GZ, [E.ust(0), E.ust(T)], null, 'govde'), yr = eg('Sağ yan', w - T, y0, GZ, T, d - GZ, [E.ust(w - T), E.ust(w)], null, 'govde');
+      k('Alt tabla', T, y0, GZ, w - 2 * T, T, d - GZ, 'govde');
+      const t0 = E.ust(T), t1 = E.ust(w - T), ut = eg('Eğik üst tabla', T, Math.min(t0, t1) - dt, GZ, w - 2 * T, d - GZ, [t0, t1], [t0 - dt, t1 - dt], 'govde'), zs = vidaYer(GZ, d, 60, 6000);
+      if (E.aci <= EGIK_VIDA) { ekDelik(yl, 'vida: eğik üst tabla', zs.map(z => [0, t0 - dt / 2, z])); ekDelik(yr, 'vida: eğik üst tabla', zs.map(z => [0, t1 - dt / 2, z])); ut.ekAlin = 2 * zs.length; }
+      const ic = Math.min(t0, t1) - dt - y0 - T, rn = Math.min(m.raf || 0, Math.max(0, Math.floor((ic + T) / (150 + T)) - 1)); // raflar alçak yanın boyuna kadar, dolabı boydan boya geçer
+      for (let i = 1; i <= rn; i++) rafKoy(y0 + T + (ic + T) * i / (rn + 1) - T);
+      if (m.kapak) {
+        const x = B, dw = w - 2 * B, y = y0 + B, pay = B / E.cos, uz = [E.ust(x) - pay, E.ust(x + dw) - pay], men = Math.abs(E.sag - E.sol) < 1 ? m.mentese : E.sag > E.sol ? 'sag' : 'sol'; // menteşe yüksek yanda
+        const q = eg('Kapak', x, y, d, dw, KAPAK_K, uz, null, 'kapak', 'kapak'), ac = { x: men === 'sol' ? x : x + dw, z: d, yon: men }; q.mentese = men; q.ac = ac;
+        if (kulpVar) {
+          const kx = men === 'sol' ? x + dw - 40 : x + 28, enUst = Math.min(E.ust(kx), E.ust(kx + 12)) - pay - 40, boy = kulpTip === 'boy' ? enUst + 28 - y : Math.min(160, enUst - y - 40), n = P.length;
+          kulpK('kapak', 'orta', kx, kulpTip === 'boy' ? y + 12 : Math.min(enUst - boy, 1050 - boy / 2), d + KAPAK_K, 12, boy, 26); if (P[n]) P[n].ac = ac;
+        }
+      }
       break;
     }
     case 'boy_cekkiler': { // tek boy ön yüz; arkasındaki sepetlerle birlikte öne çekilir, kulbu ortadadır
@@ -2434,6 +2463,7 @@ export function alanlar(m) {
     case 'alt_uc': case 'ust_uc': a.raf = true; a.korYon = true; a.kulp = false; a.kapakRenk = false; break;
     case 'boy_lkose': a.raf = true; a.korYon = true; break;
     case 'boy_cekkiler': a.mentese = !m.donanim; break;
+    case 'boy_egik': a.raf = true; a.korYon = true; a.egik = true; break;
     case 'gen_masa': a.keson = true; a.kulp = masaKesonlari(m).length > 0; break;
     case 'gen_lkose': a.keson = true; a.korYon = true; a.kulp = masaKesonlari(m).length > 0; break;
     case 'gen_yatak': case 'gen_cift': a.yatak = true; a.bazaTip = true; a.kulp = cekmeceliBazaMi(m); break;

@@ -57,6 +57,7 @@ export function modulKodu(m) {
     case 'ust_acik': return `US ${w}`;
     case 'ust_buzustu': return `BDUM ${w}`;
     case 'davlumbaz': return `DVL ${w}`;
+    case 'boy_egik': return `BEK ${w}`;
     case 'boy_kiler': return `B1K ${w}`;
     case 'boy_firin': case 'boy_firmik': return 'BAFM1K1C';
     case 'boy_ankastre': return `BZD KK ${w}`;

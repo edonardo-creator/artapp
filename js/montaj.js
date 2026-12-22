@@ -40,6 +40,12 @@ export function izometrik(kutular) {
   for (const k of sirali) {
     const { x, y, z, sx, sy, sz } = k, X = x + sx, Y = y + sy, Z = z + sz, op = k.saydam ? ' fill-opacity="0.35"' : '';
     const yuz = (n, renk) => `<polygon points="${n.join(' ')}" fill="${renk}"${op}/>`;
+    if (k.e) { // üstü yana doğru eğik parça (eğik dolap): dört köşe kotu; 45°'den dik yükselen üst yüz bu bakışta görünmez
+      const { a0, a1, u0: b0, u1: b1 } = k.e;
+      if (b1 - b0 < sx) s += yuz([nokta(x, y + b0, z), nokta(X, y + b1, z), nokta(X, y + b1, Z), nokta(x, y + b0, Z)], koyult(k.renk, 1.06));
+      s += yuz([nokta(x, y + a0, Z), nokta(X, y + a1, Z), nokta(X, y + b1, Z), nokta(x, y + b0, Z)], k.renk) + yuz([nokta(X, y + a1, z), nokta(X, y + a1, Z), nokta(X, y + b1, Z), nokta(X, y + b1, z)], koyult(k.renk, 0.86));
+      continue;
+    }
     s += yuz([nokta(x, Y, z), nokta(X, Y, z), nokta(X, Y, Z), nokta(x, Y, Z)], koyult(k.renk, 1.06))   // üst
       + yuz([nokta(x, y, Z), nokta(X, y, Z), nokta(X, Y, Z), nokta(x, Y, Z)], k.renk)                  // ön
       + yuz([nokta(X, y, z), nokta(X, y, Z), nokta(X, Y, Z), nokta(X, Y, z)], koyult(k.renk, 0.86));   // sağ yan
@@ -63,7 +69,7 @@ function modulKutulari(m, p, kip) {
       x += px * K; y += py * K; z += pz * K + (on ? Math.max(160, m.d * 0.45) : 0);
     }
     const renk = q.renk || (q.mat === 'cam' ? '#bcd3dc' : q.mat === 'inox' ? '#b9bec4' : q.mat === 'siyah' || q.mat === 'koyu' ? '#3a3d42' : q.mat === 'kulp' ? (r.kulp || '#8a8f96') : parcaRengi(q, m, r));
-    out.push({ x, y, z, sx: q.sx, sy: q.sy, sz: q.sz, renk: q.ton ? koyult(renk, q.ton) : renk, saydam: q.mat === 'cam' });
+    out.push({ x, y, z, sx: q.sx, sy: q.sy, sz: q.sz, renk: q.ton ? koyult(renk, q.ton) : renk, saydam: q.mat === 'cam', ...(q.sekil === 'egik' && q.e.eksen === 'x' ? { e: q.e } : null) });
   }
   return out;
 }

@@ -42,8 +42,11 @@ export function tedarikAyari(a) {
   for (const [k, v] of Object.entries(a?.mesaj && typeof a.mesaj === 'object' ? a.mesaj : {}).slice(0, 30)) if (/^[a-z]{2,20}$/.test(k) && typeof v === 'string' && v.trim()) mesaj[k] = v.slice(0, 1500);
   const gy = Math.round(Number(a?.garanti?.yil));
   const garanti = { yil: Number.isFinite(gy) && a?.garanti?.yil !== '' && a?.garanti?.yil != null ? Math.min(15, Math.max(0, gy)) : 2, metin: String(a?.garanti?.metin || '').slice(0, 2500) };
+  // çalışanlar (saat ücretiyle) ve sipariş sözleşmesinin şartları
+  const ustalar = (Array.isArray(a?.ustalar) ? a.ustalar : []).filter(u => u && u.id).slice(0, 40).map(u => ({ id: String(u.id).slice(0, 24), ad: String(u.ad || '').slice(0, 40), ucret: Math.max(0, Math.round((Number(u.ucret) || 0) * 100) / 100) }));
+  const sozlesme = { metin: String(a?.sozlesme?.metin || '').slice(0, 5000) };
   const kat = v => Math.min(300, Math.max(30, Math.round(Number(v) || 100)));
-  return { liste, grup: sec(a?.grup), kalem: sec(a?.kalem), disKapak, stok, stokKullan: a?.stokKullan !== false, mesaj, garanti, esle, ekipler, sure: { uretim: kat(a?.sure?.uretim), montaj: kat(a?.sure?.montaj) } };
+  return { liste, grup: sec(a?.grup), kalem: sec(a?.kalem), disKapak, stok, stokKullan: a?.stokKullan !== false, mesaj, garanti, ustalar, sozlesme, esle, ekipler, sure: { uretim: kat(a?.sure?.uretim), montaj: kat(a?.sure?.montaj) } };
 }
 
 // Birkaç işin tek siparişi: aynı malzeme (renk ve ölçüsüyle) toplanır, stok toplamdan bir kez düşülür. Hırdavatı daha önce

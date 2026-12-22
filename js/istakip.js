@@ -46,6 +46,33 @@ export function garantiDurumu(teslim, yil, bugun = bugunu()) {
   return { bitis, icinde: bugun <= bitis, kalanGun: gunFarki(bitis, bugun) };
 }
 
+// Çalışma kayıtları (iscilik.js) ve ödeme planı sınırları
+export const CALISMA_TURU = [['uretim', 'Atölye'], ['montaj', 'Montaj'], ['diger', 'Diğer']];
+export const PLAN_SINIR = 26, CALISMA_SINIR = 600;
+const imzaResmi = v => /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v || '') && v.length < 200000 ? v : '';
+// İşin bütün gerçek giderleri: yazılan giderler ve ustaların çalışması (saat × ücret)
+export const isGiderleri = is => [...is.giderler, ...is.calisma.filter(c => c.ucret > 0).map(c => ({ tarih: c.gun, tutar: Math.round(c.saat * c.ucret * 100) / 100, tur: 'iscilik', not: `${c.kim}, ${c.saat.toLocaleString('tr-TR')} saat` }))];
+// Ödeme planı ile alınan para: ödemeler plandaki satırları gün sırasıyla kapatır. Satıra odenen, kalan ve durum eklenir (sıra değişmez).
+export function planDurumu(plan, alinan, bugun = bugunu()) {
+  let k = alinan; const s = plan.map(x => ({ ...x }));
+  for (const x of [...s].sort((a, b) => (a.gun || '9').localeCompare(b.gun || '9'))) {
+    x.odenen = Math.round(Math.min(x.tutar, Math.max(0, k)) * 100) / 100; k -= x.odenen; x.kalan = Math.round((x.tutar - x.odenen) * 100) / 100;
+    x.durum = x.kalan < 0.01 ? 'odendi' : x.gun && x.gun < bugun ? 'gecikti' : x.gun === bugun ? 'bugun' : x.odenen > 0 ? 'kismi' : 'bekliyor';
+  }
+  return s;
+}
+// Bir ay sonrası (31 Ocak + 1 ay = Şubatın son günü)
+export function ayEkle(g, n) { const [y, a, d] = g.split('-').map(Number), son = new Date(Date.UTC(y, a - 1 + n + 1, 0)); return new Date(Date.UTC(son.getUTCFullYear(), son.getUTCMonth(), Math.min(d, son.getUTCDate()))).toISOString().slice(0, 10); }
+// Kapora yüzdesi ve aylık taksitlerle plan; taksitler tam liradır, küsurat son taksite kalır
+export function planKur(toplam, { kapora = 40, taksit = 2, ilk = '', bugun = bugunu() } = {}) {
+  if (!(toplam > 0)) return [];
+  const n = Math.min(24, Math.max(0, Math.round(Number(taksit) || 0))), kp = n ? Math.min(toplam, Math.round(toplam * Math.min(100, Math.max(0, Number(kapora) || 0)) / 100)) : toplam, l = [];
+  if (kp > 0) l.push({ ad: n ? 'Kapora' : 'Peşin', gun: bugun, tutar: kp });
+  let kalan = toplam - kp; const bas = gun(ilk) || ayEkle(bugun, 1), pay = Math.floor(kalan / (n || 1));
+  for (let i = 0; i < n && kalan > 0.009; i++) { const t = i === n - 1 || pay < 1 ? kalan : pay; l.push({ ad: `${i + 1}. taksit`, gun: ayEkle(bas, i), tutar: Math.round(t * 100) / 100 }); kalan -= t; }
+  return l;
+}
+
 const GUN = /^\d{4}-\d{2}-\d{2}$/;
 const gun = v => (typeof v === 'string' && GUN.test(v) ? v : '');
 const para = v => { const n = Math.round((Number(v) || 0) * 100) / 100; return Number.isFinite(n) && n > 0 ? n : 0; };
@@ -79,7 +106,11 @@ export function isBilgisi(p) {
     // teslimden sonraki servis istekleri: gun = gidilecek gün, bitti = yapıldığı gün
     servis: (Array.isArray(i.servis) ? i.servis : []).slice(-SERVIS_SINIR).map(s => ({ tarih: gun(s?.tarih), sorun: String(s?.sorun || '').trim().slice(0, 400), gun: gun(s?.gun), bitti: gun(s?.bitti), yapilan: String(s?.yapilan || '').slice(0, 400) })).filter(s => s.sorun),
     // teslim tutanağı: teslim alanın adı, notu ve ekranda atılan imza
-    tutanak: { ad: String(i.tutanak?.ad || '').slice(0, 80), not: String(i.tutanak?.not || '').slice(0, 1000), tarih: gun(i.tutanak?.tarih), imza: /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(i.tutanak?.imza || '') && i.tutanak.imza.length < 200000 ? i.tutanak.imza : '' },
+    tutanak: { ad: String(i.tutanak?.ad || '').slice(0, 80), not: String(i.tutanak?.not || '').slice(0, 1000), tarih: gun(i.tutanak?.tarih), imza: imzaResmi(i.tutanak?.imza) },
+    // sipariş sözleşmesi: günü, teslim günü, notu, ekranda atılan imza ve imzalanırken geçerli fiyat
+    sozlesme: { tarih: gun(i.sozlesme?.tarih), teslim: gun(i.sozlesme?.teslim), not: String(i.sozlesme?.not || '').slice(0, 1000), imza: imzaResmi(i.sozlesme?.imza), imzaTutar: para(i.sozlesme?.imzaTutar) },
+    plan: (Array.isArray(i.plan) ? i.plan : []).slice(0, PLAN_SINIR).map(x => ({ ad: String(x?.ad || '').slice(0, 60), gun: gun(x?.gun), tutar: para(x?.tutar) })),
+    calisma: (Array.isArray(i.calisma) ? i.calisma : []).slice(-CALISMA_SINIR).map(c => ({ gun: gun(c?.gun), kim: String(c?.kim || '').slice(0, 40), saat: Math.min(24, para(c?.saat)), ucret: para(c?.ucret), tur: CALISMA_TURU.some(t => t[0] === c?.tur) ? c.tur : 'diger', not: String(c?.not || '').slice(0, 120) })).filter(c => c.saat > 0 && c.kim),
     // üretim takibi: etiket no → geçtiği aşamalar (bit: 1 kesildi, 2 bantlandı, 4 delindi, 8 paketlendi)
     uretim: Object.fromEntries(Object.entries(i.uretim && typeof i.uretim === 'object' ? i.uretim : {})
       .filter(([k, v]) => /^\d{1,5}$/.test(k) && Number.isInteger(v) && v > 0 && v < 16).slice(0, 5000)),
@@ -109,8 +140,8 @@ export function isOzeti(p, teklifToplam = 0, bugun = bugunu()) {
   const anlasilan = is.tutar || para(teklifToplam);
   const alinan = Math.round(is.odemeler.reduce((t, o) => t + o.tutar, 0) * 100) / 100;
   const kalan = Math.round((anlasilan - alinan) * 100) / 100;
-  const gider = Math.round(is.giderler.reduce((t, o) => t + o.tutar, 0) * 100) / 100;
-  const uyarilar = [];
+  const gider = Math.round(isGiderleri(is).reduce((t, o) => t + o.tutar, 0) * 100) / 100;
+  const uyarilar = [], plan = planDurumu(is.plan, alinan, bugun), geciken = plan.filter(x => x.durum === 'gecikti');
   const acik = !['teslim', 'iptal'].includes(is.durum);
   const mg = is.tarih.montaj;
   if (acik && mg) {
@@ -126,11 +157,14 @@ export function isOzeti(p, teklifToplam = 0, bugun = bugunu()) {
     const f = gunFarki(bugun, is.tarih.verildi);
     if (f >= 7) uyarilar.push({ tur: 'bekliyor', yazi: `Teklif ${f} gündür yanıt bekliyor` });
   }
-  if (is.durum === 'teslim' && kalan > 0.009) uyarilar.push({ tur: 'alacak', yazi: 'Teslim edildi, ödeme tamamlanmadı' });
+  if (is.durum !== 'iptal' && geciken.length) uyarilar.push({ tur: 'gecikti', yazi: `Ödeme gecikti: ${geciken.map(x => x.ad || 'taksit').join(', ')}` });
+  else if (is.durum !== 'iptal' && plan.some(x => x.durum === 'bugun')) uyarilar.push({ tur: 'yakin', yazi: 'Bugün ödeme günü' });
+  // planı olan işte günü gelmemiş taksit eksik ödeme sayılmaz
+  if (is.durum === 'teslim' && kalan > 0.009 && !geciken.length && !plan.some(x => x.kalan > 0 && x.gun >= bugun)) uyarilar.push({ tur: 'alacak', yazi: 'Teslim edildi, ödeme tamamlanmadı' });
   const servis = is.servis.filter(servisAcik);
   if (servis.length && is.durum !== 'iptal') { const s = servis.map(x => x.gun).filter(Boolean).sort()[0]; uyarilar.push({ tur: s && s < bugun ? 'gecikti' : 'servis', yazi: `${servis.length} açık servis kaydı${s ? (s < bugun ? ', günü geçti' : s === bugun ? ', bugün gidilecek' : '') : ', günü yazılmadı'}` }); }
   if (kalan < -0.009) uyarilar.push({ tur: 'fazla', yazi: 'Alınan para anlaşılan fiyattan fazla' });
-  return { ...is, durumAdi: DURUM_ADI[is.durum], anlasilan, teklifToplam: para(teklifToplam), alinan, kalan, gider, uyarilar, acik };
+  return { ...is, plan, durumAdi: DURUM_ADI[is.durum], anlasilan, teklifToplam: para(teklifToplam), alinan, kalan, gider, uyarilar, acik };
 }
 
 // Takvim: işlerin tarihleri ve ödemeleri gün gün. kayitlar: [{ id, ad, musteri, proje }]
@@ -157,9 +191,10 @@ export function takvimOlaylari(kayitlar, bugun = bugunu()) {
       }
     }
     for (const s of is.servis) { const g = s.bitti || s.gun; if (g) l.push({ gun: g, tur: 'servis', id: k.id, ad, yazi: 'Servis' + (s.bitti ? ' (yapıldı)' : g < bugun ? ' (gecikti)' : '') + ': ' + s.sorun.slice(0, 60), plan: !s.bitti, gecikti: !s.bitti && g < bugun }); }
+    for (const x of planDurumu(is.plan, is.odemeler.reduce((t, o) => t + o.tutar, 0), bugun)) if (x.gun && x.kalan > 0) l.push({ gun: x.gun, tur: 'taksit', id: k.id, ad, yazi: (x.ad || 'Taksit') + ' alınacak' + (x.gun < bugun ? ' (gecikti)' : ''), tutar: x.kalan, plan: true, gecikti: x.gun < bugun });
     for (const o of is.odemeler) if (o.tarih) l.push({ gun: o.tarih, tur: 'odeme', id: k.id, ad, yazi: 'Ödeme', tutar: o.tutar, plan: false, gecikti: false });
   }
-  const sira = { olcu: 0, montaj: 1, servis: 2, teslim: 3, uretim: 4, onay: 5, verildi: 6, odeme: 7 };
+  const sira = { olcu: 0, montaj: 1, servis: 2, teslim: 3, uretim: 4, onay: 5, verildi: 6, taksit: 7, odeme: 8 };
   return l.sort((a, b) => a.gun.localeCompare(b.gun) || sira[a.tur] - sira[b.tur] || a.ad.localeCompare(b.ad, 'tr'));
 }
 

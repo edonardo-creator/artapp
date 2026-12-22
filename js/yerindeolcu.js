@@ -130,6 +130,10 @@ export function duvarSvg(t, duvar, secili = -1) {
 export function planSvg(t) {
   const o = odaOlcusu(t), W = o.w || 4000, D = o.d || 3000, s = 520 / Math.max(W, D), w = W * s, d = D * s;
   let g = `<rect x="0" y="0" width="${w}" height="${d}" fill="#faf9f6" stroke="#344054" stroke-width="6"/>`;
+  for (const k of t.girinti || []) { // L oda: odanın dışında kalan köşe
+    const a = k.x * s, b = k.w * s, e = k.d * s, [x, y, rw, rh] = { arka: [a, 0, b, e], on: [a, d - e, b, e], sol: [0, a, e, b], sag: [w - e, a, e, b] }[k.duvar];
+    g += `<rect x="${x}" y="${y}" width="${rw}" height="${rh}" fill="#98a2b3"/>`;
+  }
   const yer = (duvar, k) => { // duvardaki öğenin plan dikdörtgeni
     const a = k.x * s, b = k.w * s, c = Math.max(4, Math.min(k.d, 600) * s);
     return { arka: [a, 0, b, c], on: [a, d - c, b, c], sol: [0, a, c, b], sag: [w - c, a, c, b] }[duvar];

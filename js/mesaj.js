@@ -10,16 +10,18 @@ export const MESAJLAR = [
   ['uretim', 'Üretim başladı', 'Merhaba {musteri},\n\n{is} üretime girdi.\nPlanlanan montaj günü: {montaj}\nGelişmeleri buradan bildireceğiz.\n\n{firma}'],
   ['montaj', 'Montaj günü', 'Merhaba {musteri},\n\nMontaj için {montaj} günü geleceğiz.\nAdres: {adres}\nSu, elektrik ve doğalgazın o gün açık, odanın boş olmasını rica ederiz.\n\n{firma}'],
   ['odeme', 'Ödeme hatırlatma', 'Merhaba {musteri},\n\n{is} için kalan ödemeniz {kalan}.\nÖdediyseniz bu mesajı dikkate almayın.\nTeşekkür ederiz.\n\n{firma}'],
+  ['taksit', 'Taksit hatırlatma', 'Merhaba {musteri},\n\n{is} için {taksit} günlü ödemeniz {taksittutar}.\nÖdediyseniz bu mesajı dikkate almayın.\nTeşekkür ederiz.\n\n{firma}'],
   ['teslim', 'Teslim ve teşekkür', 'Merhaba {musteri},\n\n{is} teslim edildi, bizi tercih ettiğiniz için teşekkür ederiz.\nGarantiniz {garanti} gününe kadar sürer.\nBir sorun olursa buradan yazmanız yeterli.\n\n{firma}'],
   ['servis', 'Servis randevusu', 'Merhaba {musteri},\n\nServis için {servis} günü geleceğiz.\nAdres: {adres}\n\n{firma}'],
 ];
-export const MESAJ_ALANLARI = { musteri: 'müşterinin adı', is: 'projenin adı', firma: 'atölyenin adı', tutar: 'anlaşılan fiyat', alinan: 'alınan', kalan: 'kalan', montaj: 'montaj günü', olcu: 'ölçü günü', servis: 'servis günü', garanti: 'garanti bitişi', adres: 'adres', gecerlilik: 'teklif geçerliliği (gün)' };
+export const MESAJ_ALANLARI = { musteri: 'müşterinin adı', is: 'projenin adı', firma: 'atölyenin adı', tutar: 'anlaşılan fiyat', alinan: 'alınan', kalan: 'kalan', montaj: 'montaj günü', olcu: 'ölçü günü', servis: 'servis günü', garanti: 'garanti bitişi', taksit: 'sıradaki taksitin günü', taksittutar: 'sıradaki taksitin tutarı', adres: 'adres', gecerlilik: 'teklif geçerliliği (gün)' };
 
 const gunYazi = g => g ? new Date(g + 'T12:00:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
 // ozet: isOzeti sonucu; ek: { firma, gecerlilik, garanti (gün) }
 export function mesajVerisi(p, ozet, ek = {}) {
   const b = p.bilgi || {}, para = n => n > 0.009 ? tl(n) : '', servis = (ozet.servis || []).filter(s => !s.bitti && s.gun).map(s => s.gun).sort()[0];
-  return { musteri: String(b.musteri || '').trim(), is: String(p.ad || '').trim(), adres: String(b.adres || '').trim(), firma: String(ek.firma || '').trim(),
+  const tk = (ozet.plan || []).filter(x => x.gun && x.kalan > 0).sort((a, c) => a.gun.localeCompare(c.gun))[0];
+  return { taksit: gunYazi(tk?.gun), taksittutar: para(tk?.kalan || 0), musteri: String(b.musteri || '').trim(), is: String(p.ad || '').trim(), adres: String(b.adres || '').trim(), firma: String(ek.firma || '').trim(),
     tutar: para(ozet.anlasilan), alinan: para(ozet.alinan), kalan: para(ozet.kalan), montaj: gunYazi(ozet.tarih.montaj), olcu: gunYazi(ozet.tarih.olcu), servis: gunYazi(servis),
     garanti: ek.garanti ? new Date(ek.garanti + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '', gecerlilik: ek.gecerlilik ? String(ek.gecerlilik) : '' };
 }
@@ -35,6 +37,7 @@ export const mesajKalibi = (tur, ozel = {}) => ozel[tur] || MESAJLAR.find(m => m
 // İşin durumuna göre önerilen mesaj
 export function mesajOner(ozet, bugun) {
   if ((ozet.servis || []).some(s => !s.bitti && s.gun)) return 'servis';
+  if ((ozet.plan || []).some(x => ['gecikti', 'bugun'].includes(x.durum))) return 'taksit';
   const t = ozet.tarih;
   switch (ozet.durum) {
     case 'teklif': return t.olcu && t.olcu >= bugun ? 'olcu' : 'teklif';

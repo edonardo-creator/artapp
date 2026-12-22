@@ -65,7 +65,7 @@ export function taclar(p) {
   };
   for (const m of p.moduller) {
     const t = TANIM[m.tip];
-    if (!t || !((t.sinif === 'ust' && !TACSIZ.has(m.tip) && !MOBILYA.test(m.tip)) || (t.sinif === 'boy' && m.tip !== 'buzdolabi' && !/^(ves|ban|tv|gen)_/.test(m.tip)))) continue;
+    if (!t || !((t.sinif === 'ust' && !TACSIZ.has(m.tip) && !MOBILYA.test(m.tip)) || (t.sinif === 'boy' && m.tip !== 'buzdolabi' && m.tip !== 'boy_egik' && !/^(ves|ban|tv|gen)_/.test(m.tip)))) continue;
     if (m.y + m.h + A.yuk > oda.h + 0.5) continue; // tavana sığmıyor
     if (p.moduller.some(o => o !== m && o.duvar === m.duvar && Math.abs(o.y - (m.y + m.h)) < 2 && o.x < m.x + m.w && o.x + o.w > m.x)) continue; // üstünde başka dolap var
     const y = yon(m);
