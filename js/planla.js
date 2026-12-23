@@ -141,7 +141,7 @@ export function altBosluklariDoldur(p, duvar) {
 // Sihirbazdaki "tezgah üstü dolap" seçimi: sade üst dolap sırasının bir bölümü, tezgaha inen dolapla değişir. Yer, evye ve ocağın üstünde ve ocağın
 // yanında olmayan tezgahlardan seçilir: önce sıranın ucu (duvar ya da boy dolap yanı), eşitse evye ve ocaktan en uzak olan. Sıranın yanda kalan
 // bölümleri yeniden bölünür; dar parça bırakılmaz. Dönen: eklenen modül, uygun yer yoksa null
-const TZ_EN = [600, 650, 700, 750, 800, 550, 500, 450, 400], TZ_EN_SURGU = [900, 1000, 1100, 1200, 800, 700], TZ_ARTIK = 300; // sürme kapak dar dolapta iyi açılmaz
+const TZ_EN = [600, 650, 700, 750, 800, 550, 500, 450, 400], TZ_EN_SURGU = [900, 800, 700], TZ_ARTIK = 300; // sürme kapak dar dolapta iyi açılmaz
 export function tezgahUstuKur(p, tip) {
   let en = null;
   const enler = surguluMu(yeniModul(tip)) ? TZ_EN_SURGU : TZ_EN;

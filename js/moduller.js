@@ -291,11 +291,11 @@ export const KATALOG = [
 
   // Dükkan ve ofis. Banko ve masalarda ön yüz çalışan tarafıdır; müşteri paneli arkada durur
   { tip: 'duk_banko',   ad: 'Satış bankosu',        grup: 'Dükkan ve ofis', sinif: 'alt', w: 1500, h: 882, d: 500, y: 0, ara: 'kasa tezgah', ek: { musteri: 1 },
-    agac: { ustu: 'tabla', satirlar: [{ tur: 'acik', sutunlar: [{ tur: 'cekmece', adet: 3, w: 500 }, { tur: 'acik', raf: 1 }] }] } },
+    agac: { ustu: 'tabla', satirlar: [{ tur: 'acik', sutunlar: [{ tur: 'cekmece', adet: 3, w: 590 }, { tur: 'acik', raf: 1 }] }] } },
   { tip: 'duk_resepsiyon', ad: 'Resepsiyon bankosu', grup: 'Dükkan ve ofis', sinif: 'alt', w: 1800, h: 1100, d: 750, y: 0, ara: 'karsilama', ek: { kot: 750, keson: 'sag', kablo: 1 } },
-  { tip: 'duk_raf',     ad: 'Raf reyonu (altı depolu)', grup: 'Dükkan ve ofis', sinif: 'boy', w: 1000, h: 2200, d: 400, y: 0, ara: 'market magaza',
+  { tip: 'duk_raf',     ad: 'Raf reyonu (altı depolu)', grup: 'Dükkan ve ofis', sinif: 'boy', w: 800, h: 2200, d: 400, y: 0, ara: 'market magaza',
     agac: { satirlar: [{ tur: 'kapak2', h: 550 }, { tur: 'acik', raf: 4 }] } },
-  { tip: 'duk_gondol',  ad: 'Orta reyon (iki yüzlü)', grup: 'Dükkan ve ofis', sinif: 'alt', w: 1000, h: 1400, d: 700, y: 0, raf: 3, ara: 'gondol market magaza' },
+  { tip: 'duk_gondol',  ad: 'Orta reyon (iki yüzlü)', grup: 'Dükkan ve ofis', sinif: 'alt', w: 800, h: 1400, d: 700, y: 0, raf: 3, ara: 'gondol market magaza' },
   { tip: 'duk_giyim',   ad: 'Giyim reyonu (askılı)', grup: 'Dükkan ve ofis', sinif: 'boy', w: 1000, h: 2200, d: 550, y: 0, ara: 'magaza butik',
     agac: { satirlar: [{ tur: 'acik', raf: 1, h: 500 }, { tur: 'acik', aski: true }, { tur: 'acik', h: 350 }] } },
   { tip: 'duk_teshir',  ad: 'Teşhir dolabı (camlı, ışıklı)', grup: 'Dükkan ve ofis', sinif: 'boy', w: 800, h: 2000, d: 400, y: 0, ara: 'vitrin magaza',

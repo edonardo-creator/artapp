@@ -8,6 +8,9 @@ import { kutu, yon } from './yerlesim.js';
 import { OCAK_PAYI } from './oturt.js';
 import { kulpOnleri, kulpSorunu } from './kulpmenu.js';
 import { golaAyari } from './kulpsuz.js';
+import { acilisMaddeleri } from './acilis.js';
+import { sehimMaddeleri } from './sehim.js';
+import { gonyeMaddeleri } from './gonye.js';
 
 const merkez = (m, oda) => { const k = kutu(m, oda); return { x: (k.x0 + k.x1) / 2, z: (k.z0 + k.z1) / 2 }; };
 const uzaklik = (a, b) => Math.round(Math.hypot(a.x - b.x, a.z - b.z));
@@ -147,6 +150,7 @@ export function denetle(p) {
   const ocak = moduller.find(ocakMi);
   const buz = moduller.find(m => m.tip === 'buzdolabi');
   if (!moduller.some(dolap)) return tek('Denetlenecek dolap yok.');
+  M.push(...acilisMaddeleri(p), ...sehimMaddeleri(p), ...gonyeMaddeleri(p));
 
   // Mutfak öğesi hiç yoksa (gardırop, banyo, TV ünitesi) mutfak denetimleri uygulanmaz
   M.push(...mobilyaMaddeleri(p));

@@ -1,4 +1,5 @@
 // İşleme föyü (yazdırılabilir sayfalar) ve CNC paketi (parça başına DXF + liste, ZIP). Veri isleme.js'ten gelir.
+import { kimlikci } from './damar.js';
 import { TANIM, projeAyarla, ARK, ARK_KANAL, KANAL_ARKA, KANAL_DERIN, KOSE_KURAL } from './moduller.js';
 import { modulIslemleri, islemOzeti, parcaDxf, delikKatmani, kanalKatmani, hatKatmani, kenarKatmani, zipYap, ISLEME_KURAL, ISLEME_ALAN, islemeTemeli, islemeKurali, menteseYuvasi, kavelaVar, aksesuarVidalari } from './isleme.js';
 import { modulNumaralari, modulKesimi, kesimListesi, BANT_YAZI } from './kesim.js';
@@ -117,7 +118,8 @@ export function cncParcalari(p) {
       for (const P of modulIslemleri(m, kural)) (havuz.get(anahtar(P)) || havuz.set(anahtar(P), []).get(anahtar(P))).push(P);
       const satirlar = modulKesimi(m, g.proje).parcalar.filter(s => s.malzeme !== 'Cam'), ortak = { oda: g.ad || '', no: no[m.id], modul: TANIM[m.tip].ad, kod: modulKodu(m) };
       if (satirlar.length) poz++; // poz: CAM parça listesindeki gibi her dolap bir poz
-      for (const s of satirlar) for (let i = 0; i < s.adet; i++) { const n = sira.get(s.ad) || 0; sira.set(s.ad, n + 1); out.push({ ...ortak, poz, s, P: havuz.get(anahtar(s))?.shift() || bosParca(s), sira: n }); }
+      const kim = kimlikci();
+      for (const s of satirlar) for (let i = 0; i < s.adet; i++) { const n = sira.get(s.ad) || 0; sira.set(s.ad, n + 1); out.push({ ...ortak, poz, s, kim: kim(ortak.oda, ortak.no, s), P: havuz.get(anahtar(s))?.shift() || bosParca(s), sira: n }); }
       for (const kalan of havuz.values()) for (const P of kalan) out.push({ ...ortak, poz, s: { malzeme: P.malzeme, renk: '', bant: 0 }, P, sira: 0, kalan: true });
     }
     // dolaba bağlı olmayan levha parçaları (baza koşuları bir poz, taç bir poz, ada bitiş paneli ve bar dikmesi ayrı poz)

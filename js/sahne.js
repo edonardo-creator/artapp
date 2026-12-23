@@ -10,6 +10,8 @@ import { dekorUret } from './dekor.js';
 import { fayansAyari, fayansYuzeyleri } from './fayans.js';
 import { tezgahArasi, tezgahlar, parcaRengi, parcaTabanRengi, koyult, adaEkleri, supurgelikler, tezgahSupurgelikleri, tezgahDamlaliklari, delikliDikler } from './ortak.js';
 import { malzemeRenkten, malzemeDokusu, dokuYerlesimi } from './malzemeler.js';
+import { planAyari } from './kesimplan.js';
+import { damarGruplari } from './damar.js';
 import { desenTuvali, desenVar } from './desen-ciz.js';
 import { taclar, tacKutulari } from './tac.js';
 import { kulpAgi } from './kulpmodel.js';
@@ -587,6 +589,8 @@ function plaka(id) {
 // Resim bir kez yüklenir; gelene dek yüzey imza rengiyle düz çizilir, gelince sahne kendiliğinden yeniden kurulur.
 // veri: fotoğraf motoru için aynı resmin piksel dizisi.
 const dokuOnbellek = new Map();
+let damarYer = new Map(); // damar devamı seçiliyken kapağın bloktaki yeri: damarAn() → [u, v] mm
+const damarAn = (id, x, y) => [id, Math.round(x), Math.round(y)].join('|');
 let dokuSayac = 0; // çizim sırasında parça sayacı: aynı dokunun dolaptan dolaba farklı yerinden başlaması için
 function gercekDoku(md) {
   let k = dokuOnbellek.get(md.id);
@@ -594,8 +598,8 @@ function gercekDoku(md) {
   k = { tex: null, veri: null, hazir: false };
   dokuOnbellek.set(md.id, k);
   const bitti = () => { if (proje && sonOps) ciz(proje, sonOps); };
-  const ciz = () => desenCizdir(k, () => desenTuvali(md.id, md.en, md.boy, md.damar === 'x'), bitti);
-  if (md.cizim) ciz(); else resimYukle(k, malzemeDokusu(md), bitti, desenVar(md.id) ? ciz : null); // resim gelmezse yaklaşık desen çizilir
+  const desenCiz = () => desenCizdir(k, () => desenTuvali(md.id, md.en, md.boy, md.damar === 'x'), bitti);
+  if (md.cizim) desenCiz(); else resimYukle(k, malzemeDokusu(md), bitti, desenVar(md.id) ? desenCiz : null); // resim gelmezse yaklaşık desen çizilir
   return k;
 }
 // Gerçek malzemeli yüzeyin doku yerleşimi. u, v: yüzeyin iki kenarı (mm); damarYon: damarın uzanacağı kenar; kayma: dokunun
@@ -614,6 +618,8 @@ function parcaDokusu(par, m) {
   if (!md) return null;
   const ince = par.sx <= par.sy && par.sx <= par.sz ? 'x' : par.sy <= par.sz ? 'y' : 'z';
   const [u, v] = ince === 'x' ? [par.sz, par.sy] : ince === 'y' ? [par.sx, par.sz] : [par.sx, par.sy];
+  const yer = par.mat === 'kapak' && ince === 'z' ? damarYer.get(damarAn(m.id, par.x, par.y)) : null;
+  if (yer) { const g = gmHazirla(md, u, v, 'v', 0, par.ton ? koyult('#ffffff', par.ton) : ''); return g && { ...g, yer, ru: (g.don ? v : u) / md.en, rv: (g.don ? u : v) / md.boy }; } // damar devamı: doku bloğun sol altından gerçek ölçüsünde sürer
   const kayma = par.mat === 'kapak' ? dokuSayac++ % 8 : 0; // kapaklar birbirinin kopyası görünmesin; gövdede gerek yok
   return gmHazirla(md, u, v, ince === 'y' ? (par.sx >= par.sz ? 'u' : 'v') : 'v', kayma, par.ton ? koyult('#ffffff', par.ton) : '');
 }
@@ -637,7 +643,7 @@ function camMat(renk, yuzey, gen, yuk) {
 }
 function mat(renk, tur, desen, ru = 1, rv = 1, gm = null) {
   let plk = null;
-  if (gm) { renk = gm.ton || '#ffffff'; desen = `doku:${gm.md.id}:${gm.don ? 1 : 0}:${gm.kayma}`; ru = gm.ru; rv = gm.rv; } // gerçek malzeme: renk dokudan gelir
+  if (gm) { renk = gm.ton || '#ffffff'; desen = `doku:${gm.md.id}:${gm.don ? 1 : 0}:${gm.yer ? 'd' + gm.yer.map(Math.round).join(',') : gm.kayma}`; ru = gm.ru; rv = gm.rv; } // gerçek malzeme: renk dokudan gelir
   else if (tur === 'tezgah' && plakaSec && durum.mod !== 'tel') { // katalog plakası: renk dokudan gelir; resim 'olcek' cm genişliği, yarısı kadar derinliği kaplar
     const k = plaka(plakaSec.id);
     if (k.hazir) {
@@ -675,7 +681,9 @@ function mat(renk, tur, desen, ru = 1, rv = 1, gm = null) {
   }
   if (gm) { // katalogdan gerçek malzeme: doku gerçek ölçüsünde; parlak yüzeyde vernikli ve net yansımalı, matta yumuşak
     const t = gm.k.tex.clone(); t.center.set(0.5, 0.5); t.rotation = gm.don ? Math.PI / 2 : 0; t.repeat.set(ru, rv);
-    t.offset.set((gm.kayma * 0.37) % 1, (gm.kayma * 0.61) % 1); t.needsUpdate = true; m.map = t;
+    if (gm.yer) { const [u0, v0] = gm.yer; if (gm.don) t.offset.set((v0 / gm.md.en + ru / 2 - 0.5) % 1, (-u0 / gm.md.boy - rv / 2 - 0.5) % 1); else t.offset.set((u0 / gm.md.en + ru / 2 - 0.5) % 1, (v0 / gm.md.boy + rv / 2 - 0.5) % 1); }
+    else t.offset.set((gm.kayma * 0.37) % 1, (gm.kayma * 0.61) % 1);
+    t.needsUpdate = true; m.map = t;
     const parlak = gm.md.parlak;
     m.roughness = tur === 'tezgah' ? (parlak ? 0.12 : 0.42) : parlak ? 0.16 : tur === 'govde' ? 0.7 : 0.55;
     if (m.isMeshPhysicalMaterial) { m.clearcoat = parlak ? 0.65 : tur === 'tezgah' ? 0.12 : 0.04; m.envMapIntensity = parlak ? 0.9 : 0.5; }
@@ -912,7 +920,8 @@ function dekorCiz(p) {
 // ---- Çizim --------------------------------------------------------------------
 
 export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
-  proje = p; sonOps = ops; plakaSec = tezgahSecimi(p); dokuSayac = 0;
+  proje = p; sonOps = ops; plakaSec = tezgahSecimi(p); dokuSayac = 0; damarYer = new Map();
+  { const a = planAyari(p); if (a.damar) damarGruplari(p, a).bloklar.forEach((b, i) => { for (const e of b.uyeler) damarYer.set(damarAn(e.m.id, e.x, e.y), [e.u + i * 370, e.v + i * 610]); }); }
   secili = ops.secili ?? null;
   seciliKume = ops.secililer || new Set();
   uyariSet = ops.uyari || new Set();

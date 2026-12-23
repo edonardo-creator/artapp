@@ -47,6 +47,7 @@
 .sayfa svg.levha .lv { fill: #dfe3e8; stroke: #1b2530; stroke-width: 6; }
 .sayfa svg.levha .pr { fill: #fff; stroke: #1b2530; stroke-width: 4; }
 .sayfa svg.levha text { text-anchor: middle; dominant-baseline: central; fill: #1b2530; font-variant-numeric: tabular-nums; }
+.sayfa svg.levha .damarBlok { fill: none; stroke: #b45309; stroke-width: 9; stroke-dasharray: 34 20; }
 .sayfa svg.levha .prAd { fill: #4d5966; }
 .sayfa svg.levha .artik { fill: #eef6ee; stroke: #5c9a63; stroke-width: 4; stroke-dasharray: 24 16; }
 .sayfa svg.levha .prNo { font-weight: 700; }
@@ -633,3 +634,12 @@ dialog.utKamera button { min-height: 42px; padding: 0 20px; }
 .tkmYeni { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; } .tkmYeni input[type=text] { flex: 1 1 200px; min-width: 0; } .tkmYeni label input { width: 70px; }
 .pgKesildi { white-space: nowrap; }
 @media (max-width: 700px) { .tkmTablo thead { display: none; } .tkmTablo tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid #e3e6ea; } .tkmTablo th, .tkmTablo td { border: 0 !important; padding: 0 !important; } .tkmTablo th[scope=row], .tkmTablo td:nth-child(2) { grid-column: 1 / -1; } .tkmTablo td::before { content: attr(data-ad); display: block; font-size: 12px; color: #5b6672; } .tkmTablo td input, .tkmTablo input.kod { width: 100%; } .tkmTablo .bosHucre { display: none; } }
+.gnKoseler { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 6px 28px; }
+.gnSonuc { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.gnSonuc ul { flex: 1 1 200px; margin: 0; }
+.gnSvg { flex: 0 0 170px; width: 170px; height: auto; }
+.gnSvg .gnDolap { fill: #e9ecef; stroke: #6b7480; stroke-width: 1.2; }
+.gnSvg .gnBosluk { fill: #f2a65a; opacity: .75; }
+.gnSvg .gnKesik { stroke: #6b7480; stroke-dasharray: 5 4; stroke-width: 1.2; }
+.gnSvg .gnDuvar { fill: none; stroke: #1b2530; stroke-width: 4; stroke-linejoin: round; }
+.gnSvg text { font-size: 17px; font-weight: 600; fill: #1b2530; }

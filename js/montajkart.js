@@ -1,5 +1,6 @@
 // Montaj günü kartı: montaj ekibinin telefonda açtığı tek sayfa. Müşteri, adres ve telefon; modül modül "takıldı" işareti,
 // kontrol listesi, eksik ve servis notu, fotoğraflar ve "montaj bitti". İşaretler projenin iş bilgisine yazılır (P.is.montaj).
+import { gonyeNotlari } from './gonye.js';
 import { modulNumaralari } from './kesim.js';
 import { TANIM } from './moduller.js';
 import { odaGorunumleri } from './odalar.js';
@@ -44,6 +45,7 @@ export function eksikBolumu(mj, G) {
     ${biten.length ? `<details class="acilir yazdirma"><summary>Kapananlar (${biten.length})</summary>${biten.map(satir).join('')}</details>` : ''}`;
 }
 
+const gonyeleri = p => odaGorunumleri(p).flatMap((g, i, l) => gonyeNotlari(g.proje).map(y => (l.length > 1 && g.ad ? g.ad + ': ' : '') + y));
 export function montajKartSayfa(p, firma = {}) {
   const is = isBilgisi(p), b = p.bilgi || {}, G = montajModulleri(p), I = montajIlerleme(p), mj = is.montaj;
   const tel = telefonNo(b.tel), gunYazi = g => g ? new Date(g + 'T12:00:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
@@ -68,6 +70,7 @@ export function montajKartSayfa(p, firma = {}) {
     : `<p class="yazdirma"><button type="button" class="ana" data-mk-bitti="1">Montaj bitti, teslim edildi</button></p>`;
   return `<section class="sayfa maliyet montajKart">${bas}
     <h2 class="araBaslik">Dolaplar</h2><p class="aciklama yazdirma">Numaralar teknik çizimdeki ve parça etiketlerindeki numaralardır. Taktıkça işaretleyin.</p>${moduller}
+    ${(l => l.length ? `<h2 class="araBaslik">Duvar gönyesi</h2><ul class="duzListe">${l.map(y => `<li>${kac(y)}</li>`).join('')}</ul>` : '')(gonyeleri(p))}
     <h2 class="araBaslik">Kontrol listesi</h2>${kontrol}
     ${eksikBolumu(mj, G)}
     <h2 class="araBaslik">Not</h2><textarea data-mk-eksik="1" rows="3" maxlength="1000" placeholder="ör. Tezgah ek yeri cumartesi silikonlanacak">${kac(mj.eksik)}</textarea>

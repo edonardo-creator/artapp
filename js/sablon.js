@@ -288,16 +288,16 @@ export function mutfakOlustur(sec, p) {
       break;
     }
     case 'dukkan': { // reyon ve dolaplar arka duvarda; banko ve masalar odanın ortasında, çalışan tarafında oturma ya da durma payı bırakılır
-      const H = p.oda.h - 50, magaza = sec.duzen === 'magaza' || sec.duzen === 'giyim', orta = w => Math.round((W - w) / 2), yok = s => notlar.push(s);
-      const sira = (tip, duvar, x, L, h) => { const n = Math.max(1, Math.ceil(L / 1000)), g = Math.floor(L / n / 10) * 10; for (let i = 0; i < n; i++) e(tip(i, n), duvar, x + i * g, { w: g, h }); return n * g; };
+      const H = p.oda.h - 50, magaza = sec.duzen === 'magaza' || sec.duzen === 'giyim', giyimMi = sec.duzen === 'giyim', GW = 800, orta = w => Math.round((W - w) / 2), yok = s => notlar.push(s);
+      const sira = (tip, duvar, x, L, h) => { const n = Math.max(1, Math.ceil(L / (giyimMi ? 1000 : 840))), g = Math.floor(L / n / 10) * 10; for (let i = 0; i < n; i++) e(tip(i, n), duvar, x + i * g, { w: g, h }); return n * g; };
       if (magaza) {
         const giyim = sec.duzen === 'giyim', h = Math.min(2200, H), dr = giyim ? 550 : 400, reyon = giyim ? (i, n) => n > 1 && i === n - 1 ? 'duk_teshir' : 'duk_giyim' : () => 'duk_raf', yan = W >= 3600 && D >= 3000;
         sira(reyon, 'arka', yan ? dr + 50 : 0, W - (yan ? dr + 50 : 0), h); // köşe boş kalır: iki sıranın da önü açıktır
         if (yan) sira(giyim ? () => 'duk_giyim' : reyon, 'sol', dr + 50, Math.floor(Math.min(D - dr - 50 - 900, 4000) / 10) * 10, h);
         const sol = yan ? dr + 900 : 900, bw = Math.min(1500, W - 900), bankoZ = D - 900 - 500;
         if (W >= 2000 && bankoZ >= dr + 900) e('duk_banko', 'ada', W - bw, { z: bankoZ, w: bw, rot: 0 }); else { yok('Banko için yer kalmadı (en az 2000 mm genişlik ve ' + (dr + 2300) + ' mm derinlik gerekir).'); break; }
-        const n = Math.min(3, Math.floor((W - sol - 900) / 1000)), bos = bankoZ - KAPAK_K - dr;
-        if (n > 0 && bos >= 700 + 1840) for (let i = 0; i < n; i++) e('duk_gondol', 'ada', sol + (W - sol - 900 - n * 1000) / 2 + i * 1000, { z: Math.round(dr + (bos - 700) / 2), rot: 0 });
+        const n = Math.min(3, Math.floor((W - sol - 900) / GW)), bos = bankoZ - KAPAK_K - dr;
+        if (n > 0 && bos >= 700 + 1840) for (let i = 0; i < n; i++) e('duk_gondol', 'ada', sol + (W - sol - 900 - n * GW) / 2 + i * GW, { z: Math.round(dr + (bos - 700) / 2), rot: 0 });
         else if (!giyim) yok('Orta reyon için yer kalmadı; iki yanında 900 mm geçiş gerekir.');
         break;
       }

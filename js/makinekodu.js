@@ -27,6 +27,7 @@
 //   (4 mm temizleme + 6 mm freze), parçalar arasında freze çapı (6 mm): komşu parçalar tek kesimi paylaşır (örneklerdeki gibi).
 // Menteşe yuvası (Ø35) "cncMentese" işleme kuralı 1 değilse açılmaz. Makinede matkabı bilinmeyen öbür delikler (Ø8 kavela, Ø20 rafix yuvası) "cncCep" işleme kuralı 1 ise frezeyle oyulur,
 //   0 ise (başlangıç) dosyaya girmez ve listede yazar. Kenar (alın) delikleri, ray hizası çizgisi ve kapak oyma desenleri dosyaya girmez.
+import { kimAl } from './damar.js';
 import { kesimPlani, planAyari, parcaYonu, CNC_PAY, PLAN_VARSAYILAN } from './kesimplan.js';
 import { cncParcalari } from './islemefoy.js';
 import { etiketSvg, parcaEtiketleri, ETIKET_MM } from './etiket.js';
@@ -333,7 +334,7 @@ export function makineProgramlari(p, o = {}) {
     const stokta = j >= g.levhalar.length, i = stokta ? j - g.levhalar.length : j; // stoktaki artık: kendi ölçüsünde, A1 / A2
     const lx = stokta ? l.olcu.boy : a.boy, ly = stokta ? l.olcu.en : a.en, sira = stokta ? 'A' + (i + 1) : i + 1, sayi = stokta ? 'A' + g.stokLevha.length : g.levhalar.length;
     const parcalar = l.konan.map(c => {
-      const e = Y ? Y.parca.get(c.no) : havuz.get(anahtar(g.malzeme, g.tur, g.renk, g.kalinlik, c.ad, c.boy, c.en))?.shift();
+      const e = Y ? Y.parca.get(c.no) : kimAl(havuz.get(anahtar(g.malzeme, g.tur, g.renk, g.kalinlik, c.ad, c.boy, c.en)), c.kim, a.damar);
       if (!e) eslesmeyen++;
       const s = e?.s || { malzeme: g.malzeme, tur: g.tur, renk: g.renk, kalinlik: g.kalinlik, ad: c.ad, boy: c.boy, en: c.en, bant: 0 };
       const P = e?.P || { ad: c.ad, malzeme: g.malzeme, boy: c.boy, en: c.en, kalinlik: g.kalinlik, islem: [], alin: 0, alinKavela: 0 };

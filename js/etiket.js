@@ -2,6 +2,7 @@
 // Düzen kullanıcının kendi uygulaması eB Creator'daki parça etiketinden alınmıştır (parça çizimi, bantlı kenarlar kalın, ölçü oku,
 // proje, modül, parça, ölçüler); orada da atölyenin CAM programındaki etiket örneğinden kurulmuştu.
 // Etiketin numarası kesim planındaki parça numarasıdır; dolap, poz ve CAM adı CAM parça listesiyle aynı kaynaktan gelir.
+import { kimlikci, kimAl } from './damar.js';
 import { kesimPlani, parcaYonu } from './kesimplan.js';
 import { camParcalari, camParcaBilgisi, camEtiketi, camMalzemeAdi } from './camliste.js';
 import { projeAyarla } from './moduller.js';
@@ -17,18 +18,18 @@ const anahtar = (malzeme, tur, renk, kalinlik, ad, boy, en) => [malzeme, tur || 
 export function parcaEtiketleri(p) {
   const plan = kesimPlani(p);
   // kimlik havuzu: ölçüsü ve malzemesi aynı parçalar birbirinin yerine geçer; etiketler bu parçaların dolaplarına sırayla dağıtılır
-  const havuz = new Map();
+  const havuz = new Map(), kim = kimlikci();
   for (const r of camParcalari(p)) {
     const b = camParcaBilgisi(r.s, parcaYonu(plan.ayar, r.s), r.ur), a = anahtar(r.s.malzeme, r.s.tur, r.s.renk, r.s.kalinlik, r.s.ad, r.s.boy, r.s.en);
     const kuyruk = havuz.get(a) || havuz.set(a, []).get(a);
     let n = 0; // bu satırın kaçıncı parçası: karekod, ölçüsü aynı iki parçadan etiketin hangisine ait olduğunu bilir
     for (const [cam, adet] of b.adlar) for (let i = 0; i < adet; i++)
-      kuyruk.push({ olcu: r.olcu, tel: r.tel?.(n++), cam, poz: r.poz, kod: r.kod, oda: r.oda, modulNo: r.modulNo, modul: r.modul, malzemeAdi: b.malzeme, bant: b.bant, desen: !b.doner });
+      kuyruk.push({ kim: r.modulNo ? kim(r.oda, r.modulNo, r.s) : '', olcu: r.olcu, tel: r.tel?.(n++), cam, poz: r.poz, kod: r.kod, oda: r.oda, modulNo: r.modulNo, modul: r.modul, malzemeAdi: b.malzeme, bant: b.bant, desen: !b.doner });
   }
   projeAyarla(p.ayar);
   const etiketler = [];
   const ekle = (g, c, levha, sayi = g.levhalar.length) => {
-    const k = havuz.get(anahtar(g.malzeme, g.tur, g.renk, g.kalinlik, c.ad, c.boy, c.en))?.shift();
+    const kuyruk = havuz.get(anahtar(g.malzeme, g.tur, g.renk, g.kalinlik, c.ad, c.boy, c.en)), k = kimAl(kuyruk, c.kim, plan.ayar.damar);
     const s = { malzeme: g.malzeme, tur: g.tur, renk: g.renk, kalinlik: g.kalinlik, ad: c.ad, boy: c.boy, en: c.en };
     etiketler.push({ no: c.no, levha, levhaSayisi: sayi, ...s,
       ...(k || { cam: camEtiketi(c.ad, g.malzeme), poz: 0, kod: '', oda: '', modulNo: 0, modul: '', malzemeAdi: camMalzemeAdi(s), bant: [0, 0, 0, 0], desen: false }) });

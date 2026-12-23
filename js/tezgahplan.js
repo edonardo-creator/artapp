@@ -1,5 +1,6 @@
 // Tezgah kesim planı ve tezgahçı çizimi: çizimdeki tezgahlar parça parça (uzunsa ek yeriyle) çıkarılır, evye ve ocak yerleri ölçülenir,
 // parçalar plakaya dizilir. Tezgahın yeri 3B çizimdekiyle aynıdır (ortak.js tezgahlar). Kesim deliğinin kendisi cihazın şablonundandır.
+import { gonyeNotlari } from './gonye.js';
 import { TANIM, TEZGAH_K, parcalar, projeAyarla } from './moduller.js';
 import { kutu, yerelKutu, yon } from './yerlesim.js';
 import { tezgahlar, tezgahSupurgelikleri, adaEkleri } from './ortak.js';
@@ -171,6 +172,8 @@ export function tezgahPlanSayfa(p, firma = {}) {
     const t = o.parcalar.filter(q => q.tur === 'Tezgah');
     h += `<section class="sayfa maliyet tzSayfa">${baslik(`${o.ad ? kac(o.ad) + ' · ' : ''}Tezgah parçaları`)}${t.length ? odaSvg(o) : ''}
       <table class="maliyetTablo tzTablo"><thead><tr><th>No</th><th>Parça</th><th class="sag">Boy × en × kalınlık</th><th>İşlenecek kenar</th><th>Açılacak yer (merkezi)</th></tr></thead><tbody>${o.parcalar.map(q => `<tr><td><b>${q.no}</b></td><td>${kac(q.tur)}</td><td class="sag">${q.boy} × ${q.en} × ${q.kalinlik}</td><td>${islenen(q) || '—'}</td><td>${q.delik.map(d => `${kac(d.ad)}${d.tur === 'batarya' ? '' : ` ${Math.round(d.u1 - d.u0)} × ${Math.round(d.v1 - d.v0)}`}: soldan ${Math.round((d.u0 + d.u1) / 2)}, önden ${Math.round(q.en - (d.v0 + d.v1) / 2)}`).join('<br>') || '—'}</td></tr>`).join('')}</tbody></table></section>`;
+    const gn = t.length ? gonyeNotlari(o.proje) : [];
+    if (gn.length) h += `<section class="sayfa maliyet tzSayfa">${baslik(`${o.ad ? kac(o.ad) + ' · ' : ''}Duvar gönyesi`)}<ul class="duzListe">${gn.map(y => `<li>${kac(y)}</li>`).join('')}</ul></section>`;
     if (t.length) h += `<section class="sayfa maliyet tzSayfa">${baslik(`${o.ad ? kac(o.ad) + ' · ' : ''}Ölçülü parça çizimleri`)}<p class="aciklama">Parçalara önünden, üstten bakılır. Kalın çizgi işlenecek kenar, kesik çizgi birleşim. Evye ve ocak kutusu cihazın dış ölçüsüdür; <b>delik, alınan cihazın kendi şablonuyla</b> bu merkeze göre açılır.</p>
       <div class="tzIzgara">${t.map(q => `<figure><figcaption><b>${q.no}</b> · ${q.boy} × ${q.en} × ${q.kalinlik} mm</figcaption>${parcaSvg(q)}</figure>`).join('')}</div></section>`;
   }
