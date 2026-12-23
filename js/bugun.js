@@ -35,7 +35,7 @@ export function bugunRaporu(kayitlar, olaylar, bugun) {
 }
 
 // mesaj: (id, tur) => hazır yazı; tel: id → telefon
-export function bugunSayfa(R, firma = {}, { tel = {}, mesaj = () => '' } = {}) {
+export function bugunSayfa(R, firma = {}, { tel = {}, mesaj = () => '', takim = [] } = {}) {
   const uzun = t => new Date(t + 'T12:00:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }), kisa = t => new Date(t + 'T12:00:00').toLocaleDateString('tr-TR', { weekday: 'short', day: 'numeric', month: 'short' });
   const MTUR = { olcu: 'olcu', montaj: 'montaj', servis: 'servis', teslim: 'teslim', teklif: 'hatirlat', odeme: 'odeme', taksit: 'taksit' };
   const dugme = (id, tur) => { const t = telefonNo(tel[id]); return `<div class="bgDugme yazdirma">${t ? `<a class="dugme mini" href="tel:+${t}">Ara</a><a class="dugme mini" href="https://wa.me/${t}?text=${encodeURIComponent(mesaj(id, MTUR[tur] || 'teklif'))}" target="_blank" rel="noopener">Mesaj</a>` : ''}${tur === 'montaj' ? `<button type="button" class="mini" data-bg-kart="${kac(id)}">Montaj kartı</button>` : ''}<button type="button" class="mini" data-mr-is="${kac(id)}">İş</button></div>`; };
@@ -49,6 +49,7 @@ export function bugunSayfa(R, firma = {}, { tel = {}, mesaj = () => '' } = {}) {
     ${bolum('Aranacaklar', R.ara.slice(0, 15).map(a => `<li class="bgSatir"><div><b>${kac(a.ad)}</b><small>${kac(a.yazi)}${a.tutar > 0 ? ' · ' + tl(a.tutar) : ''}</small></div>${dugme(a.id, a.tur)}</li>`))}
     ${bolum('Malzemesi sipariş edilmemiş işler', R.siparissiz.map(s => `<li class="bgSatir"><div><b>${kac(s.ad)}</b><small>${kac(s.yazi)}</small></div><div class="bgDugme yazdirma"><button type="button" class="mini" data-bg-siparis="${kac(s.id)}">Sipariş</button><button type="button" class="mini" data-mr-is="${kac(s.id)}">İş</button></div></li>`))}
     ${bolum('Üretimdekiler', R.uretim.map(u => `<li class="bgSatir"><div><b>${kac(u.ad)}</b><small>${u.parca ? `${u.paket} / ${u.parca} parça paketlendi` : 'parça yok'}</small><i class="bgCubuk"><i style="width:${u.parca ? Math.round(u.paket / u.parca * 100) : 0}%"></i></i></div><div class="bgDugme yazdirma"><button type="button" class="mini" data-bg-uretim="${kac(u.id)}">Üretim takibi</button></div></li>`))}
+    ${bolum('Makine ve takım', takim.map(t => `<li class="bgSatir${t.acil ? ' gec' : ''}"><div><b>${kac(t.ad)}</b><small>${kac(t.yazi)}</small></div><div class="bgDugme yazdirma"><button type="button" class="mini" data-bg-takim>Aç</button></div></li>`))}
     ${bolum('Önümüzdeki 7 gün', R.yakin.map(o => satir(o, true)))}
     <p class="aciklama">${R.bos ? 'Henüz iş yok. ' : ''}Bu sayfa iş takibindeki durum ve tarihlerden oluşur. Bir işi buraya düşürmek için “İş” penceresinde ölçü, montaj ya da servis gününü yazın.</p></section>`;
 }

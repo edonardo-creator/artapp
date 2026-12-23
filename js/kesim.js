@@ -1,6 +1,6 @@
 // Kesim listesi: çizimdeki dolapların levha parçaları (ölçü, adet, malzeme, kenar bandı), tezgahlar ve özet.
 // Parçalar 3B çizimde kullanılan aynı parça üreticisinden (parcalar) gelir; çizim ile liste birbirini tutar.
-import { EGIK_VIDA, egikOlcu, kavisOlcu, kavisKaburga, TANIM, parcalar, projeAyarla, donanimAdi, modulKapakStili, T, ARK, TEZGAH_K, KAPAK_K, GOLA, AYNA_K, CAM_RAF_K, LAVABOLAR, AGACLI, ozelYerlesim, surguluMu, masaKesonlari, yatakMi, masaMi, cekmeceliBazaMi, bazaYanlari, yerelCephe, yerelModul, geriCephe, YENI_KURAL, RAY, RAY_OLCU, KOSE_KURAL, LKOSE_KURAL, ARK_KANAL, KANAL_ARKA, KANAL_DERIN } from './moduller.js';
+import { EGIK_VIDA, egikOlcu, kavisOlcu, kavisKaburga, TANIM, parcalar, projeAyarla, donanimAdi, modulKapakStili, T, ARK, TEZGAH_K, KAPAK_K, GOLA, AYNA_K, CAM_RAF_K, LAVABOLAR, AGACLI, ozelYerlesim, surguluMu, masaKesonlari, yatakMi, masaMi, bankoMasaMi, metalMasaMi, cekmeceliBazaMi, bazaYanlari, yerelCephe, yerelModul, geriCephe, YENI_KURAL, RAY, RAY_OLCU, KOSE_KURAL, LKOSE_KURAL, ARK_KANAL, KANAL_ARKA, KANAL_DERIN } from './moduller.js';
 import { kapakStili, aluminyumMu, boyaliMi, camTuru, camAyari } from './kapaklar.js';
 import { kapakListesi, listeParcalari } from './kapaklistesi.js';
 import { DUVAR_LISTE, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
@@ -99,6 +99,7 @@ export function modulKesimi(m, p) {
     } // lake, membran ve masif kapakta bant yok
     if (enKucuk <= ARK + 0.5 && ARK < T) { ekle('Arkalık', renk, enKucuk, q.ad, boy, en); continue; }
     if (q.ucBant) { ekle('Gövde', renk, enKucuk, q.ad, boy, en, boy + en); out[out.length - 1].yb = q.x < 1 ? 2 : 3; continue; } // açık uç rafı: ön kenarla birlikte açık yanın kenarı da bantlı (yb: bandın sırası, sol ya da sağ)
+    if (q.ikiBant) { ekle('Gövde', renk, enKucuk, q.ad, boy, en, 2 * boy); out[out.length - 1].yb = 1; continue; } // iki yüzü de açık reyon: iki boy kenarı bantlı
     ekle('Gövde', renk, enKucuk, q.ad, boy, en, /^(Panel altlığı|Keson bazası|Baza kayıtı|Yatak tablası|Yatak çıtası|Birleşim plakası)$/.test(q.ad) ? 0 : boy); // (altlık görünmez, bantsızdır) gövde parçası: öne bakan kenar (boy) bantlı
   }
   const camRaf = ps.filter(q => q.ad === 'Cam raf');
@@ -154,6 +155,11 @@ export function modulKesimi(m, p) {
   if (m.tip === 'alt_uc' || m.tip === 'ust_uc') ozel.push('Açık uç rafı: tablalar yan panele ve arkadan sırt paneline vidalanır; delikleri işleme föyünde');
   if (masaMi(m) || m.tip === 'gen_makyaj') ozel.push('Masa: perde yanlara ve üstündeki arka kayıta, tabla en son kayıtların altından vidalanır; delikleri işleme föyünde. Tablaya giren vida 30 mm’yi geçmesin');
   if (masaMi(m) && ps.some(q => q.ad === 'Kablo geçişi')) ozel.push('Tabladaki Ø60 kablo deliğinin yeri işleme föyünde; kapağı hırdavat listesinde');
+  if (ps.some(q => q.ad === 'Müşteri paneli')) ozel.push('Müşteri paneli gövdeye içeriden köşebentle bağlanır; delikleri föyde yoktur, yerinde işaretlenir. Desenli levhada panelin deseni dik durur');
+  if (m.tip === 'duk_resepsiyon') ozel.push('Resepsiyon: üst gözün yanları masa tablasının altından, yüksek tabla üst göz tablasının altından vidalanır; delikleri işleme föyünde');
+  if (bankoMasaMi(m)) ozel.push('Masa: perde yanlara ve üstündeki arka kayıta, tabla kayıtların altından vidalanır; delikleri işleme föyünde. Tablaya giren vida 30 mm’yi geçmesin');
+  if (metalMasaMi(m)) ozel.push('Metal iskelet hazır alınır ya da kaynakçıya yaptırılır; tabla vidalarının yeri iskelete göre işaretlenir, föyde yoktur' + (m.kablo ? '. Tabladaki Ø60 kablo deliğinin yeri föydedir' : ''));
+  if (m.tip === 'duk_gondol') ozel.push('Orta reyon: sırt paneli iki yandan ve üst tabladan vidalanır; yanların ve üst tablanın iki uzun kenarı da bantlı' + (m.h > 2 * m.d ? '. Boyu derinliğinin iki katını geçiyor: yere sabitleyin' : ''));
   if (m.tip === 'gen_lkose') ozel.push('L masa: iki tabla köşede tezgah birleştirme cıvatasıyla bağlanır, cıvata yuvası elde açılır; birleşim plakası kayıtlara alttan vidalanır, köşede metal ayak durur');
   if (ps.some(q => q.ad === 'Ayna levhası')) ozel.push('Ayna levhası üst tablanın altından vidalanır ve üstten duvara bağlanır; ayna levhaya yapıştırılır');
   if (m.tip === 'gen_masa') {
@@ -163,7 +169,7 @@ export function modulKesimi(m, p) {
   if (m.tip === 'gen_ranza') ozel.push('Ranza: kuşak ve korkuluklar baş levhalarına M6 cıvata ve silindir somunla bağlanır (delikleri işleme föyünde), duvara da sabitlenir. Üst yatağın kalınlığı 180 mm’yi geçmesin; çocuk için yapılıyorsa TS EN 747 ölçülerini ayrıca kontrol edin');
   else if (cekmeceliBazaMi(m)) ozel.push('Çekmeceli baza: alttaki dolap başlığa ve ayak ucuna içeriden vidalanır (delikleri işleme föyünde)' + (bazaYanlari(m).length === 1 ? '; çekmecesiz yan köşe bağlantı demiriyle bağlanır' : '') + '. Yatağın ölçüsünü kesmeden önce doğrulayın');
   else if (yatakMi(m)) ozel.push('Baza: yanlar, başlık ve ayak ucu köşe bağlantı demiriyle birleşir, delikleri föyde yoktur. Kaldırma mekanizmasının yerini alacağınız takımın şablonuna göre işaretleyin; yatağın ölçüsünü kesmeden önce doğrulayın');
-  if (/^(tv_(boy|vitrin|kitap)|gen_boy)$/.test(m.tip)) ozel.push('Devrilmeye karşı üstten duvara bağlanır');
+  if (/^(tv_(boy|vitrin|kitap)|gen_boy|duk_(raf|giyim|teshir|dosya))$/.test(m.tip)) ozel.push('Devrilmeye karşı üstten duvara bağlanır');
   if (ps.some(q => q.mentese === 'alt')) ozel.push('Düşer kapak: menteşe yuvası kapağın alt kenarında (föyde); menteşe tabanı alt tablaya, makas yan panele üreticinin ölçüsüyle elde takılır');
   if (AGACLI.has(m.tip) && ozelYerlesim(m).hucreler.some(o => o.don === 'somine')) ozel.push('Elektrikli şömine hazır alınır: göz ölçüsünü ve hava payını cihazın montaj kılavuzuyla karşılaştırmadan kesmeyin');
   if (donanimAdi(m)) ozel.push('İç donanım: ' + donanimAdi(m) + ' (hazır alınır, listede yok)');
@@ -313,7 +319,7 @@ export function kesimListesi(p) {
   return { satirlar, ozel, ozet: ozetle(satirlar), modul: sirali.length };
 }
 
-export const BANT_YAZI = s => !s.bant ? '—' : s.malzeme === 'Kapak' ? (s.kb >= 0 ? '3 kenar' : '4 kenar') : s.yb ? '2 kenar (ön ve açık yan)' : s.ad === 'L raf' ? '2 iç kenar (ön)' : s.malzeme === 'Baza' || /^(Çekmece|İç çekmece)/.test(s.ad) ? '1 boy kenarı (üst)' : '1 boy kenarı (ön)';
+export const BANT_YAZI = s => !s.bant ? '—' : s.malzeme === 'Kapak' ? (s.kb >= 0 ? '3 kenar' : '4 kenar') : s.yb === 1 ? '2 boy kenarı' : s.yb ? '2 kenar (ön ve açık yan)' : s.ad === 'L raf' ? '2 iç kenar (ön)' : s.malzeme === 'Baza' || /^(Çekmece|İç çekmece)/.test(s.ad) ? '1 boy kenarı (üst)' : '1 boy kenarı (ön)';
 // Parçanın küçük şeması: bantlanacak kenarlar kalın ve renkli (kapakta dört kenar, gövde parçasında öne bakan boy kenarı)
 export function bantSema(s) {
   if (!s.bant) return '';
@@ -326,7 +332,7 @@ export function bantSema(s) {
     const a = 8, b = H - 4;
     return `<svg class="bantSema" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><path d="M2 2 H${W - 2} V${2 + a} H${2 + a + 6} V${b + 2} H2 Z" fill="#fff" stroke="#9aa3ad" stroke-width="1"/>${kenar(2 + a + 6, 2 + a, W - 2, 2 + a)}${kenar(2 + a + 6, 2 + a, 2 + a + 6, b + 2)}</svg>`;
   }
-  return `<svg class="bantSema" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="#9aa3ad" stroke-width="1"/>${kenar(x, y + h, x + w, y + h)}${s.yb ? kenar(s.yb === 2 ? x : x + w, y, s.yb === 2 ? x : x + w, y + h) : ''}${dort ? kenar(x, y, x + w, y) + kenar(x, y, x, y + h) + kenar(x + w, y, x + w, y + h) : ''}</svg>`;
+  return `<svg class="bantSema" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="#9aa3ad" stroke-width="1"/>${kenar(x, y + h, x + w, y + h)}${s.yb === 1 ? kenar(x, y, x + w, y) : s.yb ? kenar(s.yb === 2 ? x : x + w, y, s.yb === 2 ? x : x + w, y + h) : ''}${dort ? kenar(x, y, x + w, y) + kenar(x, y, x, y + h) + kenar(x + w, y, x + w, y + h) : ''}</svg>`;
 }
 const renkKutu = r => r ? `<i class="renkKutu" style="background:${kac(r)}"></i>` : '';
 

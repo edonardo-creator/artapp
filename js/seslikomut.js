@@ -45,6 +45,7 @@ const MODUL = [
   [/firin.*mikro|mikro.*firin/, 'boy_firin'], [/boy.*firin|firin (dolab|kule)/, 'boy_firtek'], [/solo firin/, 'alt_solo'], [/firin/, 'alt_firin'], [/mikro/, 'ust_mikro'],
   [/bulasik/, 'alt_bulasik'], [/camasir.*kurutma|kurutma.*camasir|camasir kule/, 'boy_camasir'], [/camasir/, 'alt_camasir'], [/sarap/, 'alt_sarap'], [/siselik/, 'alt_sise'],
   [/evye|lavabolu alt/, 'alt_evye'], [/\bocak/, 'alt_ocak'],
+  [/resepsiyon|karsilama/, 'duk_resepsiyon'], [/banko/, 'duk_banko'], [/gondol|orta reyon/, 'duk_gondol'], [/giyim|askili reyon/, 'duk_giyim'], [/reyon/, 'duk_raf'], [/teshir/, 'duk_teshir'], [/yonetici/, 'duk_yonetici'], [/toplanti/, 'duk_toplanti'], [/ofis masa|buro masa/, 'duk_masa'], [/dosya dola|klasor dola/, 'duk_dosya'],
   [/portmanto/, 'ves_port'], [/vestiyer/, 'boy_vestiyer'], [/ayakkabi/, 'ves_ayakkabi'], [/surgulu gardirop|gardirop.*surgu/, 'gar_surgu'], [/ayna\w* gardirop|gardirop.*ayna/, 'gar_ayna'], [/gardirop.*(rafli)|rafli gardirop/, 'gar_raf'], [/gardirop.*cekmece|cekmece\w* gardirop/, 'gar_cekmece'], [/gardirop|gardrop/, 'gar_aski'],
   [/kitaplik/, 'tv_kitap'], [/vitrin/, 'tv_vitrin'], [/(tv|televizyon) unite/, 'alt_tv'], [/(tv|televizyon) panel/, 'tv_panel'], [/televizyon|\btv\b/, 'tv'], [/sifonyer/, 'gen_sifonyer'], [/komodin/, 'gen_komodin'], [/calisma masa/, 'gen_masa'], [/makyaj/, 'gen_makyaj'],
   [/cift lavabo/, 'ban_cift'], [/banyo.*boy/, 'ban_boy'], [/banyo.*ust/, 'ban_ust'], [/banyo|lavabo dola/, 'alt_banyo'], [/aynali dolap/, 'ust_ayna'],

@@ -1,6 +1,6 @@
 // Ergonomi denetimi: çizimi yaygın mutfak tasarım ölçülerine göre kontrol eder.
 // Sonuçlar öneridir; çizimi engellemez. Eşikler genel kabul gören değerlerdir, atölye tercihine göre değişebilir.
-import { TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene, tezgahUstuMu, masaKesonlari, yatakMi, masaMi, bazaYanlari, YATAK_KOT } from './moduller.js';
+import { TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene, tezgahUstuMu, masaKesonlari, yatakMi, masaMi, bankoMasaMi, metalMasaMi, calismaKotu, bazaYanlari, YATAK_KOT } from './moduller.js';
 import { aksSira, aksAdi, aksSecenek } from './dolapaksesuar.js';
 import { tvMaddeleri } from './tvunite.js';
 import { aksesuarMenteseCakismasi, islemeKurali } from './isleme.js';
@@ -97,6 +97,14 @@ export function mobilyaMaddeleri(p) {
     }
     if (m.tip === 'gen_makyaj' && (m.kot < 720 || m.kot > 780)) uyar(`masa yüksekliği ${m.kot} mm; oturarak kullanmak için 720–780 mm önerilir.`);
     if (m.tip === 'gen_lkose' && m.d - (m.kol || 600) < 600) uyar(`yan kolun masadan sonra kalan boyu ${m.d - (m.kol || 600)} mm; en az 600 mm önerilir.`);
+    if (m.tip === 'duk_banko' && (m.h + KAPAK_K < 850 || m.h + KAPAK_K > 1050)) uyar(`bankonun üstü ${m.h + KAPAK_K} mm; ayakta çalışmak için 850–1050 mm önerilir.`);
+    if (m.tip === 'duk_gondol') { const b = onBosluk({ ...m, rot: ((m.rot || 0) + 2) % 4 }, p); if (m.duvar !== 'ada' || b < E.onGecis) uyar(m.duvar !== 'ada' ? 'orta reyon duvara dayalı; arka rafları kullanılamaz. Odanın ortasına alın ya da raf reyonu seçin.' : `arka yüzünde ${b} mm boşluk var; geçiş için en az ${E.onGecis} mm önerilir.`); if (m.w - T2 > E.rafAcik) uyar(`raf açıklığı ${m.w - T2} mm; ${E.rafAcik} mm'den uzun raf zamanla sarkar.`); }
+    if (bankoMasaMi(m) || metalMasaMi(m)) {
+      const kot = calismaKotu(m), bos = m.w - Math.max(T2, masaKesonlari(m).reduce((t, k) => t + k[1], 0));
+      if (kot < 720 || kot > 780) uyar(`çalışma yüksekliği ${kot} mm; oturarak çalışmak için 720–780 mm önerilir.`);
+      if (m.tip === 'duk_resepsiyon' && (m.h < 1000 || m.h > 1200)) uyar(`müşteri tarafının yüksekliği ${m.h} mm; 1000–1200 mm önerilir.`);
+      if (bankoMasaMi(m) && bos < 600) uyar(`diz boşluğu ${Math.round(bos)} mm; en az 600 mm gerekir.`);
+    }
     if (masaMi(m)) {
       const bos = m.w - Math.max(T2, masaKesonlari(m).reduce((t, k) => t + k[1], 0));
       if (m.h < 720 || m.h > 780) uyar(`masa yüksekliği ${m.h} mm; oturarak çalışmak için 720–780 mm önerilir.`);
@@ -109,7 +117,7 @@ export function mobilyaMaddeleri(p) {
       if (gider.length && !gider.some(o => o.x + o.w / 2 > m.x && o.x + o.w / 2 < m.x + m.w)) uyar('pis su gideri lavabolu dolabın arkasında değil.');
     }
   }
-  if (l.length && !M.some(m => m.tur === 'uyari')) M.push({ tur: 'iyi', mesaj: l.every(m => /^tv_/.test(m.tip)) ? 'TV ünitesinin ölçüleri kullanıma uygun.' : l.some(m => /^gen_/.test(m.tip)) ? 'Oda mobilyasının ölçüleri kullanıma uygun.' : 'Gardırop, vestiyer ve banyo ölçüleri kullanıma uygun.' });
+  if (l.length && !M.some(m => m.tur === 'uyari')) M.push({ tur: 'iyi', mesaj: l.every(m => /^tv_/.test(m.tip)) ? 'TV ünitesinin ölçüleri kullanıma uygun.' : l.some(m => /^duk_/.test(m.tip)) ? 'Dükkan ve ofis mobilyasının ölçüleri kullanıma uygun.' : l.some(m => /^gen_/.test(m.tip)) ? 'Oda mobilyasının ölçüleri kullanıma uygun.' : 'Gardırop, vestiyer ve banyo ölçüleri kullanıma uygun.' });
   return M;
 }
 

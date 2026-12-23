@@ -1,12 +1,12 @@
 // Otomatik mutfak kurulumu: oda ölçüsü ve yerleşim tipinden hazır bir mutfak üretir.
 // Kullanıcı sonucu başlangıç olarak alır, sonra istediği gibi değiştirir.
-import { yeniModul, surguUyarla, UST_HAT, ALT_DERIN } from './moduller.js';
+import { KAPAK_K, yeniModul, surguUyarla, UST_HAT, ALT_DERIN } from './moduller.js';
 import { TV_INC, IZLEME, tvKotu, ustKotu, panelOtur } from './tvunite.js';
 import { yukseklikHizala, hizalamayiUygula } from './yerlesim.js';
 
 export const YERLESIMLER = {
   duz: 'Düz (tek duvar)', l: 'L mutfak', u: 'U mutfak', paralel: 'Paralel (karşılıklı)',
-  gardirop: 'Gardırop', vestiyer: 'Vestiyer', banyo: 'Banyo', tvunite: 'TV ünitesi', calisma: 'Çalışma odası', genc: 'Genç odası', yatakodasi: 'Yatak odası', bos: 'Boş oda',
+  gardirop: 'Gardırop', vestiyer: 'Vestiyer', banyo: 'Banyo', tvunite: 'TV ünitesi', calisma: 'Çalışma odası', genc: 'Genç odası', yatakodasi: 'Yatak odası', dukkan: 'Dükkan ve ofis', bos: 'Boş oda',
 };
 // Mutfak dışındaki yerleşimlerin düzen seçenekleri (ilki varsayılan)
 export const DUZENLER = {
@@ -16,6 +16,7 @@ export const DUZENLER = {
   calisma: { masa: 'Masa, kitaplık ve yazıcı dolabı', duvar: 'Boydan masa, iki yanda kitaplık' },
   genc: { tek: 'Yatak, masa ve gardırop', iki: 'İki yataklı (kardeş odası)' },
   yatakodasi: { sifonyer: 'Baza, komodinler, aynalı şifonyer ve gardırop', makyaj: 'Baza, komodinler, makyaj masası ve gardırop' },
+  dukkan: { magaza: 'Mağaza: raf reyonları, orta reyon ve banko', giyim: 'Giyim mağazası: askılı reyonlar, teşhir ve banko', resepsiyon: 'Resepsiyon bankosu ve dosya dolapları', ofis: 'Yönetici odası: masa ve dosya dolapları', toplanti: 'Toplantı odası' },
   tvunite: { asma: 'Asma dolap ve çıtalı panel', yerde: 'Yere oturan dolap ve raflar', duvar: 'Duvar ünitesi (boy dolaplar ve üst dolap)', somine: 'Şömineli, düz panelli' },
 };
 const MUTFAK = new Set(['duz', 'l', 'u', 'paralel']);
@@ -284,6 +285,38 @@ export function mutfakOlustur(sec, p) {
       if (arkada) e('gar_cekmece', 'arka', W - gar, { w: gar, h });
       else if (W >= 2300 && D >= 2300) e('gar_cekmece', 'sag', 1400, { w: Math.min(1200, D - 1400), h });
       else notlar.push('Gardırop için yer kalmadı.');
+      break;
+    }
+    case 'dukkan': { // reyon ve dolaplar arka duvarda; banko ve masalar odanın ortasında, çalışan tarafında oturma ya da durma payı bırakılır
+      const H = p.oda.h - 50, magaza = sec.duzen === 'magaza' || sec.duzen === 'giyim', orta = w => Math.round((W - w) / 2), yok = s => notlar.push(s);
+      const sira = (tip, duvar, x, L, h) => { const n = Math.max(1, Math.ceil(L / 1000)), g = Math.floor(L / n / 10) * 10; for (let i = 0; i < n; i++) e(tip(i, n), duvar, x + i * g, { w: g, h }); return n * g; };
+      if (magaza) {
+        const giyim = sec.duzen === 'giyim', h = Math.min(2200, H), dr = giyim ? 550 : 400, reyon = giyim ? (i, n) => n > 1 && i === n - 1 ? 'duk_teshir' : 'duk_giyim' : () => 'duk_raf', yan = W >= 3600 && D >= 3000;
+        sira(reyon, 'arka', yan ? dr + 50 : 0, W - (yan ? dr + 50 : 0), h); // köşe boş kalır: iki sıranın da önü açıktır
+        if (yan) sira(giyim ? () => 'duk_giyim' : reyon, 'sol', dr + 50, Math.floor(Math.min(D - dr - 50 - 900, 4000) / 10) * 10, h);
+        const sol = yan ? dr + 900 : 900, bw = Math.min(1500, W - 900), bankoZ = D - 900 - 500;
+        if (W >= 2000 && bankoZ >= dr + 900) e('duk_banko', 'ada', W - bw, { z: bankoZ, w: bw, rot: 0 }); else { yok('Banko için yer kalmadı (en az 2000 mm genişlik ve ' + (dr + 2300) + ' mm derinlik gerekir).'); break; }
+        const n = Math.min(3, Math.floor((W - sol - 900) / 1000)), bos = bankoZ - KAPAK_K - dr;
+        if (n > 0 && bos >= 700 + 1840) for (let i = 0; i < n; i++) e('duk_gondol', 'ada', sol + (W - sol - 900 - n * 1000) / 2 + i * 1000, { z: Math.round(dr + (bos - 700) / 2), rot: 0 });
+        else if (!giyim) yok('Orta reyon için yer kalmadı; iki yanında 900 mm geçiş gerekir.');
+        break;
+      }
+      const dolapta = W >= 1000 ? Math.min(3200, Math.floor(W / 800) * 800) : 0, h = Math.min(1800, H);
+      if (dolapta) for (let i = 0; i < dolapta / 800; i++) e('duk_dosya', 'arka', orta(dolapta) + i * 800, { h, mentese: i % 2 ? 'sag' : 'sol' }); else e('duk_dosya', 'arka', 0, { w: Math.min(800, W), h });
+      if (sec.duzen === 'toplanti') {
+        const uz = D - 400 - 900 - 700, en = Math.min(1000, W - 1500), boy = Math.min(2400, uz);
+        if (en < 700 || boy < 1200) { yok('Toplantı masası için yer kalmadı (en az 2200 × 3200 mm gerekir).'); break; }
+        const x = orta(en), z0 = 400 + 900; // masanın boyu odanın derinliği boyunca
+        e('duk_toplanti', 'ada', x, { z: z0, w: boy, d: en, rot: 1 });
+        const s = Math.max(1, Math.floor(boy / 700));
+        for (let i = 0; i < s; i++) for (const yan of [0, 1]) e('sandalye', 'ada', yan ? x + en + 60 : x - 540, { z: Math.round(z0 + boy * (i + 0.5) / s - 225), rot: yan ? 3 : 1 });
+        break;
+      }
+      const res = sec.duzen !== 'ofis', d = res ? 750 : 800, z = 400 + 1000, w = Math.min(1800, W - 700);
+      if (w < 1200 || D < z + d + 700) { yok(`${res ? 'Resepsiyon bankosu' : 'Yönetici masası'} için yer kalmadı (en az 1900 × ${z + d + 700} mm gerekir).`); break; }
+      const m = e(res ? 'duk_resepsiyon' : 'duk_yonetici', 'ada', orta(w), { z, w, rot: 2, ...(res || w < 1550 ? { keson: 'sag' } : {}) }), tek = m.keson !== 'iki';
+      e('sandalye', 'ada', orta(450) + (tek ? 200 : 0), { z: z - 560, rot: 0 });
+      if (!res && D >= z + d + 1300) for (const x of [orta(450) - 350, orta(450) + 350]) e('sandalye', 'ada', x, { z: z + d + 150, rot: 2 });
       break;
     }
     case 'yatakodasi': { // baza arka duvarda, iki yanında komodin; gardırop karşıda ya da yan duvarda, şifonyer ya da makyaj masası boş kalan duvarda

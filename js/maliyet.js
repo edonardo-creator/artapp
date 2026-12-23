@@ -1,7 +1,7 @@
 // Hırdavat listesi, maliyet hesabı ve müşteri teklifi.
 // Miktarlar çizimden gelir: levha sayısı kesim planından, kenar bandı ve tezgah kesim listesinden, donanım modüllerin parçalarından.
 // Birim fiyatları kullanıcı girer (fiyat listesi bütün projelerde ortaktır); işçilik, kâr ve KDV projeye yazılır.
-import { kavisOlcu, TANIM, parcalar, projeAyarla, donanimAdi, AGACLI, ozelYerlesim, IC_DONANIM, IC_CIHAZ, LAVABOLAR, SURGULER, surguluMu, donKat, MOBILYA, panelBolumleri, tezgahUstuMu, CAM_RAF_K, yatakMi, masaMi, bazaYanlari, masaKesonlari } from './moduller.js';
+import { kavisOlcu, TANIM, parcalar, projeAyarla, donanimAdi, AGACLI, ozelYerlesim, IC_DONANIM, IC_CIHAZ, LAVABOLAR, SURGULER, surguluMu, donKat, MOBILYA, panelBolumleri, tezgahUstuMu, CAM_RAF_K, yatakMi, masaMi, bankoMasaMi, metalMasaMi, bazaYanlari, masaKesonlari } from './moduller.js';
 import { kulpAdi } from './kulplar.js';
 import { modulAksesuarlari, aksAdi } from './dolapaksesuar.js';
 import { golaAyari, golaRengi, kendinBoyu, KENDIN_TURLERI } from './kulpsuz.js';
@@ -94,6 +94,10 @@ export function hirdavatListesi(p) {
     if (o.tip === 'tv_panel') ekle('aski|panel', 'Panel askı takımı (geçmeli)', 'takım', 2 * panelBolumleri(o).parca.length);
     if (o.tip === 'tv_raf') ekle('aski|raf', 'Gizli raf taşıyıcısı', 'adet', Math.max(2, 1 + Math.ceil(o.w / 600)));
     if (masaMi(o) || o.tip === 'gen_makyaj') ekle('pabuc', 'Plastik ayak pabucu', 'adet', 4 + 2 * masaKesonlari(o).length + (o.tip === 'gen_lkose' ? 2 : 0));
+    if (bankoMasaMi(o)) ekle('pabuc', 'Plastik ayak pabucu', 'adet', 4 + 2 * masaKesonlari(o).length);
+    if (ps.some(q => q.ad === 'Müşteri paneli')) ekle('kosebent|panel', 'Köşebent (müşteri panelini bağlamak için)', 'adet', 4 + 2 * Math.ceil(o.w / 600));
+    if (metalMasaMi(o)) { ekle(`iskelet|${o.w}x${o.d}`, `Metal masa iskeleti (${o.w} × ${o.d} mm masa için)`, 'takım', 1); if (o.perde) ekle('kosebent|perde', 'Köşebent (masa perdesi için)', 'adet', 4); }
+    if (o.tip === 'duk_gondol') ekle('pabuc', 'Plastik ayak pabucu', 'adet', 4);
     if (o.tip === 'gen_lkose') { ekle('masaayak', 'Metal masa ayağı', 'adet', 1); ekle('tezgahbirles', 'Tezgah birleştirme cıvatası', 'adet', 2); }
     if (ps.some(q => q.ad === 'Ayna levhası')) ekle('kosebent', 'Köşebent (aynayı duvara bağlamak için)', 'adet', 2);
     if (o.tip === 'gen_ranza') {

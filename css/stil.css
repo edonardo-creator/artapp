@@ -613,6 +613,7 @@ dialog .form { margin-top: 4px; }
 .y-tv { border-top: 7px solid var(--soluk); background: linear-gradient(var(--yazi), var(--yazi)) center 4px / 18px 9px no-repeat; }
 .y-calisma { border-top: 7px solid var(--soluk); background: linear-gradient(var(--soluk), var(--soluk)) center 9px / 9px 8px no-repeat; }
 .y-yatak { background: linear-gradient(var(--soluk), var(--soluk)) center 0 / 14px 17px no-repeat, linear-gradient(var(--soluk), var(--soluk)) 1px 0 / 5px 5px no-repeat, linear-gradient(var(--soluk), var(--soluk)) calc(100% - 1px) 0 / 5px 5px no-repeat; }
+.y-dukkan { border-top: 5px solid var(--soluk); background: linear-gradient(var(--soluk), var(--soluk)) center 5px / 16px 4px no-repeat, linear-gradient(var(--soluk), var(--soluk)) right bottom / 14px 4px no-repeat; }
 .y-genc { background: linear-gradient(var(--soluk), var(--soluk)) 2px 0 / 10px 19px no-repeat, linear-gradient(var(--soluk), var(--soluk)) right top / 14px 6px no-repeat; }
 .y-vestiyer { background: linear-gradient(var(--soluk), var(--soluk)) left / 10px 100% no-repeat, radial-gradient(circle, var(--soluk) 1.6px, transparent 2px) 14px 4px / 6px 6px repeat-x, linear-gradient(var(--soluk), var(--soluk)) right bottom / 18px 5px no-repeat; }
 .y-banyo { background: linear-gradient(var(--soluk), var(--soluk)) center 3px / 16px 8px no-repeat; }

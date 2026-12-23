@@ -1,5 +1,6 @@
 // İş takibi: her projenin iş durumu, önemli tarihleri ve ödemeleri (projenin içinde `is` alanında saklanır,
 // proje ile birlikte ortak depoya ve öteki cihazlara gider). Bu dosya 3B kütüphaneye ve ekrana bağlı değildir.
+import { kesilenTemiz } from './takim.js';
 import { cevapListesi } from './cevap.js';
 
 // Sıra önemlidir: iş bu adımlarla ilerler. 'iptal' sıranın dışındadır.
@@ -134,6 +135,7 @@ export function isBilgisi(p) {
     // yeniden kesilecek parçalar (yeniden.js): parçanın kendisi, nedeni ve kesildiği gün
     yeniden: (Array.isArray(i.yeniden) ? i.yeniden : []).slice(-200).filter(k => k && typeof k.id === 'string' && Number(k.boy) > 0 && Number(k.en) > 0).map(k => ({ id: k.id.slice(0, 24), no: Math.round(Number(k.no) || 0), malzeme: String(k.malzeme || ''), tur: String(k.tur || ''), renk: String(k.renk || ''), kalinlik: Number(k.kalinlik) || 0, ad: String(k.ad || '').slice(0, 80), boy: Number(k.boy), en: Number(k.en), modulNo: Math.round(Number(k.modulNo) || 0), modul: String(k.modul || '').slice(0, 80), oda: String(k.oda || '').slice(0, 40), neden: String(k.neden || '').slice(0, 12), tarih: gun(k.tarih), bitti: gun(k.bitti) })),
     // üretim takibi: etiket no → geçtiği aşamalar (bit: 1 kesildi, 2 bantlandı, 4 delindi, 8 paketlendi)
+    ...(g => Object.keys(g).length ? { kesilen: g } : {})(kesilenTemiz(i.kesilen)), // makinede kesildi denen programlar (takim.js)
     ...(g => Object.keys(g).length ? { gunluk: g } : {})(gunlukTemiz(i.gunluk)), // gün gün işaretlenen parça sayısı (atölye panosu)
     uretim: Object.fromEntries(Object.entries(i.uretim && typeof i.uretim === 'object' ? i.uretim : {})
       .filter(([k, v]) => /^\d{1,5}$/.test(k) && Number.isInteger(v) && v > 0 && v < 16).slice(0, 5000)),

@@ -2,7 +2,7 @@
 // etiket ve CNC makine dosyası yalnızca bu parçalar için çıkar. Parçanın kimliği etiketin numarası değil kendisidir (ölçü, malzeme, dolap):
 // çizim sonradan değişse de doğru parça bulunur, bulunamazsa söylenir.
 import { projeAyarla } from './moduller.js';
-import { planAyari, yerlestir, levhaSvg, levhaAnahtari, parcaYonu, programAdi } from './kesimplan.js';
+import { planAyari, yerlestir, levhaSvg, levhaAnahtari, parcaYonu, programAdi, CNC_PAY } from './kesimplan.js';
 import { parcaEtiketleri, etiketSvg } from './etiket.js';
 import { cncParcalari } from './islemefoy.js';
 import { islemOzeti } from './isleme.js';
@@ -36,7 +36,7 @@ export function yenidenCoz(p, kalemler, etiketler = parcaEtiketleri(p).etiketler
 // Yeniden kesilecek parçaların planı. stok: artık stoğu; başka işe ayrılmış artık kullanılmaz.
 // Önce hepsini alan en küçük artık, yoksa artıklar büyükten küçüğe, kalan yeni levhaya.
 export function yenidenPlani(p, cozulen, stok = []) {
-  const a0 = planAyari(p), ayar = { ...a0, testere: Math.max(a0.testere, MAKINE.freze.cap), kenar: Math.max(a0.kenar, MAKINE.kenar) }, m = new Map();
+  const a0 = planAyari(p), ayar = { ...a0, testere: Math.max(a0.testere, CNC_PAY.freze), kenar: Math.max(a0.kenar, MAKINE.kenar) }, m = new Map();
   for (const x of cozulen) { const s = x.etiket; if (!s) continue; const k = levhaAnahtari(s); (m.get(k) || m.set(k, []).get(k)).push(s); }
   let sira = 0;
   const gruplar = [...m.entries()].map(([k, l]) => {

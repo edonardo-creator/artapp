@@ -1,6 +1,7 @@
 // Tedarikçi siparişi: projenin malzemeleri (levha, kenar bandı, tezgah, cam, hırdavat, aksesuar, boya)
 // tedarikçilere göre ayrılır; her tedarikçi için yazdırılacak ya da mesajla gönderilecek sipariş formu çıkar.
 // Tedarikçi listesi ve hangi kalemin kime gideceği bütün projelerde ortaktır (ayar: { liste, grup, kalem }).
+import { takimAyari, sayacAyari } from './takim.js';
 import { maliyet, projeHirdavati } from './maliyet.js';
 import { kesimListesi, modulNumaralari } from './kesim.js';
 import { kesimPlani, planAyari } from './kesimplan.js';
@@ -22,6 +23,7 @@ const sayi = (n, b = 2) => (Number(n) || 0).toLocaleString('tr-TR', { maximumFra
 const renkYazi = r => (r ? renkAdi(r) || 'renk kodu ' + String(r) : '');
 
 // Ortak ayarın temizlenmiş kopyası
+const TAKIM_BOS = JSON.stringify(takimAyari());
 export function tedarikAyari(a) {
   const liste = (Array.isArray(a?.liste) ? a.liste : []).filter(t => t && t.id).slice(0, 40)
     .map(t => ({ id: String(t.id).slice(0, 24), ad: String(t.ad || '').slice(0, 60), tel: String(t.tel || '').slice(0, 30), not: String(t.not || '').slice(0, 120) }));
@@ -50,7 +52,8 @@ export function tedarikAyari(a) {
   const kat = v => Math.min(300, Math.max(30, Math.round(Number(v) || 100)));
   const kapakModel = (Array.isArray(a?.kapakModel) ? a.kapakModel : []).filter(m => m?.kod).slice(0, 60).map(ozelTamamla); // kapak atölyesinde kaydedilen modeller
   const recete = receteAyari(a?.recete), etiketBoy = /^\d{2,3}x\d{2,3}$/.test(a?.etiketBoy) ? a.etiketBoy : '';
-  return { ...(kapakModel.length ? { kapakModel } : null), ...(Object.keys(recete).length ? { recete } : null), ...(etiketBoy ? { etiketBoy } : null), liste, grup: sec(a?.grup), kalem: sec(a?.kalem), disKapak, stok, stokKullan: a?.stokKullan !== false, mesaj, garanti, ustalar, sozlesme, esle, ekipler, sure: { uretim: kat(a?.sure?.uretim), montaj: kat(a?.sure?.montaj) } };
+  const takim = takimAyari(a?.takim), sayac = sayacAyari(a?.sayac); // takım tablosu, takım ömrü ve bakım (takim.js)
+  return { ...(JSON.stringify(takim) !== TAKIM_BOS ? { takim } : null), ...(sayac.dk || sayac.bakim.length || Object.keys(sayac.takim).length ? { sayac } : null), ...(kapakModel.length ? { kapakModel } : null), ...(Object.keys(recete).length ? { recete } : null), ...(etiketBoy ? { etiketBoy } : null), liste, grup: sec(a?.grup), kalem: sec(a?.kalem), disKapak, stok, stokKullan: a?.stokKullan !== false, mesaj, garanti, ustalar, sozlesme, esle, ekipler, sure: { uretim: kat(a?.sure?.uretim), montaj: kat(a?.sure?.montaj) } };
 }
 
 // Birkaç işin tek siparişi: aynı malzeme (renk ve ölçüsüyle) toplanır, stok toplamdan bir kez düşülür. Hırdavatı daha önce

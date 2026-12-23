@@ -2,7 +2,7 @@
 import { UST_BICIM, DOLGU, HAZIR_KAPAK, ozelTamamla, ozelSvg, kapakDeseni, kapakUyarilari } from './ozelkapak.js';
 import { kapakListesi, kapakParcasi, KULP_ARA } from './kapaklistesi.js';
 import { KAPAK_MODELLERI, kapakStili } from './kapaklar.js';
-import { levhaProgrami } from './makinekodu.js';
+import { levhaProgrami, matkapCaplari } from './makinekodu.js';
 import { programDenetle } from './programoku.js';
 import { islemeKurali } from './isleme.js';
 import { kesimListesi } from './kesim.js';
@@ -17,7 +17,7 @@ const sec = (ozn, l, d) => `<select ${ozn}>${l.map(([k, a]) => `<option value="$
 export function ornekProgram(M, olcu, p) {
   const R = { ...islemeKurali(p), cncMentese: 0 }, P = kapakParcasi({ ...olcu, men: 'sol', kulp: 128, kulpYer: 'ust' }, M.kod, R, M.kalinlik || 18), c = [{ x: 20, y: 20, w: P.boy, h: P.en, P, no: 1 }];
   const g = levhaProgrami({ lx: Math.ceil(P.boy + 40), ly: Math.ceil(P.en + 40), lz: P.kalinlik, parcalar: c }, { mentese: false });
-  return { ...g, P, denetim: programDenetle(g.metin, c, g.atlanan) };
+  return { ...g, P, denetim: programDenetle(g.metin, c, g.atlanan, matkapCaplari()) };
 }
 
 export function kapakAtolyeSayfa(p, M, { olcu, kitaplik = [], kayitli = false, degisti = false, program = null, secili = false } = {}) {

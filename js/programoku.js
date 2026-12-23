@@ -11,7 +11,7 @@ const yz = n => String(Math.round(n * 10) / 10).replace('.', ',');
 //          etiket, sure (sn, yaklaşık), hata: [] } — der: levhanın üst yüzünden aşağı (mm); eksi değer yüzeyin üstüdür
 export function programOku(metin) {
   const hata = [], levha = {}, takim = {}, delikler = [], yollar = [], sat = String(metin).split('\n');
-  let bolum = '', freze = null, yol = null, x = 0, y = 0, z = 0, hiz = 0, sira = 0, sonN = 0, etiket = 0, bitti = false, sure = 0, acikZincir = null;
+  let bolum = '', freze = null, frezeAd = '', yol = null, x = 0, y = 0, z = 0, hiz = 0, sira = 0, sonN = 0, etiket = 0, bitti = false, sure = 0, acikZincir = null;
   const kotu = (i, neden) => { if (hata.length < 30) hata.push(`${i + 1}. satır: ${neden}`); };
   if (/[^\x00-\x7f]/.test(metin)) hata.push('Dosyada makinenin okuyamayacağı harf var');
   if (!/%\s*$/.test(metin)) hata.push('Dosyanın bitiş işareti yok');
@@ -42,13 +42,13 @@ export function programOku(metin) {
       ilk.forEach((a, j) => delikler.push({ x: +m[1] + g[0] * j, y: +m[2] + g[1] * j, der: +m[3], cap: takim[a], sira }));
       sure += 2.5; return;
     }
-    if ((m = /^PAN=1 ST1="([^"]+)" L=PATC$/.exec(k))) { freze = takim[m[1]]; if (!freze) kotu(i, `freze ${m[1]} takım listesinde yok`); sure += 8; return; }
+    if ((m = /^PAN=1 ST1="([^"]+)" L=PATC$/.exec(k))) { freze = takim[m[1]]; frezeAd = m[1]; if (!freze) kotu(i, `freze ${m[1]} takım listesinde yok`); sure += 8; return; }
     if ((m = /^TP=1 X(-?[\d.]+) Y(-?[\d.]+) QVR=(\d+) G40 PRF=(-?[\d.]+) QVD=[\d.]+ QVF=[\d.]+ L=PON PLOO=\d+$/.exec(k))) {
       if (yol) kotu(i, 'önceki freze yolu kapanmadan yenisi başlıyor');
       if (!freze) kotu(i, 'freze takılmadan yol başlıyor');
       if (acikZincir) { kotu(i, 'son delik kapatılmamış'); acikZincir = null; }
       if (+m[4] >= 0) kotu(i, 'freze yüzeyin üstünden başlamıyor');
-      x = +m[1]; y = +m[2]; z = +m[4]; hiz = 0; sure += 2; yol = { cap: freze || 0, sira: ++sira, nokta: [[x, y, z]] }; return;
+      x = +m[1]; y = +m[2]; z = +m[4]; hiz = 0; sure += 2; yol = { ad: frezeAd, cap: freze || 0, sira: ++sira, nokta: [[x, y, z]] }; return;
     }
     if ((m = /^G1(?: X(-?[\d.]+))?(?: Y(-?[\d.]+))?(?: ZI(-?[\d.]+))? F([\d.]+)$/.exec(k))) {
       if (!yol) return kotu(i, 'açılmamış yolda kesim var');
@@ -83,8 +83,8 @@ const icinde = (v, x, y) => { let ic = false; for (let i = 0, j = v.length - 1; 
 
 // Programı çizimle karşılaştırır. parcalar: [{ x, y, w, h, don, P }] (levhadaki yer ve işlemeli parça).
 // Dönen: { oku, hata: [yazı], uyari: [yazı], delik, kontur, sure }
-export function programDenetle(metin, parcalar, atlanan = []) {
-  const oku = programOku(metin), hata = [...oku.hata], uyari = [], { lx = 0, ly = 0, lz = 0 } = oku.levha;
+export function programDenetle(metin, parcalar, atlanan = [], matkap = [3, 5]) {
+  const oku = programOku(metin), hata = [...oku.hata], uyari = [], { lx = 0, ly = 0, lz = 0 } = oku.levha, F = Object.entries(oku.takim).reduce((e, [a, c]) => /^\d+$/.test(a) ? e : Math.max(e, c), 0) || 6;
   const adi = c => `${c.no ? c.no + ' no ' : ''}${c.P.ad} ${c.P.boy} × ${c.P.en}`, ekle = s => { if (hata.length < 40 && !hata.includes(s)) hata.push(s); };
   const ic = parcalar.map(c => c.don ? (X, Y) => [Y - c.y, c.x + c.w - X] : (X, Y) => [X - c.x, Y - c.y]); // levha → parçanın yüzü
   // Parçada kalması gereken malzeme: dış hattın içi, işlenen yerler dışında
@@ -95,7 +95,7 @@ export function programDenetle(metin, parcalar, atlanan = []) {
       if (P.dis ? !icinde(P.dis, x, y) : x < 0 || y < 0 || x > P.boy || y > P.en) return false;
       if (kes.some(k => x > k.x0 - 0.01 && x < k.x1 + 0.01 && y > k.y0 - 0.01 && y < k.y1 + 0.01)) return false; // tam kenardaki nokta da kertmenindir
       // kanal frezeden darsa freze çapında açılır; kör uçta frezenin ortası kanalın ucundadır (makinenin örnek dosyalarındaki gibi), yarıçap kadar taşar
-      if (kn.some(k => { const g = Math.max(0, (6 - Math.min(k.x1 - k.x0, k.y1 - k.y0)) / 2) + 0.05, yat = k.x1 - k.x0 >= k.y1 - k.y0, gx = yat ? 3.05 : g, gy = yat ? g : 3.05; return x > k.x0 - gx && x < k.x1 + gx && y > k.y0 - gy && y < k.y1 + gy; })) return false;
+      if (kn.some(k => { const g = Math.max(0, (F - Math.min(k.x1 - k.x0, k.y1 - k.y0)) / 2) + 0.05, yat = k.x1 - k.x0 >= k.y1 - k.y0, gx = yat ? F / 2 + 0.05 : g, gy = yat ? g : F / 2 + 0.05; return x > k.x0 - gx && x < k.x1 + gx && y > k.y0 - gy && y < k.y1 + gy; })) return false;
       if (dl.some(d => Math.hypot(x - d.x, y - d.y) < d.cap / 2 + 0.05)) return false;
       if (cp.some(k => z <= Math.min(k.der, lz - 1) + 0.1 && icinde(k.hat, x, y))) return false;
       return !bs.some(b => icinde(b.hat, x, y));
@@ -114,7 +114,8 @@ export function programDenetle(metin, parcalar, atlanan = []) {
   parcalar.forEach((c, i) => {
     const kes = c.P.islem.filter(k => k.t === 'kertme');
     for (const o of c.P.islem) {
-      if (o.t !== 'delik' || ![3, 5].some(q => Math.abs(q - o.cap) < 0.05)) continue;
+      if (o.t !== 'delik' || !matkap.some(q => Math.abs(q - o.cap) < 0.05)) continue;
+      if (o.cap > 5.05 && atlanan.some(a => a.parca === i && a.ad.startsWith(`Ø${String(o.cap).replace('.', ',')} `))) continue; // bilerek açılmayan (elde açılan menteşe yuvası)
       if (o.x < -0.5 || o.y < -0.5 || o.x > c.P.boy + 0.5 || o.y > c.P.en + 0.5 || (c.P.dis && !icinde(c.P.dis, o.x, o.y)) || kes.some(k => o.x > k.x0 && o.x < k.x1 && o.y > k.y0 && o.y < k.y1)) continue;
       beklenen++;
       const d = oku.delikler.filter(q => q.pi === i && Math.abs(q.cap - o.cap) < 0.06).find(q => { const [x, y] = ic[i](q.x, q.y); return Math.hypot(o.x - x, o.y - y) < PAY; }), der = !o.der || o.der >= lz ? lz : o.der;
