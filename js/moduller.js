@@ -1923,6 +1923,8 @@ export function parcalar(m, kayit = null) {
     i += yeni.length - 1;
   }
   if (Array.isArray(kayit)) kayit.push(...kulpKayit.values());
+  // Camlı ve açık üst dolapta raf ışığı: her levha rafın ve üst tablanın altında, önde şerit (cam rafta ışık aşağı geçer, yalnız üstte)
+  if (m.icLed && (m.tip === 'ust_cam' || m.tip === 'ust_acik')) for (const q of P.filter(o => ['Raf', 'Üst tabla'].includes(o.ad) && o.mat === 'govde' && o.sx > 60)) k('Raf ışığı', T + 6, q.y - 7, d - 45, w - 2 * T - 12, 7, 12, 'isik', 'cihaz');
   return P;
 
   // Boy dolabın dikey gola profili. 'sol' | 'sag': 30 mm'lik profil bu dolabın o yanında, iki dolabın arasında durur ve dolabın eninden alınır;
@@ -2502,13 +2504,14 @@ export function alanlar(m) {
     case 'dolgu': a.kulp = false; a.govdeRenk = false; break;
     case 'ust_mikro': a.kapak = true; a.mikroStil = true; a.mentese = m.kapak === 1; break;
     case 'boy_ankastre': a.mentese = true; break;
-    case 'ust_acik': a.raf = true; a.kulp = false; a.kapakRenk = false; break;
+    case 'ust_acik': a.icLed = true; a.raf = true; a.kulp = false; a.kapakRenk = false; break;
     case 'davlumbaz': a.davTip = true; if (m.davTip !== 'gomme') { a.kulp = false; a.kapakRenk = false; a.govdeRenk = false; } break;
     case 'buzdolabi': a.buzTip = true; a.cihazRenk = true; a.kulp = false; a.kapakRenk = false; a.govdeRenk = false; break;
     case 'davlumbaz_ada': a.kulp = false; a.kapakRenk = false; a.govdeRenk = false; break;
   }
   if (AGACLI.has(m.tip)) { const don = new Set(ozelYerlesim(m).hucreler.map(o => o.don)); if (don.has('firin')) a.firinStil = true; if (don.has('mikro') || don.has('kahve')) a.mikroStil = true; if (don.has('makine')) a.cihazRenk = true; }
   if (AGACLI.has(m.tip)) { a.ozel = true; a.mentese = !surguluMu(m); a.lavabo = TANIM[m.tip].sinif === 'alt' && !['Özel modül', 'TV ünitesi', 'Çalışma ve yatak odası'].includes(TANIM[m.tip].grup); a.ustu = /^(tv|gen)_/.test(m.tip) && TANIM[m.tip].sinif === 'alt'; a.icLed = TANIM[m.tip].grup !== 'Banyo'; }
+  if (m.tip === 'ust_cam') a.icLed = true;
   a.camRaf = m.tip === 'ust_cam' || m.tip === 'ust_acik' || (AGACLI.has(m.tip) && ozelYerlesim(m).hucreler.some(o => o.raf)); // raf levha ya da cam
   if (KALKAR_OLUR.has(m.tip)) { a.kalkar = true; if (m.kalkar) a.mentese = false; }
   return a;

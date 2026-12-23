@@ -40,7 +40,7 @@ export function montajKartSayfa(p, firma = {}) {
     <div class="mk-musteri"><b>${kac(b.musteri || p.ad || 'Adsız iş')}</b>${b.adres ? `<span>${kac(b.adres)}</span>` : '<span class="soluk">Adres yazılmamış (Oda › Müşteri).</span>'}
       <div class="mk-dugmeler yazdirma">${tel ? `<a class="dugme" href="tel:+${tel}">Ara</a><a class="dugme" href="https://wa.me/${tel}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${b.adres ? `<a class="dugme" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(b.adres)}" target="_blank" rel="noopener">Haritada aç</a>` : ''}</div>
       ${b.tel ? `<span>Telefon: ${kac(b.tel)}</span>` : ''}</div>
-    <div class="mk-dugmeler yazdirma"><button type="button" data-mk-ac="3b">3B’de bak</button><button type="button" data-mk-ac="teknik">Teknik çizim</button><button type="button" data-mk-ac="montaj">Montaj şablonu</button></div>
+    <div class="mk-dugmeler yazdirma"><button type="button" data-mk-ac="3b">3B’de bak</button><button type="button" data-mk-ac="teknik">Teknik çizim</button><button type="button" data-mk-ac="montaj">Montaj şablonu</button><button type="button" data-mk-ac="yeniden">Yeniden kesilecek parça</button></div>
     ${is.not ? `<p class="mk-not"><b>İş notu:</b> ${kac(is.not)}</p>` : ''}
     <div class="mk-ilerleme" role="img" aria-label="Montaj yüzde ${yuzde(oran)}"><i style="width:${yuzde(oran)}%"></i></div>
     <p class="mk-ozet">${I.takilan} / ${I.modul} dolap takıldı · ${I.kontrol} / ${I.kontrolToplam} kontrol</p>`;

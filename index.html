@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '22.12.2026 21:39';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '23.12.2026 09:50';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
@@ -42,7 +42,8 @@
     <symbol id="i-klasor" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></symbol>
     <symbol id="i-cizim" viewBox="0 0 16 16"><path d="M3 2.5h7l3 3V13a.5.5 0 0 1-.5.5h-9A.5.5 0 0 1 3 13z"/><path d="M10 2.5v3h3M5.5 8.5h5M5.5 11h3"/></symbol>
     <symbol id="i-sunum" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="8" rx="1"/><path d="M8 11v2.5M5.5 13.5h5"/></symbol>
-    <symbol id="i-kamera" viewBox="0 0 16 16"><path d="M2 5.5a1 1 0 0 1 1-1h1.8l1-1.5h4.4l1 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/><circle cx="8" cy="8.5" r="2.4"/></symbol>
+    <symbol id="i-ses" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/></symbol>
+<symbol id="i-kamera" viewBox="0 0 16 16"><path d="M2 5.5a1 1 0 0 1 1-1h1.8l1-1.5h4.4l1 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/><circle cx="8" cy="8.5" r="2.4"/></symbol>
     <symbol id="i-nokta" viewBox="0 0 16 16"><circle cx="3.5" cy="8" r=".6"/><circle cx="8" cy="8" r=".6"/><circle cx="12.5" cy="8" r=".6"/></symbol>
     <symbol id="i-oynat" viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z"/></symbol>
     <symbol id="i-aktar" viewBox="0 0 16 16"><path d="M8 2.5v7M5 6.5l3 3 3-3M3 11v1.5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V11"/></symbol>
@@ -82,6 +83,7 @@
       <button data-vt="aksesuar" class="vt-genis" aria-pressed="false" title="Kapaklar gizlenir; askı asansörü, pantolonluk, sepet ve çekmeceler sırayla açılıp kapanır"><svg class="ik" aria-hidden="true"><use href="#i-ayar"/></svg><span>Aksesuarları göster</span></button>
       <button data-vt="aksam" class="vt-genis" aria-pressed="false" title="Gün ışığı kısılır, lambalar yanar"><svg class="ik" aria-hidden="true"><use href="#i-ay"/></svg><span>Akşam</span></button>
       <button data-vt="foto" class="vt-genis" aria-pressed="false" title="Ekrandaki bakış fotoğraf gibi çizilir; kamerayı oynatınca yeniden çekilir"><svg class="ik" aria-hidden="true"><use href="#i-kamera"/></svg><span>Fotoğraf</span></button>
+      <button data-vt="ar" class="vt-genis vtAr" title="Dolapları odanızda gerçek boyunda gösterir"><svg class="ik" aria-hidden="true"><use href="#i-kamera"/></svg><span>Odada gör</span></button>
       <button data-vt="cik" class="ana" title="Çizime döner (Esc)">Gösterimden çık</button>
     </div>
     <!-- Masaüstü düzeni: çizim alanının yerleşimi (masaustu.js) -->
@@ -100,12 +102,19 @@
       <button id="paletAc" title="Komut, modül ya da oda arayın (Ctrl+K)" aria-label="Ara ya da komut çalıştır"><svg class="ik" aria-hidden="true"><use href="#i-ara"/></svg><span>Ara ya da komut çalıştır</span><kbd>Ctrl K</kbd></button>
       <span class="ayrac"></span>
       <button id="yeni" title="Oda ölçüsünden hazır mutfak ya da yeni oda"><svg class="ik" aria-hidden="true"><use href="#i-arti"/></svg><span>Yeni</span></button>
+      <button id="sesAc" hidden style="display: none" title="Konuşarak dolap ekleyin, ölçü verin, ekran açın"><svg class="ik" aria-hidden="true"><use href="#i-ses"/></svg>Sesle komut</button>
+      <button id="arAcDugme" hidden style="display: none" title="Telefonun kamerasında dolapları odanın içinde gerçek boyunda gösterir"><svg class="ik" aria-hidden="true"><use href="#i-kamera"/></svg>Odada gerçek boy (telefon)</button>
       <button id="odasindaAc" hidden style="display: none" title="Çizilen dolapları müşterinin kendi mutfağının fotoğrafında gösterin"><svg class="ik" aria-hidden="true"><use href="#i-kamera"/></svg>Müşterinin odasında göster</button>
       <button id="planUstuAc" hidden style="display: none" title="Mimarın planının ya da krokinin fotoğrafı üstünden odayı çizin"><svg class="ik" aria-hidden="true"><use href="#i-cizim"/></svg>Planın üstünden çiz</button>
       <button id="merdivenAc" hidden style="display: none" title="Eğimin iki ucundaki yükseklikten, eğimi izleyen dolaplar kurar"><svg class="ik" aria-hidden="true"><use href="#i-modul"/></svg>Merdiven altı dolabı</button>
       <button id="yerindeAc" hidden style="display: none" title="Müşterinin evinde odayı duvar duvar ölçüp girin"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Yerinde ölçü</button>
       <button id="takvimAc" hidden style="display: none" title="Ölçü, montaj ve teslim günleri, ödemeler ay ay"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>İş takvimi</button>
       <button id="bugunAc" hidden style="display: none" title="Bugünün işleri, gecikenler, aranacak müşteriler ve sipariş bekleyen işler"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Bugün</button>
+      <button id="cevapAc" hidden style="display: none" title="3B bağlantıyı alan müşterinin cevabını çizimin üstünde gösterir: onay ya da dolap dolap değişiklik isteği"><svg class="ik" aria-hidden="true"><use href="#i-paylas"/></svg>Müşteri cevabı</button>
+      <button id="topluAc" hidden style="display: none" title="Aynı mutfak birçok dairede: aynalı daireler, parti parti kesim, daire numaralı etiket, toplu sipariş"><svg class="ik" aria-hidden="true"><use href="#i-alandort"/></svg>Toplu konut</button>
+      <button id="yenidenAc" hidden style="display: none" title="Kırılan, yanlış kesilen ya da eksik çıkan parçayı yeniden kesin: artıkta yer arar, etiketini ve CNC dosyasını çıkarır"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Yeniden kes</button>
+      <button id="tezgahPlanAc" hidden style="display: none" title="Tezgahçıya: parça ölçüleri, evye ve ocak yerleri, kaç plaka gittiği"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Tezgah planı</button>
+      <button id="ledAc" hidden style="display: none" title="Dolap altı, raf ve baza ışıkları: şerit metresi, profil kesimi, trafo gücü ve priz yerleri"><svg class="ik" aria-hidden="true"><use href="#i-ay"/></svg>LED ışık planı</button>
       <button id="tesisatAc" hidden style="display: none" title="Elektrikçiye ve tesisatçıya: priz, su, gider ve doğalgaz yerleri ölçüleriyle"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Tesisat planı</button>
       <button id="iscilikAc" hidden style="display: none" title="Kim hangi işte kaç saat çalıştı; işçilik gideri ve kendi hızınız"><svg class="ik" aria-hidden="true"><use href="#i-ayar"/></svg>İşçilik takibi</button>
       <button id="gelirAc" hidden style="display: none" title="Ay ay alınan ödemeler, teslim edilen işler, malzeme maliyeti ve alacaklar"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Aylık gelir raporu</button>
@@ -120,11 +129,18 @@
         <div id="digerMenu" class="menu" role="menu" hidden>
           <button class="yalniz-dar" data-tikla="yeni" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-arti"/></svg>Yeni mutfak, gardırop ya da oda</button>
           <button data-tikla="bugunAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Bugün</button>
+          <button data-tikla="cevapAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-paylas"/></svg>Müşteri cevabı</button>
+          <button data-tikla="topluAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-alandort"/></svg>Toplu konut</button>
+          <button data-tikla="yenidenAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Yeniden kes</button>
+          <button data-tikla="tezgahPlanAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Tezgah planı</button>
+          <button data-tikla="ledAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-ay"/></svg>LED ışık planı</button>
           <button data-tikla="tesisatAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Tesisat planı</button>
           <button data-tikla="iscilikAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-ayar"/></svg>İşçilik takibi</button>
           <button data-tikla="takvimAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>İş takvimi</button>
           <button data-tikla="gelirAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Aylık gelir raporu</button>
           <button data-tikla="yedekAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Yedekler</button>
+          <button data-tikla="sesAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-ses"/></svg>Sesle komut</button>
+          <button data-tikla="arAcDugme" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-kamera"/></svg>Odada gerçek boy (telefon)</button>
           <button data-tikla="odasindaAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-kamera"/></svg>Müşterinin odasında göster</button>
           <button data-tikla="merdivenAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-modul"/></svg>Merdiven altı dolabı</button>
           <button data-tikla="planUstuAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-cizim"/></svg>Planın üstünden çiz</button>
@@ -313,6 +329,7 @@
     <button data-sayfa="oda"><svg class="ik" aria-hidden="true"><use href="#i-oda"/></svg><span>Oda</span></button>
     <button data-sayfa="gorunum"><svg class="ik" aria-hidden="true"><use href="#i-renk"/></svg><span>Görünüm</span></button>
     <button data-sayfa="ozellik"><svg class="ik" aria-hidden="true"><use href="#i-ayar"/></svg><span>Özellikler</span></button>
+    <button data-vt="ar" class="yalniz-vitrin vtAr"><svg class="ik" aria-hidden="true"><use href="#i-kamera"/></svg><span>Odada gör</span></button>
     <button data-vt="acik" class="yalniz-vitrin" aria-pressed="false"><svg class="ik" aria-hidden="true"><use href="#i-modul"/></svg><span>Kapaklar</span></button>
     <button data-vt="aksesuar" class="yalniz-vitrin" aria-pressed="false"><svg class="ik" aria-hidden="true"><use href="#i-ayar"/></svg><span>Aksesuar</span></button>
     <button data-vt="aksam" class="yalniz-vitrin" aria-pressed="false"><svg class="ik" aria-hidden="true"><use href="#i-ay"/></svg><span>Akşam</span></button>
@@ -331,8 +348,16 @@
     <div id="teknikIcerik"></div>
   </div>
 
+  <!-- Sesle komut -->
+  <section id="sesPano" hidden aria-label="Sesle komut">
+    <div class="sesUst"><svg class="ik" aria-hidden="true"><use href="#i-ses"/></svg><b id="sesSoz"></b><button type="button" id="sesDinle" aria-pressed="false">Dinle</button><button type="button" id="sesKapat" aria-label="Sesle komutu kapat">✕</button></div>
+    <p id="sesDurum" role="status" aria-live="polite"></p>
+    <div id="sesOnay" hidden><p>Dinlerken sesiniz, yazıya çevrilmek için tarayıcının üreticisine (Google, Microsoft ya da Apple) gider; ARTAPP sesinizi saklamaz. İnternet gerekir.</p><button type="button" class="ana" id="sesKabul">Anladım, dinle</button></div>
+    <form id="sesForm"><input id="sesYaz" placeholder="ya da komutu yazın" autocomplete="off" aria-label="Komutu yazın"><button>Yap</button></form>
+  </section>
   <dialog id="palet" aria-label="Komut paleti">
     <input id="paletAra" type="text" placeholder="Ne yapmak istiyorsunuz? Komut, modül ya da oda adı yazın" autocomplete="off" spellcheck="false" aria-label="Komut ara">
+    <button type="button" id="sesPaletAc"><svg class="ik" aria-hidden="true"><use href="#i-ses"/></svg>Sesle söyle</button>
     <ul id="paletListe" role="listbox"></ul>
     <div class="palet-alt"><span><kbd>↑</kbd> <kbd>↓</kbd> gez</span><span><kbd>Enter</kbd> çalıştır</span><span><kbd>Esc</kbd> kapat</span></div>
   </dialog>
@@ -623,11 +648,16 @@
       <p class="ipucu kisa">Müşteri bu bağlantıyı telefonunda açınca mutfağı parmağıyla çevirir; renk, kapak modeli, kapakları açma ve akşam ışığını dener. Hiçbir şey kurması gerekmez, çizimi değiştiremez.</p>
       <textarea id="bgAdres" rows="4" readonly aria-label="Bağlantı"></textarea>
       <p id="bgBilgi" class="ipucu kisa"></p>
+      <div class="kagitAyar"><label class="onay duz"><input type="checkbox" id="bgCevap" checked> Müşteri bağlantıdan onaylasın ya da değişiklik istesin</label><label class="alan"><span>Cevap gelecek WhatsApp numaranız</span><input id="bgTel" type="tel" maxlength="24" placeholder="0532 000 00 00"></label></div>
       <div class="bgDugmeler"><button type="button" id="bgKopya" class="ana">Bağlantıyı kopyala</button><button type="button" id="bgPaylas">Paylaş…</button><a id="bgWhatsapp" class="dugme" target="_blank" rel="noopener">WhatsApp ile gönder</a><a id="bgOnizle" class="dugme" target="_blank" rel="noopener">Önizle</a></div>
-      <p class="ipucu kisa">Çizim bağlantının içindedir; bir sunucuya yüklenmez. Müşteri adı, adres, fiyat, maliyet, iş takibi ve modül notları bağlantıya <b>girmez</b>. Firma adınız ve iletişim bilginiz görünür.</p>
-      <div class="dugmeler"><button value="kapat">Kapat</button></div>
+      <p class="ipucu kisa">Çizim bağlantının içindedir; bir sunucuya yüklenmez. Müşteri adı, adres, fiyat, maliyet, iş takibi ve modül notları bağlantıya <b>girmez</b>. Firma adınız, iletişim bilginiz ve yazdıysanız cevap numaranız girer.</p>
+      <div class="dugmeler"><button type="button" id="bgCevapOku">Müşterinin cevabını işle</button><button value="kapat">Kapat</button></div>
     </form>
   </dialog>
+
+  <!-- Müşterinin bağlantıdan cevabı: müşteride gönderme, atölyede okuma penceresi -->
+  <dialog id="cevapPen"><form method="dialog"><h2 id="cvBaslik"></h2><div id="cvIcerik"></div><div class="dugmeler" id="cvAlt"></div></form></dialog>
+  <div id="cevapCubuk" hidden role="toolbar" aria-label="Tasarım için cevabınız"></div>
 
   <dialog id="yerinde">
     <form method="dialog">
@@ -638,6 +668,13 @@
       <p class="ipucu kisa">Yazdıklarınız bu cihazda saklanır: pencere kapansa ya da telefon kilitlense de kaldığınız yerden sürer.</p>
     </form>
   </dialog>
+
+  <!-- Telefonla odada gerçek boy (arekran.js) -->
+  <dialog id="arPen"><form method="dialog"><h2>Odada gerçek boy</h2>
+    <label class="alan" id="arSecim"><span>Ne gösterilsin</span><select id="arNe"></select></label>
+    <p id="arDurum" role="status"></p>
+    <div class="dugmeler"><button value="kapat">Kapat</button><button type="button" id="arBag" hidden>Telefona bağlantı gönder</button><a id="arAc" class="dugme ana" rel="ar" hidden><img src="simge-180.png" alt="" width="20" height="20"> Odada aç</a></div></form></dialog>
+  <div id="arUst" hidden><p role="status"></p><div id="arOynat" hidden><button type="button" data-ar="sol" aria-label="Sola kaydır">◀</button><button type="button" data-ar="sag" aria-label="Sağa kaydır">▶</button><button type="button" data-ar="geri" aria-label="Duvara it">▲</button><button type="button" data-ar="ileri" aria-label="Öne çek">▼</button><button type="button" data-ar="don+" aria-label="Sola çevir">⟲</button><button type="button" data-ar="don-" aria-label="Sağa çevir">⟳</button></div><div><button type="button" data-ar="yeniden">Yeniden yerleştir</button><button type="button" data-ar="bitir">Bitir</button></div></div>
 
   <dialog id="odasinda">
     <form method="dialog">

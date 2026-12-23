@@ -20,8 +20,8 @@ export function paylasimVerisi(p, firma = {}) {
   return { v: SURUM, proje: { surum: 1, ad: 'Mutfak tasarımı', oda: { ...p.oda }, renk: { ...(p.renk || {}) }, desen: { ...(p.desen || {}) }, ayar, moduller, ...(p.bakislar?.length ? { bakislar: p.bakislar } : {}) }, ...(Object.keys(f).length ? { firma: f } : {}) };
 }
 
-const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
-const b64coz = t => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+export const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+export const b64coz = t => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
 async function akit(u8, akim) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(akim)).arrayBuffer()); }
 
 // Veri → '#bak=' sonrası metin. Sıkıştırma yoksa (çok eski tarayıcı) düz yazılır: 'z' sıkışık, 'j' düz

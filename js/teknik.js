@@ -382,6 +382,18 @@ export function tesisatSvg(p, duvar, l) {
   return g.replace(/<\/svg>$/, s + '</svg>');
 }
 
+// LED ışık planı için duvar görünüşü: l: [{ no, soldan, y, boy, dik }], prizler: [{ soldan, y, ad }]
+export function ledSvg(p, duvar, l, prizler = []) {
+  projeAyarla(p.ayar);
+  const H = p.oda.h, konan = [], g = gorunus({ ...p, moduller: p.moduller.filter(m => !['priz', 'anahtar', 'su_giris', 'gider', 'dogalgaz'].includes(m.tip)) }, duvar, {});
+  const yer = (x, y) => { for (const [dx, dy] of [[0, 0], [150, 0], [-150, 0], [0, -150], [0, 150], [300, 0], [-300, 0], [150, 150], [-150, 150]]) if (!konan.some(([a, b]) => Math.hypot(a - x - dx, b - y - dy) < 135)) { konan.push([x + dx, y + dy]); return [x + dx, y + dy]; } konan.push([x, y]); return [x, y]; };
+  let s = '';
+  for (const n of l) s += `<line x1="${n.soldan}" y1="${H - n.y}" x2="${n.dik ? n.soldan : n.soldan + (n.ciz ?? n.boy)}" y2="${H - n.y - (n.dik ? n.boy : 0)}" class="ledCizgi"/>`;
+  for (const n of l) { const [x, y] = yer(n.dik ? n.soldan : n.soldan + (n.ciz ?? n.boy) / 2, H - n.y - (n.dik ? n.boy / 2 : 0)); s += `<circle cx="${x}" cy="${y}" r="58" class="ledNo"/><text x="${x}" y="${y + 26}" text-anchor="middle" class="ledYazi">${n.no}</text>`; }
+  for (const n of prizler) { const [x, y] = yer(n.soldan, H - n.y); s += `<rect x="${x - 62}" y="${y - 58}" width="124" height="116" class="ledPriz"/><text x="${x}" y="${y + 26}" text-anchor="middle" class="ledYazi">${n.ad}</text>`; }
+  return g.replace(/<\/svg>$/, s + '</svg>');
+}
+
 // Sayfa -------------------------------------------------------------------------------------
 // Birden çok odalı projede her oda kendi sayfalarıyla, oda adı başlıkta yazılı olarak art arda gelir
 export function teknikSayfa(p) {

@@ -11,6 +11,7 @@ import { kesimListesi } from './kesim.js';
 import { kesimPlani } from './kesimplan.js';
 import { odaGorunumleri } from './odalar.js';
 import { taclar } from './tac.js';
+import { ledAyari, ledHirdavati } from './led.js';
 
 const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dolapMi = m => ['alt', 'ust', 'boy'].includes(TANIM[m.tip]?.sinif);
@@ -116,7 +117,11 @@ export function hirdavatListesi(p) {
   }
   if (vida) ekle('vida', 'Vida (tahmini, %10 fire payıyla)', 'adet', Math.ceil(vida * 1.1 / 10) * 10);
   if (p.ayar?.led) ekle('led', 'LED şerit (tezgah ışığı)', 'm', p.moduller.filter(o => TANIM[o.tip].sinif === 'ust' && !o.tip.startsWith('davlumbaz') && !MOBILYA.test(o.tip) && !tezgahUstuMu(o)).reduce((t, o) => t + o.w, 0) / 1000);
-  const sira = ['mentese', 'kalkar', 'duser', 'ray', 'kulp', 'gola', 'ayak', 'bazaklips', 'metalayak', 'pabuc', 'masaayak', 'tezgahbirles', 'kosebent', 'ranzacivata', 'yatakmek', 'yatakkose', 'yatakayak', 'aski', 'rafpimi', 'vida', 'led', 'ledtrafo', 'kablokapak', 'surgu', 'surguRay', 'surguProfil', 'devrik', 'askiboru', 'askiflans', 'kanca', 'icdon', 'lavabo', 'lavaboTezgah', 'batarya', 'sifon', 'aynaled', 'donanim'];
+  if (p.ayar && p.ayar.led !== false && ledAyari(p.ayar).teklif) { // LED ışık planı hesaba girsin denmişse kabaca sayım yerine planın listesi (led: false, tek modül hesabıdır)
+    for (const k of ['led', 'led|mobilya', 'ledtrafo']) m.delete(k);
+    for (const [k, ad, birim, n] of ledHirdavati(p)) ekle(k, ad, birim, n);
+  }
+  const sira = ['mentese', 'kalkar', 'duser', 'ray', 'kulp', 'gola', 'ayak', 'bazaklips', 'metalayak', 'pabuc', 'masaayak', 'tezgahbirles', 'kosebent', 'ranzacivata', 'yatakmek', 'yatakkose', 'yatakayak', 'aski', 'rafpimi', 'vida', 'led', 'ledprofil', 'ledtrafo', 'ledkumanda', 'kablokapak', 'surgu', 'surguRay', 'surguProfil', 'devrik', 'askiboru', 'askiflans', 'kanca', 'icdon', 'lavabo', 'lavaboTezgah', 'batarya', 'sifon', 'aynaled', 'donanim'];
   return [...m.values()].map(k => ({ ...k, miktar: Math.round(k.miktar * 10) / 10 }))
     .sort((a, b) => sira.indexOf(a.anahtar.split('|')[0]) - sira.indexOf(b.anahtar.split('|')[0]) || a.ad.localeCompare(b.ad, 'tr', { numeric: true }));
 }

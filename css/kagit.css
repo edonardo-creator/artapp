@@ -544,6 +544,8 @@ dialog.utKamera button { min-height: 42px; padding: 0 20px; }
 #teknikIcerik .caGiris input, #teknikIcerik .caGiris select, #teknikIcerik .planKur input { width: 100%; box-sizing: border-box; }
 @media print { .szSon { break-inside: avoid; } .szSon .tnImzalar { margin-top: 8px; } .szBelge { page: belge; } .szBelge h2, .szBelge li { break-inside: avoid; break-after: auto; } .szBelge h2 { break-after: avoid; } }
 /* Tesisat planı */
+.sayfa svg .ledCizgi { stroke: #ff8a00; stroke-width: 26; stroke-linecap: round; } .sayfa svg .ledNo { fill: #fff; stroke: #ff8a00; stroke-width: 10; } .sayfa svg .ledYazi { font-size: 74px; font-weight: 700; fill: #12202e; } .sayfa svg .ledPriz { fill: #fff; stroke: #12202e; stroke-width: 10; }
+.sayfa .yalnizBaski { display: none; } @media print { .sayfa .yalnizBaski { display: inline; } }
 .sayfa svg .tsHat { stroke: #8a97a5; stroke-width: 4; stroke-dasharray: 22 18; }
 .sayfa svg .tsBag { stroke: #12202e; stroke-width: 7; } .sayfa svg .tsMerkez { fill: #12202e; }
 .sayfa svg .tsNokta { fill: #fff; stroke: #c77700; stroke-width: 12; } .sayfa svg .ts-su_giris { stroke: #1768c4; } .sayfa svg .ts-gider { stroke: #5b6672; } .sayfa svg .ts-dogalgaz { stroke: #b3261e; }
@@ -554,3 +556,25 @@ dialog.utKamera button { min-height: 42px; padding: 0 20px; }
 /* düz kutular: ödeme planı ve sözleşme girişleri */
 #teknikIcerik .planListe input, .planListe input { border: 1px solid var(--cizgi); border-radius: 6px; padding: 5px 8px; background: var(--panel); color: var(--yazi); font: inherit; min-height: 32px; }
 .sayfa table.maliyetTablo.tsTablo th:nth-child(2), .sayfa table.maliyetTablo.tsTablo td:nth-child(2) { text-align: left; }
+/* Tezgah planı */
+.sayfa table.maliyetTablo.tzTablo th, .sayfa table.maliyetTablo.tzTablo td { text-align: left; } .sayfa table.maliyetTablo.tzTablo .sag { text-align: right; } .sayfa table.maliyetTablo.tzTablo th, .sayfa table.maliyetTablo.tzTablo td { padding-right: 14px; }
+.tzIzgara { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 14px 22px; }
+.tzIzgara figure { margin: 0; break-inside: avoid; } .tzIzgara figcaption { font-size: 13px; margin-bottom: 2px; }
+.sayfa svg.tzSvg { width: 100%; height: auto; max-height: 62vh; } .sayfa svg.tzOda { width: 100%; max-height: 300px; margin-bottom: 8px; }
+.sayfa svg.tzSvg text, .sayfa svg.tzOda text { text-anchor: middle; fill: #1b2530; font-variant-numeric: tabular-nums; } .sayfa svg.tzOda text { font-weight: 700; } .sayfa svg.tzSvg .tzOn { fill: #5b6672; }
+.sayfa svg .tzP { fill: #eef1f4; stroke: #1b2530; stroke-width: 3; } .sayfa svg .tzDuvar { fill: #fff; stroke: #1b2530; stroke-width: 40; }
+.sayfa svg .tzK { fill: #fff; stroke: #b3261e; stroke-width: 4; } .sayfa svg .tzD { fill: #fff; stroke: #1a5fb4; stroke-width: 4; stroke-dasharray: 18 10; }
+.sayfa svg .tzM { stroke: #1a5fb4; stroke-width: 2.5; fill: none; } .sayfa svg .tzO { stroke: #1a5fb4; stroke-width: 2.5; fill: none; }
+.sayfa svg .tz-acik { stroke: #1b2530; stroke-width: 13; fill: none; } .sayfa svg .tz-ek { stroke: #b3261e; stroke-width: 10; stroke-dasharray: 34 20; fill: none; }
+@media print { .sayfa svg.tzSvg { max-height: 78mm; } .sayfa svg.tzOda { max-height: 75mm; } .tzIzgara { grid-template-columns: 1fr 1fr; } }
+/* Yeniden kesilecek parçalar */
+.ykSec { margin: 8px 0; } .ykSec summary { min-height: 34px; cursor: pointer; font-weight: 600; } .ykSec details { margin-left: 12px; } .ykSec details summary { font-weight: 400; } .ykSec div { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 14px; padding: 4px 0 10px; }
+.ykIs { display: flex; flex-wrap: wrap; gap: 8px; }
+@media print { .yalnizEtiket #teknikIcerik > .sayfa { display: none; } }
+/* Toplu konut */
+.tpGeri { max-width: 1100px; margin: 12px auto 0; padding: 0 10px; }
+.tpDaire input[type=text], .tpDaire select { width: 100%; min-width: 88px; min-height: 34px; } .tpDaire .tpImza { display: none; }
+.sayfa table.maliyetTablo.tzTablo { min-width: 0; }
+.sayfa .tzTablo .ykIs { gap: 6px; }
+@media (max-width: 600px) { .yenidenKes table th:nth-child(4), .yenidenKes table td:nth-child(4), .yenidenKes table th:nth-child(5), .yenidenKes table td:nth-child(5) { display: none; } }
+@media print { .tpDaire .tpImza { display: table-cell; width: 30%; } .tpDaire input[type=text], .tpDaire select { border: 0; background: none; appearance: none; padding: 0; } }

@@ -25,10 +25,10 @@ export const genisMi = () => typeof document !== 'undefined' && document.documen
 // Öğe: düğme kimliği (adı ve simgesi o düğmeden alınır), '-' (çizgi) ya da { ad, ikon, tikla: seçici } / { ad, pano } (aç–kapa işaretli)
 export const MENULER = [
   ['Proje', ['yeni', 'yerindeAc', 'planUstuAc', 'merdivenAc', 'projelerAc', 'bugunAc', 'takvimAc', 'iscilikAc', 'gelirAc', 'yedekAc', '-', 'indir', 'ac', 'paylas', 'ornek', '-', 'standartKisayol', 'temaDegis', '-', 'kilavuzAc', 'yardimAc']],
-  ['Müşteri', ['musteriAc', '-', 'teklifAc', 'secenekAc', 'dosyaAc', 'sozlesmeAc', 'tutanakAc', '-', 'vitrinAc', 'odasindaAc', 'baglantiAc', 'sunumAc']],
-  ['Üretim', ['teknikAc', 'tesisatAc', '-', 'kesimAc', 'planAc', 'etiketAc', 'uretimAc', 'islemeAc', 'montajAc', 'montajKartAc', '-', 'denemeAc', 'denemeKur', '-', 'maliyetAc', 'fiyatListeAc', 'siparisAc', 'kapakSipAc', 'aktarAc']],
+  ['Müşteri', ['musteriAc', '-', 'teklifAc', 'secenekAc', 'dosyaAc', 'sozlesmeAc', 'tutanakAc', '-', 'vitrinAc', 'odasindaAc', 'arAcDugme', 'baglantiAc', 'cevapAc', 'sunumAc']],
+  ['Üretim', ['teknikAc', 'tesisatAc', 'ledAc', 'tezgahPlanAc', '-', 'kesimAc', 'planAc', 'etiketAc', 'uretimAc', 'yenidenAc', 'topluAc', 'islemeAc', 'montajAc', 'montajKartAc', '-', 'denemeAc', 'denemeKur', '-', 'maliyetAc', 'fiyatListeAc', 'siparisAc', 'kapakSipAc', 'aktarAc']],
   ['Katalog', [{ ad: 'Renk ve malzeme', ikon: 'renk', katalog: 'renk' }, 'tezgahAc', { ad: 'Kapak modelleri', ikon: 'modul', katalog: 'kapak' }, { ad: 'Kulplar', ikon: 'ayar', katalog: 'kulp' }, 'aksAc', { ad: 'Taç modelleri', ikon: 'katman', katalog: 'tac' }, '-', 'dekorAc']],
-  ['Görüntü', ['gorsel', 'fotoAc', 'renderAc', '-', 'videoAc']],
+  ['Görüntü', ['gorsel', 'fotoAc', 'renderAc', '-', 'videoAc', '-', 'sesAc']],
   ['Düzen', [{ ad: 'Yalnız 3B çizim', alan: 'tek' }, { ad: 'Çizimler altta', alan: 'alt' }, { ad: 'Çizimler yanda', alan: 'yan' }, { ad: 'Dört görünüş', alan: 'dort' }, '-',
     { ad: 'Geniş çizim (G)', pano: 'odak' }, { ad: 'Köşede küçük 3B', pano: 'mini' }, { ad: 'Tam ekran', pano: 'tam' }, '-', { ad: 'Modül listesi', pano: 'liste' }, { ad: 'Sol panel', pano: 'sol' }, { ad: 'Sağ panel', pano: 'sag' }, '-', { ad: 'Başlangıç düzenine dön', ikon: 'geri', sifirla: 1 }]],
 ];

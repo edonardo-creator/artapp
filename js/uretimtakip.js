@@ -55,7 +55,7 @@ export function uretimSayfa(p, firma = {}, { asama = 'kesim', son = null, kamera
       <button type="button" data-ut-yaz="1">${kac(adi[asama])} olarak işaretle</button></div>
     ${son ? `<p class="ut-son ${son.hata ? 'hata' : 'tamam'}" role="status">${kac(son.hata || son.yazi)}</p>` : ''}
     <div class="ut-ozet">${U.ozet.map(o => `<div><span>${o.ad}</span><b>${o.yapilan} / ${o.toplam}</b><i style="width:${o.toplam ? Math.round(o.yapilan / o.toplam * 100) : 0}%"></i></div>`).join('')}</div>
-    <p class="yazdirma"><button type="button" class="mini" data-ut-hepsi="${asama}">Bütün parçaları “${kac(adi[asama])}” işaretle</button></p>
+    <p class="yazdirma"><button type="button" class="mini" data-ut-hepsi="${asama}">Bütün parçaları “${kac(adi[asama])}” işaretle</button> <button type="button" class="mini" data-mk-ac="yeniden">Bozulan parçayı yeniden kes</button></p>
     ${gruplar.map(g => `<h2 class="araBaslik">${g.modulNo ? `No ${g.modulNo} · ` : ''}${kac(g.modul)}</h2>
       <table class="maliyetTablo utTablo"><thead><tr><th>Etiket</th><th>Parça</th>${ASAMALAR.map(a => `<th>${a[1]}</th>`).join('')}</tr></thead><tbody>${g.liste.map(satir).join('')}</tbody></table>`).join('') || '<p class="aciklama">Bu projede kesilecek parça yok.</p>'}
     <p class="aciklama">Önce bulunduğunuz aşamayı seçin (ör. Bantlandı), sonra parçanın etiketindeki karekodu okutun ya da etiket numarasını yazın. İşaretler projeyle kaydedilir; ortak depoda atölyedeki öbür cihazlarda da görünür. Etiket numaraları proje değişince değişebilir: üretime başladıktan sonra dolap eklemeyin.</p></section>`;

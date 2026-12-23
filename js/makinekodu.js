@@ -269,19 +269,20 @@ export const tarihYaz = d => `${String(d.getDate()).padStart(2, '0')}/${String(d
 // Dönen: { plan, ayar, programlar: [{ ad, grup, levha, levhaSayisi, parcalar: [{ x, y, w, h, don, P, e (cncParcalari öğesi), no, etiket }], metin, etiketler, sayim, atlanan, hata }], sigmayan, eslesmeyen }
 export function makineProgramlari(p, o = {}) {
   const a0 = planAyari(p), q = { ...p, ayar: { ...(p.ayar || {}), kesim: { ...(p.ayar?.kesim || {}), testere: MAKINE.freze.cap, kenar: Math.max(a0.kenar, MAKINE.kenar) } } };
-  const plan = kesimPlani(q), a = plan.ayar, kural = islemeKurali(p), ur = uretimAyari(p), havuz = new Map();
+  const Y = o.yeniden || null; // yalnızca yeniden kesilecek parçalar (yeniden.js): { plan, etiket, parca }
+  const plan = Y ? Y.plan : kesimPlani(q), a = plan.ayar, kural = islemeKurali(p), ur = uretimAyari(p), havuz = new Map();
   const anahtar = (malzeme, tur, renk, kalinlik, ad, boy, en) => [malzeme, tur || '', renk, kalinlik, ad, boy, en].join('|');
   for (const e of cncParcalari(p)) { const k = anahtar(e.s.malzeme, e.s.tur, e.s.renk, e.s.kalinlik, e.s.ad, e.s.boy, e.s.en); (havuz.get(k) || havuz.set(k, []).get(k)).push(e); }
   projeAyarla(p.ayar);
   // etiket resmi yazdırılan etiketin aynısı (aynı plan, aynı numara); yoksa parçanın kendi bilgisinden kurulur
-  const basili = new Map(parcaEtiketleri(q).etiketler.map(t => [t.no, t]));
+  const basili = Y ? Y.etiket : new Map(parcaEtiketleri(q).etiketler.map(t => [t.no, t]));
   const tarih = o.tarih || tarihYaz(new Date()), programlar = [];
   let eslesmeyen = 0;
   for (const g of plan.gruplar) [...g.levhalar, ...(g.stokLevha || [])].forEach((l, j) => {
     const stokta = j >= g.levhalar.length, i = stokta ? j - g.levhalar.length : j; // stoktaki artık: kendi ölçüsünde, A1 / A2
     const lx = stokta ? l.olcu.boy : a.boy, ly = stokta ? l.olcu.en : a.en, sira = stokta ? 'A' + (i + 1) : i + 1, sayi = stokta ? 'A' + g.stokLevha.length : g.levhalar.length;
     const parcalar = l.konan.map(c => {
-      const e = havuz.get(anahtar(g.malzeme, g.tur, g.renk, g.kalinlik, c.ad, c.boy, c.en))?.shift();
+      const e = Y ? Y.parca.get(c.no) : havuz.get(anahtar(g.malzeme, g.tur, g.renk, g.kalinlik, c.ad, c.boy, c.en))?.shift();
       if (!e) eslesmeyen++;
       const s = e?.s || { malzeme: g.malzeme, tur: g.tur, renk: g.renk, kalinlik: g.kalinlik, ad: c.ad, boy: c.boy, en: c.en, bant: 0 };
       const P = e?.P || { ad: c.ad, malzeme: g.malzeme, boy: c.boy, en: c.en, kalinlik: g.kalinlik, islem: [], alin: 0, alinKavela: 0 };
@@ -386,6 +387,6 @@ export async function makinePaketi(p, o = {}) {
     '',
     'Kesim planı sayfası (testere payı 6, kenar payı en az 10 mm iken) ve parça etiketleri bu dosyalarla aynı numaraları taşır.',
   ].join('\r\n') + '\r\n' });
-  const ad = (String(p.ad || 'proje').replace(/[çÇğĞıİöÖşŞüÜ]/g, c => TR_HARF[c]).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'proje') + '-cnc-makine.zip';
+  const ad = (String(p.ad || 'proje').replace(/[çÇğĞıİöÖşŞüÜ]/g, c => TR_HARF[c]).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'proje') + (o.yeniden ? '-yeniden-kesim' : '') + '-cnc-makine.zip';
   return { ad, veri: zipYap(dosyalar), levha: is.programlar.length, parca, atlanan: atlananSay, hata: hatalar.length, sigmayan: is.sigmayan.length };
 }

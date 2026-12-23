@@ -1104,3 +1104,22 @@ img[data-ciz] { opacity: 0; } /* deseni henüz çizilmemiş kart: arkadaki düz 
 .mrSvg text { fill: #1b2530; }
 .mrEgim { fill: none; stroke: #c2410c; stroke-width: 3; vector-effect: non-scaling-stroke; }
 .mrYer { fill: none; stroke: #667085; stroke-width: 2; vector-effect: non-scaling-stroke; }
+/* ---- Müşterinin cevabı: bağlantıyı açan müşteride alttaki düğmeler, atölyede cevap penceresi ---- */
+#cevapCubuk:not([hidden]) { position: fixed; z-index: 30; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; max-width: calc(100vw - 20px); padding: 8px 10px; border: 1px solid var(--cizgi); border-radius: 14px; background: var(--panel); box-shadow: var(--golge-3, 0 6px 24px #0003); }
+#cevapCubuk button { min-height: 42px; padding: 0 16px; } #cevapCubuk span { font-size: 14px; }
+@media (max-width: 900px) { #cevapCubuk:not([hidden]) { bottom: calc(74px + env(safe-area-inset-bottom)); width: max-content; } }
+#cevapPen { width: min(560px, calc(100vw - 20px)); } #cevapPen textarea, #cevapPen input:not([type=checkbox]) { width: 100%; font-size: 16px; } #cevapPen .alan.genis { display: block; } #cevapPen .alan.genis span { display: block; margin-bottom: 4px; }
+.cvKart { border-top: 1px solid var(--cizgi); padding: 10px 0; } .cvIstek { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin: 6px 0; }
+/* ---- Telefonla odada gerçek boy ---- */
+body:not(.arVar) .vtAr { display: none !important; }
+#arPen { width: min(480px, calc(100vw - 20px)); } #arAc { display: inline-flex; align-items: center; gap: 6px; } #arAc[hidden] { display: none; }
+#arUst:not([hidden]) { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: calc(14px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom)); pointer-events: none; }
+#arUst p { margin: 0 0 auto; padding: 10px 14px; border-radius: 12px; background: #000a; color: #fff; font-size: 16px; } #arUst div:not([hidden]) { display: flex; gap: 8px; } #arUst button { pointer-events: auto; min-width: 48px; min-height: 48px; font-size: 18px; }
+/* ---- Sesle komut ---- */
+#sesPano:not([hidden]) { position: fixed; z-index: 40; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(520px, calc(100vw - 20px)); padding: 12px 14px; border: 1px solid var(--cizgi); border-radius: 14px; background: var(--panel); box-shadow: var(--golge-3, 0 6px 24px #0003); }
+#sesPano .sesUst { display: flex; align-items: center; gap: 8px; } #sesPano .sesUst b { flex: 1; min-width: 0; font-size: 15px; } #sesPano.dinliyor .sesUst > .ik { color: #d42a2a; }
+#sesPano p { margin: 8px 0; font-size: 14px; } #sesDurum.hata { color: #b3261e; } #sesDurum.tamam { color: #1b7a3d; } #sesForm { display: flex; gap: 8px; } #sesForm input { flex: 1; min-width: 0; font-size: 16px; } #sesPano button { min-height: 40px; }
+#sesOnay { margin-bottom: 10px; } #sesForm input { padding: 8px 10px; border: 1px solid var(--cizgi); border-radius: 10px; }
+#sesPaletAc { margin: 0 12px 8px; align-self: flex-start; }
+@media (max-width: 900px) { #sesPano:not([hidden]) { bottom: auto; top: calc(64px + env(safe-area-inset-top)); } }
+@media print { #sesPano { display: none !important; } }

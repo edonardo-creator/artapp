@@ -6,6 +6,7 @@ import { odaGorunumleri } from './odalar.js';
 import { ozelYerlesim, AGACLI } from './moduller.js';
 import { tesisatSvg } from './teknik.js';
 import { olc } from './birim.js';
+import { ledPrizleri } from './led.js';
 
 export const TESISAT_KIM = { '': 'Hepsi', elektrik: 'Elektrikçi', su: 'Su tesisatçısı', gaz: 'Doğalgazcı' };
 const KIM = { priz: 'elektrik', anahtar: 'elektrik', su_giris: 'su', gider: 'su', dogalgaz: 'gaz' };
@@ -49,6 +50,7 @@ export function tesisatOnerisi(p) {
     const k = kutu(m, p.oda);
     adada.push({ ad: TANIM[m.tip].ad, x: Math.round((k.x0 + k.x1) / 2), z: Math.round((k.z0 + k.z1) / 2), not: [...new Set(l.map(([t, , , n]) => (t === 'gider' ? 'gider' : t === 'su_giris' ? 'su' : t === 'dogalgaz' ? 'doğalgaz' : 'elektrik') + ': ' + n.replace(/ \(.*/, '')))].join('; ') });
   }
+  const isik = ledPrizleri(p);
   for (const d of DUVAR_LISTE) {
     const L = duvarBoyu(d, p.oda), l = p.moduller.filter(m => m.duvar === d), var_ = l.filter(noktaMi).map(m => ({ tip: m.tip, x: m.x + m.w / 2, y: m.y + m.h / 2, dolu: false }));
     const alt = l.filter(m => TANIM[m.tip].sinif === 'alt' && m.y < 300 && m.w >= 200).sort((a, b) => a.x - b.x), yapi = l.filter(m => ['pencere', 'kapi', 'kolon', 'nis'].includes(m.tip));
@@ -63,6 +65,7 @@ export function tesisatOnerisi(p) {
       const yanda = alt.filter(o => o !== m && !CIHAZLI.has(o.tip) && (Math.abs(o.x + o.w - m.x) < 40 || Math.abs(m.x + m.w - o.x) < 40)).sort((a, b) => (b.tip === 'alt_evye') - (a.tip === 'alt_evye'))[0];
       for (const [t, x, y, n] of istekler(m, CIHAZLI.has(m.tip) ? yanda : null)) ekle(t, m.x + x, y, n);
     }
+    for (const o of isik) if (o.duvar === d) ekle('priz', o.x, o.y, o.not);
     // tezgah üstü prizler: evye ve ocaktan en az 30 cm uzakta, yaklaşık 120 cm'de bir
     const islak = alt.filter(m => ['alt_evye', 'alt_ocak', 'alt_firin', 'alt_solo'].includes(m.tip) && (m.tip === 'alt_evye' || m.ocakTip !== 'yok')).map(m => [m.x - 300, m.x + m.w + 300]);
     const bosMu = x => !islak.some(([a, b]) => x > a && x < b) && !yapi.some(o => x > o.x - 60 && x < o.x + o.w + 60 && 1100 > o.y - 60 && 1100 < o.y + o.h + 60);

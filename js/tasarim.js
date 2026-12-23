@@ -223,7 +223,7 @@ export function kulpTekTasi(kaynak, hedef, ayna = false) {
     if (e) yerYaz(e.yol === '' ? hedef : dugumBul(hedef, e.yol).dugum, 'tek.' + e.anahtar, ayna ? yerAyna(t.ayar) : t.ayar);
   }
 }
-function kulpYerAyna(o) {
+export function kulpYerAyna(o) {
   const k = o.kulpYer;
   if (k) o.kulpYer = { ...Object.fromEntries(Object.entries(k).filter(([a]) => a !== 'tek').map(([a, y]) => [a, yerAyna(y)])), ...(k.tek ? { tek: Object.fromEntries(Object.entries(k.tek).map(([a, y]) => [a, yerAyna(y)])) } : null) };
   for (const s of [...(o.satirlar || []), ...(o.sutunlar || [])]) kulpYerAyna(s);

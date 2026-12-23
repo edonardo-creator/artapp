@@ -1,4 +1,5 @@
 // 3B sahne: çizim, seçim ve sürükleme. Sahne kökü milimetre ölçeğindedir (0.001).
+import { altiDolu } from './led.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { parcalar, TANIM, TEZGAH_K, TEZGAH_TASMA, KAPAK_K, aksesuarBagla, MOBILYA, tezgahUstuMu } from './moduller.js';
@@ -1265,7 +1266,7 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
     }
     // Tezgah aydınlatması: üst dolabın altında LED şerit ve yumuşak ışık (ilk 10 dolap gerçek ışık verir)
     const tn = TANIM[m.tip];
-    if (p.ayar?.led && !tel && tn.sinif === 'ust' && !m.tip.startsWith('davlumbaz') && !MOBILYA.test(m.tip) && m.y >= 1100 && m.y <= 1900) {
+    if (p.ayar?.led && !tel && tn.sinif === 'ust' && !m.tip.startsWith('davlumbaz') && !MOBILYA.test(m.tip) && m.y >= 1100 && m.y <= 1900 && !altiDolu(p, m)) {
       const lk = m.tip === 'ust_lkose', dd = lk ? Math.min(m.kol || 320, m.d) : m.d;
       const serit = new THREE.Mesh(KUTU, LED_MAT);
       serit.scale.set(m.w - 60, 6, 14); serit.position.set(m.w / 2, -3, dd - 60);
@@ -1277,6 +1278,14 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
         isik.position.set(m.w / 2, -90, dd - 120);
         g.add(isik);
       }
+    }
+    // Baza ışığı: bazanın üst kenarında, dolabın altında şerit; zemine yumuşak ışık vurur
+    if (p.ayar?.ledBaza && !tel && ['alt', 'boy'].includes(tn.sinif) && m.y < 50 && !MOBILYA.test(m.tip)) for (const q of parcalar(m)) if (q.ad === 'Baza' && !q.sekil && q.sx > 100) {
+      const serit = new THREE.Mesh(KUTU, LED_MAT);
+      serit.scale.set(q.sx, 6, 10); serit.position.set(q.x + q.sx / 2, q.y + q.sy - 5, q.z + q.sz + 8);
+      serit.raycast = () => {};
+      g.add(serit);
+      if (ledSayisi < 10) { ledSayisi++; const isik = new THREE.PointLight(0xffe2ad, ops.aksam ? 0.9 : 0.25, 0.9, 1.6); isik.position.set(q.x + q.sx / 2, q.y + q.sy - 30, q.z + q.sz + 60); g.add(isik); }
     }
     if (acilis.length) {
       const ag = new THREE.BufferGeometry();
@@ -1754,11 +1763,13 @@ export function hayalet(k, renk = VURGU) { if (yok) return null;
 export function modulKimligi(e) { if (yok) return null; return modulBul(e)?.id || null; }
 
 let hafif = false;
+let isaretci = null; // kilitli çizimde (müşteri bağlantısı) dokunulan dolabı bildirir
+export function isaretAl(fn) { isaretci = fn; }
 const parmak = new Set(); // ekrana değen parmaklar (pointerId)
 function bas(e) {
   if (renderde) return;
   if (e.button !== 0) return;
-  if (saltOkunur) { surukle = null; return; }
+  if (saltOkunur) { surukle = isaretci && parmak.size < 2 ? { x: e.clientX, y: e.clientY, esik: e.pointerType === 'touch' ? 10 : 5, isaret: modulBul(e)?.id || '' } : null; return; }
   const dokun = e.pointerType === 'touch';
   if (dokun && parmak.size > 1) { surukle = null; return; } // ikinci parmak: görüş hareketi, seçim ya da taşıma yok
   if (noktaAlici) { surukle = { x: e.clientX, y: e.clientY, oynadi: false, id: null, esik: dokun ? 10 : 5, olcu: true }; return; } // bırakınca nokta olur; sürüklenirse görüş döner
@@ -1840,6 +1851,7 @@ function birak(e) {
   if (!surukle) return;
   const s = surukle; surukle = null;
   controls.enabled = true;
+  if (s.isaret !== undefined) { if (s.isaret && isaretci && e.type === 'pointerup' && Math.hypot(e.clientX - s.x, e.clientY - s.y) < s.esik) isaretci(s.isaret); return; }
   if (s.olcu) { if (noktaAlici && e.type === 'pointerup' && Math.hypot(e.clientX - s.x, e.clientY - s.y) < s.esik) { const n = olcuNoktasiBul(e); if (n) noktaAlici(n); } return; }
   if (s.yer) {
     if (yerAlici && e.type === 'pointerup' && Math.hypot(e.clientX - s.x, e.clientY - s.y) < s.esik) { const n = yuzeyNoktasi(e); if (n) yerAlici(n); }
@@ -2084,6 +2096,57 @@ export function kareOlc(n = 10) { if (yok) return null;
   const gl = renderer.getContext(), t = performance.now();
   for (let i = 0; i < n; i++) { renderer.render(scene, aktifKam); gl.finish(); }
   return { ms: Math.round((performance.now() - t) / n * 10) / 10, cagri: renderer.info.render.calls, ucgen: renderer.info.render.triangles };
+}
+
+// Telefonla odada gerçek boy (ar.js): dolaplar, tezgah ve cihazlar malzemesine göre birleştirilmiş ağlar olarak. Oda, kapı, pencere, lamba ve dekor girmez.
+// tekId verilirse yalnız o dolap, önü bakana dönük. Başlangıç noktası sol arka köşenin zeminidir. Dönen: { parcalar, w, d }
+export async function arVerisi(tekId = '') {
+  if (yok || !proje) return null;
+  kok.updateMatrixWorld(true);
+  const tip = new Map(proje.moduller.map(m => [m.id, m])), kova = new Map(), v = new THREE.Vector3(), n = new THREE.Vector3(), t = new THREE.Vector2(), N3 = new THREE.Matrix3(), M = new THREE.Matrix4(), ters = new THREE.Matrix4();
+  const tekG = tekId ? kok.children.find(g => g.userData.id === tekId) : null; if (tekId && !tekG) return null;
+  if (tekG) { const s = new THREE.Vector3().setFromMatrixScale(tekG.matrixWorld), k = new THREE.Vector3(); tekG.getWorldPosition(k); ters.compose(new THREE.Vector3(k.x, 0, k.z), tekG.getWorldQuaternion(new THREE.Quaternion()), s.set(1, 1, 1)).invert(); }
+  const kutuB = new THREE.Box3();
+  const ekle = (o, mt, bas, adet) => {
+    if (!mt?.color || mt.opacity === 0 || mt.userData.tur === 'ortu') return;
+    let k = kova.get(mt); if (!k) kova.set(mt, k = { mt, pos: [], nor: [], uv: [], ix: [] });
+    const g = o.geometry, P = g.attributes.position, Q = g.attributes.normal, U = g.attributes.uv, I = g.index, es = new Map(), eksi = M.determinant() < 0;
+    if (mt.map) mt.map.matrixAutoUpdate && mt.map.updateMatrix();
+    const nokta = i => {
+      let y = es.get(i); if (y !== undefined) return y;
+      v.fromBufferAttribute(P, i).applyMatrix4(M); kutuB.expandByPoint(v); y = k.pos.length / 3; es.set(i, y); k.pos.push(v.x, v.y, v.z);
+      if (Q) n.fromBufferAttribute(Q, i).applyMatrix3(N3).normalize(); else n.set(0, 1, 0); k.nor.push(n.x, n.y, n.z);
+      if (U && mt.map) { t.fromBufferAttribute(U, i).applyMatrix3(mt.map.matrix); k.uv.push(t.x, mt.map.flipY ? t.y : 1 - t.y); } else k.uv.push(0, 0);
+      return y;
+    };
+    for (let i = bas; i + 2 < bas + adet; i += 3) { const a = nokta(I ? I.getX(i) : i), b = nokta(I ? I.getX(i + 1) : i + 1), c = nokta(I ? I.getX(i + 2) : i + 2); eksi ? k.ix.push(a, c, b) : k.ix.push(a, b, c); }
+  };
+  (tekG || kok).traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || o.userData.yapi || o.userData.ortu || !o.geometry?.attributes.position) return;
+    let g = o; while (g && !g.userData.id) g = g.parent;
+    const m = g && tip.get(g.userData.id); if (m && ['yapi', 'tesisat'].includes(TANIM[m.tip]?.sinif)) return;
+    if (m && (ISIKLAR[m.tip] || m.tip === 'not_yazi' || m.tip === 'olcu_cizgi')) return;
+    M.multiplyMatrices(ters, o.matrixWorld); if (!tekG) M.copy(o.matrixWorld); N3.getNormalMatrix(M);
+    const I = o.geometry.index, tum = (I || o.geometry.attributes.position).count;
+    if (Array.isArray(o.material)) for (const q of o.geometry.groups) ekle(o, o.material[q.materialIndex], q.start, Math.min(q.count, tum - q.start)); else ekle(o, o.material, 0, tum);
+  });
+  const l = [...kova.values()].filter(k => k.ix.length), resimler = new Map(), parcalar = [];
+  if (!l.length) return { parcalar, w: 0, d: 0 };
+  for (const k of l) {
+    const { mt } = k, im = mt.map?.image; let r = null;
+    if (im && (im.width || im.naturalWidth)) {
+      r = resimler.get(im);
+      if (!r) {
+        const W = im.width || im.naturalWidth, H = im.height || im.naturalHeight, o = Math.min(1, 1024 / Math.max(W, H)), c = document.createElement('canvas'), x = c.getContext('2d'); let kay = im;
+        if (im.data) { kay = document.createElement('canvas'); kay.width = W; kay.height = H; kay.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(im.data.buffer.slice(im.data.byteOffset, im.data.byteOffset + W * H * 4)), W, H), 0, 0); }
+        c.width = Math.max(1, Math.round(W * o)); c.height = Math.max(1, Math.round(H * o)); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(kay, 0, 0, c.width, c.height);
+        const b = await new Promise(f => c.toBlob(f, 'image/jpeg', 0.86)); r = { tuval: c, resim: { ad: `r${resimler.size}.jpg`, veri: new Uint8Array(await b.arrayBuffer()) } }; resimler.set(im, r);
+      }
+    }
+    for (let i = 0; i < k.pos.length; i += 3) { k.pos[i] -= kutuB.min.x; k.pos[i + 2] -= kutuB.min.z; }
+    parcalar.push({ pos: new Float32Array(k.pos), nor: new Float32Array(k.nor), uv: new Float32Array(k.uv), ix: new Uint32Array(k.ix), renk: [mt.color.r, mt.color.g, mt.color.b], op: mt.transparent ? mt.opacity : 1, puru: mt.roughness ?? 0.6, metal: mt.metalness ?? 0, isik: !!mt.isMeshBasicMaterial, resim: r?.resim || null, tuval: r?.tuval || null });
+  }
+  return { parcalar, w: kutuB.max.x - kutuB.min.x, d: kutuB.max.z - kutuB.min.z };
 }
 
 // Oda koordinatındaki (mm) bir noktanın ekrandaki yeri; sınama için

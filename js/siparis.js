@@ -286,10 +286,10 @@ export function siparisSayfa(p, fiyat = {}, firma = {}, ham = {}, tarih = new Da
   const ekler = toplu.ekler || [], coklu = ekler.length > 0;
   const ayar = tedarikAyari(ham), kalemler = coklu ? topluKalemler([p, ...ekler], fiyat, ham) : siparisKalemleri(p, fiyat, ham), S = siparisler(kalemler, ayar);
   const no = siparisNo(p, tarih), gun = tarih.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
-  const is = siparisIsi([p, ...ekler]);
+  const is = toplu.isAdi || siparisIsi([p, ...ekler]); // isAdi: toplu konut (toplu.js), ekler o işin partileri
   const secim = (veri, deger, bosYazi) => `<select ${veri}><option value="">${bosYazi}</option>${ayar.liste.map(t => `<option value="${kac(t.id)}"${t.id === deger ? ' selected' : ''}>${kac(t.ad || 'Adsız tedarikçi')}</option>`).join('')}</select>`;
   const gruplar = SIPARIS_GRUPLARI.filter(g => kalemler.some(k => k.grup === g));
-  const giris = topluBolumu(p, toplu) + (coklu ? '' : stokBolumu(p, fiyat, ham, ayar)) + `<section class="sayfa maliyet tk-giris yazdirma siparisGiris"><header><h1>Tedarikçiler<small>Bu bölüm baskıya çıkmaz. Tedarikçi listesi ve seçimler bütün projelerde geçerlidir.</small></h1><span>${kalemler.length} kalem</span></header>
+  const giris = (toplu.isAdi ? '' : topluBolumu(p, toplu)) + (coklu || toplu.isAdi ? '' : stokBolumu(p, fiyat, ham, ayar)) + `<section class="sayfa maliyet tk-giris yazdirma siparisGiris"><header><h1>Tedarikçiler<small>Bu bölüm baskıya çıkmaz. Tedarikçi listesi ve seçimler bütün projelerde geçerlidir.</small></h1><span>${kalemler.length} kalem</span></header>
     <table class="maliyetTablo tedListe"><thead><tr><th>Tedarikçi</th><th>Telefon</th><th>Not</th><th></th></tr></thead><tbody>
     ${ayar.liste.map((t, i) => `<tr><td><input type="text" maxlength="60" data-ted-alan="${i}.ad" value="${kac(t.ad)}" placeholder="ör. Kaya Levha" aria-label="Tedarikçi adı"></td><td><input type="tel" maxlength="30" data-ted-alan="${i}.tel" value="${kac(t.tel)}" placeholder="0532 000 00 00" aria-label="Telefon"></td><td><input type="text" maxlength="120" data-ted-alan="${i}.not" value="${kac(t.not)}" placeholder="Ödeme, teslim günü…" aria-label="Not"></td><td><button type="button" class="mini tehlike" data-ted-sil="${i}" title="Tedarikçiyi listeden çıkarır">Sil</button></td></tr>`).join('')
       || '<tr><td colspan="4">Henüz tedarikçi yok. “Tedarikçi ekle” ile levhacınızı, hırdavatçınızı, camcınızı ekleyin.</td></tr>'}
@@ -304,7 +304,7 @@ export function siparisSayfa(p, fiyat = {}, firma = {}, ham = {}, tarih = new Da
     let satirlar = '', grup = '', n = 0;
     for (const k of s.kalemler) {
       if (k.grup !== grup) { grup = k.grup; satirlar += `<tr class="grupSatir"><th colspan="5">${kac(grup)}</th></tr>`; }
-      satirlar += `<tr><td>${++n}</td><td>${kac(k.ad)}</td><td>${kac([k.renk, k.olcu, k.ihtiyac > k.miktar ? `gereken ${sayi(k.ihtiyac)}, stoktan ${sayi(k.ihtiyac - k.miktar)}` : '', coklu && k.isSayi > 1 ? k.isSayi + ' iş' : ''].filter(Boolean).join(' · ')) || '—'}</td><td class="sag">${sayi(k.miktar)}</td><td>${kac(k.birim)}</td></tr>`;
+      satirlar += `<tr><td>${++n}</td><td>${kac(k.ad)}</td><td>${kac([k.renk, k.olcu, k.ihtiyac > k.miktar ? `gereken ${sayi(k.ihtiyac)}, stoktan ${sayi(k.ihtiyac - k.miktar)}` : '', coklu && !toplu.isAdi && k.isSayi > 1 ? k.isSayi + ' iş' : ''].filter(Boolean).join(' · ')) || '—'}</td><td class="sag">${sayi(k.miktar)}</td><td>${kac(k.birim)}</td></tr>`;
     }
     const tel = telefonNo(ted?.tel);
     return `<section class="sayfa maliyet siparisForm"><header><h1>${firma.logo ? `<img class="sp-logo" src="${kac(firma.logo)}" alt="">` : ''}Malzeme siparişi<small>${kac(firma.ad || '')}${firma.iletisim ? ' · ' + kac(firma.iletisim) : ''}</small></h1><span>${no}${S.length > 1 ? '/' + (i + 1) : ''}<br>${gun}</span></header>

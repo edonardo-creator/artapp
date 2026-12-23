@@ -600,6 +600,46 @@
       <p class="not">Cihazın montaj kılavuzu başka bir yer istiyorsa kılavuza uyun. Elektrik ve doğalgaz işini yetkili kişi yapmalıdır.</p><p class="baglar"><button type="button" data-ac="tesisatAc">Uygulamada aç</button></p></div>
     </div>
   </details>
+  <details class="is" id="is-tezgahplan">
+    <summary><b>Tezgahçıya ölçülü plan verin</b><span>Parça ölçüleri, evye ve ocak yerleri, kaç plaka.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Üretim › Tezgah planı</b>’nı açın.</li>
+        <li>Tezgahçınızın plaka ölçüsünü seçin ya da yazın; damarlı taşta <b>Damarlı</b> kutusunu işaretleyin.</li>
+        <li>Sayfada her parçanın ölçüsü, işlenecek kenarı, evye ve ocağın merkezi, plakalara dizilişi vardır.</li>
+        <li><b>Yazdır / PDF</b> ile verin.</li></ol>
+      <p class="not">Evye ve ocak kutusu cihazın dış ölçüsüdür; deliği cihazın kendi şablonuna göre açtırın. Kesimden önce yerinde ölçü alınmalıdır.</p><p class="baglar"><button type="button" data-ac="tezgahPlanAc">Uygulamada aç</button></p></div>
+    </div>
+  </details>
+  <details class="is" id="is-led">
+    <summary><b>LED ışık planı hazırlayın</b><span>Şerit metresi, profil kesimi, trafo gücü.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Üretim › LED ışık planı</b>’nı açın; dolap altı, baza ve raf ışığından istediklerinizi işaretleyin. Işıklar çizimde de yanar.</li>
+        <li>Aldığınız şeridin gücünü (W/m), gerilimini ve profil boyunu yazın.</li>
+        <li>Her ışığın nasıl açılacağını seçin: anahtar, dokunmatik düğme ya da sensör.</li>
+        <li>Malzemenin maliyete ve teklife girmesi için <b>teklife girsin</b> kutusunu işaretleyin, fiyatlarını Hırdavat ve maliyet sayfasında yazın.</li></ol>
+      <p class="not">Trafo prizleri Tesisat planında öneri olarak çıkar. 220 V bağlantıyı elektrikçi yapmalıdır.</p><p class="baglar"><button type="button" data-ac="ledAc">Uygulamada aç</button></p></div>
+    </div>
+  </details>
+  <details class="is" id="is-yeniden">
+    <summary><b>Bozulan parçayı yeniden kesin</b><span>Yalnız o parçaların planı, etiketi ve CNC dosyası.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Üretim › Yeniden kes</b>’i açın.</li>
+        <li>Nedenini seçin, dolabı açıp parçayı ekleyin. Etiketin karekodunu okutarak da ekleyebilirsiniz.</li>
+        <li>Sayfa parçaları önce saklanan artık levhalara dizer; etiketleri ve CNC dosyasını buradan alın.</li>
+        <li>Kesince <b>Hepsi kesildi</b> deyin.</li></ol>
+      <p class="not">CNC dosyasını ilk kez kullanırken makinede boşta deneyin.</p><p class="baglar"><button type="button" data-ac="yenidenAc">Uygulamada aç</button></p></div>
+    </div>
+  </details>
+  <details class="is" id="is-toplu">
+    <summary><b>Toplu konut işini tek seferde planlayın</b><span>Aynı mutfak, çok daire, ortak kesim.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li>Örnek dairenin mutfağını çizin, sonra <b>Üretim › Toplu konut</b>’u açın.</li>
+        <li>Daire sayısını ve adlarını girin. Ters yerleşimli dairelerde <b>ayna</b>yı işaretleyin.</li>
+        <li>Daireleri partilere bölün; kesim planı, etiket, sipariş ve CNC dosyası parti için ortak hazırlanır.</li>
+        <li>Her dairenin durumunu ve teslim gününü aynı listede izleyin.</li></ol>
+      <p class="not">Üretim durumu daire daire izlenir, parça parça izlenmez.</p><p class="baglar"><button type="button" data-ac="topluAc">Uygulamada aç</button></p></div>
+    </div>
+  </details>
   <details class="is" id="is-kesim">
     <summary><b>Kesim listesi ve kesim planı</b><span>Her parçanın ölçüsü ve levhaya yerleşimi.</span></summary>
     <div class="is-ic">
@@ -817,6 +857,36 @@
         <li>Sayfa ay sonunda usta usta ve iş iş toplam saati ve tutarı gösterir; yazdırılabilir.</li>
         <li>En az iki bitmiş işin saati yazılınca süre tahmini sizin hızınıza göre ayarlanabilir.</li></ol>
       <p class="not">İşçilik, işin gerçek giderine kendiliğinden girer; aynı tutarı “Giderler”e ayrıca yazmayın.</p><p class="baglar"><button type="button" data-ac="iscilikAc">Uygulamada aç</button></p></div>
+    </div>
+  </details>
+  <details class="is" id="is-onay">
+    <summary><b>Müşteri bağlantıdan onaylasın</b><span>Onay ya da dolap dolap değişiklik isteği.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Müşteri › Müşteriye 3B bağlantı</b>’yı açın, cevabın geleceği WhatsApp numaranızı yazın ve bağlantıyı gönderin.</li>
+        <li>Müşteri <b>Beğendim, onaylıyorum</b> der ya da <b>Değişiklik isterim</b> deyip dolaba dokunur ve isteğini yazar. Size hazır bir WhatsApp mesajı gelir.</li>
+        <li>Mesajın tamamını kopyalayıp <b>Müşteri › Müşteri cevabı</b>’na yapıştırın, <b>Cevabı işle</b> deyin.</li>
+        <li><b>Göster</b> ilgili dolabı seçer; bitirdiğiniz isteği işaretleyin. Müşterinin denediği renkleri tek düğmeyle çizime uygulayabilirsiniz.</li></ol>
+      <p class="not">Mesajın altındaki kod silinmemelidir. Bu onay imzalı sözleşme yerine geçmez.</p><p class="baglar"><button type="button" data-ac="cevapAc">Uygulamada aç</button></p></div>
+    </div>
+  </details>
+  <details class="is" id="is-ar">
+    <summary><b>Dolapları odada gerçek boyunda gösterin</b><span>Telefonun kamerasıyla, müşterinin evinde.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li>Çizimi telefonda açın ve <b>Odada gerçek boy</b>’a dokunun. Müşteriye giden 3B bağlantıda da <b>Odada gör</b> düğmesi vardır.</li>
+        <li>Bütün çizimi ya da yalnız seçili dolabı seçip <b>Odada aç</b> deyin.</li>
+        <li>iPhone’da telefonu yere doğru gezdirin, çizimi sürükleyip iki parmakla çevirin.</li>
+        <li>Android’de duvarın dibinde iki noktaya dokunun: önce dolapların başlayacağı köşe, sonra aynı duvarda ikinci nokta. Oklarla ince ayar yapın.</li></ol>
+      <p class="not">iPhone’da Safari, Android’de Chrome gerekir; her Android telefon desteklemez. Görüntü ölçü almak için değildir.</p><p class="baglar"><button type="button" data-ac="arAcDugme">Uygulamada aç</button></p></div>
+    </div>
+  </details>
+  <details class="is" id="is-ses">
+    <summary><b>Konuşarak çizin</b><span>“Arka duvara altmışlık çekmeceli koy.”</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Görüntü › Sesle komut</b>’u açın, ilk seferde açıklamayı okuyup mikrofona izin verin.</li>
+        <li>Dolap ekleyin: “sol duvara seksenlik üst dolap ekle”, “üç çekmeceli doksan santim dolap koy”.</li>
+        <li>Ölçü verin: “3 numarayı 80 santim yap”, “on santim sola kaydır”, “4 numarayı sil”.</li>
+        <li>Bakış ve ekranlar: “üstten göster”, “kapakları aç”, “kesim planını aç”. Yanlış olursa “geri al” deyin.</li></ol>
+      <p class="not">Dinlerken sesiniz yazıya çevrilmek için tarayıcının üreticisine gider ve internet gerekir. Komutu kutuya yazarak da verebilirsiniz.</p><p class="baglar"><button type="button" data-ac="sesAc">Uygulamada aç</button></p></div>
     </div>
   </details>
   <details class="is" id="is-tutanak">
