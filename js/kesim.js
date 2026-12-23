@@ -1,7 +1,8 @@
 // Kesim listesi: çizimdeki dolapların levha parçaları (ölçü, adet, malzeme, kenar bandı), tezgahlar ve özet.
 // Parçalar 3B çizimde kullanılan aynı parça üreticisinden (parcalar) gelir; çizim ile liste birbirini tutar.
 import { EGIK_VIDA, egikOlcu, kavisOlcu, kavisKaburga, TANIM, parcalar, projeAyarla, donanimAdi, modulKapakStili, T, ARK, TEZGAH_K, KAPAK_K, GOLA, AYNA_K, CAM_RAF_K, LAVABOLAR, AGACLI, ozelYerlesim, surguluMu, masaKesonlari, yatakMi, masaMi, cekmeceliBazaMi, bazaYanlari, yerelCephe, yerelModul, geriCephe, YENI_KURAL, RAY, RAY_OLCU, KOSE_KURAL, LKOSE_KURAL, ARK_KANAL, KANAL_ARKA, KANAL_DERIN } from './moduller.js';
-import { kapakStili, aluminyumMu, boyaliMi, camTuru } from './kapaklar.js';
+import { kapakStili, aluminyumMu, boyaliMi, camTuru, camAyari } from './kapaklar.js';
+import { kapakListesi, listeParcalari } from './kapaklistesi.js';
 import { DUVAR_LISTE, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
 import { parcaRengi, tezgahlar, adaEkleri, tezgahSupurgelikleri, yatayBoyEkseni, YATAY_PARCA, bazaKosuda, bazaKosulari } from './ortak.js';
 import { kertmeOlculeri } from './kertme.js';
@@ -125,8 +126,9 @@ export function modulKesimi(m, p) {
     }
     if (ps.filter(q => q.ad === 'Raf' || q.ad === 'Cam raf').length < (m.raf || 0)) ozel.push('İstenen rafların hepsi alçak yanın boyuna sığmadı; sığanlar kondu');
     if (kp && !ps.some(q => q.tur === 'kulp')) ozel.push('Eğik kapakta bu kulp türü uygulanmaz: kapak kulpsuzdur, bas-aç kullanın ya da çubuk kulp seçin');
-    if (kp && kapakStili(modulKapakStili(m)).gorunum !== 'duz') ozel.push('Eğik kapak düz levhadır; çerçeveli ya da camlı model bu biçimde ayrıca sipariş edilir');
+    if (kp && kapakStili(modulKapakStili(m)).gorunum !== 'duz' && !kp.ozel) ozel.push('Eğik kapak düz levhadır; çerçeveli ya da camlı model bu biçimde ayrıca sipariş edilir');
   }
+  { const c = ps.find(q => q.ad === 'Kapak camı (yuvalı)' && q.sekil === 'egik'); if (c) ozel.push(`Kapak camının üstü eğik kesilir: solda ${Math.round(c.e.u0)}, sağda ${Math.round(c.e.u1)} mm (önden bakışta); listede uzun kenarı yazar`); }
   if (m.egikKes && EGIK_OLUR.has(m.tip) && egikDuzlem(m, p)) ozel.push('Üstü eğimli tavana göre kesilir: ölçü ve açı teknik çizimde');
   const tut = ps.filter(q => q.kendin), gola = ps.filter(q => q.gola);
   if (tut.length) {
@@ -260,6 +262,14 @@ export function kesimListesi(p) {
     for (const s of k.parcalar) ham.push({ ...s, no: no[m.id] });
     for (const o of k.ozel) ozel.push({ no: no[m.id], modul: TANIM[m.tip].ad, not: o });
   }
+  if (p.kapakListe?.satir?.length) { // ölçü listesinden gelen kapaklar (kapaklistesi.js): dolaba bağlı değildir
+    const L = kapakListesi(p), U = uretimAyari(p), ct = camTuru(camAyari(p.ayar).tur)[1];
+    for (const x of listeParcalari(p, islemeKurali(p))) {
+      ham.push({ malzeme: 'Kapak', renk: L.renk, kalinlik: L.kalinlik, ad: x.P.ad, boy: x.P.boy, en: x.P.en, adet: x.s.adet, bant: BANTSIZ_KAPAK.has(U.kapak) ? 0 : 2 * (x.P.boy + x.P.en), liste: x.no, model: kapakStili(L.model).ad, islem0: islemOzeti(x.P) });
+      if (x.cam) ham.push({ malzeme: 'Cam', renk: '', kalinlik: x.cam.k, ad: `${x.P.ad} camı (yuvalı) · ${ct}`, boy: yuv(x.cam.boy), en: yuv(x.cam.en), adet: x.s.adet, bant: 0 });
+      if (x.s.boy2) ozel.push({ no: '—', modul: 'Kapak listesi', not: `${x.P.ad}: üstü eğik, solda ${x.s.boy}, sağda ${x.s.boy2} mm (önden bakışta)${x.cam?.not ? '; camı ' + x.cam.not : ''}. Listede dış ölçüsüyle yazar` });
+    }
+  }
   const r = p.renk || {}, kapakBantsiz = BANTSIZ_KAPAK.has(uretimAyari(p).kapak); // projenin kapak türü bantsızsa taç ve ada panelleri de bantsızdır
   for (const b of bazaKosulari(p)) { // tek parça baza: bitişik dolaplar boyunca, levha boyundan uzunu bölünür; üst kenarı bantlı
     let kalan = b.boy;
@@ -299,7 +309,7 @@ export function kesimListesi(p) {
     const a = [P.malzeme, P.ad, P.boy, P.en, P.kalinlik].join('|'), k = islem.get(a) || islem.set(a, new Set()).get(a);
     k.add(oz);
   }
-  for (const s of satirlar) s.islem = [...(islem.get([s.malzeme, s.ad, s.boy, s.en, s.kalinlik].join('|')) || [])].join(' / ');
+  for (const s of satirlar) if (s.islem0) { s.islem = s.islem0; delete s.islem0; } else s.islem = [...(islem.get([s.malzeme, s.ad, s.boy, s.en, s.kalinlik].join('|')) || [])].join(' / ');
   return { satirlar, ozel, ozet: ozetle(satirlar), modul: sirali.length };
 }
 

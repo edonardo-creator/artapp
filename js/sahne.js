@@ -19,6 +19,7 @@ import { cikisYuzeyi, yuzeyKoseleri, yuzeyMi } from './gorunurluk.js';
 import { olc, birimMetin } from './birim.js';
 import { yakalamaListesi, kutuYakalama, yapistir } from './miknatis.js';
 import { golaKutulari, kendinBicimi, oyukluBicim } from './kulpsuz.js';
+import { ozelBicim } from './ozelkapak.js';
 
 const KUTU = new THREE.BoxGeometry(1, 1, 1);
 const KENAR = new THREE.EdgesGeometry(KUTU);
@@ -123,15 +124,15 @@ function bicimGeo(b, W, H, K) {
     for (const q of yon > 0 ? [p0, p1, p2] : [p0, p2, p1]) { pos.push(...q); nor.push(...n); uv.push(q[ana[0]] / tam[ana[0]], q[ana[1]] / tam[ana[1]]); }
   };
   const nokta = ([s, t], w) => { const q = [0, 0, 0]; q[a] = s; q[c] = t; q[u] = w; return q; };
-  const N = b.nokta, sahteAlan = N.reduce((t, p, i) => { const q = N[(i + 1) % N.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0);
-  for (const f of THREE.ShapeUtils.triangulateShape(N.map(p => new THREE.Vector2(p[0], p[1])), []))
-    for (const [w, y] of [[0, -1], [b.boy, 1]]) { const n = [0, 0, 0]; n[u] = y; ucgen(f.map(i => nokta(N[i], w)), n); }
-  N.forEach((p, i) => {
+  const v2 = l => l.map(p => new THREE.Vector2(p[0], p[1])), delikler = (b.delikler || []).map(d => [...d]), dis = v2(b.nokta), halka = delikler.map(v2), hepsi = [b.nokta, ...delikler].flat(); // delikler: içinden kesilen boşluklar (camlı kapak)
+  for (const f of THREE.ShapeUtils.triangulateShape(dis, halka))
+    for (const [w, y] of [[0, -1], [b.boy, 1]]) { const n = [0, 0, 0]; n[u] = y; ucgen(f.map(i => nokta(hepsi[i], w)), n); }
+  for (const N of [b.nokta, ...delikler]) { const sahteAlan = N.reduce((t, p, i) => { const q = N[(i + 1) % N.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0) * (N === b.nokta ? 1 : -1); N.forEach((p, i) => {
     const q = N[(i + 1) % N.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]), s = sahteAlan > 0 ? 1 : -1, n = [0, 0, 0];
     n[a] = s * (q[1] - p[1]) / L; n[c] = -s * (q[0] - p[0]) / L;
     const A = nokta(p, 0), B = nokta(q, 0), C = nokta(q, b.boy), E = nokta(p, b.boy);
     ucgen([A, B, C], n); ucgen([A, C, E], n);
-  });
+  }); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   return g;
@@ -147,7 +148,7 @@ function bicimEkle(grup, b, par, yon, x, y, z, malzeme, kenarMat) {
   ag.userData.kutular = b.kutular.flat(); ag.userData.bicim = true; // fotoğraf dökümü kutuları buradan okur
   grup.add(ag);
   if (kenarMat) {
-    const kg = new THREE.EdgesGeometry(geo); gecici.push(kg);
+    const kg = new THREE.EdgesGeometry(geo, b.kenarAci || 1); gecici.push(kg);
     const l = new THREE.LineSegments(kg, kenarMat);
     l.position.copy(ag.position); l.rotation.copy(ag.rotation); l.raycast = () => {};
     grup.add(l);
@@ -156,6 +157,7 @@ function bicimEkle(grup, b, par, yon, x, y, z, malzeme, kenarMat) {
 }
 // Parçanın kutudan farklı biçimi: golalı yan panel ve dikme (oyuk), kendinden kulplu kapak (kendin). Kolon için kertilmiş ya da kabartmalı parçada yoktur.
 const parcaBicimi = par => par.sekil || par.kert ? null
+  : par.ozel?.dolgu === 'cam' ? { b: par.bakis ? ozelBicim(par.ozel, par.sz, par.sy, par.sx) : ozelBicim(par.ozel, par.sx, par.sy, par.sz), yon: par.bakis || 'z' }
   : par.oyuk ? { b: par.oyuk.yon === 'z' ? oyukluBicim(par.oyuk.l, par.sz, par.sy, par.sx) : oyukluBicim(par.oyuk.l, par.sx, par.sy, par.sz), yon: par.oyuk.yon }
   : par.kendin && !par.kabartma ? { b: par.bakis ? kendinBicimi(par.kendin, par.sz, par.sy, par.sx) : kendinBicimi(par.kendin, par.sx, par.sy, par.sz), yon: par.bakis || 'z' } : null;
 
@@ -1211,7 +1213,7 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
         const k = cihazFoto(par.foto);
         if (k.mal) { const s = new THREE.Mesh(KUTU, k.mal); s.scale.set(par.sx, par.sy, par.sz); s.position.set(par.x + par.sx / 2, par.y + par.sy / 2, par.z + par.sz / 2); s.userData.fotoYuz = par.yuz; s.receiveShadow = true; g.add(s); continue; }
       }
-      const ozelBicim = parcaBicimi(par);
+      const bicimli = parcaBicimi(par);
       if (par.sekil === 'sil') {
         const s = new THREE.Mesh(SIL, malzeme);
         s.scale.set(par.r * 2, par.h, par.r * 2);
@@ -1223,6 +1225,10 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
           s.position.set(par.x - a.x, par.y + par.h / 2, par.z - a.z);
           eksen.add(s);
         } else g.add(s);
+      } else if (par.sekil === 'egik' && par.ozel?.dolgu === 'cam') { // üstü eğik camlı kapak: boşluklu levha
+        const a = ops.kapakAcik && par.ac; let yer = g;
+        if (a) { yer = new THREE.Group(); yer.position.set(a.x, 0, a.z); yer.rotation.y = a.yon === 'sol' ? -1.75 : 1.75; g.add(yer); }
+        bicimEkle(yer, ozelBicim(par.ozel, par.sx, par.sy, par.sz, { u0: par.e.u0, u1: par.e.u1 }), par, 'z', par.x - (a ? a.x : 0), par.y, par.z - (a ? a.z : 0), malzeme, km || kapakCizgi);
       } else if (par.sekil === 'egik') { // üstü (ve eğimli tablada altı) eğik kutu: köşeleri tek tek yerleştirilir
         const geo = KUTU.clone(), pos = geo.attributes.position, e = par.e;
         for (let i = 0; i < pos.count; i++) {
@@ -1269,12 +1275,12 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
           eksenler.set(anahtar, eksen);
           g.add(eksen);
         }
-        if (ozelBicim) { bicimEkle(eksen, ozelBicim.b, par, ozelBicim.yon, ust ? par.x : par.x - a.x, ust ? par.y - a.y : par.y, par.z - a.z, malzeme, km || (par.tur === 'kapak' ? kapakCizgi : null)); continue; }
+        if (bicimli) { bicimEkle(eksen, bicimli.b, par, bicimli.yon, ust ? par.x : par.x - a.x, ust ? par.y - a.y : par.y, par.z - a.z, malzeme, km || (par.tur === 'kapak' ? kapakCizgi : null)); continue; }
         const kag = kutuEkle(eksen, ust ? par.x : par.x - a.x, ust ? par.y - a.y : par.y, par.z - a.z, par.sx, par.sy, par.sz, malzeme, par.tur === 'kulp' ? null : km || (par.tur === 'kapak' ? kapakCizgi : null), true, yr(par));
         if (par.kabartma && doluMod()) kabartmaUygula(kag, par);
       } else {
         const cek = ops.kapakAcik && par.cek ? par.cek : 0, kay = ops.kapakAcik && par.kay ? par.kay : 0;
-        if (ozelBicim) { bicimEkle(g, ozelBicim.b, par, ozelBicim.yon, par.x + kay, par.y, par.z + cek, malzeme, km || (par.tur === 'kapak' ? kapakCizgi : null)); continue; }
+        if (bicimli) { bicimEkle(g, bicimli.b, par, bicimli.yon, par.x + kay, par.y, par.z + cek, malzeme, km || (par.tur === 'kapak' ? kapakCizgi : null)); continue; }
         const kag = kutuEkle(g, par.x + kay, par.y, par.z + cek, par.sx, par.sy, par.sz, malzeme, par.tur === 'kulp' ? null : km || (par.tur === 'kapak' || par.tur === 'cihaz' ? kapakCizgi : null), true, yr(par));
         if (par.kabartma && doluMod()) kabartmaUygula(kag, par);
       }

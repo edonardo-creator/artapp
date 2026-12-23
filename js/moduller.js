@@ -3,7 +3,8 @@
 // Her modül gerçek panellerden (yan, tabla, raf, kapak...) kurulur; ileride
 // kesim listesi doğrudan bu parçalardan çıkarılabilir.
 
-import { KAPAK_MODELLERI, kapakParcalari, kapakStili, camliMi, aluminyumMu, kulpsuzMu, camAyari } from './kapaklar.js';
+import { kapakDeseni } from './ozelkapak.js';
+import { KAPAK_MODELLERI, ozelKapaklariKur, kapakParcalari, kapakStili, camliMi, aluminyumMu, kulpsuzMu, camAyari, camTuru, camOpak } from './kapaklar.js';
 import { kulpParcaliMi, kulpParcalari, kulpBilgisi } from './kulplar.js';
 import { yerBul, kulpKonumu, noktasalMi } from './kulpyer.js';
 import { golaAyari, golaRengi, golaSecimi, golaAralari, golaKertme, GOLA_DIKEY, GOLA_YAN_PAY, KAPAK_SARKMA, SARKIK_OLUR, kendinAyari, kendindenMi, kendinKenari, kendinYeri, kendinKaydi, kendinAlani } from './kulpsuz.js';
@@ -88,6 +89,7 @@ export let GOLA = golaAyari(null), KENDIN = kendinAyari(null); // gola profilini
 // Projenin ayarlarını (atölye standartları, kapak modelleri, cam ve alüminyum seçimi) etkin kılar.
 // Çizim, teknik çizim ve aktarım bunu çağırır.
 export function projeAyarla(ayar) {
+  ozelKapaklariKur(ayar?.ozelKapaklar);
   KAPAK_MODEL = KAPAK_MODELLERI[ayar?.kapakModel] ? ayar.kapakModel : 'duz';
   KAPAK_MODEL_UST = KAPAK_MODELLERI[ayar?.kapakModelUst] ? ayar.kapakModelUst : '';
   KAPAK_MODEL_BOY = KAPAK_MODELLERI[ayar?.kapakModelBoy] ? ayar.kapakModelBoy : '';
@@ -1609,6 +1611,11 @@ export function parcalar(m, kayit = null) {
       if (m.kapak) {
         const x = B, dw = w - 2 * B, y = y0 + B, pay = B / E.cos, uz = [E.ust(x) - pay, E.ust(x + dw) - pay], men = Math.abs(E.sag - E.sol) < 1 ? m.mentese : E.sag > E.sol ? 'sag' : 'sol'; // menteşe yüksek yanda
         const q = eg('Kapak', x, y, d, dw, KAPAK_K, uz, null, 'kapak', 'kapak'), ac = { x: men === 'sol' ? x : x + dw, z: d, yon: men }; q.mentese = men; q.ac = ac;
+        const oz = kapakStili(model).ozel, De = oz && kapakDeseni(oz, dw, q.sy, { u0: q.e.u0, u1: q.e.u1 }); // kapak atölyesi modeli: gözlerin üstü de eğimi izler
+        if (De?.hucre.length) q.ozel = oz;
+        if (De?.cam) { const c = De.cam, t = camTuru(CAM_AYAR.tur), g = eg('Kapak camı (yuvalı)', x + c.x, y + c.y, d + Math.max(0, oz.yuvaDer - oz.camK), c.w, oz.camK, [y + c.y + c.u0, y + c.y + c.u1], null, camOpak(t[0]) ? (t[0] === 'ayna' ? 'ayna' : 'siyah') : 'cam', 'kapak'); g.ac = ac; g.renk = t[2]; g.camTur = t[0]; g.camYuzey = CAM_AYAR.yuzey; }
+        else if (De?.hucre.length) for (const h of De.hucre) h.hat.forEach(([ax, ay], i) => { const [bx, by] = h.hat[(i + 1) % h.hat.length], n = ax === bx || ay === by ? 1 : Math.ceil(Math.abs(bx - ax) / 12); // çizgiler (eğik kenar basamak basamak)
+          for (let s = 0; s < n; s++) { const x0 = ax + (bx - ax) * s / n, x1 = ax + (bx - ax) * (s + 1) / n, y0 = ay + (by - ay) * s / n, y1 = ay + (by - ay) * (s + 1) / n; P.push({ ad: 'Kapak süsü', x: x + Math.min(x0, x1) - 1, y: y + Math.min(y0, y1) - 1, z: d + KAPAK_K, sx: Math.abs(x1 - x0) + 2, sy: Math.abs(y1 - y0) + 2, sz: 0.6, mat: 'kapak', tur: 'kapak', sus: true, ton: 0.6, ac }); } });
         if (kulpVar) {
           const kx = men === 'sol' ? x + dw - 40 : x + 28, enUst = Math.min(E.ust(kx), E.ust(kx + 12)) - pay - 40, boy = kulpTip === 'boy' ? enUst + 28 - y : Math.min(160, enUst - y - 40), n = P.length;
           kulpK('kapak', 'orta', kx, kulpTip === 'boy' ? y + 12 : Math.min(enUst - boy, 1050 - boy / 2), d + KAPAK_K, 12, boy, 26); if (P[n]) P[n].ac = ac;

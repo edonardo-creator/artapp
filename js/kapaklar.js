@@ -3,10 +3,11 @@
 // (orada santimetre, burada milimetre). 3B çizim, kesim listesi ve küçük resimler aynı parça listesini kullanır.
 // Lake modellerin ön yüzündeki oyma (çerçeve, kemer, lambri, çıta, kafes) kapakkabartma.js içindedir: 3B çizim ve fotoğraf o
 // kabartmayı kullanır; buradaki süsleme kutuları teknik çizimde ve tel / şeffaf görünümde kullanılmaya devam eder.
-import { kabartmaVar } from './kapakkabartma.js';
+import { kabartmaVar, ozelKabartma } from './kapakkabartma.js';
+import { ozelTamamla, kapakDeseni, ozelSvg } from './ozelkapak.js';
 
 // Gruplar: [kod, ad]
-export const KAPAK_GRUPLARI = [['temel', 'Temel'], ['1000', 'Lake 1000 · Düz ve kendinden kulplu'], ['2000', 'Lake 2000 · Country'], ['3000', 'Lake 3000 · Çıtalı (pervazlı)'],
+export const KAPAK_GRUPLARI = [['ozel', 'Kendi modellerim'], ['temel', 'Temel'], ['1000', 'Lake 1000 · Düz ve kendinden kulplu'], ['2000', 'Lake 2000 · Country'], ['3000', 'Lake 3000 · Çıtalı (pervazlı)'],
   ['4000', 'Lake 4000 · Boy kapak'], ['5000', 'Lake 5000 · Elit'], ['C', 'Lake · Camlı'], ['al', 'Cam ve alüminyum çerçeve']];
 
 // Stiller: [kod, ad, grup, görünüm, kalınlık (mm; 0: atölye standardı), alüminyum ön yüz genişliği, arkadaki profil genişliği]
@@ -46,7 +47,23 @@ export const KAPAK_STILLERI = [
 const STIL = Object.fromEntries(KAPAK_STILLERI.map(s => [s[0], { kod: s[0], ad: s[1], grup: s[2], gorunum: s[3], kalinlik: s[4] || 0, on: s[5] || 0, arka: s[6] || 0 }]));
 export const KAPAK_MODELLERI = Object.fromEntries(KAPAK_STILLERI.map(s => [s[0], s[1]])); // kod → ad
 export const kapakStili = kod => STIL[kod] || STIL.duz;
-const CAMLI = new Set(['camc', 'camg', 'camb', 'cam', 'al']);
+// Kapak atölyesinde çizilen modeller (ayar.ozelKapaklar): projeAyarla etkinleştirir; katalogda, listede ve çizimde hazır modeller gibi kullanılır
+let ozelIz = '';
+export function ozelKapaklariKur(liste) {
+  const l = Array.isArray(liste) ? liste : [], iz = l.length ? JSON.stringify(l) : '';
+  if (iz === ozelIz) return;
+  ozelIz = iz;
+  for (let i = KAPAK_STILLERI.length - 1; i >= 0; i--) if (KAPAK_STILLERI[i][2] === 'ozel') { const k = KAPAK_STILLERI[i][0]; KAPAK_STILLERI.splice(i, 1); delete STIL[k]; delete KAPAK_MODELLERI[k]; }
+  for (const h of l) {
+    const M = ozelTamamla(h), g = M.dolgu === 'cam' ? 'ozcam' : 'ozdolu';
+    if (M.kod === 'oz0' || STIL[M.kod]) continue;
+    KAPAK_STILLERI.push([M.kod, M.ad, 'ozel', g, M.kalinlik]); KAPAK_MODELLERI[M.kod] = M.ad;
+    const kab = g === 'ozdolu' ? M.kod + '~' + [M.cer, M.ust, M.ah, M.dikey, M.yatay, M.kayit, M.dolgu, M.der].join('_') : '';
+    STIL[M.kod] = { kod: M.kod, ad: M.ad, grup: 'ozel', gorunum: g, kalinlik: M.kalinlik, on: 0, arka: 0, ozel: M, kab };
+    if (kab && !kabartmaVar(kab)) ozelKabartma(kab, M.dolgu, M.der, (w, ph) => kapakDeseni(M, w, ph).hucre.map(q => q.hat));
+  }
+}
+const CAMLI = new Set(['camc', 'camg', 'camb', 'cam', 'al', 'ozcam']);
 export const camliMi = kod => CAMLI.has(kapakStili(kod).gorunum);
 export const aluminyumMu = kod => ['cam', 'al'].includes(kapakStili(kod).gorunum);
 // Boyalı (lake) kapak: kenar bandı yapılmaz
@@ -80,7 +97,7 @@ export const camAyari = ayar => ({ tur: camTuru(ayar?.cam?.tur)[0], yuzey: bul(C
 // stil: stil kodu. x, y: panelin sol alt köşesi. pw, ph: genişlik, yükseklik. d: panelin arka yüzünün z'si. K: kapak kalınlığı.
 // altKulp: kendinden kulplu modelde kanal alt kenardadır (üst dolaplar). cam: camAyari() çıktısı.
 export function kapakParcalari(stil, o) {
-  const P = hamParcalar(stil, o), kod = kapakStili(stil).kod;
+  const P = hamParcalar(stil, o), st = kapakStili(stil), kod = st.kab || st.kod;
   // Kabartmalı model: tam boy panel kabartmayı taşır; süsleme kutuları (kab) 3B çizimde kabartma varken çizilmez
   if (kabartmaVar(kod) && P.length && !P[0].sus && P[0].mat === 'kapak') { P[0].kabartma = { kod, alt: !!o.altKulp }; for (let i = 1; i < P.length; i++) if (P[i].sus) P[i].kab = 1; }
   return P;
@@ -93,6 +110,16 @@ function hamParcalar(stil, { ad = 'Kapak', x, y, pw, ph, d, K, altKulp = false, 
   const cm = cam || camAyari(null), ct = camTuru(cm.tur), camEk = { renk: ct[2], camTur: ct[0], camYuzey: cm.yuzey };
   const camMat = camOpak(ct[0]) ? (ct[0] === 'ayna' ? 'ayna' : 'siyah') : 'cam'; // lakobel ve ayna saydam değil: parlak yüzey
 
+  if (st.ozel) { // kapak atölyesinde çizilen model: tek levha; camlıda boşluklar levhanın içinden kesilir, cam arkadaki yuvaya oturur
+    const M = st.ozel, camli = M.dolgu === 'cam', on = !camli || /kapa/i.test(ad), D = on ? kapakDeseni(M, pw, ph) : { hucre: [] }; // camlı modelde çekmece önü düz kalır
+    k(ad, x, y, d, pw, ph, K, 'kapak', D.hucre.length ? { ozel: M } : null);
+    if (D.cam) k(ad + ' camı (yuvalı)', x + D.cam.x, y + D.cam.y, d + Math.max(0, M.yuvaDer - M.camK), D.cam.w, D.cam.u0, M.camK, camMat, camEk);
+    for (const h of D.hucre) for (let i = 0; i < h.hat.length; i++) { // ince çizgiler: teknik çizim ve tel görünüm (kab: gerçekçi görünümde çizilmez)
+      const [ax, ay] = h.hat[i], [bx, by] = h.hat[(i + 1) % h.hat.length];
+      k(ad + ' süsü', x + Math.min(ax, bx) - 1, y + Math.min(ay, by) - 1, zz, Math.abs(ax - bx) + 2, Math.abs(ay - by) + 2, 0.6, 'kapak', { sus: true, ton: 0.6, kab: 1 });
+    }
+    return P;
+  }
   if (g === 'cam' || g === 'al') { // alüminyum çerçeve: arkada geniş profil, önde ince kenar, cam çerçevenin içinde
     const e = st.on, b = Math.max(st.arka, e), renk = alRengi(cm.al)[2], al = { renk, sus: true };
     k(ad + ' profili', x, y, d, b, ph, 6, 'inox', al);
@@ -247,6 +274,7 @@ export function camOnizleme(tur, yuzey = 'duz') {
 }
 
 export function kapakOnizleme(stil, { w = 420, h = 600, renk = '#d9d5cc', cam = null } = {}) {
+  if (kapakStili(stil).ozel) return ozelSvg(kapakStili(stil).ozel, { w, h, renk });
   const koyult = (hex, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
   const sabit = { koyu: '#3b3d42', inox: '#b9bec4', cam: '#a9d3e8', siyah: '#1b1c20', ayna: '#d7dde1' };
   const parcalar = kapakParcalari(stil, { x: 0, y: 0, pw: w, ph: h, d: 0, K: 18, cam }).sort((a, b) => (a.z + a.sz) - (b.z + b.sz));

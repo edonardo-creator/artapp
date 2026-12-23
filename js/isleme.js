@@ -31,6 +31,8 @@ import { aksAdi } from './dolapaksesuar.js';
 import { yatayBoyEkseni, YATAY_PARCA } from './ortak.js';
 import { kulpAraligi } from './kulplar.js';
 import { golaAyari, kendinAlani, kendindenMi } from './kulpsuz.js';
+import { desenIslemleri } from './ozelkapak.js';
+import { tezgahIsikli } from './led.js'; // karşılıklı içe aktarma: yalnız işlev içinde kullanılır
 
 export const ISLEME_KURAL = { vidaCap: 3, vidaKenar: 60, vidaOrta: 6000, kavela: 0, kavelaCap: 8, kavelaDerin: 14, kavelaAlin: 18, kavelaKenar: 92, kucukParca: 200, kucukVidaKenar: 15, islemsiz: 79,
   pimCap: 5, pimDerin: 14, pimKenar: 50, pimAdim: 32,
@@ -39,6 +41,8 @@ export const ISLEME_KURAL = { vidaCap: 3, vidaKenar: 60, vidaOrta: 6000, kavela:
   rayCap: 3, rayDerin: 2, rayOn: 37, rayAralik: 256, rayYuk: 60,
   aksCap: 3, aksDerin: 2, // takılı aksesuarın vida yerleri: üreticinin montaj kılavuzundaki yerler (dolapaksesuar.js, BAGLANTI); ray vidası gibi işaret delinir
   rafBag: 0, rafixCap: 20, rafixDerin: 14, rafixKenar: 9.5, rafixCivata: 5, rafixCivataDerin: 14,
+  ledKanal: 0, ledGen: 18, ledDer: 8, ledOn: 40, // gömme LED profilinin kanalı: ışıklı üst dolabın altına ve ışıklı rafların altına (1 ise)
+  basAc: 0, basCap: 3, basDerin: 2, basUc: 40, // bas-aç iticinin kapaktaki karşılığı (1 ise): kulpsuz kapağın açılan köşesinde, iticinin takıldığı tablanın ortası hizasında
   cncCep: 0, // CNC makine dosyası: makinede matkabı olmayan delik (Ø8, Ø20) 1 ise 6 mm frezeyle oyulur, 0 ise dosyaya girmez (listede yazar)
   cncMentese: 0 }; // menteşe yuvası (Ø35) CNC çıktılarına (DXF paketi, makine dosyası) girsin mi. 0: girmez; yeri işleme föyünde yazar, elde ya da menteşe makinesinde açılır
 // Kurallar projede değiştirilebilir (ayar.isleme); [en küçük, en büyük, ad, birim, seçenekler (0 ve 1'in adı: açılır liste)]. Cihazın varsayılanı islemeVarsayilanKoy ile verilir.
@@ -53,6 +57,8 @@ export const ISLEME_ALAN = {
   rayYuk: [0, 200, 'Ray deliği: çekmece önünün altından (0: delik yok)', 'mm'], rayOn: [10, 100, 'Ray deliği: ön kenardan', 'mm'], rayAralik: [0, 480, 'Ray deliği: ikinci delik aralığı (0: tek delik)', 'mm'],
   aksDerin: [0, 12, 'Aksesuar vidası deliği: derinlik (0: delik yok)', 'mm'],
   rafBag: [0, 1, 'Raf bağlantısı', '', ['Raf pimi', 'Rafix']],
+  ledKanal: [0, 1, 'Gömme LED profili kanalı', '', ['Açılmasın', 'Açılsın']], ledGen: [4, 40, 'LED kanalı genişliği', 'mm'], ledDer: [3, 14, 'LED kanalı derinliği', 'mm'], ledOn: [15, 300, 'LED kanalının ortası: ön kenardan', 'mm'],
+  basAc: [0, 1, 'Bas-aç karşılık deliği (kulpsuz kapak)', '', ['Açılmasın', 'Açılsın']], basCap: [3, 35, 'Bas-aç deliği çapı', 'mm'], basDerin: [1, 15, 'Bas-aç deliği derinliği', 'mm'], basUc: [15, 150, 'Bas-aç deliği: kapağın açılan kenarından', 'mm'],
   cncCep: [0, 1, 'CNC makine dosyası: matkabı olmayan delik (Ø8, Ø20) frezeyle oyulsun', '', ['Hayır', 'Evet']],
   cncMentese: [0, 1, 'CNC: menteşe yuvası açılsın', '', ['Hayır', 'Evet']],
 };
@@ -63,7 +69,11 @@ export function islemeVarsayilanKoy(o) { cihazVarsayilani = gecerli(o); }
 // Gerçek ölçülü golada kertme ölçüsü projede seçilen profilden gelir (ayar.gola); burada ayrıca yazılmışsa yazılan geçerlidir.
 const golaKural = g => g.yeni ? { golaDerin: g.der, golaL: g.L, golaC: g.C } : null;
 export const islemeTemeli = p => ({ ...ISLEME_KURAL, ...golaKural(golaAyari(p?.ayar)) });
-export const islemeKurali = p => ({ ...islemeTemeli(p), ...cihazVarsayilani, ...gecerli(p?.ayar?.isleme) });
+export const islemeKurali = p => {
+  const R = { ...islemeTemeli(p), ...cihazVarsayilani, ...gecerli(p?.ayar?.isleme) };
+  if (R.ledKanal >= 0.5) R.ledAlt = new Set([p?.moduller, ...(p?.odalar || []).map(o => o.veri?.moduller)].filter(Boolean).flatMap(l => l.filter(m => tezgahIsikli({ ...p, moduller: l }, m)).map(m => m.id))); // altında tezgah ışığı olan dolaplar
+  return R;
+};
 // Kapak boyuna göre menteşe sayısı: eB Creator'daki kural (95 cm'ye kadar 2, 150'ye kadar 3, 200'e kadar 4, üstünde 5)
 export const menteseSayisi = boy => boy <= 950 ? 2 : boy <= 1500 ? 3 : boy <= 2000 ? 4 : 5;
 // Menteşe yuvalarının kapağın altından yükseklikleri (mm)
@@ -128,6 +138,8 @@ function lRafParcasi(PA, b, PB, geri) {
 }
 // modül koordinatındaki noktayı parçanın yüzündeki (x, y)'ye çevirir
 const yerel = (P, n) => { const x = n[P.u] - P.q[P.u]; let y = n[P.v] - P.q[P.v]; if (P.ters) y = P.q['s' + P.v] - y; return [yuv(x), yuv(y)]; };
+// Çizgili işlem (boşluk, cep, oluk): çizgisi parçanın yüzüne çevrilir; sınır kutusu da yazılır
+export const cizgili = (i, T) => { const hat = i.hat.map(T), xs = hat.map(p => p[0]), ys = hat.map(p => p[1]); return { ...i, hat, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }; };
 const sirala = l => l.sort((a, b) => (a.t > b.t ? 1 : a.t < b.t ? -1 : 0) || (a.x ?? a.x0) - (b.x ?? b.x0) || (a.y ?? a.y0 ?? 0) - (b.y ?? b.y0 ?? 0));
 const sade = P => ({ ad: P.ad, malzeme: P.malzeme, boy: P.boy, en: P.en, kalinlik: P.kalinlik, yuz: P.yuz, kose: P.kose, alin: P.alin || 0, alinKavela: P.alinKavela || 0, ...(P.dis ? { dis: P.dis } : null), ...(P.egik ? { egik: P.egik } : null),
   ...(P.arka ? { arka: { ...P.arka, islem: sirala(P.arka.islem) } } : null), islem: sirala(P.islem) });
@@ -339,6 +351,12 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
     for (const o of K.q.ekDelik || []) delik(K, o, o.cap === 'vida' ? R.vidaCap : o.cap, o.der, o.ac);
     if (K.q.ekAlin) K.alin = (K.alin || 0) + K.q.ekAlin;
   }
+  // Kapak atölyesi modeli: arkadan cam yuvası ve boydan boya boşluklar, önden göbek ya da çizgi (ön yüz: parçanın öbür yüzü)
+  for (const K of paneller) if (K.q.ozel && K.malzeme === 'Kapak' && (!lk || K.eks === 'z')) {
+    const w = K.q.sx, I = desenIslemleri(K.q.ozel, w, K.q.sy, K.q.sekil === 'egik' ? K.q.e : null);
+    K.islem.push(...I.arka.map(i => cizgili(i, ([x, y]) => yerel(K, { x: K.q.x + x, y: K.q.y + y, z: 0 }))));
+    if (I.on.length) K.arka = { yuz: 'ön yüz', kose: 'alt – sağ köşe (önden bakışta)', islem: I.on.map(i => cizgili(i, ([x, y]) => { const [a, b] = yerel(K, { x: K.q.x + x, y: K.q.y + y, z: 0 }); return [a, yuv(K.en - b)]; })), ...(K.dis ? { dis: K.dis.map(([a, b]) => [a, yuv(K.en - b)]).reverse() } : null) };
+  }
   // 3) Kulp delikleri
   const kulpKod = m.kulp || 'cubuk';
   if (!['gola', 'yok', 'boy', 'tir'].includes(kulpKod) && !kendindenMi(kulpKod)) for (const k of ps.filter(q => q.tur === 'kulp' && q.mat === 'kulp' && !q.kulpEk)) {
@@ -358,6 +376,24 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
     if (t.tip === 'oyma') K.islem.push({ t: 'kertme', ...r, ac: 'parmak oyması' });
     else if (t.tip === 'jkulp') K.islem.push({ t: 'kenar', ...r, der: t.der, ac: `J kulp oluğu: ön yüzden ${t.der} mm derin, ${t.yuk} mm yüksek (parmak oluğu bıçağı)` });
     else K.islem.push({ t: 'kenar', ...r, der: PAH_ACI, ac: '45° pah: arka yüzden, önde 3 mm düz et kalır (45° bıçak ya da eğik testere)' });
+  }
+  // Bas-aç: iticinin değdiği yerdeki karşılık. İtici, kapağın açılan köşesinin arkasındaki yatay levhanın ön alnına takılır (elde delinir)
+  if (R.basAc >= 0.5 && !lk && (kulpKod === 'yok' || (kulpKod === 'gola' && TANIM[m.tip]?.sinif === 'ust'))) for (const K of paneller.filter(P => P.malzeme === 'Kapak' && P.eks === 'z' && ['sol', 'sag'].includes(P.q.mentese) && !P.q.sarkma && !P.q.onBagli)) {
+    const x = K.q.mentese === 'sol' ? K.q.x + K.q.sx - R.basUc : K.q.x + R.basUc, ust = m.y < 1100 && K.q.y < 1300, uc = ust ? K.q.y + K.q.sy : K.q.y;
+    const H = yataylar.filter(H => H.q.x < x && H.q.x + H.q.sx > x && H.q.z + H.q.sz > m.d - 60 && H.q.y > K.q.y - 6 && H.q.y + H.q.sy < K.q.y + K.q.sy + 6).map(H => [H.q.y + H.q.sy / 2, Math.abs(H.q.y + H.q.sy / 2 - uc)]).filter(h => h[1] < 90).sort((a, b) => a[1] - b[1])[0];
+    if (H) delik(K, { x, y: H[0], z: 0 }, R.basCap, R.basDerin, 'bas-aç karşılığı');
+  }
+  // Gömme LED profilinin kanalı: yatay levhanın alt yüzünde, boydan boya. Levhanın üst yüzü işleniyorsa (arkalık kanalı) öbür yüzün işidir
+  if (R.ledKanal >= 0.5 && !lk) {
+    const isik = ps.filter(q => q.ad === 'Raf ışığı'), alt = R.ledAlt?.has(m.id) ? yataylar.filter(H => H.ad === 'Alt tabla').sort((a, b) => a.q.y - b.q.y)[0] : null;
+    for (const H of yataylar) {
+      if (H.q.sekil || (H !== alt && !isik.some(q => dokunur(q.y + q.sy, H.q.y) && q.x < H.q.x + H.q.sx - 5 && q.x + q.sx > H.q.x + 5)) || H.q.sz < R.ledOn + R.ledGen) continue;
+      const z = H.q.z + H.q.sz - R.ledOn, [xa, ya] = yerel(H, { x: H.q.x, y: 0, z: z - R.ledGen / 2 }), [xb, yb] = yerel(H, { x: H.q.x + H.q.sx, y: 0, z: z + R.ledGen / 2 });
+      const k = { t: 'kanal', x0: Math.max(0, Math.min(xa, xb)), y0: Math.max(0, Math.min(ya, yb)), x1: Math.min(H.boy, Math.max(xa, xb)), y1: Math.min(H.en, Math.max(ya, yb)), der: Math.min(R.ledDer, H.kalinlik - 3), ac: 'LED kanalı' };
+      if (H.yuz !== 'üst yüz') { H.islem.push(k); continue; }
+      [k.y0, k.y1] = [yuv(H.en - k.y1), yuv(H.en - k.y0)]; // öbür yüzden bakınca en yönü ters döner
+      H.arka = { yuz: 'alt yüz', kose: H.u === 'x' ? 'sol – arka köşe' : 'arka – sağ köşe', islem: [k] };
+    }
   }
   // 4) Gola kertmeleri: yan panelin ön kenarında
   if (kulpKod === 'gola') for (const g of ps.filter(q => q.ad === 'Gola kanalı' && q.gola !== 'D')) {
@@ -422,7 +458,7 @@ export function islemOzeti(P) {
   if (P.arka) return `${islemOzeti({ ...P, arka: null })} · ${P.arka.yuz}: ${islemOzeti({ islem: P.arka.islem })}`.replace(/^ · /, ''); // iki yüzü işlenen dikme
   const say = new Map();
   for (const i of P.islem) {
-    const a = i.t === 'delik' ? (i.ac === 'kablo deliği' ? `kablo deliği Ø${i.cap}` : i.cap >= 20 ? `yuva Ø${i.cap}` : `delik Ø${String(i.cap).replace('.', ',')}`) : i.t === 'kertme' ? 'kertme' : i.t === 'kanal' ? 'kanal' : i.t === 'kenar' ? i.ac.split(':')[0] : 'ray hizası';
+    const a = i.t === 'delik' ? (i.ac === 'kablo deliği' ? `kablo deliği Ø${i.cap}` : i.cap >= 20 ? `yuva Ø${i.cap}` : `delik Ø${String(i.cap).replace('.', ',')}`) : i.t === 'kertme' ? 'kertme' : i.t === 'kanal' ? (i.ac === 'LED kanalı' ? i.ac : 'kanal') : i.hat ? i.ac.split(' (')[0] : i.t === 'kenar' ? i.ac.split(':')[0] : 'ray hizası';
     say.set(a, (say.get(a) || 0) + 1);
   }
   if (P.alin) say.set('alın vidası', P.alin);
@@ -434,6 +470,7 @@ export function islemOzeti(P) {
 export const delikKatmani = i => `DELIK_D${String(i.cap).replace('.', '_')}_${i.der ? 'Z' + String(i.der).replace('.', '_') : 'BOYDAN'}`;
 
 // Kanalın katman adı: derinlik adın içindedir (KANAL_Z8)
+export const hatKatmani = i => i.t === 'bosluk' ? 'IC_KONTUR' : `${i.t === 'oluk' ? 'V_CIZGI' : i.ac === 'cam yuvası' ? 'CAM_YUVASI' : 'GOBEK'}_Z${String(i.der).replace('.', '_')}`; // kapak atölyesi
 export const kanalKatmani = i => `KANAL_Z${String(i.der).replace('.', '_')}`;
 
 // Kendinden kulplu kapağın kenar işlemi: ON_J_KULP_Z10 (ön yüzden oluk), ARKA_PAH_45 (arka yüzden eğik kesim)
@@ -460,6 +497,7 @@ export function parcaDxf(P) {
   for (const i of P.islem) {
     if (i.t === 'delik') e.push('0', 'CIRCLE', '8', katman(delikKatmani(i), i.cap >= 20 ? 5 : i.der ? 3 : 2), '39', say(i.der || P.kalinlik), '10', say(i.x), '20', say(i.y), '30', 0, '40', say(i.cap / 2));
     else if (i.t === 'kertme') kapali(katman('KERTME', 1), P.kalinlik, [[i.x0, i.y0], [i.x1, i.y0], [i.x1, i.y1], [i.x0, i.y1]]);
+    else if (i.hat) kapali(katman(hatKatmani(i), i.t === 'bosluk' ? 1 : i.t === 'oluk' ? 6 : 4), i.der || P.kalinlik, i.hat);
     else if (i.t === 'kanal') kapali(katman(kanalKatmani(i), 4), i.der, [[i.x0, i.y0], [i.x1, i.y0], [i.x1, i.y1], [i.x0, i.y1]]);
     else if (i.t === 'kenar') kapali(katman(kenarKatmani(i), 6), i.der === PAH_ACI ? P.kalinlik : i.der, [[i.x0, i.y0], [i.x1, i.y0], [i.x1, i.y1], [i.x0, i.y1]]);
     else e.push('0', 'LINE', '8', katman('ISARET', 8), '10', say(i.x), '20', 0, '30', 0, '11', say(i.x), '21', P.en, '31', 0);

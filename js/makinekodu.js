@@ -34,6 +34,7 @@ import { camParcaBilgisi, camEtiketi, camMalzemeAdi } from './camliste.js';
 import { zipYap, islemeKurali, islemOzeti, menteseYuvasi } from './isleme.js';
 import { projeAyarla } from './moduller.js';
 import { uretimAyari } from './uretim.js';
+import { programDenetle, kontrolKodu } from './programoku.js';
 
 export const MAKINE = {
   ad: 'Poyraz Vigor 2136 (CNI)',
@@ -120,6 +121,28 @@ function konturYolu(v, r) {
   }
   return ogeler;
 }
+// Kapalı bölgenin cep yolu (cam yuvası): önce çevresi dolanılır, sonra kalan malzeme (kayıtların ve kemerin arkası) taranarak alınır.
+// hat: dışbükey bölge; bosluk: içinden zaten kesilecek alanlar (taranmaz); gen: çevrede boşluğa kadar olan genişlik. Dönen: [[nokta, …], …]
+function cepYolu(hat, bosluk, r, adim, gen = Infinity) {
+  const v = sadelestir(alan2(hat) < 0 ? [...hat].reverse() : hat), out = [];
+  const daralt = q => { const n = v.length, k = v.map((a, i) => { const b = v[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L; return [nx, ny, nx * a[0] + ny * a[1] + q]; });
+    const p = k.map((c, i) => { const o = k[(i - 1 + n) % n], D = o[0] * c[1] - o[1] * c[0]; return [(o[2] * c[1] - o[1] * c[2]) / D, (o[0] * c[2] - o[2] * c[0]) / D]; }); return alan2(p) > 1 && p.every(([x, y]) => k.every(c => c[0] * x + c[1] * y >= c[2] - 0.01)) ? p : null; };
+  const enAz = bosluk.length ? Math.max(1, Math.ceil((gen - 2 * r) / adim) + 1) : 1; let alinan = 0;
+  for (let i = 0; i < enAz; i++) { const h = daralt(r + i * adim); if (!h) break; const t = [...h].reverse(); out.push([...t, t[0]]); alinan = 2 * r + i * adim; }
+  const ic = daralt(r), kalan = daralt(Math.max(0.1, alinan - 1)); if (!ic || !kalan) return out;
+  const ys = ic.map(p => p[1]), xs = ic.map(p => p[0]), y0 = Math.min(...ys), y1 = Math.max(...ys), n = Math.max(1, Math.ceil((y1 - y0) / adim)), X0 = Math.min(...xs), X1 = Math.max(...xs), u = r - 0.2, yon = [[0, 0], ...Array.from({ length: 8 }, (_, a) => [u * Math.cos(a * Math.PI / 4), u * Math.sin(a * Math.PI / 4)])];
+  const gerek = (x, y) => yon.some(([a, b]) => icinde(kalan, x + a, y + b) && !bosluk.some(h => icinde(h, x + a, y + b)));
+  let acik = [];
+  for (let j = 0; j <= n; j++) {
+    const y = y0 + (y1 - y0) * j / n, ara = []; let bas = null, son = 0;
+    for (let x = X0; x <= X1 + 0.01; x += 1.5) { const g = (icinde(ic, x, Math.min(y1 - 0.01, Math.max(y0 + 0.01, y)))) && gerek(x, y); if (g) { if (bas === null) bas = x; son = x; } else if (bas !== null) { ara.push([bas, son]); bas = null; } }
+    if (bas !== null) ara.push([bas, son]);
+    const yeni = [];
+    for (const [a, b] of ara) { const z = acik.find(k => k.b >= a && k.a <= b && !k.bitti); if (z) { z.bitti = true; const p = z.l.at(-1), sag = Math.abs(p[0] - b) < Math.abs(p[0] - a); z.l.push(...(sag ? [[b, y], [a, y]] : [[a, y], [b, y]])); yeni.push({ a, b, l: z.l }); } else { const l = [[a, y], [b, y]]; out.push(l); yeni.push({ a, b, l }); } }
+    acik = yeni;
+  }
+  return out.filter(l => l.length > 1);
+}
 // Etiket yeri: parçanın ortası; ortası parçanın dışında kalırsa (L raf) en büyük dolu hücrenin ortası
 function etiketYeri(hat) {
   const xs = hat.map(p => p[0]), ys = hat.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
@@ -159,8 +182,8 @@ function vuruslar(delikler) {
 // o: { tarih: 'gg/aa/yyyy ss:dd', cep: 0 | 1 (matkabı olmayan delik frezeyle oyulsun), mentese: true | false (menteşe yuvası açılsın; verilmezse cep'e uyar) }
 // Dönen: { metin, etiketler: [[x, y]], sayim, atlanan: [{ parca: sıra, ad, neden }], hata: [] }
 export function levhaProgrami(lv, o = {}) {
-  const M = MAKINE, r = M.freze.cap / 2, Zt = M.yaklasma + lv.lz, sayim = { delik: 0, grup: 0, cep: 0, kanal: 0, kontur: 0, gecis2: 0 }, atlanan = [], hata = [];
-  const delikler = [], kanallar = [], cepler = [], konturlar = [], etiketler = [];
+  const M = MAKINE, r = M.freze.cap / 2, Zt = M.yaklasma + lv.lz, sayim = { delik: 0, grup: 0, cep: 0, kanal: 0, bosluk: 0, kontur: 0, gecis2: 0 }, atlanan = [], hata = [];
+  const delikler = [], kanallar = [], cepler = [], yuvalar = [], bosluklar = [], konturlar = [], etiketler = [];
   lv.parcalar.forEach((c, pi) => {
     const P = c.P, T = c.don ? (x, y) => [c.x + c.w - y, c.y + x] : (x, y) => [c.x + x, c.y + y];
     const { hat, artan } = disHat(P), kes = P.islem.filter(i => i.t === 'kertme');
@@ -169,7 +192,9 @@ export function levhaProgrami(lv, o = {}) {
     etiketler.push(etiketYeri(hatM).map(Math.floor));
     if (!yol) { hata.push(`${P.ad} ${P.boy} × ${P.en}: dış hattında freze çapından (${M.freze.cap} mm) kısa kenar var, kesilemez`); return; }
     const kucuk = Math.min(c.w, c.h) < M.kucuk.kisa || Math.abs(alan2(hatM)) < M.kucuk.alan;
-    konturlar.push({ pi, yol, kucuk, alan: Math.abs(alan2(hatM)), x: Math.max(...yol.map(e => Math.max(e.a[0], e.b[0]))) });
+    konturlar.push({ pi, yol, kucuk, alan: Math.abs(alan2(hatM)), x: Math.max(...yol.map(e => { // en sağ nokta: sivri köşede yayın ortası uçlarından daha sağdadır, son kesim oraya değmesin
+      if (e.t !== 'G4') return Math.max(e.a[0], e.b[0]);
+      const p = Math.atan2(e.a[1] - e.m[1], e.a[0] - e.m[0]), q = Math.atan2(e.b[1] - e.m[1], e.b[0] - e.m[0]); return p > 0 && q < 0 && p - q < Math.PI ? e.m[0] + r : Math.max(e.a[0], e.b[0]); })) });
     const kertmede = (x, y) => kes.some(k => x > k.x0 + 0.01 && x < k.x1 - 0.01 && y > k.y0 + 0.01 && y < k.y1 - 0.01);
     for (const i of P.islem) {
       if (i.t === 'delik') {
@@ -191,10 +216,16 @@ export function levhaProgrami(lv, o = {}) {
         if (gen < M.freze.cap - 0.5) atlanan.push({ parca: pi, ad: 'kanal', neden: `kanal ${gen} mm geniş, freze ${M.freze.cap} mm: kanal ${M.freze.cap} mm açıldı` });
         kanallar.push({ a: yatay ? T(bas, orta[0]) : T(orta[0], bas), gecis: orta.map(b => ({ a: yatay ? T(bas, b) : T(b, bas), son: yatay ? T(son, b) : T(b, son), z: M.yaklasma + der })) });
         sayim.kanal += orta.length;
+      } else if (i.t === 'bosluk') { // camlı kapağın boşluğu: içinden, boydan boya
+        const hm = i.hat.map(([x, y]) => T(x, y)), v = alan2(hm) < 0 ? hm.reverse() : hm, yl = konturYolu(sadelestir(v), r);
+        if (!yl) hata.push(`${P.ad} ${P.boy} × ${P.en}: ${i.ac} freze çapına göre çok dar, kesilemez`); else { bosluklar.push({ yol: yl, alan: Math.abs(alan2(v)), kucuk: Math.abs(alan2(v)) < M.kucuk.alan }); sayim.bosluk++; }
+      } else if (i.t === 'cep') { yuvalar.push({ gecis: cepYolu(i.hat.map(([x, y]) => T(x, y)), P.islem.filter(b => b.t === 'bosluk').map(b => b.hat.map(([x, y]) => T(x, y))), r, 0.8 * M.freze.cap, i.gen), z: M.yaklasma + Math.min(i.der, lv.lz - 1), get a() { return this.gecis[0][0]; } }); sayim.cep++;
       } else if (i.t === 'kenar') { atlanan.push({ parca: pi, ad: String(i.ac).split(':')[0], neden: 'özel bıçak ister; yeri ve ölçüsü işleme föyünde' });
       } else if (i.t === 'cizgi') { /* ray hizası işaret çizgisi: kesilmez */ }
     }
     for (const i of P.arka?.islem || []) if (i.t === 'delik') atlanan.push({ parca: pi, ad: `Ø${String(i.cap).replace('.', ',')} ${String(i.ac || 'delik').split(':')[0]}`, neden: `parçanın öbür yüzünde (${P.arka.yuz}): parça çevrilip işleme föyüne göre delinir` });
+    for (const i of P.arka?.islem || []) if (i.t === 'kanal') atlanan.push({ parca: pi, ad: i.ac, neden: `parçanın öbür yüzünde (${P.arka.yuz}): parça çevrilip açılır, çizimi DXF paketindedir` });
+    for (const i of P.arka?.islem || []) if (i.hat) atlanan.push({ parca: pi, ad: i.ac, neden: `parçanın öbür yüzünde (${P.arka.yuz}): çizimi DXF paketindedir, parça çevrilip uygun bıçakla işlenir` });
     if (P.alin) atlanan.push({ parca: pi, ad: `${P.alin} alın vidası`, neden: 'kenar (yatay) delme' });
     if (P.alinKavela) atlanan.push({ parca: pi, ad: `${P.alinKavela} alın kavelası`, neden: 'kenar (yatay) delme' });
   });
@@ -232,6 +263,8 @@ export function levhaProgrami(lv, o = {}) {
     for (const q of noktalar) g1(q, M.kesme);
     kapa();
   }
+  // 3b) cam yuvaları (kör), sonra boşluklar: küçük boşluk iki geçişte, düşen parça fırlamasın
+  for (const c of yakinSira(yuvalar, c => c.a)) for (const l of c.gecis) { ac(l[0], c.z + l.reduce((t, q, j) => t + (j ? Math.hypot(q[0] - l[j - 1][0], q[1] - l[j - 1][1]) : 0), 0)); g1(l[0], M.dalma, c.z); for (const q of l.slice(1)) g1(q, M.kesme); kapa(); }
   // 4) dış hatlar: önce küçük parçalar iki geçişte (hepsinin ilk geçişi, sonra ikincisi), sonra kalanlar küçükten büyüğe
   const kontur = (k, z) => {
     const y = k.yol, sec = y.map((e, i) => [e, i]).filter(([e]) => e.t === 'G1')
@@ -243,6 +276,7 @@ export function levhaProgrami(lv, o = {}) {
     for (let j = 1; j < y.length; j++) { const o = y[(ei + j) % y.length]; if (o.t === 'G4') g4(o.b, M.kesme); else g1(o.b, M.kesme); }
     g1(orta, M.kesme); kapa(); sayim.kontur++;
   };
+  for (const k of [...bosluklar].sort((a, b) => a.alan - b.alan)) { if (k.kucuk) { kontur(k, Zt - M.deri); sayim.kontur--; } kontur(k, Zt); sayim.kontur--; }
   const kucukler = konturlar.filter(k => k.kucuk).sort((a, b) => a.alan - b.alan), buyukler = konturlar.filter(k => !k.kucuk).sort((a, b) => a.alan - b.alan);
   for (const k of kucukler) kontur(k, Zt - M.deri);
   for (const k of kucukler) { kontur(k, Zt); sayim.gecis2++; }
@@ -289,7 +323,7 @@ export function makineProgramlari(p, o = {}) {
       const b = camParcaBilgisi(s, parcaYonu(a, s), ur);
       const etiket = basili.get(c.no) || { no: c.no, levha: sira, levhaSayisi: sayi, malzeme: g.malzeme, tur: g.tur, renk: g.renk, kalinlik: g.kalinlik, ad: c.ad, boy: c.boy, en: c.en,
         cam: e && !e.kalan ? camEtiketi(P.ad, s.malzeme, e.sira) : camEtiketi(c.ad, g.malzeme), poz: e?.poz || 0, kod: e?.kod || '', oda: e?.oda || '', modulNo: e?.no || 0,
-        modul: e?.modul || (e?.grup === 'baza' ? 'Baza' : e?.grup === 'üst bitiş' ? 'Taç' : e?.grup ? 'Ada' : ''), malzemeAdi: b.malzeme, bant: b.bant, desen: !b.doner };
+        modul: e?.modul || (e?.grup === 'baza' ? 'Baza' : e?.grup === 'üst bitiş' ? 'Taç' : e?.grup === 'liste' ? 'Kapak listesi' : e?.grup ? 'Ada' : ''), malzemeAdi: b.malzeme, bant: b.bant, desen: !b.doner };
       return { x: c.x, y: ly - c.y - c.h, w: c.w, h: c.h, don: c.don, P, e, no: c.no, etiket };
     });
     const prg = levhaProgrami({ lx, ly, lz: g.kalinlik, parcalar }, { tarih, cep: kural.cncCep >= 0.5, mentese: kural.cncMentese >= 0.5 });
@@ -325,13 +359,17 @@ function topla(liste) {
 }
 
 // Makine paketi (ZIP): her levhanın programı (.pcni) ve parça etiketleri (PROGRAM_00.PNG …), levha listesi ve OKU.txt (UTF-8, Türkçe).
-// o: { firma: { ad, logo }, png: true (tarayıcıda etiket resimleri), tarih }
-// Dönen: { ad, veri: Uint8Array, levha, parca, atlanan, hata, sigmayan }
+// Her program geri okunup çizimle karşılaştırılır (programoku.js); geçmeyen program pakete konmaz, nedeni OKU.txt'te yazar.
+// o: { firma: { ad, logo }, png: true (tarayıcıda etiket resimleri), tarih, sec: Set (yalnız bu programlar) }
+// Dönen: { ad, veri: Uint8Array, dosyalar, levha, parca, atlanan, hata, engel, sigmayan }
 export async function makinePaketi(p, o = {}) {
   const is = makineProgramlari(p, o), dosyalar = [], bilgi = { firma: o.firma?.ad || '', logo: o.firma?.logo || '', proje: p.ad || '', musteri: p.bilgi?.musteri || '' };
   const liste = ['Program;Levha;Malzeme;Kalınlık;Etiket resmi;Parça no;Parça;CAM adı;Oda;Modül no;Modül;Boy;En;Döndürüldü;X (sol alt);Y (sol alt);İşlemler;Makinede yapılmayan'];
   let atlananSay = 0;
-  const hatalar = [];
+  const hatalar = [], engel = [];
+  if (o.sec) is.programlar = is.programlar.filter(x => o.sec.has(x.ad));
+  for (const x of is.programlar) { x.denetim = programDenetle(x.metin, x.parcalar, x.atlanan); if (x.denetim.hata.length) engel.push(...x.denetim.hata.map(h => `${x.ad}: ${h}`)); }
+  is.programlar = is.programlar.filter(x => !x.denetim.hata.length);
   for (const prg of is.programlar) {
     dosyalar.push({ ad: `${prg.ad}.pcni`, veri: prg.metin });
     for (let i = 0; i < prg.parcalar.length; i++) {
@@ -364,6 +402,11 @@ export async function makinePaketi(p, o = {}) {
     ...is.programlar.map(x => `    ${x.ad.padEnd(44)} ${String(x.parcalar.length).padStart(3)} parça  ${camMalzemeAdi(x.grup)}${String(x.levha).startsWith('A') ? `  (stoktaki artık ${x.olcu.boy} × ${x.olcu.en} mm)` : ''}`),
     ...(is.programlar.some(x => String(x.levha).startsWith('A')) ? ['  Levha sütununda A ile başlayanlar stoktaki artıklardır: makineye artığı koyun, sol üst köşesini levha köşesi gibi sıfırlayın.'] : []),
     '',
+    'DENETİM',
+    '  Her program yazıldıktan sonra geri okundu, delikleri ve kesimleri çizimle karşılaştırıldı. Kontrol kodları:',
+    ...is.programlar.map(x => `    ${x.ad.padEnd(44)} ${kontrolKodu(x.metin)}`),
+    ...(engel.length ? ['  DENETİMDEN GEÇMEYEN PROGRAMLAR PAKETE KONMADI:', ...engel.map(h => '    ' + h)] : []),
+    '',
     'MAKİNE AYARLARI (örnek dosyalardaki değerler)',
     `  Levha ${is.ayar.boy} × ${is.ayar.en} mm (kalınlık levha türüne göre). Parçalar sol üst köşeden dizilir; kenardan ${is.ayar.kenar} mm, aralarında ${MAKINE.freze.cap} mm.`,
     `  Delik: 3 mm matkap T=5; devir ${MAKINE.delikDevir}. Boydan boya deliğin derinliği levha kalınlığıdır.`,
@@ -388,5 +431,5 @@ export async function makinePaketi(p, o = {}) {
     'Kesim planı sayfası (testere payı 6, kenar payı en az 10 mm iken) ve parça etiketleri bu dosyalarla aynı numaraları taşır.',
   ].join('\r\n') + '\r\n' });
   const ad = (String(p.ad || 'proje').replace(/[çÇğĞıİöÖşŞüÜ]/g, c => TR_HARF[c]).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'proje') + (o.yeniden ? '-yeniden-kesim' : '') + '-cnc-makine.zip';
-  return { ad, veri: zipYap(dosyalar), levha: is.programlar.length, parca, atlanan: atlananSay, hata: hatalar.length, sigmayan: is.sigmayan.length };
+  return { ad, veri: zipYap(dosyalar), dosyalar, levha: is.programlar.length, parca, atlanan: atlananSay, hata: hatalar.length, engel: engel.length, sigmayan: is.sigmayan.length };
 }

@@ -134,7 +134,7 @@
         <li>İsterseniz <b>Yeni pencere ve kapı ekle</b> satırını açıp yerlerini girin. Evye pencerenin altına, dolaplar kapıdan uzağa yerleşir.</li>
         <li><b>Oluştur</b> deyin. Beğenmezseniz <kbd>Ctrl</kbd> + <kbd>Z</kbd> önceki çizimi geri getirir.</li></ol>
       <p class="not">Açık projeyi bozmadan başka bir oda eklemek için “Açık projeye yeni oda olarak ekle” kutusunu işaretleyin.</p><p class="baglar"><button type="button" data-ac="yeni">Uygulamada aç</button></p></div>
-      <figure><a class="resim" href="img/kilavuz/yeni.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/yeni.webp" alt="Yeni çizim penceresi" width="480" height="816" loading="lazy"></a></figure>
+      <figure><a class="resim" href="img/kilavuz/yeni.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/yeni.webp" alt="Yeni çizim penceresi" width="480" height="827" loading="lazy"></a></figure>
     </div>
   </details>
   <details class="is" id="is-oneri">
@@ -145,6 +145,17 @@
         <li>Üç öneri planı, duvar görünüşleri, dolap sayısı, denetim uyarıları ve fiyatıyla yan yana çıkar.</li>
         <li><b>Bunu aç</b> öneriyi çizime getirir; <b>Teklif seçeneği yap</b> müşteriye karşılaştırmalı göstermek için saklar.</li></ol>
       <p class="not">Öneriler başlangıç içindir; ölçüleri yerinde kontrol edip dolapları istediğiniz gibi değiştirin. Fiyat, Teklif dosyasına girdiğiniz satış fiyatlarından hesaplanır.</p><p class="baglar"><button type="button" data-ac="oneriAc">Uygulamada aç</button></p></div>
+    </div>
+  </details>
+  <details class="is" id="is-cumle">
+    <summary><b>Mutfağı tek cümleyle kurun</b><span>“Düz mutfak, duvar üç metre, evye solda.”</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Yeni çizim</b>’i açın, en üstteki <b>Cümleyle anlatın</b> kutusuna yazın.</li>
+        <li>Şekli ve ölçüyü söyleyin: “L mutfak 3,5 x 2,8 metre”, “tavan 260 cm”.</li>
+        <li>Yerleri söyleyin: “Evye solda, yanında bulaşık, fırın ocağın altında, buzdolabı sağda”, “ocak ortada”, “fırın boy dolapta”.</li>
+        <li>İstemediğinizi de yazabilirsiniz: “buzdolabı yok”, “üst dolap olmasın”.</li>
+        <li><b>Cümleden kur</b>’a basın. Aynı cümleyi <b>Sesle komut</b>’a da söyleyebilirsiniz.</li></ol>
+      <p class="not">Evye, ocak ve buzdolabının yeri düz mutfakta cümleden alınır; L, U ve paralelde ARTAPP seçer. Sığmayan istek ekranda söylenir.</p><p class="baglar"><button type="button" data-ac="yeni">Uygulamada aç</button></p></div>
     </div>
   </details>
   <details class="is" id="is-oda">
@@ -689,9 +700,10 @@
     <summary><b>Parça etiketi basın ve karekodu okutun</b><span>Montajda hangi parça nereye gidecek, telefonda görün.</span></summary>
     <div class="is-ic">
       <div><ol><li><b>Üretim › Parça etiketleri</b>’ni açın.</li>
-        <li><b>Yazdır / PDF</b>’e basın: kağıt 70 × 70 mm, ölçek %100, kenar boşluğu yok.</li>
+        <li>Üstten etiket boyunu seçin: 70 × 70, 100 × 50, 60 × 40 mm rulo ya da A4 tabakada 70 × 37 mm. Yarım tabakada <b>İlk boş etiket</b>’i yazın.</li>
+        <li><b>Yazdır / PDF</b>’e basın: kağıt seçtiğiniz boyda, ölçek %100, kenar boşluğu yok.</li>
         <li>Etiketteki numara kesim planındaki parça numarasıdır; kesince yapıştırın.</li>
-        <li>Montajda telefonun kamerasını sağ üstteki karekoda tutup çıkan bağlantıya dokunun. Dolap tel görünüşte açılır, elinizdeki parça <b>kırmızı</b> görünür.</li></ol>
+        <li>Montajda telefonun kamerasını karekoda tutup çıkan bağlantıya dokunun. Dolap tel görünüşte açılır, elinizdeki parça <b>kırmızı</b> görünür.</li></ol>
       <p class="not">Projeyi değiştirirseniz etiketleri yeniden basın; çizim karekodun içindedir.</p><p class="baglar"><button type="button" data-ac="etiketAc">Uygulamada aç</button></p></div>
       <figure><a class="resim" href="img/kilavuz/etiket.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/etiket.webp" alt="Karekodlu parça etiketleri" width="1440" height="860" loading="lazy"></a><a class="resim" href="img/kilavuz/karekod.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/karekod.webp" alt="Karekodun telefonda açtığı sayfa" width="390" height="780" loading="lazy"></a></figure>
     </div>
@@ -713,7 +725,8 @@
       <div><ol><li><b>Üretim › İşleme föyü</b> her parçanın deliklerini, menteşe yuvalarını ve kulp deliklerini koordinatlarıyla çizer.</li>
         <li>Vida, raf pimi, menteşe ve kulp ölçülerini üstteki <b>İşleme kuralları</b>’ndan kendi atölyenize göre değiştirin.</li>
         <li>Gövde birleşimini buradan seçin: <b>Yalnız vida</b> ya da <b>Kavela + vida</b>.</li>
-        <li><b>Üretim › Montaj şablonu</b> her dolap için patlatılmış görünüş, parça ve hırdavat listesi verir; paketin içine koyabilirsiniz.</li></ol>
+        <li>Gömme LED profili ve kulpsuz kapakta bas-aç kullanıyorsanız kanalını ve deliğini aynı yerden açın.</li>
+        <li><b>Üretim › Montaj şablonu</b> her dolap için patlatılmış görünüş, parça ve hırdavat listesi, toplama sırası verir; paketin içine koyabilirsiniz.</li></ol>
       <p class="baglar"><button type="button" data-ac="islemeAc">Uygulamada aç</button></p></div>
       <figure><a class="resim" href="img/kilavuz/montaj.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/montaj.webp" alt="Montaj şablonu" width="1440" height="860" loading="lazy"></a></figure>
     </div>
@@ -739,6 +752,56 @@
         <li>Çizimi AutoCAD ya da SketchUp’a göndermek de aynı penceredendir.</li></ol>
       <p class="not">Menteşe yuvası başlangıçta CNC’de açılmaz. İsterseniz İşleme föyü › İşleme kuralları’ndan açın.</p><p class="baglar"><button type="button" data-ac="aktarAc">Uygulamada aç</button><a href="#cikti">Ayrıntısı</a></p></div>
       <figure><a class="resim" href="img/kilavuz/aktar.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/aktar.webp" alt="Dışa aktar penceresi" width="480" height="780" loading="lazy"></a></figure>
+    </div>
+  </details>
+  <details class="is" id="is-program">
+    <summary><b>CNC programını denetleyip makineye gönderin</b><span>Program geri okunur, takım yolu ekranda oynatılır.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Üretim › CNC programları</b>’nı açın. Her levhanın programı geri okunur; delikler ve kesimler çizimle karşılaştırılır.</li>
+        <li>Yeşil kutu bütün programların çizime uyduğunu söyler. Kırmızıysa altındaki yazıyı okuyun, o programı kesmeyin.</li>
+        <li>Programın adına dokunup <b>Oynat</b>’a basın: takımın levhada izlediği yol 3B canlanır.</li>
+        <li>Kesilecek levhaları işaretleyip <b>Makine klasörüne gönder</b>’e basın. İlk seferde makinenin ağdaki klasörünü ya da USB belleği seçin.</li>
+        <li>Yeni takım taktığınızda ya da ilk kullanımda <b>Kabul levhası</b>’nı kesin; sayfadaki ölçüleri kumpasla ölçüp karşılaştırın.</li></ol>
+      <p class="not">Denetim dosyanın çizime uyduğunu gösterir; takımın boyunu, levhanın sıfırını ve tutuşunu göstermez. İlk programı hurda levhada deneyin.</p><p class="baglar"><button type="button" data-ac="programAc">Uygulamada aç</button></p></div>
+    </div>
+  </details>
+  <details class="is" id="is-kapakatolye">
+    <summary><b>Kendi kapak modelinizi çizin</b><span>Çerçeve, kemer, kayıt, cam yuvası ya da göbek.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Üretim › Kapak atölyesi</b>’ni açın, size yakın bir başlangıç seçin.</li>
+        <li>Çerçeve enini, üst biçimini, içini (cam, göbek, düz), kayıt sayısını yazın. Önizleme hemen değişir.</li>
+        <li>Örnek ölçüyü değiştirip modelin dar ve kısa kapakta nasıl durduğuna bakın; sığmayan yer yazıyla söylenir.</li>
+        <li><b>Bütün kapaklar</b>, <b>Alt dolaplar</b> ya da <b>Seçili dolap</b> düğmesiyle uygulayın. Model her kapağın ölçüsüne kendiliğinden uyar; cam listesi, işleme föyü ve CNC programı da çıkar.</li></ol>
+      <p class="not">Çizgi ve göbek kenarı V bıçağı ister: bunlar makine programına değil, DXF dosyasına yazılır. Yeni modeli önce bir hurda parçada kesin.</p><p class="baglar"><button type="button" data-ac="kapakAtolyeAc">Uygulamada aç</button></p></div>
+    </div>
+  </details>
+  <details class="is" id="is-kapakliste">
+    <summary><b>Yalnız kapak keseceksiniz: ölçü listesini yapıştırın</b><span>Dolap çizmeden kesim planı, etiket ve CNC.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Üretim › Ölçüden kapak</b>’ı açın.</li>
+        <li>Ölçüleri yazın ya da Excel’den, mesajdan yapıştırın; her satır bir kapaktır: “716 x 596 x 2”, “716 x 396 4 adet sağ”.</li>
+        <li>Üstü eğik kapakta iki boyu tire ile yazın: “1900-1300 x 600”.</li>
+        <li>Modeli, rengi, kalınlığı ve kulp deliğini seçin. Kapaklar kesim planına, etiketlere, cam listesine ve CNC programına girer.</li></ol>
+      <p class="not">Anlaşılmayan satır atlanmaz, altta gösterilir.</p><p class="baglar"><button type="button" data-ac="kapakListeAc">Uygulamada aç</button></p></div>
+    </div>
+  </details>
+  <details class="is" id="is-ayirma">
+    <summary><b>Kesilen parçaları dolaplara ayırın</b><span>Hangi parça hangi dolabın rafına.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Üretim › Ayırma listesi</b>’ni açıp yazdırın.</li>
+        <li>İlk bölüm levha levhadır: levha inince parçanın etiketindeki numarayı bulun, <b>Yeri</b> yazan dolabın rafına koyun.</li>
+        <li>İkinci bölüm dolap dolaptır: toplamaya başlamadan bütün parçalar yerinde mi diye işaretleyin.</li>
+        <li>Toplama sırası ve gövdenin köşegen ölçüsü <b>Üretim › Montaj şablonu</b>’nda her dolabın altında yazar.</li></ol>
+      <p class="not">Numaralar kesim planından gelir; projeyi değiştirirseniz listeyi ve etiketleri yeniden basın.</p><p class="baglar"><button type="button" data-ac="ayirmaAc">Uygulamada aç</button></p></div>
+    </div>
+  </details>
+  <details class="is" id="is-recete">
+    <summary><b>Donanımın markasını ve kodunu bir kez yazın</b><span>Siparişte ve montajda doğru ürün görünsün.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Üretim › Donanım reçetesi</b>’ni açın. Bu işteki menteşe, ray, pim ve öbür kalemler listelenir.</li>
+        <li>Yanına kullandığınız marka ve ürün kodunu yazın.</li>
+        <li>Tedarikçi siparişinde, sipariş mesajında ve montaj şablonunda ürün, kalemin yanında çıkar.</li></ol>
+      <p class="not">Yazdıklarınız bütün projelerde geçerlidir.</p><p class="baglar"><button type="button" data-ac="receteAc">Uygulamada aç</button></p></div>
     </div>
   </details>
   <details class="is" id="is-maliyet">
@@ -848,6 +911,16 @@
         <li><b>Malzemesi sipariş edilmemiş işler</b> onaylanmış ama siparişi verilmemiş işlerdir; <b>Sipariş</b> düğmesi o işin siparişini açar.</li>
         <li><b>Üretimdekiler</b> kaç parçanın paketlendiğini, en altta <b>Önümüzdeki 7 gün</b> yaklaşan işleri gösterir.</li></ol>
       <p class="not">Sayfa iş takibindeki durum ve tarihlerden oluşur. Bir işin burada görünmesi için “İş” penceresinde ölçü, montaj ya da servis gününü yazın.</p><p class="baglar"><button type="button" data-ac="bugunAc">Uygulamada aç</button></p></div>
+    </div>
+  </details>
+  <details class="is" id="is-pano">
+    <summary><b>Atölyenin durumunu tek sayfada görün</b><span>Hangi iş nerede, makinede ne kadar iş var.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li><b>Proje › Atölye panosu</b>’nu açın.</li>
+        <li>Onaylanan ve üretimdeki işler aşamasının altında durur: kesilecek, bantlanacak, delinecek, paketlenecek, montaja hazır.</li>
+        <li>İşe dokununca üretim takibi açılır; parçaları orada ya da karekodla işaretledikçe pano ilerler.</li>
+        <li>Altta haftalık üretim, kesilecek levhalar ve fire yazar.</li></ol>
+      <p class="not">Makine süresi levha sayısından tahmindir.</p><p class="baglar"><button type="button" data-ac="panoAc">Uygulamada aç</button></p></div>
     </div>
   </details>
   <details class="is" id="is-takvim">

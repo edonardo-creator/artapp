@@ -1,8 +1,9 @@
 // İşleme föyü (yazdırılabilir sayfalar) ve CNC paketi (parça başına DXF + liste, ZIP). Veri isleme.js'ten gelir.
 import { TANIM, projeAyarla, ARK, ARK_KANAL, KANAL_ARKA, KANAL_DERIN, KOSE_KURAL } from './moduller.js';
-import { modulIslemleri, islemOzeti, parcaDxf, delikKatmani, kanalKatmani, kenarKatmani, zipYap, ISLEME_KURAL, ISLEME_ALAN, islemeTemeli, islemeKurali, menteseYuvasi, kavelaVar, aksesuarVidalari } from './isleme.js';
+import { modulIslemleri, islemOzeti, parcaDxf, delikKatmani, kanalKatmani, hatKatmani, kenarKatmani, zipYap, ISLEME_KURAL, ISLEME_ALAN, islemeTemeli, islemeKurali, menteseYuvasi, kavelaVar, aksesuarVidalari } from './isleme.js';
 import { modulNumaralari, modulKesimi, kesimListesi, BANT_YAZI } from './kesim.js';
 import { uretimAyari } from './uretim.js';
+import { listeParcalari } from './kapaklistesi.js';
 import { camEtiketi, levhaTuru, camListesiCsv, modulKodListesiCsv, modulKodu } from './camliste.js';
 import { odaGorunumleri } from './odalar.js';
 
@@ -19,6 +20,7 @@ export function parcaSvg(P) {
     : `<rect x="0" y="0" width="${P.boy}" height="${P.en}" fill="#fff" stroke="#1b2530" stroke-width="${ince * 1.6}"/>`);
   for (const i of P.islem) {
     if (i.t === 'kertme') s += `<rect x="${i.x0}" y="${yy(i.y1)}" width="${i.x1 - i.x0}" height="${i.y1 - i.y0}" fill="#f3b9b9" stroke="#c0392b" stroke-width="${ince}" stroke-dasharray="${ince * 5} ${ince * 3}"/>`;
+    else if (i.hat) s += `<polygon points="${i.hat.map(([x, y]) => x + ',' + yy(y)).join(' ')}" fill="${i.t === 'bosluk' ? '#e8edf2' : i.t === 'oluk' ? 'none' : '#bcd6f5'}" stroke="${i.t === 'bosluk' ? '#c0392b' : '#1653a0'}" stroke-width="${ince * (i.t === 'oluk' ? 2 : 1)}"/>`;
     else if (i.t === 'kanal') s += `<rect x="${i.x0}" y="${yy(i.y1)}" width="${i.x1 - i.x0}" height="${i.y1 - i.y0}" fill="#bcd6f5" stroke="#1653a0" stroke-width="${ince}"/>`;
     else if (i.t === 'kenar') s += `<rect x="${i.x0}" y="${yy(i.y1)}" width="${i.x1 - i.x0}" height="${i.y1 - i.y0}" fill="#e3d3f2" stroke="#7b3fa0" stroke-width="${ince}"/>`;
     else if (i.t === 'cizgi') s += `<line x1="${i.x}" y1="0" x2="${i.x}" y2="${P.en}" stroke="#66727f" stroke-width="${ince}" stroke-dasharray="${ince * 7} ${ince * 4}"/>`;
@@ -34,24 +36,24 @@ export function parcaSvg(P) {
 function islemDokumu(P, R) {
   const g = new Map();
   for (const i of P.islem) {
-    const a = i.t === 'delik' ? `<i class="if-nokta" style="background:${RENK(i)}"></i>Ø${tr(i.cap)} ${i.der ? tr(i.der) + ' mm derin' : 'boydan boya'} · ${kac(i.ac)}${menteseYuvasi(i) && R?.cncMentese < 0.5 ? ' (CNC\'de açılmaz; elde ya da menteşe makinesinde)' : ''}` : i.t === 'kertme' ? `<i class="if-nokta" style="background:#c0392b"></i>Kertme · ${kac(i.ac)}` : i.t === 'kanal' ? `<i class="if-nokta" style="background:#1653a0"></i>Kanal ${tr(Math.min(i.x1 - i.x0, i.y1 - i.y0))} mm geniş, ${tr(i.der)} mm derin · ${kac(i.ac)}` : i.t === 'kenar' ? `<i class="if-nokta" style="background:#7b3fa0"></i>${kac(i.ac)}; CNC programına yazılmaz` : `<i class="if-nokta" style="background:#66727f"></i>${kac(i.ac)}`;
-    const d = i.t === 'delik' ? `(${tr(i.x)} ; ${tr(i.y)})` : ['kertme', 'kanal', 'kenar'].includes(i.t) ? `X ${tr(i.x0)}–${tr(i.x1)}, Y ${tr(i.y0)}–${tr(i.y1)}` : `X ${tr(i.x)}`;
+    const a = i.t === 'delik' ? `<i class="if-nokta" style="background:${RENK(i)}"></i>Ø${tr(i.cap)} ${i.der ? tr(i.der) + ' mm derin' : 'boydan boya'} · ${kac(i.ac)}${menteseYuvasi(i) && R?.cncMentese < 0.5 ? ' (CNC\'de açılmaz; elde ya da menteşe makinesinde)' : ''}` : i.t === 'kertme' ? `<i class="if-nokta" style="background:#c0392b"></i>Kertme · ${kac(i.ac)}` : i.hat ? `<i class="if-nokta" style="background:${i.t === 'bosluk' ? '#c0392b' : '#1653a0'}"></i>${i.t === 'bosluk' ? 'İçten kesim, boydan boya' : `${i.t === 'oluk' ? 'Çizgi' : 'Oyma'}, ${tr(i.der)} mm derin`} · ${kac(i.ac)}` : i.t === 'kanal' ? `<i class="if-nokta" style="background:#1653a0"></i>Kanal ${tr(Math.min(i.x1 - i.x0, i.y1 - i.y0))} mm geniş, ${tr(i.der)} mm derin · ${kac(i.ac)}` : i.t === 'kenar' ? `<i class="if-nokta" style="background:#7b3fa0"></i>${kac(i.ac)}; CNC programına yazılmaz` : `<i class="if-nokta" style="background:#66727f"></i>${kac(i.ac)}`;
+    const d = i.t === 'delik' ? `(${tr(i.x)} ; ${tr(i.y)})` : i.hat || ['kertme', 'kanal', 'kenar'].includes(i.t) ? `X ${tr(i.x0)}–${tr(i.x1)}, Y ${tr(i.y0)}–${tr(i.y1)}` : `X ${tr(i.x)}`;
     (g.get(a) || g.set(a, []).get(a)).push(d);
   }
   return [...g].map(([a, l]) => `<li>${a}: <span>${l.join(' ')}</span></li>`).join('') + (P.alin ? `<li><i class="if-nokta" style="background:#8a929b"></i>Alın (kenar) vidası: ${P.alin} adet, yan panellerdeki vida deliklerinin karşısına</li>` : '') + (P.alinKavela ? `<li><i class="if-nokta" style="background:#8a929b"></i>Alın (kenar) kavelası Ø${tr(R?.kavelaCap ?? ISLEME_KURAL.kavelaCap)} × ${R?.kavelaAlin ?? ISLEME_KURAL.kavelaAlin}: ${P.alinKavela} adet, yan panellerdeki kavela deliklerinin karşısına (yatay delme)</li>` : '');
 }
 
 // İki yüzü de işlenen dikmenin öbür yüzü: ayrı kart (parça aynı parçadır, çevrilip delinir)
-const arkaParca = P => ({ ...P, ...P.arka, arka: null, dis: null, alin: 0, alinKavela: 0 });
+const arkaParca = P => ({ ...P, ...P.arka, arka: null, dis: P.arka.dis || null, alin: 0, alinKavela: 0 });
 const arkaKart = P => { const A = arkaParca(P); return `<figure><figcaption><b>${kac(P.ad)} (aynı parçanın öbür yüzü)</b> ${P.boy} × ${P.en} × ${P.kalinlik}${P.adet > 1 ? ` · <b>${P.adet} adet</b>` : ''}<span>İşlenen: ${A.yuz} · başlangıç: ${A.kose}</span></figcaption>${parcaSvg(A)}<ul>${islemDokumu(A)}</ul></figure>`; };
 
 // Takılı aksesuarların vida yerleri (montaj şablonu da kullanır)
 export const aksesuarNotu = m => { const l = aksesuarVidalari(m); return l.length ? `<div class="aksVida"><b>Takılı aksesuarların vida yerleri</b> <small>Derinlikler ve aralıklar üreticinin montaj kılavuzundandır; yükseklik ürünün çizimdeki yerine göre hesaplanır. Ürünü elinize alınca bir kez karşılaştırın.</small><ul>${l.map(a => `<li><b>${kac(a.ad)}</b> (${kac(a.kod)}): ${kac(a.yazi)}.</li>`).join('')}</ul></div>` : ''; };
 
 // Modül grupları: aynı ölçü ve donanımdaki dolaplar bir kez
-function gruplar(q) {
+function gruplar(q, R) {
   const { no, sirali } = modulNumaralari(q), g = new Map();
-  for (const m of sirali) { const a = imza(m); (g.get(a) || g.set(a, []).get(a)).push(m); }
+  for (const m of sirali) { const a = imza(m) + (R?.ledAlt?.has(m.id) ? '|led' : ''); (g.get(a) || g.set(a, []).get(a)).push(m); }
   return [...g.values()].map(l => ({ m: l[0], nolar: l.map(o => no[o.id]) }));
 }
 
@@ -60,12 +62,12 @@ export function islemeSayfa(p) {
   const tarih = new Date().toLocaleDateString('tr-TR'), R = islemeKurali(p), temel = islemeTemeli(p);
   // kurallar: ekranda değiştirilebilir, baskıya çıkmaz (değişen ölçü kalın yazılır)
   const ayarHtml = `<section class="sayfa yazdirma isleme"><header><h1>İşleme kuralları<small>Delik, yuva ve kertme ölçüleri. Değiştirdiğiniz ölçü bu projeye kaydedilir; föy, kesim listesi ve CNC paketi ona göre yeniden hesaplanır.</small></h1></header>
-    <div class="kagitAyar">${Object.entries(ISLEME_ALAN).filter(([k]) => !/^kavela./.test(k) || kavelaVar(R)).map(([k, [alt, ust, ad, birim, sec]]) => `<label class="alan${R[k] !== temel[k] ? ' degisik' : ''}"><span>${ad}</span>${sec ? `<select data-isleme="${k}">${sec.map((x, i) => `<option value="${i}"${i === (R[k] >= 0.5 ? 1 : 0) ? ' selected' : ''}>${x}</option>`).join('')}</select>` : `<input type="number" data-isleme="${k}" value="${R[k]}" min="${alt}" max="${ust}" step="0.5" inputmode="decimal"><em>${birim}</em>`}</label>`).join('')}</div>
+    <div class="kagitAyar">${Object.entries(ISLEME_ALAN).filter(([k]) => (!/^kavela./.test(k) || kavelaVar(R)) && (!/^led(Gen|Der|On)$/.test(k) || R.ledKanal >= 0.5) && (!/^bas(Cap|Derin|Uc)$/.test(k) || R.basAc >= 0.5)).map(([k, [alt, ust, ad, birim, sec]]) => `<label class="alan${R[k] !== temel[k] ? ' degisik' : ''}"><span>${ad}</span>${sec ? `<select data-isleme="${k}">${sec.map((x, i) => `<option value="${i}"${i === (R[k] >= 0.5 ? 1 : 0) ? ' selected' : ''}>${x}</option>`).join('')}</select>` : `<input type="number" data-isleme="${k}" value="${R[k]}" min="${alt}" max="${ust}" step="0.5" inputmode="decimal"><em>${birim}</em>`}</label>`).join('')}</div>${R.ledKanal >= 0.5 || R.basAc >= 0.5 ? `<p class="aciklama">LED kanalı tezgah ışığı açık üst dolapların altına ve ışıklı raflara açılır; bas-aç deliği yalnız kulpsuz kapaklara.</p>` : ''}
     <div class="dugmeler"><button type="button" data-isleme-is="varsayilan" title="Bu ölçüler bu cihazda açılan bütün projelerin başlangıç ölçüsü olur">Bu ölçüleri varsayılan yap</button><button type="button" data-isleme-is="sifirla" title="Bu projedeki ve bu cihazdaki değişiklikler silinir">Uygulamanın ölçülerine dön</button></div>
     <p class="aciklama">Menteşe sayısı ve kulp delik aralıkları eB Creator'daki kurallardan gelir: kapak boyu 95 cm'ye kadar 2, 150'ye kadar 3, 200'e kadar 4, üstünde 5 menteşe; kulp delik aralığı kulp kataloğunda yazan ölçüdür. Öbür ölçüler atölyenizin CAM kütüphanesindeki ayarlardan alındı (vida Ø3, kavela Ø8, raf pimi Ø5, menteşe yuvası Ø35 × 15 ve kenardan 23 mm, kulp Ø5; arşiv 2020–2022 tarihli); vidanın yeri (kenardan 60 mm) ve raf pimi derinliği (14 mm) makinede çalışan programlarınızdandır. Gövde başlangıçta yalnız vidayla birleşir; kavela istiyorsanız “Gövde birleşimi”nden “Kavela + vida” seçin. Bugünkü ölçünüz farklıysa buradan yazabilirsiniz.</p></section>`;
   for (const g of odaGorunumleri(p)) {
     projeAyarla(g.proje.ayar);
-    for (const { m, nolar } of gruplar(g.proje)) {
+    for (const { m, nolar } of gruplar(g.proje, R)) {
       // aynı ölçüde ve aynı işlemli parçalar tek kartta, adediyle
       const tekil = new Map();
       for (const P of modulIslemleri(m, R).filter(P => P.islem.length || P.arka || P.alin || P.alinKavela || P.egik)) { const a = JSON.stringify(P), e = tekil.get(a); if (e) e.adet++; else tekil.set(a, { ...P, adet: 1 }); }
@@ -75,6 +77,7 @@ export function islemeSayfa(p) {
         <div class="if-izgara">${paneller.map(P => `<figure><figcaption><b>${kac(P.ad)}</b> ${P.boy} × ${P.en} × ${P.kalinlik} · ${P.malzeme}${P.adet > 1 ? ` · <b>${P.adet} adet</b>` : ''}<span>${P.yuz ? `İşlenen: ${P.yuz}` : ''}${P.kose ? ` · başlangıç: ${P.kose}` : ''}${P.egik ? `${P.yuz ? ' · ' : ''}<b>${P.egik}</b>` : ''}</span></figcaption>${P.islem.length || P.dis ? parcaSvg(P) : ''}<ul>${islemDokumu(P, R)}</ul></figure>${P.arka ? arkaKart(P) : ''}`).join('')}</div>${aksesuarNotu(m)}</section>`;
     }
   }
+  if (p.kapakListe?.satir?.length) h += `<section class="sayfa isleme"><header><h1>${kac(p.ad)}<small>Kapak listesi · İşleme föyü</small></h1><span>${tarih}</span></header><div class="if-izgara">${listeParcalari(p, R).map(({ P: Q, s }) => { const P = { ...Q, adet: s.adet }; return `<figure><figcaption><b>${kac(P.ad)}</b> ${s.ad ? kac(s.ad) + ' · ' : ''}${P.boy} × ${P.en} × ${P.kalinlik} · <b>${s.adet} adet</b><span>İşlenen: ${P.yuz} · başlangıç: ${P.kose}${P.egik ? ` · <b>${P.egik}</b>` : ''}</span></figcaption>${parcaSvg(P)}<ul>${islemDokumu(P, R)}</ul></figure>${P.arka ? arkaKart(P) : ''}`; }).join('')}</div></section>`;
   projeAyarla(p.ayar);
   if (!h) return '<section class="sayfa"><p class="aciklama">Bu projede işlenecek dolap parçası yok.</p></section>';
   return ayarHtml + h + `<section class="sayfa isleme"><header><h1>${kac(p.ad)}<small>İşleme föyü</small></h1><span>Kurallar</span><span>${tarih}</span></header>
@@ -105,6 +108,7 @@ const bosParca = s => ({ ad: s.ad, malzeme: s.malzeme, boy: s.boy, en: s.en, kal
 export function cncParcalari(p) {
   const kural = islemeKurali(p), out = [];
   let poz = 0;
+  const liste = new Map(p.kapakListe?.satir?.length ? listeParcalari(p, kural).map(x => [x.no, x.P]) : []);
   for (const g of odaGorunumleri(p)) {
     projeAyarla(g.proje.ayar);
     const { no, sirali } = modulNumaralari(g.proje);
@@ -120,8 +124,8 @@ export function cncParcalari(p) {
     const grupPoz = {};
     for (const s of kesimListesi(g.proje).satirlar) {
       if (s.moduller.length || ['Tezgah', 'Cam'].includes(s.malzeme)) continue;
-      const grup = /^Taç/.test(s.ad) ? 'üst bitiş' : s.malzeme === 'Baza' ? 'baza' : 'ada', n = grup === 'ada' ? ++poz : (grupPoz[grup] ||= ++poz);
-      for (let i = 0; i < s.adet; i++) out.push({ oda: g.ad || '', no: 0, modul: '', kod: '', poz: n, s, P: bosParca(s), sira: 0, grup });
+      const grup = /^Taç/.test(s.ad) ? 'üst bitiş' : s.malzeme === 'Baza' ? 'baza' : s.liste ? 'liste' : 'ada', n = grup === 'ada' ? ++poz : (grupPoz[grup] ||= ++poz);
+      for (let i = 0; i < s.adet; i++) out.push({ oda: g.ad || '', no: 0, modul: '', kod: '', poz: n, s, P: liste.get(s.liste) || bosParca(s), sira: 0, grup });
     }
   }
   projeAyarla(p.ayar);
@@ -142,16 +146,16 @@ export function cncPaketi(p) {
     const n = (adlar.get(temel) || 0) + 1, ad = `${temel}${n > 1 ? '-' + n : ''}.dxf`;
     adlar.set(temel, n); klasorler.set(klasor, (klasorler.get(klasor) || 0) + 1);
     say('KONTUR');
-    for (const i of P.islem) i.t === 'delik' ? say(delikKatmani(i), i.cap, i.der) : i.t === 'kanal' ? say(kanalKatmani(i), 0, i.der) : i.t === 'kenar' ? say(kenarKatmani(i), 0, i.der) : say(i.t === 'kertme' ? 'KERTME' : 'ISARET');
+    for (const i of P.islem) i.t === 'delik' ? say(delikKatmani(i), i.cap, i.der) : i.hat ? say(hatKatmani(i), 0, i.der) : i.t === 'kanal' ? say(kanalKatmani(i), 0, i.der) : i.t === 'kenar' ? say(kenarKatmani(i), 0, i.der) : say(i.t === 'kertme' ? 'KERTME' : 'ISARET');
     dosyalar.push({ ad, veri: parcaDxf(P) });
-    if (P.arka) { const A = arkaParca(P); ikinci.push({ ad: 'IKINCI-YUZ/' + ad.split('/').pop().replace(/\.dxf$/, '-ikinci-yuz.dxf'), veri: parcaDxf(A) }); for (const i of A.islem) if (i.t === 'delik') say(delikKatmani(i), i.cap, i.der); }
+    if (P.arka) { const A = arkaParca(P); ikinci.push({ ad: 'IKINCI-YUZ/' + ad.split('/').pop().replace(/\.dxf$/, '-ikinci-yuz.dxf'), veri: parcaDxf(A) }); for (const i of A.islem) if (i.t === 'delik') say(delikKatmani(i), i.cap, i.der); else if (i.hat) say(hatKatmani(i), 0, i.der); }
     liste.push(csv([klasor, oda || '', no || '', modul, P.ad, no ? `${etiket}$${no}` : etiket, tur, renk, P.boy, P.en, P.kalinlik, BANT_YAZI(s), P.yuz || '', P.kose || '', islemOzeti(P), ad]));
   };
   for (const e of cncParcalari(p)) ekle(e.oda, e.no, e.modul, e.s, e.P, e.sira);
   const parca = dosyalar.length;
   dosyalar.push(...ikinci);
   const sirala = [...katman].sort((a, b) => (a[0] === 'KONTUR' ? -1 : b[0] === 'KONTUR' ? 1 : 0) || a[0].localeCompare(b[0]));
-  const katmanSatiri = ([k, e]) => '  ' + k.padEnd(22) + String(e.adet).padStart(5) + '   ' + (k === 'KONTUR' ? 'dis hat: parcayi levhadan kesen takim' : k === 'KERTME' ? 'kesilip atilacak bolge (gola profili, parmak oymasi), boydan boya' : k === 'ISARET' ? 'isaret cizgisi (cekmece rayi hizasi): islem atanmaz' : k.startsWith('ON_J_KULP') ? `J kulp olugu: kapagin ON yuzunden, ${R_(e.der)} mm derin (parmak olugu bicagi)` : k === 'ARKA_PAH_45' ? '45 derece pah: kapagin ARKA yuzunden (45 derece bicak ya da egik testere)' : k.startsWith('KANAL_') ? `arkalik kanali: kapali cizgi kanalin bolgesidir, ${R_(e.der)} mm derin (freze)` : `delik: cap ${R_(e.cap)} mm, ${e.der ? R_(e.der) + ' mm derin' : 'boydan boya'}`);
+  const katmanSatiri = ([k, e]) => '  ' + k.padEnd(22) + String(e.adet).padStart(5) + '   ' + (k === 'KONTUR' ? 'dis hat: parcayi levhadan kesen takim' : k === 'KERTME' ? 'kesilip atilacak bolge (gola profili, parmak oymasi), boydan boya' : k === 'ISARET' ? 'isaret cizgisi (cekmece rayi hizasi): islem atanmaz' : k.startsWith('ON_J_KULP') ? `J kulp olugu: kapagin ON yuzunden, ${R_(e.der)} mm derin (parmak olugu bicagi)` : k === 'ARKA_PAH_45' ? '45 derece pah: kapagin ARKA yuzunden (45 derece bicak ya da egik testere)' : k === 'IC_KONTUR' ? 'camli kapagin boslugu: icinden kesilir, boydan boya (freze cizginin icinden gecer)' : k.startsWith('CAM_YUVASI') ? `cam yuvasi: kapali cizginin ici, ${R_(e.der)} mm derin (freze)` : k.startsWith('GOBEK') ? `gobek: kapagin ON yuzunden, kapali cizginin ici, ${R_(e.der)} mm derin` : k.startsWith('V_CIZGI') ? `V cizgi: kapagin ON yuzunden, cizgi boyunca, ${R_(e.der)} mm derin (V bicagi)` : k.startsWith('KANAL_') ? `arkalik kanali: kapali cizgi kanalin bolgesidir, ${R_(e.der)} mm derin (freze)` : `delik: cap ${R_(e.cap)} mm, ${e.der ? R_(e.der) + ' mm derin' : 'boydan boya'}`);
   dosyalar.push({ ad: 'parca-listesi.csv', veri: '\ufeff' + liste.join('\r\n') + '\r\n' });
   dosyalar.push({ ad: 'cam-parca-listesi.csv', veri: camListesiCsv(p) }, { ad: 'modul-kod-listesi.csv', veri: modulKodListesiCsv(p) });
   dosyalar.push({ ad: 'OKU.txt', veri: [

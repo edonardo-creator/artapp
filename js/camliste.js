@@ -112,9 +112,9 @@ export function camParcalari(p) {
     const grupPoz = {};
     for (const s of kesimListesi(g.proje).satirlar) {
       if (s.moduller.length || ['Tezgah', 'Cam'].includes(s.malzeme)) continue;
-      const tur = /^Taç/.test(s.ad) ? 'üst bitiş' : s.malzeme === 'Baza' ? 'baza' : 'ada';
+      const tur = /^Taç/.test(s.ad) ? 'üst bitiş' : s.malzeme === 'Baza' ? 'baza' : s.liste ? 'liste' : 'ada';
       const n = tur === 'ada' ? ++poz : (grupPoz[tur] ||= ++poz);
-      out.push({ ur, kod: '', poz: n, aciklama: `${s.ad} · ${oda}${tur}`, s: { ...s, bant: s.bant / (s.adet || 1) }, oda: g.ad || '', modulNo: 0, modul: tur === 'ada' ? 'Ada' : tur === 'baza' ? 'Baza' : 'Taç' });
+      out.push({ ur, kod: '', poz: n, aciklama: `${s.ad} · ${oda}${tur === 'liste' ? 'kapak listesi' : tur}`, s: { ...s, bant: s.bant / (s.adet || 1) }, oda: g.ad || '', modulNo: 0, modul: tur === 'liste' ? 'Kapak listesi' : tur === 'ada' ? 'Ada' : tur === 'baza' ? 'Baza' : 'Taç' });
     }
   }
   projeAyarla(p.ayar);

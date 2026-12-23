@@ -594,6 +594,7 @@ dialog .form { margin-top: 4px; }
 .form.ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; margin-top: 12px; }
 .form.ikili .alan { grid-template-columns: 1fr 76px auto; }
 #sihirbaz [hidden] { display: none; }
+.sihCumle { display: flex; gap: 8px; align-items: flex-end; margin: 4px 0 10px; } .sihCumle .alan { flex: 1; min-width: 0; margin: 0; } .sihCumle input { width: 100%; box-sizing: border-box; } .sihCumle button { white-space: nowrap; } #cumleDurum { color: #b3261e; } @media (max-width: 600px) { .sihCumle { flex-direction: column; align-items: stretch; } }
 .form.uclu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 10px; }
 .form.uclu .alan { grid-template-columns: 1fr; gap: 3px; position: relative; }
 .form.uclu .alan em { position: absolute; right: 9px; bottom: 8px; }

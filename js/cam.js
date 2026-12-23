@@ -51,7 +51,7 @@ export function camSiparisi(p) {
     for (const s of kesimListesi(op).satirlar) {
       if (s.malzeme !== 'Cam') continue;
       const raf = s.ad === 'Cam raf', ayna = s.ad === 'Ayna' || /· Ayna/.test(s.ad), [ad, turAd] = s.ad.split(' · '), opak = CAM_TURLERI.some(t => t[1] === turAd && camOpak(t[0]));
-      const yuva = raf || ayna && !turAd ? 0 : A.yuva;
+      const yuva = raf || ayna && !turAd || /\(yuvalı\)/.test(ad) ? 0 : A.yuva; // yuvalı: kapak atölyesinde ölçü zaten camın kendi ölçüsüdür
       const cam = ayna ? 'Ayna' : turAd ? turAd + (!opak && yuzey && C.yuzey !== 'duz' ? ', ' + yuzey[1].toLocaleLowerCase('tr') : '') : 'Düz cam (renksiz)';
       satirlar.push({ tur: raf ? 'raf' : ayna ? 'ayna' : 'kapak', oda: cokOda ? o.ad : '', moduller: s.moduller, ad: ayna && !turAd ? 'Ayna' : ad, cam, kalinlik: s.kalinlik, boy: s.boy + 2 * yuva, en: s.en + 2 * yuva, adet: s.adet,
         islem: raf ? 'Temperli, dört kenar rodajlı' : ayna && !turAd ? KENARLAR[A.aynaKenar] : 'Kenar keskinliği alınmış', delik: [] });

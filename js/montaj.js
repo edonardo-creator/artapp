@@ -7,6 +7,8 @@ import { hirdavatListesi } from './maliyet.js';
 import { parcaRengi, koyult } from './ortak.js';
 import { odaGorunumleri } from './odalar.js';
 import { aksesuarNotu } from './islemefoy.js';
+import { modulIslemleri, islemeKurali } from './isleme.js';
+import { receteYazi } from './ayirma.js';
 
 const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
@@ -88,8 +90,30 @@ export function gorunusler(m, p) {
 // Aynı ölçü ve donanımdaki dolaplar tek şablonda toplanır
 const imza = m => JSON.stringify(Object.fromEntries(Object.entries(m).filter(([k]) => !['id', 'x', 'duvar', 'not', 'z', 'aci'].includes(k)).sort(([a], [b]) => a.localeCompare(b))));
 
-// Montaj şablonu sayfaları (bütün odalar). Dönen HTML teknik çizimle aynı katmanda gösterilir.
-export function montajSayfa(p) {
+// Gövdenin toplama sırası, dolabın kendi parçalarından ve deliklerinden. Dönen: [yazı]
+export function toplamaAdimlari(m, R) {
+  const ps = parcalar(m), ad = new Set(ps.filter(q => q.mat === 'govde').map(q => q.ad)), say = f => ps.filter(f).length; if (!ad.has('Alt tabla') && !ad.has('Üst tabla')) return [];
+  const P = modulIslemleri(m, R), ops = P.flatMap(q => [...q.islem, ...(q.arka?.islem || [])]), n = re => ops.filter(i => re.test(i.ac || '')).length, l = [], tr = v => String(Math.round(v)).replace('.', ',');
+  const yan = [n(/^menteşe tabanı/) ? 'menteşe tabanları' : '', n(/^ray vidası/) ? 'çekmece rayları' : '', n(/^rafix cıvatası/) ? 'rafix cıvataları' : '', n(/^kavela/) ? 'kavelalar' : ''].filter(Boolean);
+  if (yan.length) l.push(`Yanlar yatarken iç yüzlerine takın: ${yan.join(', ')}.`);
+  const ust = [...ad].filter(a => /tabla$|kayıt$|kuşak$/i.test(a) && a !== 'Alt tabla' && !/raf/i.test(a));
+  l.push(`${ad.has('Alt tabla') ? 'Alt tablayı' : 'Üst tablayı'} iki yanın arasına vidalayın${ad.has('Alt tabla') && ust.length ? `; ardından ${ust.map(a => a.toLocaleLowerCase('tr')).join(', ')}` : ''}. Ön kenarlar aynı hizada olsun.`);
+  if (ad.has('Dikme')) l.push('Dikmeyi yerine koyup alttan ve üstten vidalayın.');
+  if (ad.has('Arkalık') && !m.tip.endsWith('_egik')) l.push(`Arkalığı ${n(/^arkalık kanalı/) ? 'kanalına sürün' : 'arkadan çakın'}, köşegenleri ölçün: ikisi de ${tr(Math.hypot(m.w, (ps.find(q => /yan$/i.test(q.ad))?.sy || m.h)))} mm olmalı.`); else if (ad.has('Arkalık')) l.push('Arkalığı yerine takın, gövdenin gönyesini denetleyin.');
+  if (n(/^LED kanalı/)) l.push('LED profilini kanalına oturtun, kabloyu arkaya çıkarın.');
+  if (ps.some(q => q.ad === 'Baza')) l.push('Baza ayaklarını takın, dolabı ayağa kaldırın.');
+  const raf = say(q => q.ad === 'Raf'), cr = say(q => q.ad === 'Cam raf'), ck = say(q => q.ad === 'Çekmece kasası'), kp = say(q => q.mentese && !q.onBagli);
+  if (raf || cr) l.push(`Raf pimlerini takın, ${[raf ? raf + ' rafı' : '', cr ? cr + ' cam rafı' : ''].filter(Boolean).join(' ve ')} yerleştirin.`.replace('Raf pimlerini takın', R.rafBag >= 0.5 && !cr ? 'Rafix yuvalarını kapatın' : 'Raf pimlerini takın'));
+  if (ck) l.push(`${ck} çekmeceyi rayına takın, önlerini aralarında eşit boşlukla vidalayın.`);
+  if (kp) l.push(`${kp} kapağı menteşesine takın, aralıkları ayarlayın.`);
+  if (n(/^bas-aç/)) l.push('Bas-aç iticilerini levhanın ön alnına takın (deliği elde açılır), karşılıklarını kapağa vidalayın.');
+  if (say(q => q.tur === 'kulp' && q.mat === 'kulp' && !q.kulpEk)) l.push('Kulpları takın.');
+  return l;
+}
+
+// Montaj şablonu sayfaları (bütün odalar). recete: donanımın markası ve kodu (ayirma.js). Dönen HTML teknik çizimle aynı katmanda gösterilir.
+export function montajSayfa(p, recete = {}) {
+  const kural = islemeKurali(p);
   let h = '';
   const tarih = new Date().toLocaleDateString('tr-TR');
   for (const g of odaGorunumleri(p)) {
@@ -110,8 +134,8 @@ export function montajSayfa(p) {
         <div class="mt-liste"><div><h3>Parçalar${liste.length > 1 ? ' (bir dolap için)' : ''}</h3><table><thead><tr><th>Parça</th><th>Malzeme</th><th>Boy</th><th>En</th><th>Kalınlık</th><th>Adet</th></tr></thead><tbody>${
           [...parcaSatir.values()].map(s => `<tr><td>${kac(s.ad)}</td><td>${s.malzeme}</td><td>${s.boy}</td><td>${s.en}</td><td>${s.kalinlik}</td><td>${s.adet}</td></tr>`).join('') || '<tr><td colspan="6">Levha parçası yok.</td></tr>'}</tbody></table></div>
           <div><h3>Hırdavat</h3><table><thead><tr><th>Kalem</th><th>Miktar</th><th>Birim</th></tr></thead><tbody>${
-          hird.map(x => `<tr><td>${kac(x.ad)}</td><td>${String(x.miktar).replace('.', ',')}</td><td>${x.birim}</td></tr>`).join('') || '<tr><td colspan="3">Hırdavat yok.</td></tr>'}</tbody></table>
-          ${ozellik ? `<p class="aciklama">${kac(ozellik)}</p>` : ''}${k.ozel.length ? `<p class="aciklama uyariYazi">${k.ozel.map(kac).join(' · ')}</p>` : ''}${m.not ? `<p class="projeNotu">${kac(m.not)}</p>` : ''}</div></div>${aksesuarNotu(m)}</section>`;
+          hird.map(x => `<tr><td>${kac(x.ad)}${recete[x.anahtar] ? `<br><small>${kac(receteYazi(recete[x.anahtar]))}</small>` : ''}</td><td>${String(x.miktar).replace('.', ',')}</td><td>${x.birim}</td></tr>`).join('') || '<tr><td colspan="3">Hırdavat yok.</td></tr>'}</tbody></table>
+          ${ozellik ? `<p class="aciklama">${kac(ozellik)}</p>` : ''}${k.ozel.length ? `<p class="aciklama uyariYazi">${k.ozel.map(kac).join(' · ')}</p>` : ''}${m.not ? `<p class="projeNotu">${kac(m.not)}</p>` : ''}</div></div>${(a => a.length ? `<div class="mt-adim"><h3>Toplama sırası</h3><ol>${a.map(x => `<li>${kac(x)}</li>`).join('')}</ol></div>` : '')(toplamaAdimlari(m, kural))}${aksesuarNotu(m)}</section>`;
     }
   }
   projeAyarla(p.ayar);

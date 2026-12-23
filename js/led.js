@@ -22,6 +22,9 @@ export function ledAyari(ayar = {}) {
 // Üst dolabın hemen altı buzdolabı ya da boy dolapla doluysa oraya tezgah ışığı konmaz
 export const altiDolu = (p, m) => p.moduller.some(o => o !== m && o.duvar === m.duvar && TANIM[o.tip]?.sinif === 'boy' && o.y + o.h > m.y - 150 && Math.min(o.x + o.w, m.x + m.w) - Math.max(o.x, m.x) > m.w / 2);
 
+// Altında tezgah ışığı olan üst dolap mı (gömme LED kanalı da buna bakar)
+export const tezgahIsikli = (p, m) => !!p.ayar?.led && TANIM[m.tip]?.sinif === 'ust' && !m.tip.startsWith('davlumbaz') && !MOBILYA.test(m.tip) && !tezgahUstuMu(m) && m.y >= 1100 && m.y <= 1900 && !altiDolu(p, m);
+
 // Bir odanın ışık parçaları: { yer, duvar, x (duvar boyunca başlangıç), y (yerden), boy, dik, moduller: [no], kosede }
 export function ledParcalari(p) {
   projeAyarla(p.ayar);
@@ -29,7 +32,7 @@ export function ledParcalari(p) {
   for (const m of p.moduller) {
     const t = TANIM[m.tip]; if (!t || !['alt', 'ust', 'boy'].includes(t.sinif)) continue;
     const ekle = (yer, x, y, boy, ek) => { if (boy >= 50) ham.push({ yer, duvar: m.duvar, x: m.x + x, y: m.y + y, boy: Math.round(boy), z: m.duvar === 'ada' ? m.id : (m.one || 0) + (ek?.on ?? m.d), moduller: [no[m.id] || 0], ...ek }); };
-    if (p.ayar?.led && t.sinif === 'ust' && !m.tip.startsWith('davlumbaz') && !MOBILYA.test(m.tip) && !tezgahUstuMu(m) && m.y >= 1100 && m.y <= 1900 && !altiDolu(p, m)) {
+    if (tezgahIsikli(p, m)) {
       const kol = m.tip === 'ust_lkose' ? m.kol || 330 : 0; // L köşede ışık, iki kolun ön kenarında
       ekle('tezgah', kol, 0, m.w - kol, kol ? { on: kol } : {});
       if (kol) ekle('tezgah', kol, 0, m.d - kol, { yanda: true, ciz: 0 });

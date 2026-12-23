@@ -93,6 +93,14 @@ export function bugunu(t = new Date()) {
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 }
 
+const GUNLUK_ASAMA = [['kesim', 1], ['bant', 2], ['delik', 4], ['paket', 8]];
+const gunlukTemiz = g => { const o = {}; for (const [k, v] of Object.entries(g && typeof g === 'object' ? g : {}).sort((a, b) => a[0].localeCompare(b[0])).slice(-400)) { if (!gun(k) || !v) continue; const s = {}; for (const [a] of GUNLUK_ASAMA) { const n = Math.round(Number(v[a]) || 0); if (n > 0) s[a] = Math.min(n, 99999); } if (Object.keys(s).length) o[k] = s; } return o; };
+// Üretim işaretlerinin değişimini bugünün sayısına yazar (geri alınan işaret bugünden düşer). Dönen: yeni iş bilgisi
+export function gunlukIsle(is, uretim, bugun = bugunu()) {
+  const s = { ...(is.gunluk?.[bugun] || {}) }; for (const no of new Set([...Object.keys(is.uretim || {}), ...Object.keys(uretim)])) for (const [a, b] of GUNLUK_ASAMA) { const f = ((uretim[no] || 0) & b ? 1 : 0) - ((is.uretim?.[no] || 0) & b ? 1 : 0); if (f) s[a] = Math.max(0, (s[a] || 0) + f); }
+  const gunluk = gunlukTemiz({ ...(is.gunluk || {}), [bugun]: s }), y = { ...is, uretim }; if (Object.keys(gunluk).length) y.gunluk = gunluk; else delete y.gunluk; return y;
+}
+
 // Projedeki iş bilgisinin temizlenmiş kopyası. Eski projelerde alan yoktur: "Teklif hazırlanıyor" sayılır.
 export function isBilgisi(p) {
   const i = p && typeof p.is === 'object' && p.is ? p.is : {};
@@ -126,6 +134,7 @@ export function isBilgisi(p) {
     // yeniden kesilecek parçalar (yeniden.js): parçanın kendisi, nedeni ve kesildiği gün
     yeniden: (Array.isArray(i.yeniden) ? i.yeniden : []).slice(-200).filter(k => k && typeof k.id === 'string' && Number(k.boy) > 0 && Number(k.en) > 0).map(k => ({ id: k.id.slice(0, 24), no: Math.round(Number(k.no) || 0), malzeme: String(k.malzeme || ''), tur: String(k.tur || ''), renk: String(k.renk || ''), kalinlik: Number(k.kalinlik) || 0, ad: String(k.ad || '').slice(0, 80), boy: Number(k.boy), en: Number(k.en), modulNo: Math.round(Number(k.modulNo) || 0), modul: String(k.modul || '').slice(0, 80), oda: String(k.oda || '').slice(0, 40), neden: String(k.neden || '').slice(0, 12), tarih: gun(k.tarih), bitti: gun(k.bitti) })),
     // üretim takibi: etiket no → geçtiği aşamalar (bit: 1 kesildi, 2 bantlandı, 4 delindi, 8 paketlendi)
+    ...(g => Object.keys(g).length ? { gunluk: g } : {})(gunlukTemiz(i.gunluk)), // gün gün işaretlenen parça sayısı (atölye panosu)
     uretim: Object.fromEntries(Object.entries(i.uretim && typeof i.uretim === 'object' ? i.uretim : {})
       .filter(([k, v]) => /^\d{1,5}$/.test(k) && Number.isInteger(v) && v > 0 && v < 16).slice(0, 5000)),
   };

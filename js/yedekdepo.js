@@ -41,6 +41,9 @@ export const icYedekOku = anahtar => islem('yedek', 'readonly', s => iste(s.get(
 // Yedek klasörü (masaüstünde Chrome ve Edge): klasörün tutamacı saklanır, izin tarayıcıdadır
 export const klasorKaydet = tutamac => islem('ayar', 'readwrite', s => { if (tutamac) s.put(tutamac, 'klasor'); else s.delete('klasor'); });
 export const klasorOku = () => islem('ayar', 'readonly', s => iste(s.get('klasor'))).catch(() => null);
+// Makinenin klasörü (ağ paylaşımı ya da USB bellek)
+export const makineKlasoruKaydet = tutamac => islem('ayar', 'readwrite', s => { if (tutamac) s.put(tutamac, 'makine'); else s.delete('makine'); });
+export const makineKlasoruOku = () => islem('ayar', 'readonly', s => iste(s.get('makine'))).catch(() => null);
 export async function klasoreYaz(tutamac, adlar, metin) {
   for (const ad of adlar) {
     const f = await tutamac.getFileHandle(ad, { create: true }), w = await f.createWritable();

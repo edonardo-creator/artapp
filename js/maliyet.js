@@ -5,7 +5,7 @@ import { kavisOlcu, TANIM, parcalar, projeAyarla, donanimAdi, AGACLI, ozelYerles
 import { kulpAdi } from './kulplar.js';
 import { modulAksesuarlari, aksAdi } from './dolapaksesuar.js';
 import { golaAyari, golaRengi, kendinBoyu, KENDIN_TURLERI } from './kulpsuz.js';
-import { menteseSayisi } from './isleme.js';
+import { menteseSayisi, islemeKurali } from './isleme.js';
 export { menteseSayisi };
 import { kesimListesi } from './kesim.js';
 import { arasiCamAlani } from './cam.js';
@@ -39,7 +39,7 @@ export function hirdavatListesi(p) {
   projeAyarla(p.ayar);
   const m = new Map();
   const ekle = (anahtar, ad, birim, miktar) => { if (miktar > 0) (m.get(anahtar) || m.set(anahtar, { anahtar, ad, birim, miktar: 0 }).get(anahtar)).miktar += miktar; };
-  const U = uretimAyari(p), rayAd = Object.fromEntries(URETIM_SECENEK.ray);
+  const R = islemeKurali(p), U = uretimAyari(p), rayAd = Object.fromEntries(URETIM_SECENEK.ray);
   let vida = 0; // gövde birleşimi (yatay parçanın iki ucunda ikişer), menteşe (4), ray takımı (12) ve kulp (2) vidaları
   for (const o of p.moduller) {
     if (!dolapMi(o)) continue;
@@ -55,6 +55,7 @@ export function hirdavatListesi(p) {
       else if (kapakMi) ekle(U.mentese === 'frenli' ? 'mentese' : 'mentese|frensiz', `Menteşe (${U.mentese === 'frenli' ? 'frenli' : 'frensiz'})`, 'adet', menteseSayisi(q.mentese === 'alt' ? q.sx : Number.isFinite(q.sy) ? q.sy : o.h));
       if (kapakMi && q.mentese === 'alt') ekle('duser', 'Düşer kapak makası (frenli, çift)', 'takım', 1);
       if (q.ad === 'Çekmece kasası') { const boy = Math.min(600, Math.max(250, Math.floor((q.cephe ? q.sx : q.sz) / 50) * 50)); ekle('ray|' + boy + (U.ray === 'teleskopik' ? '' : '|' + U.ray), `Çekmece rayı ${boy} mm${U.ray === 'teleskopik' ? '' : ' · ' + rayAd[U.ray].toLocaleLowerCase('tr')}`, 'takım', 1); }
+      if (R.basAc >= 0.5 && kapakMi && ['sol', 'sag'].includes(q.mentese) && !q.sarkma && (o.kulp === 'yok' || (o.kulp === 'gola' && sinif === 'ust'))) ekle('basac', 'Bas-aç itici (kapak)', 'adet', 1);
       if (q.ad === 'Raf') ekle('rafpimi', 'Raf pimi', 'adet', 4);
       else if (q.ad === 'Cam raf') ekle('rafpimi|cam', 'Cam raf pimi (vantuzlu)', 'adet', 4);
       else if (q.mat === 'govde' && !q.sekil && !q.sus && Number.isFinite(q.sy) && q.sy <= 25 && q.sy <= q.sx && q.sy <= q.sz && q.ad !== 'Çekmece kasası') vida += 4;

@@ -7,6 +7,8 @@ import { kesimPlani, planAyari } from './kesimplan.js';
 import { odaGorunumleri } from './odalar.js';
 import { projeAyarla, modulKapakStili, KAPAK_MODELLERI } from './moduller.js';
 import { kulpAdi } from './kulplar.js';
+import { ozelTamamla } from './ozelkapak.js';
+import { receteAyari, receteYazi } from './ayirma.js';
 import { uretimAyari, BANTSIZ_KAPAK, URETIM_SECENEK } from './uretim.js';
 import { aksesuarListesi } from './aksesuarlar.js';
 import { renkAdi } from './renkler.js';
@@ -46,7 +48,9 @@ export function tedarikAyari(a) {
   const ustalar = (Array.isArray(a?.ustalar) ? a.ustalar : []).filter(u => u && u.id).slice(0, 40).map(u => ({ id: String(u.id).slice(0, 24), ad: String(u.ad || '').slice(0, 40), ucret: Math.max(0, Math.round((Number(u.ucret) || 0) * 100) / 100) }));
   const sozlesme = { metin: String(a?.sozlesme?.metin || '').slice(0, 5000) };
   const kat = v => Math.min(300, Math.max(30, Math.round(Number(v) || 100)));
-  return { liste, grup: sec(a?.grup), kalem: sec(a?.kalem), disKapak, stok, stokKullan: a?.stokKullan !== false, mesaj, garanti, ustalar, sozlesme, esle, ekipler, sure: { uretim: kat(a?.sure?.uretim), montaj: kat(a?.sure?.montaj) } };
+  const kapakModel = (Array.isArray(a?.kapakModel) ? a.kapakModel : []).filter(m => m?.kod).slice(0, 60).map(ozelTamamla); // kapak atölyesinde kaydedilen modeller
+  const recete = receteAyari(a?.recete), etiketBoy = /^\d{2,3}x\d{2,3}$/.test(a?.etiketBoy) ? a.etiketBoy : '';
+  return { ...(kapakModel.length ? { kapakModel } : null), ...(Object.keys(recete).length ? { recete } : null), ...(etiketBoy ? { etiketBoy } : null), liste, grup: sec(a?.grup), kalem: sec(a?.kalem), disKapak, stok, stokKullan: a?.stokKullan !== false, mesaj, garanti, ustalar, sozlesme, esle, ekipler, sure: { uretim: kat(a?.sure?.uretim), montaj: kat(a?.sure?.montaj) } };
 }
 
 // Birkaç işin tek siparişi: aynı malzeme (renk ve ölçüsüyle) toplanır, stok toplamdan bir kez düşülür. Hırdavatı daha önce
@@ -109,8 +113,8 @@ export function stogaGeriKoy(p, fiyat, ham) {
   return stok;
 }
 function hamKalemler(p, fiyat = {}, ham = null) {
-  const out = [], U = uretimAyari(p), dis = new Set(tedarikAyari(ham || {}).disKapak);
-  const ekle = (grup, anahtar, ad, miktar, birim, renk = '', olcu = '', alan = 0) => { if (miktar > 0) out.push({ grup, anahtar, ad, renk, olcu, miktar, birim, ...(alan ? { alan } : {}) }); };
+  const out = [], U = uretimAyari(p), A = tedarikAyari(ham || {}), dis = new Set(A.disKapak), rc = A.recete || {};
+  const ekle = (grup, anahtar, ad, miktar, birim, renk = '', olcu = '', alan = 0) => { if (miktar > 0) out.push({ grup, anahtar, ad, renk, olcu, miktar, birim, ...(alan ? { alan } : {}), ...(rc[anahtar] ? { urun: receteYazi(rc[anahtar]) } : {}) }); };
   // Levha: kesim planındaki levha sayısı (renk ve kalınlığa göre)
   const plan = kesimPlani(p), pa = planAyari(p);
   for (const g of plan.gruplar) {
@@ -172,7 +176,7 @@ export function kapakSiparisi(p, { hepsi = false, dis = DIS_KAPAK } = {}) {
       const tur = s.tur || U.kapak;
       if (!hepsi && !dis.has(tur)) { digerAdet += s.adet; continue; }
       const md = s.moduller.map(n => modul.get(n)).filter(Boolean);
-      const model = [...new Set(md.map(m => KAPAK_MODELLERI[modulKapakStili(m)]).filter(Boolean))].join(', ') || (md.length ? '' : 'Düz panel');
+      const model = [...new Set(md.map(m => KAPAK_MODELLERI[modulKapakStili(m)]).filter(Boolean))].join(', ') || (md.length ? '' : s.model || 'Düz panel');
       const kulp = [...new Set(md.filter(m => m.kulp).map(m => kulpAdi(m.kulp)))].join(', ');
       satirlar.push({ oda: o.ad, moduller: s.moduller, ad: s.ad, model, kulp, tur, renk: s.renk, kalinlik: s.kalinlik, boy: s.boy, en: s.en, adet: s.adet, islem: islemYazi(s.islem) });
     }
@@ -230,7 +234,7 @@ export function siparisMetni(s, b = {}) {
   let grup = '';
   for (const k of s.kalemler) {
     if (k.grup !== grup) { grup = k.grup; satir.push(`*${grup}*`); }
-    satir.push(`- ${k.ad}${k.renk ? ', ' + k.renk : ''}${k.olcu ? ' (' + k.olcu + ')' : ''}: ${sayi(k.miktar)} ${k.birim}`);
+    satir.push(`- ${k.ad}${k.urun ? ' [' + k.urun + ']' : ''}${k.renk ? ', ' + k.renk : ''}${k.olcu ? ' (' + k.olcu + ')' : ''}: ${sayi(k.miktar)} ${k.birim}`);
   }
   if (b.iletisim) satir.push('', b.iletisim);
   return satir.join('\n');
@@ -297,14 +301,14 @@ export function siparisSayfa(p, fiyat = {}, firma = {}, ham = {}, tarih = new Da
     <p><button type="button" data-ted-ekle="1">Tedarikçi ekle</button></p>
     ${ayar.liste.length && gruplar.length ? `<h2 class="araBaslik">Hangi malzeme kimden alınacak?</h2><div class="kagitAyar tedGrup">${gruplar.map(g => `<label class="alan"><span>${g}</span>${secim(`data-ted-grup="${kac(g)}"`, ayar.grup[g], 'Seçilmedi')}</label>`).join('')}</div>
     <details class="acilir"><summary>Tek tek kalem seç (bir kalem başka tedarikçiden gelecekse)</summary>
-    <table class="maliyetTablo"><thead><tr><th>Kalem</th><th>Miktar</th><th>Tedarikçi</th></tr></thead><tbody>${kalemler.map(k => `<tr><td>${kac(k.ad)}${k.renk ? ` <small>${kac(k.renk)}</small>` : ''}</td><td>${sayi(k.miktar)} ${k.birim}</td><td>${secim(`data-ted-kalem="${kac(k.anahtar)}"`, ayar.kalem[k.anahtar], `Grubundaki (${kac(ayar.liste.find(t => t.id === ayar.grup[k.grup])?.ad || 'seçilmedi')})`)}</td></tr>`).join('')}</tbody></table></details>` : ''}
+    <table class="maliyetTablo"><thead><tr><th>Kalem</th><th>Miktar</th><th>Tedarikçi</th></tr></thead><tbody>${kalemler.map(k => `<tr><td>${kac(k.ad)}${k.urun ? ` <b>${kac(k.urun)}</b>` : ''}${k.renk ? ` <small>${kac(k.renk)}</small>` : ''}</td><td>${sayi(k.miktar)} ${k.birim}</td><td>${secim(`data-ted-kalem="${kac(k.anahtar)}"`, ayar.kalem[k.anahtar], `Grubundaki (${kac(ayar.liste.find(t => t.id === ayar.grup[k.grup])?.ad || 'seçilmedi')})`)}</td></tr>`).join('')}</tbody></table></details>` : ''}
     <p class="aciklama">Levha sayısı kesim planından (${planAyari(p).boy} × ${planAyari(p).en} mm levha), kenar bandı kesim listesinden %${Math.round(BANT_PAYI * 100)} payla yukarı yuvarlanarak, hırdavat ve boya maliyet hesabından gelir. Elinizde artık levha ya da stok varsa siparişten önce miktarı kontrol edin.</p></section>`;
   const sayfalar = S.map((s, i) => {
     const ted = s.ted, baslik = ted ? kac(ted.ad || 'Adsız tedarikçi') : 'Tedarikçi seçilmedi';
     let satirlar = '', grup = '', n = 0;
     for (const k of s.kalemler) {
       if (k.grup !== grup) { grup = k.grup; satirlar += `<tr class="grupSatir"><th colspan="5">${kac(grup)}</th></tr>`; }
-      satirlar += `<tr><td>${++n}</td><td>${kac(k.ad)}</td><td>${kac([k.renk, k.olcu, k.ihtiyac > k.miktar ? `gereken ${sayi(k.ihtiyac)}, stoktan ${sayi(k.ihtiyac - k.miktar)}` : '', coklu && !toplu.isAdi && k.isSayi > 1 ? k.isSayi + ' iş' : ''].filter(Boolean).join(' · ')) || '—'}</td><td class="sag">${sayi(k.miktar)}</td><td>${kac(k.birim)}</td></tr>`;
+      satirlar += `<tr><td>${++n}</td><td>${kac(k.ad)}${k.urun ? `<br><b>${kac(k.urun)}</b>` : ''}</td><td>${kac([k.renk, k.olcu, k.ihtiyac > k.miktar ? `gereken ${sayi(k.ihtiyac)}, stoktan ${sayi(k.ihtiyac - k.miktar)}` : '', coklu && !toplu.isAdi && k.isSayi > 1 ? k.isSayi + ' iş' : ''].filter(Boolean).join(' · ')) || '—'}</td><td class="sag">${sayi(k.miktar)}</td><td>${kac(k.birim)}</td></tr>`;
     }
     const tel = telefonNo(ted?.tel);
     return `<section class="sayfa maliyet siparisForm"><header><h1>${firma.logo ? `<img class="sp-logo" src="${kac(firma.logo)}" alt="">` : ''}Malzeme siparişi<small>${kac(firma.ad || '')}${firma.iletisim ? ' · ' + kac(firma.iletisim) : ''}</small></h1><span>${no}${S.length > 1 ? '/' + (i + 1) : ''}<br>${gun}</span></header>

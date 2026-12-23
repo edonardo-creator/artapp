@@ -24,9 +24,9 @@ export const genisMi = () => typeof document !== 'undefined' && document.documen
 // ---- Menü çubuğu ----
 // Öğe: düğme kimliği (adı ve simgesi o düğmeden alınır), '-' (çizgi) ya da { ad, ikon, tikla: seçici } / { ad, pano } (aç–kapa işaretli)
 export const MENULER = [
-  ['Proje', ['yeni', 'oneriAc', 'yerindeAc', 'planUstuAc', 'merdivenAc', 'projelerAc', 'bugunAc', 'takvimAc', 'iscilikAc', 'gelirAc', 'yedekAc', '-', 'indir', 'ac', 'paylas', 'ornek', '-', 'standartKisayol', 'temaDegis', '-', 'kilavuzAc', 'yardimAc']],
+  ['Proje', ['yeni', 'oneriAc', 'yerindeAc', 'planUstuAc', 'merdivenAc', 'projelerAc', 'bugunAc', 'panoAc', 'takvimAc', 'iscilikAc', 'gelirAc', 'yedekAc', '-', 'indir', 'ac', 'paylas', 'ornek', '-', 'standartKisayol', 'temaDegis', '-', 'kilavuzAc', 'yardimAc']],
   ['Müşteri', ['musteriAc', '-', 'teklifAc', 'secenekAc', 'dosyaAc', 'sozlesmeAc', 'tutanakAc', '-', 'vitrinAc', 'odasindaAc', 'arAcDugme', 'baglantiAc', 'cevapAc', 'sunumAc']],
-  ['Üretim', ['teknikAc', 'tesisatAc', 'ledAc', 'tezgahPlanAc', 'fayansAc', '-', 'kesimAc', 'planAc', 'etiketAc', 'uretimAc', 'yenidenAc', 'topluAc', 'islemeAc', 'montajAc', 'montajKartAc', '-', 'denemeAc', 'denemeKur', '-', 'maliyetAc', 'fiyatListeAc', 'siparisAc', 'kapakSipAc', 'camAc', 'aktarAc']],
+  ['Üretim', ['teknikAc', 'tesisatAc', 'ledAc', 'tezgahPlanAc', 'fayansAc', '-', 'kesimAc', 'planAc', 'etiketAc', 'ayirmaAc', 'uretimAc', 'yenidenAc', 'topluAc', 'islemeAc', 'programAc', 'kapakAtolyeAc', 'kapakListeAc', 'montajAc', 'montajKartAc', '-', 'denemeAc', 'denemeKur', '-', 'maliyetAc', 'receteAc', 'fiyatListeAc', 'siparisAc', 'kapakSipAc', 'camAc', 'aktarAc']],
   ['Katalog', [{ ad: 'Renk ve malzeme', ikon: 'renk', katalog: 'renk' }, 'tezgahAc', { ad: 'Kapak modelleri', ikon: 'modul', katalog: 'kapak' }, { ad: 'Kulplar', ikon: 'ayar', katalog: 'kulp' }, 'aksAc', { ad: 'Taç modelleri', ikon: 'katman', katalog: 'tac' }, '-', 'dekorAc']],
   ['Görüntü', ['gorsel', 'fotoAc', 'renderAc', '-', 'videoAc', '-', 'sesAc']],
   ['Düzen', [{ ad: 'Yalnız 3B çizim', alan: 'tek' }, { ad: 'Çizimler altta', alan: 'alt' }, { ad: 'Çizimler yanda', alan: 'yan' }, { ad: 'Dört görünüş', alan: 'dort' }, '-',

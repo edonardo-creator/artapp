@@ -96,25 +96,45 @@ export function etiketSvg(e, bilgi = {}, logo = '') {
   return s + '</svg>';
 }
 
+// Seçilebilen etiket boyları. tabaka: A4 kağıtta yan yana (sütun × satır); yoksa etiket yazıcısının rulosu (her sayfa bir etiket)
+export const ETIKET_BOYLARI = { '70x70': { ad: '70 × 70 mm rulo' }, '100x50': { ad: '100 × 50 mm rulo' }, '60x40': { ad: '60 × 40 mm rulo' }, '70x37': { ad: '70 × 37 mm, A4 tabaka (24’lü)', tabaka: [3, 8] } };
+
+// Alçak etiket: karekod solda, yazılar sağda. Bilgi büyük etiketle aynıdır, parça çizimi yoktur
+export function etiketSvgKucuk(e, bilgi = {}, W = 70, H = 37) {
+  const qr = Math.min(KAREKOD_MM, H - 5), q = parcaKarekodu(etiketKodu(e), qr), x = 3 + qr + 2.5, en = W - x - 3, sekiz = v => Math.round(v * 8) / 8;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm" role="img" aria-label="Parça etiketi ${e.no}" font-family="Arial, Helvetica, sans-serif">`;
+  if (q) { const b = q.kod.n * q.b; s += `<path class="karekod" d="${karekodYolu(q.kod, sekiz(3 + (qr - b) / 2), sekiz(3 + (qr - b) / 2), q.b)}" shape-rendering="crispEdges"/>`; }
+  const modul = `${e.oda ? e.oda + ' · ' : ''}${e.modulNo ? `No ${e.modulNo} · ` : ''}${e.modul || 'Serbest parça'}`, k = (H - 6) / 31;
+  s += yazi(e.no, W - 3, 3 + 5.6 * k, 7 * k, { kalin: true, hiza: 'end' }) + yazi(e.levha ? `Levha ${e.levha} / ${e.levhaSayisi}` : 'Levhasız', x, 3 + 3 * k, 2.6 * k, { renk: '#333', en: en - 14 * k }) + yazi(bilgi.firma || '', x, 3 + 6.4 * k, 2.4 * k, { renk: '#333', en: en - 14 * k });
+  [[e.ad, 3.6, true], [`${e.boy} × ${e.en} × ${e.kalinlik}`, 4.2, true], [modul, 3, true], [[bilgi.proje, bilgi.musteri].filter(Boolean).join(' · ') || 'Proje', 2.7, false], [e.malzemeAdi, 2.5, false], [`Bant: ${BANT_YAZISI(e.bant)}`, 2.5, false]].reduce((y, [t, b, kalin]) => { y += (b + 0.95) * k; s += yazi(t, x, y, b * k, { kalin, en }); return y; }, 3 + 7.4 * k);
+  if (H - 3 - qr > 4) s += yazi(`${e.cam}${e.poz ? '$' + e.poz : ''}`, 3, H - 2.6, 2.2, { renk: '#333', en: qr });
+  return s + '</svg>';
+}
+
 // Ekranda ızgara, kağıtta her sayfa bir etiket (kagit.css: @page etiket 70 × 70 mm)
-export function etiketSayfa(p, firma = {}) {
+export function etiketSayfa(p, firma = {}, { boy = '70x70', bas = 1 } = {}) {
   const { plan, etiketler } = parcaEtiketleri(p), tarih = new Date().toLocaleDateString('tr-TR');
   const baslik = `<header><h1>${kac(p.ad)}</h1><span>Parça etiketleri</span><span>${tarih}</span></header>`;
   if (!etiketler.length) return `<section class="sayfa">${baslik}<p class="aciklama">Bu projede etiketlenecek levha parçası yok.</p></section>`;
   const bilgi = { firma: firma.ad || '', logo: firma.logo || '', proje: p.ad || '', musteri: p.bilgi?.musteri || '' };
+  if (!ETIKET_BOYLARI[boy]) boy = '70x70';
+  const [EW, EH] = boy.split('x').map(Number), B = ETIKET_BOYLARI[boy], tane = B.tabaka ? B.tabaka[0] * B.tabaka[1] : 1; bas = Math.min(tane, Math.max(1, Math.round(bas) || 1));
+  const secim = `<div class="kagitAyar"><label class="alan"><span>Etiket boyu</span><select data-etiket-boy="1">${Object.entries(ETIKET_BOYLARI).map(([k, v]) => `<option value="${k}"${k === boy ? ' selected' : ''}>${v.ad}</option>`).join('')}</select></label>${B.tabaka ? `<label class="alan"><span>İlk boş etiket (kullanılmış tabaka)</span><input type="number" data-etiket-bas="1" value="${bas}" min="1" max="${tane}"></label>` : ''}</div>`;
   const ilk = new Map(), son = new Map();
   for (const e of etiketler) { const a = [e.malzeme, e.tur || '', e.renk, e.kalinlik].join('|'); if (!ilk.has(a)) ilk.set(a, e.no); son.set(a, e.no); }
   const sigmayan = etiketler.filter(e => !e.levha).length;
   const ozet = plan.gruplar.map(g => { const a = [g.malzeme, g.tur || '', g.renk, g.kalinlik].join('|');
     return `<tr><td>${g.renk ? `<i class="renkKutu" style="background:${kac(g.renk)}"></i>` : ''}${kac(camMalzemeAdi(g))}</td><td>${kac(g.ad || g.malzeme)}</td><td>${g.levhalar.length}</td><td>${g.adet}</td><td>${ilk.has(a) ? `${ilk.get(a)} – ${son.get(a)}` : '—'}</td></tr>`; }).join('');
-  return `<section class="sayfa yazdirma">${baslik}
+  const son_ = [...Array(bas - 1).fill(null), ...etiketler], tabakalar = B.tabaka ? Array.from({ length: Math.ceil(son_.length / tane) }, (_, i) => son_.slice(i * tane, (i + 1) * tane)) : [];
+  return `<section class="sayfa yazdirma">${baslik}${secim}
     <table class="kesimOzet"><thead><tr><th>Levha</th><th>Tür</th><th>Levha sayısı</th><th>Parça</th><th>Etiket numaraları</th></tr></thead><tbody>${ozet}</tbody>
     <tfoot><tr><th>Toplam</th><th></th><th>${plan.levha}</th><th>${etiketler.length}</th><th></th></tr></tfoot></table>
-    <p class="aciklama"><b>${etiketler.length} etiket, her biri ${ETIKET_MM} × ${ETIKET_MM} mm.</b> Yazdırınca her sayfa bir etikettir: yazdır penceresinde kağıt boyutunu ${ETIKET_MM} × ${ETIKET_MM} mm, ölçeği %100, kenar boşluğunu “yok” seçin.
+    <p class="aciklama"><b>${etiketler.length} etiket, her biri ${EW} × ${EH} mm.</b> ${B.tabaka ? `A4 tabakaya ${B.tabaka[0]} sütun, ${B.tabaka[1]} satır basılır: yazdır penceresinde kağıdı A4` : `Yazdırınca her sayfa bir etikettir: yazdır penceresinde kağıt boyutunu ${EW} × ${EH} mm`}, ölçeği %100, kenar boşluğunu “yok” seçin.
       Etiketler kesim sırasındadır (levha levha). <b>No</b>, “Kesim planı”nda parçanın üstünde yazan numaradır; plan başka projelerle birlikte kurulmuşsa numaralar tutmaz, bu sayfa projeyi tek başına planlar.
-      Çizimde boy yataydır, kalın kenar bantlı kenardır, ortadaki ok desen yönüdür. Sağ alttaki ad CAM parça listesindeki parça adı ve poz numarasıdır.
+      ${boy === '70x70' ? 'Çizimde boy yataydır, kalın kenar bantlı kenardır, ortadaki ok desen yönüdür. Sağ' : 'Karekodun'} alttaki ad CAM parça listesindeki parça adı ve poz numarasıdır.
       Ölçüsü ve malzemesi aynı parçalar birbirinin yerine geçer: etiket hangisine yapıştırılırsa o parça o dolabındır.${sigmayan ? ` Levhaya sığmayan ${sigmayan} parçanın etiketinde levha numarası yoktur.` : ''}
       <b>Karekod:</b> telefonun kamerasıyla okutulunca dolabın tel görünüşü açılır, bu parça kırmızı görünür; telefonda internet gerekir.
       Tezgah, cam ve kavisli parçalara etiket çıkmaz.</p></section>
-    <div class="etkIzgara">${etiketler.map((e, i) => `<figure class="etk">${etiketSvg(e, bilgi, bilgi.logo ? (i ? 'kullan' : 'tanim') : '')}</figure>`).join('')}</div>`;
+    ${B.tabaka ? tabakalar.map(t => `<div class="etkTabaka">${t.map(e => `<figure>${e ? etiketSvgKucuk(e, bilgi, EW, EH) : ''}</figure>`).join('')}</div>`).join('')
+      : `<div class="etkIzgara b${boy}">${etiketler.map((e, i) => `<figure class="etk"${boy === '70x70' ? '' : ` style="width:${EW}mm;height:${EH}mm"`}>${boy === '70x70' ? etiketSvg(e, bilgi, bilgi.logo ? (i ? 'kullan' : 'tanim') : '') : etiketSvgKucuk(e, bilgi, EW, EH)}</figure>`).join('')}</div>`}`;
 }

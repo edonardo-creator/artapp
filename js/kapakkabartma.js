@@ -180,6 +180,23 @@ const TARIF = {
 function kesis0(uzaklik, sekil) { return (x, y) => sekil(x, y) < -1 ? 1e9 : uzaklik(x, y); }
 
 export const kabartmaVar = kod => !!TARIF[kod];
+// Çokgenin kenarına uzaklık (içeride artı)
+const cokgenS = v => (x, y) => {
+  let ic = false, m = 1e18;
+  for (let i = 0, j = v.length - 1; i < v.length; j = i++) {
+    const [ax, ay] = v[j], [bx, by] = v[i], dx = bx - ax, dy = by - ay, t = sinirla(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1), px = x - ax - dx * t, py = y - ay - dy * t, q = px * px + py * py;
+    if (q < m) m = q;
+    if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) ic = !ic;
+  }
+  return ic ? Math.sqrt(m) : -Math.sqrt(m);
+};
+// Kapak atölyesinde çizilen model (ozelkapak.js): gozler(w, h) → çokgenler; dolgu: gobek | kabarik | cizgi
+export function ozelKabartma(kod, dolgu, der, gozler) {
+  TARIF[kod] = [(A, w, h) => { for (const v of gozler(w, h)) {
+    const s = cokgenS(v), xs = v.map(p => p[0]), ys = v.map(p => p[1]), kutu = [Math.min(...xs) - 5, Math.min(...ys) - 5, Math.max(...xs) + 5, Math.max(...ys) + 5];
+    if (dolgu === 'cizgi') A.oluk(kenar(s), 5, der, false, ...kutu); else { A.ic(s, der, 2.5, ...kutu); if (dolgu === 'kabarik') A.ic(daralt(s, 12), -(der - 1), 20, ...kutu); }
+  } }];
+}
 
 // Kapağın kabartma haritaları. pw, ph: ön yüzün ölçüsü (mm). alt: kulp kanalı alt kenarda (üst dolap); ayna: kulp kenarı solda.
 // Dönen: { W, H, nrm (RGBA, 3B çizimin yüzey yönü haritası; satır 0 kapağın altı), egim (Int8, piksel başına iki eğim: sağa ve
