@@ -1,7 +1,7 @@
 // Teslim tutanağı ve garanti belgesi: teslim edilen dolaplar, kontroller, eksikler, kalan ödeme, garanti şartları ve imzalar.
 // Müşteri telefonun ya da tabletin ekranına imza atabilir (P.is.tutanak.imza). Garanti süresi ve şartları atölyenin ortak ayarındadır.
 import { montajModulleri } from './montajkart.js';
-import { isBilgisi, isOzeti, MONTAJ_KONTROL, garantiDurumu, bugunu } from './istakip.js';
+import { eksikYazi, isBilgisi, isOzeti, MONTAJ_KONTROL, garantiDurumu, bugunu } from './istakip.js';
 import { tl } from './maliyet.js';
 
 export const GARANTI_METNI = `Garanti, teslim gününden başlar ve dolapların malzeme ve işçilik hatalarını kapsar.
@@ -23,6 +23,7 @@ export function tutanakSayfa(p, firma = {}, { garanti = { yil: 2, metin: '' }, t
   const is = isBilgisi(p), o = isOzeti(p, teklifToplam, bugun), b = p.bilgi || {}, L = teslimListesi(p), t = is.tutanak;
   const gun = t.tarih || is.tarih.teslim || bugun, G = garantiDurumu(gun, garanti.yil, bugun), cok = new Set(L.map(x => x.oda)).size > 1;
   const yapilan = MONTAJ_KONTROL.filter(([k]) => is.montaj.kontrol[k]), alan = t.ad || b.musteri || '';
+  const acikEksik = is.montaj.eksikler.filter(e => !e.bitti);
   const giris = `<section class="sayfa maliyet tk-giris yazdirma tnGiris"><header><h1>Teslim bilgileri<small>Bu bölüm baskıya çıkmaz.</small></h1><span>${t.imza ? 'İmzalı' : 'İmza bekliyor'}</span></header>
     <div class="kagitAyar"><label class="alan"><span>Teslim günü</span><input type="date" data-tn="tarih" value="${gun}"></label>
       <label class="alan"><span>Teslim alan</span><input type="text" maxlength="80" data-tn="ad" value="${kac(t.ad)}" placeholder="${kac(b.musteri || 'Ad soyad')}"></label>
@@ -39,9 +40,10 @@ export function tutanakSayfa(p, firma = {}, { garanti = { yil: 2, metin: '' }, t
     <h2 class="araBaslik">Teslim edilenler</h2>
     <table class="maliyetTablo"><thead><tr>${cok ? '<th>Oda</th>' : ''}<th>Ürün</th><th>Ölçü (mm)</th><th class="sag">Adet</th></tr></thead><tbody>${L.map(x => `<tr>${cok ? `<td>${kac(x.oda)}</td>` : ''}<td>${kac(x.ad)}</td><td>${x.olcu}</td><td class="sag">${x.adet}</td></tr>`).join('') || '<tr><td colspan="4">Projede dolap yok.</td></tr>'}</tbody></table>
     ${yapilan.length ? `<h2 class="araBaslik">Teslimde kontrol edilenler</h2><ul class="tnListe">${yapilan.map(([, y]) => `<li>${kac(y)}</li>`).join('')}</ul>` : ''}
+    ${acikEksik.length ? `<h2 class="araBaslik">Teslimde açık kalan eksikler</h2><ul class="tnListe">${acikEksik.map(e => `<li>${kac(eksikYazi(e))}</li>`).join('')}</ul>` : ''}
     ${is.montaj.eksik || t.not ? `<h2 class="araBaslik">Eksik ve notlar</h2><p class="tnNot">${kac([is.montaj.eksik, t.not].filter(Boolean).join('\n'))}</p>` : ''}
     ${o.anlasilan > 0 ? `<p><b>Ödeme:</b> anlaşılan ${tl(o.anlasilan)}, alınan ${tl(o.alinan)}, kalan ${tl(Math.max(0, o.kalan))}.</p>` : ''}
     ${G ? `<h2 class="araBaslik">Garanti: ${garanti.yil} yıl, ${g(G.bitis)} gününe kadar</h2><ul class="tnListe">${(garanti.metin || GARANTI_METNI).split('\n').map(s => s.trim()).filter(Boolean).map(s => `<li>${kac(s)}</li>`).join('')}</ul>` : ''}
-    <p>Yukarıdaki işler${is.montaj.eksik || t.not ? ', yazılı eksik ve notlar dışında,' : ''} çalışır ve hasarsız olarak teslim edildi ve teslim alındı.</p>
+    <p>Yukarıdaki işler${is.montaj.eksik || t.not || acikEksik.length ? ', yazılı eksik ve notlar dışında,' : ''} çalışır ve hasarsız olarak teslim edildi ve teslim alındı.</p>
     <div class="tnImzalar"><div><span>Teslim eden</span><b>${kac(firma.ad || '')}</b><i></i></div><div><span>Teslim alan</span><b>${kac(alan)}</b>${t.imza ? `<img src="${t.imza}" alt="Müşterinin imzası">` : '<i></i>'}</div></div></section>`;
 }

@@ -28,10 +28,20 @@ export const MONTAJ_KONTROL = [['tesisat', 'Su, gider, doğalgaz ve priz yerleri
   ['tezgah', 'Tezgah takıldı, silikon çekildi'], ['ayar', 'Kapak ve çekmece ayarları yapıldı'], ['kulp', 'Kulplar ve aksesuarlar takıldı'], ['cihaz', 'Ankastre cihazlar yerleşti'],
   ['temizlik', 'Temizlik yapıldı, atıklar alındı'], ['anlatim', 'Müşteriye kullanım ve bakım anlatıldı']];
 export const MONTAJ_FOTO_SINIR = 8;
+// Montajda çıkan eksikler: kalem kalem, dolaba bağlı. bitti: giderildiği gün, servis: servis kaydına aktarıldığı gün
+export const EKSIK_TURLERI = [['cizik', 'Çizik ya da hasarlı'], ['hirdavat', 'Hırdavat, kulp ya da aksesuar eksik'], ['ayar', 'Ayar istiyor'], ['olcu', 'Ölçü tutmadı'], ['eksik', 'Parça eksik'], ['diger', 'Diğer']];
+export const EKSIK_KESIM = new Set(['cizik', 'olcu', 'eksik']); // yeniden kesim gerektirebilen türler
+export const EKSIK_SINIR = 60, EKSIK_FOTO_SINIR = 12;
+export const eksikAdi = e => EKSIK_TURLERI.find(t => t[0] === e.tur)?.[1] || 'Diğer';
+export const eksikYazi = e => [e.ad, eksikAdi(e), e.not].filter(Boolean).join(' · ');
+export const eksikAcik = e => !e.bitti && !e.servis;
+const eksikListesi = l => { let f = 0; return (Array.isArray(l) ? l : []).filter(e => e && e.id && (e.not || e.tur)).slice(-EKSIK_SINIR).map(e => ({ id: String(e.id).slice(0, 24), modul: String(e.modul || '').slice(0, 40), ad: String(e.ad || '').slice(0, 80),
+  tur: EKSIK_TURLERI.some(t => t[0] === e.tur) ? e.tur : 'diger', not: String(e.not || '').trim().slice(0, 300), gun: gun(e.gun), bitti: gun(e.bitti), servis: gun(e.servis),
+  foto: typeof e.foto === 'string' && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(e.foto) && e.foto.length < 300000 && ++f <= EKSIK_FOTO_SINIR ? e.foto : '' })); };
 const montajBilgisi = m => {
   const o = m && typeof m === 'object' ? m : {}, bayrak = (x, izin) => Object.fromEntries(Object.entries(x && typeof x === 'object' ? x : {}).filter(([k, v]) => v === true && (!izin || izin.has(k))).slice(0, 500).map(([k]) => [String(k).slice(0, 40), true]));
   const foto = (Array.isArray(o.foto) ? o.foto : []).filter(f => typeof f?.v === 'string' && /^data:image\/(jpeg|webp|png);base64,/.test(f.v) && f.v.length < 600000).slice(0, MONTAJ_FOTO_SINIR).map(f => ({ v: f.v, gun: gun(f.gun) }));
-  return { modul: bayrak(o.modul), kontrol: bayrak(o.kontrol, new Set(MONTAJ_KONTROL.map(k => k[0]))), foto, eksik: String(o.eksik || '').slice(0, 1000) };
+  return { modul: bayrak(o.modul), kontrol: bayrak(o.kontrol, new Set(MONTAJ_KONTROL.map(k => k[0]))), foto, eksik: String(o.eksik || '').slice(0, 1000), eksikler: eksikListesi(o.eksikler) };
 };
 // İşin gerçek giderleri (fatura, işçilik, nakliye): teslimden sonra teklifteki tahmini maliyetle karşılaştırılır
 export const GIDER_TURLERI = [['malzeme', 'Levha ve bant'], ['hirdavat', 'Hırdavat ve aksesuar'], ['kapak', 'Hazır kapak ve cam'], ['tezgah', 'Tezgah'], ['iscilik', 'İşçilik'], ['nakliye', 'Nakliye ve yol'], ['diger', 'Diğer']];
@@ -165,6 +175,8 @@ export function isOzeti(p, teklifToplam = 0, bugun = bugunu()) {
   else if (is.durum !== 'iptal' && plan.some(x => x.durum === 'bugun')) uyarilar.push({ tur: 'yakin', yazi: 'Bugün ödeme günü' });
   // planı olan işte günü gelmemiş taksit eksik ödeme sayılmaz
   if (is.durum === 'teslim' && kalan > 0.009 && !geciken.length && !plan.some(x => x.kalan > 0 && x.gun >= bugun)) uyarilar.push({ tur: 'alacak', yazi: 'Teslim edildi, ödeme tamamlanmadı' });
+  const eksik = is.montaj.eksikler.filter(eksikAcik).length;
+  if (eksik && is.durum !== 'iptal') uyarilar.push({ tur: 'servis', yazi: `Montajda ${eksik} eksik açık` });
   const servis = is.servis.filter(servisAcik);
   if (servis.length && is.durum !== 'iptal') { const s = servis.map(x => x.gun).filter(Boolean).sort()[0]; uyarilar.push({ tur: s && s < bugun ? 'gecikti' : 'servis', yazi: `${servis.length} açık servis kaydı${s ? (s < bugun ? ', günü geçti' : s === bugun ? ', bugün gidilecek' : '') : ', günü yazılmadı'}` }); }
   if (kalan < -0.009) uyarilar.push({ tur: 'fazla', yazi: 'Alınan para anlaşılan fiyattan fazla' });

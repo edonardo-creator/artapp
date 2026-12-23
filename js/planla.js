@@ -70,6 +70,23 @@ export function pencereyeGoreDuzenle(p) {
   return { notlar, duvarlar: [...degisen] };
 }
 
+// Evye, aynı duvardaki su girişine yaklaşsın: aralarında ocak yoksa sade dolapla yer değiştirir. Pencerenin altındaki evyeye dokunulmaz.
+export function evyeyiYaklastir(p) {
+  const evye = p.moduller.find(m => m.tip === 'alt_evye'), su = evye && p.moduller.find(m => m.tip === 'su_giris' && m.duvar === evye.duvar);
+  if (!su || p.moduller.some(m => m.tip === 'pencere' && m.duvar === evye.duvar && m.x < evye.x + evye.w && m.x + m.w > evye.x)) return false;
+  const uz = () => Math.abs(evye.x + evye.w / 2 - su.x - su.w / 2), bul = () => altSira(p, evye.duvar).find(m => m.tip === 'alt_bulasik' && (yakin(m.x + m.w, evye.x) || yakin(evye.x + evye.w, m.x)));
+  const once = uz(), bulVar = !!bul(); let en = null;
+  for (const aday of altSira(p, evye.duvar).filter(m => SADE.has(m.tip))) {
+    const l = altSira(p, evye.duvar), yedek = l.map(m => [m, m.x]), a = Math.min(aday.x, evye.x), b = Math.max(aday.x, evye.x);
+    if (l.some(m => OCAKLI.has(m.tip) && m.x > a && m.x < b) || !yerDegis(p, evye.duvar, evye, aday)) continue;
+    if (uz() < once - 300 && (!en || uz() < en.u) && (!bulVar || bul())) en = { u: uz(), yer: l.map(m => [m, m.x]) };
+    for (const [m, x] of yedek) m.x = x;
+  }
+  if (!en) return false;
+  for (const [m, x] of en.yer) m.x = x;
+  return true;
+}
+
 // Bir duvarın sade üst dolaplarını kaldırıp boşluklara yeniden dizer. Üst dolap yalnızca altında alt ya da boy
 // dolap olan bölümlere konur; pencere, davlumbaz, köşe dolabı ve boy dolaplar boşluk hesabında dolu sayılır.
 export function ustSirayiYenile(p, duvar) {

@@ -47,7 +47,7 @@ export function aynaModul(m, ortak = null) {
 }
 
 // Bir odanın eşi. kulpYer: projenin ortak kulp yeri ayarı; "sol" ya da "sağ" diye yazılmışsa çevrilmişi dolapların kendisine yazılır
-function aynaOda(v, kulpYer) {
+export function aynaOda(v, kulpYer) {
   const W = v.oda.w, moduller = v.moduller.map(m => {
     const k = aynaModul(m, kulpYer?.[TANIM[m.tip]?.sinif]);
     if (m.duvar === 'arka' || m.duvar === 'on') k.x = W - m.x - m.w;

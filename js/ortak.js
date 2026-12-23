@@ -1,6 +1,6 @@
 // 3B kütüphaneye bağlı olmayan ortak hesaplar: parça rengi ve tezgah kutuları.
 // Sahne (3B çizim), teknik çizim ve dışa aktarım aynı sonuçları buradan alır.
-import { TANIM, TEZGAH_TASMA, TEZGAH_K, KAPAK_K, T, YENI_KURAL, parcalar } from './moduller.js';
+import { TANIM, TEZGAH_TASMA, TEZGAH_K, KAPAK_K, T, YENI_KURAL, parcalar, tezgahUstuMu } from './moduller.js';
 import { yerelKutu, yon, kutu } from './yerlesim.js';
 
 export const SABIT = { inox: '#b9bec4', siyah: '#1b1c20', koyu: '#3b3d42', cam: '#a9d3e8', kulp: '#8a8f96', krom: '#C9CCCF',
@@ -288,5 +288,25 @@ export function tezgahDamlaliklari(p) {
     if (b.x1 < oda.w - 1) serit(false, b.x1 - G, b.x1, b.z0, b.z1);
     if (b.x0 > 1) serit(false, b.x0, b.x0 + G, b.z0, b.z1);
   });
+  return out;
+}
+
+// Tezgah arası kaplaması: duvara dayalı tezgahların üstünde 560 mm; niş, pencere ve tezgah üstü dolabın önü açık kalır.
+// Dönen: [{ duvar, a0, a1, y0, y1 }] — a: duvar boyunca (arka ve ön duvarda x, yan duvarlarda z)
+export function tezgahArasi(p) {
+  const { oda } = p, out = [];
+  for (const b of tezgahlar(p)) {
+    const y = b.y + TEZGAH_K, H = Math.min(560, oda.h - y);
+    if (H <= 0) continue;
+    const yuz = [];
+    if (b.z0 < 1) yuz.push(['arka', b.x0, b.x1]);
+    if (b.x0 < 1) yuz.push(['sol', b.z0, b.z1]);
+    if (b.x1 > oda.w - 1) yuz.push(['sag', b.z0, b.z1]);
+    if (b.z1 > oda.d - 1) yuz.push(['on', b.x0, b.x1]);
+    for (const [dv, a0, a1] of yuz) {
+      const delik = p.moduller.filter(m => m.duvar === dv && (m.tip === 'nis' || m.tip === 'pencere' || tezgahUstuMu(m))).map(m => ({ a0: m.x, a1: m.x + m.w, y0: m.y, y1: m.y + m.h }));
+      out.push(...delikliDikler([{ a0, a1, y0: y, y1: y + H }], delik).map(r => ({ duvar: dv, a0: r.a0, a1: r.a1, y0: r.y0, y1: r.y1 })));
+    }
+  }
   return out;
 }

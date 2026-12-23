@@ -578,3 +578,21 @@ dialog.utKamera button { min-height: 42px; padding: 0 20px; }
 .sayfa .tzTablo .ykIs { gap: 6px; }
 @media (max-width: 600px) { .yenidenKes table th:nth-child(4), .yenidenKes table td:nth-child(4), .yenidenKes table th:nth-child(5), .yenidenKes table td:nth-child(5) { display: none; } }
 @media print { .tpDaire .tpImza { display: table-cell; width: 30%; } .tpDaire input[type=text], .tpDaire select { border: 0; background: none; appearance: none; padding: 0; } }
+/* Cam siparişi: tezgah arası camları */
+.cs-camlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.cs-cam { margin: 0; break-inside: avoid; } .cs-cam svg { width: 100%; max-height: 260px; } .cs-cam figcaption { font-size: 12px; color: #4a5563; }
+/* Montaj eksik listesi */
+.montajKart .mk-eksik { display: flex; gap: 12px; padding: 10px; margin: 8px 0; border: 1px solid #e6b8b3; border-left: 4px solid #c0392b; border-radius: 8px; break-inside: avoid; }
+.montajKart .mk-eksik.tamam { border-color: #a9d3b5; } .montajKart .mk-eksik > img { width: 96px; height: 96px; object-fit: cover; border-radius: 6px; flex: none; }
+.montajKart .mk-eksik > div { display: flex; flex-direction: column; min-width: 0; flex: 1; overflow-wrap: anywhere; } .montajKart .mk-eksik small { color: #5b6672; }
+.montajKart .mk-eksikForm { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; padding: 10px; border-radius: 8px; background: #f3f5f7; } .montajKart .mk-eksikForm .alan { flex: 1 1 200px; } .montajKart .mk-eksikForm button { min-height: 44px; }
+.montajKart .mk-eksik label.dugme { border: 1px solid #c9d0d8; border-radius: 8px; background: #fff; cursor: pointer; }
+.montajKart .mk-eksikForm .genis { flex-basis: 100%; }
+/* Fayans hesabı */
+.fySekil { margin: 14px 0; break-inside: avoid; } .fySekil svg { width: 100%; max-height: 420px; } .fySekil figcaption { margin-bottom: 4px; } .fyAyar { align-items: end; }
+/* Otomatik mutfak önerisi */
+.onKart figure { margin: 6px 0; } .onKart figcaption { font-size: 11px; color: #5b6672; } .onKart svg { width: 100%; height: auto; max-height: 260px; } .onKart .skFiyat { margin-top: auto; }
+.onUyari { margin: 0 0 8px; padding-left: 16px; font-size: 12px; color: #8a4b08; } .skKart .onIyi { color: #1e7a45; } .onKart .skDugme { display: flex; flex-wrap: wrap; gap: 6px; } .onKart .skDugme button { min-height: 40px; }
+.onYerler { flex-direction: column; align-items: stretch; } .onYer { display: flex; flex-wrap: wrap; gap: 8px; } .onSabit { margin: 4px 0; }
+.sayfa table.maliyetTablo.fyTablo td:nth-child(2), .sayfa table.maliyetTablo.fyTablo th:nth-child(2) { text-align: left; } .sayfa table.maliyetTablo.fyTablo td:nth-child(n+3), .sayfa table.maliyetTablo.fyTablo th:nth-child(n+3) { text-align: right; }
+@media print { .onKart figure { display: none; } .onKart .onPlan svg { max-height: 58mm; } }

@@ -8,6 +8,7 @@ import { golaAyari, golaRengi, kendinBoyu, KENDIN_TURLERI } from './kulpsuz.js';
 import { menteseSayisi } from './isleme.js';
 export { menteseSayisi };
 import { kesimListesi } from './kesim.js';
+import { arasiCamAlani } from './cam.js';
 import { kesimPlani } from './kesimplan.js';
 import { odaGorunumleri } from './odalar.js';
 import { taclar } from './tac.js';
@@ -202,6 +203,7 @@ export function maliyet(p, fiyat = {}) {
   ekle('Tezgah', 'tezgahSup', 'Tezgah süpürgeliği', Math.round(diger.tezgahSup * 100) / 100, 'm');
   ekle('Cam', 'cam', 'Kapak camı', Math.round(diger.cam * 100) / 100, 'm²');
   ekle('Cam', 'camRaf', `Cam raf (${CAM_RAF_K} mm temperli)`, Math.round(diger.camRaf * 100) / 100, 'm²');
+  ekle('Cam', 'camArasi', 'Tezgah arası camı (temperli)', arasiCamAlani(p), 'm²');
   for (const h of projeHirdavati(p)) if (!h.anahtar.startsWith('aksesuar|')) ekle('Hırdavat', h.anahtar, h.ad, h.miktar, h.birim);
   for (const [a, e] of hazirTac) ekle('Hırdavat', a, e.ad, Math.round(e.metre * 100) / 100, 'm');
   // Fason: dışarıda yaptırılan kesim, bantlama, delik ve pres (fiyatı girilirse hesaba girer)

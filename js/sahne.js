@@ -7,7 +7,8 @@ import { donusum, yerelKutu, yon, kutu, engelMi, xEksenli, DUVAR_LISTE } from '.
 import { kertilmisParcalar, cikar, kertmePayi } from './kertme.js';
 import { TEZGAH_RESIMLI, tezgahSecimi } from './tezgahkatalog.js';
 import { dekorUret } from './dekor.js';
-import { tezgahlar, parcaRengi, parcaTabanRengi, koyult, adaEkleri, supurgelikler, tezgahSupurgelikleri, tezgahDamlaliklari, delikliDikler } from './ortak.js';
+import { fayansAyari, fayansYuzeyleri } from './fayans.js';
+import { tezgahArasi, tezgahlar, parcaRengi, parcaTabanRengi, koyult, adaEkleri, supurgelikler, tezgahSupurgelikleri, tezgahDamlaliklari, delikliDikler } from './ortak.js';
 import { malzemeRenkten, malzemeDokusu, dokuYerlesimi } from './malzemeler.js';
 import { desenTuvali, desenVar } from './desen-ciz.js';
 import { taclar, tacKutulari } from './tac.js';
@@ -699,6 +700,39 @@ function mat(renk, tur, desen, ru = 1, rv = 1, gm = null) {
   return m;
 }
 
+// Fayans döşemesi (fayans.js): seçilen ölçü, derz ve kaydırmayla; doku, dizilimin başladığı yerden başlar
+const fayansTuval = new Map();
+function fayansDokusu(a) {
+  const an = [a.w, a.h, a.derz, a.duzen].join('|'); if (fayansTuval.has(an)) return fayansTuval.get(an);
+  const n = a.duzen === 'yarim' ? 2 : a.duzen === 'ucte' ? 3 : 1, W = a.w + a.derz, H = (a.h + a.derz) * n, k = 1024 / Math.max(W, H), c = document.createElement('canvas');
+  c.width = Math.max(8, Math.round(W * k)); c.height = Math.max(8, Math.round(H * k));
+  const g = c.getContext('2d'), kx = c.width / W, ky = c.height / H; g.fillStyle = '#b3b0a8'; g.fillRect(0, 0, c.width, c.height);
+  for (let j = 0; j < n; j++) for (const i of [-1, 0]) {
+    const x = (j * W / n + i * W) * kx, y = c.height - ((j * H / n) + a.h) * ky, w = a.w * kx, h = a.h * ky, e = Math.min(w, h) * 0.02;
+    g.fillStyle = '#e9e8e4'; g.fillRect(x, y, w, h); g.fillStyle = '#ffffff'; g.fillRect(x + e, y + e, w - 2 * e, h - 2 * e);
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  if (fayansTuval.size > 12) { for (const e of fayansTuval.values()) e.t.dispose(); fayansTuval.clear(); }
+  const r = { t, W, H }; fayansTuval.set(an, r); return r;
+}
+function fayansCiz(p, fy, renk, tk) {
+  const { oda } = p;
+  for (const Y of fayansYuzeyleri(p, fy)) {
+    if (gizliKume.has(Y.yer === 'zemin' ? 'zemin' : 'duvar:' + Y.duvar) || (Y.yer === 'arasi' && gizliKume.has('arasi'))) continue;
+    const D = fayansDokusu(Y.a), taban = mat(Y.yer === 'arasi' ? renk.arasi || '#e4e8e2' : Y.yer === 'duvar' ? renk.duvar || '#f4f1ea' : renk.zemin || '#e8e4dc', 'arasi'), K = Y.yer === 'arasi' ? 10 : 3, yan = Y.duvar === 'sol' || Y.duvar === 'sag', ters = Y.duvar === 'sol' || Y.duvar === 'on';
+    for (const r of Y.dikler) {
+      const L = r.a1 - r.a0, H = r.y1 - r.y0, t = D.t.clone(), m = taban.clone(), z = Y.yer === 'zemin';
+      // kutunun yüzünde doku soldan sağa gider; sol ve ön duvarda bu, duvarın ölçü yönünün tersidir. Zeminde yukarı yön arka duvara bakar
+      t.repeat.set((ters ? -L : L) / D.W, (z ? -H : H) / D.H); t.offset.set(((ters ? r.a1 : r.a0) - Y.bas[0]) / D.W, ((z ? r.y1 : r.y0) - Y.bas[1]) / D.H); t.needsUpdate = true;
+      m.map = t; if (m.isMeshPhysicalMaterial && Y.yer === 'zemin') { m.clearcoat = 0.15; m.roughness = 0.35; }
+      m.userData.tur = 'arasi'; m.userData.desen = z ? 'mermer' : Math.max(Y.a.w, Y.a.h) <= 60 ? 'mozaik' : Math.max(Y.a.w, Y.a.h) / Math.min(Y.a.w, Y.a.h) >= 1.8 ? 'metro' : 'fayans';
+      gecici.push(t, m);
+      const o = z ? kutuEkle(kok, r.a0, 0, r.y0, L, 2, H, m, null, false) : yan ? kutuEkle(kok, Y.duvar === 'sol' ? 0 : oda.w - K, r.y0, r.a0, K, H, L, m, Y.yer === 'arasi' ? tk : null, false) : kutuEkle(kok, r.a0, r.y0, Y.duvar === 'arka' ? 0 : oda.d - K, L, H, K, m, Y.yer === 'arasi' ? tk : null, false);
+      o.raycast = () => {}; if (z) o.userData.yapi = true; else { o.userData.duvar = Y.duvar; const son = kok.children[kok.children.length - 1]; if (son !== o) son.userData.duvar = Y.duvar; }
+    }
+  }
+}
+
 const cizgiMat = {};
 function cizgi(renk, opak) {
   const a = renk + '|' + opak;
@@ -1365,50 +1399,23 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
   }
   yapiBas = kok.children.length;
   // Tezgah arası: duvara dayalı tezgahların üstünde, üst dolap altına kadar kaplama
-  if ((p.ayar?.arasi ?? 1) && !gizliKume.has('arasi')) {
+  const fy = tel ? null : fayansAyari(p);
+  if ((p.ayar?.arasi ?? 1) && !gizliKume.has('arasi') && !fy?.arasi.acik) {
     const ad = ds.arasi && ds.arasi !== 'duz' ? ds.arasi : '', periyot = ad === 'mermer' ? 1200 : 600;
     const duzAm = mat(renk.arasi || '#e4e8e2', 'arasi');
     const arMd = malzemeRenkten(renk.arasi); // katalogdan gerçek kaplama (duvar seramiği, taş…)
     const amYap = (uz, yuk) => { const g = gmHazirla(arMd, uz, yuk, 'v'); return g ? mat('', 'arasi', '', 1, 1, g) : ad ? mat(renk.arasi || '#e4e8e2', 'arasi', ad, tekrar(uz / periyot), tekrar(yuk / periyot)) : duzAm; };
-    for (const b of tezgahlar(p)) {
-      const y = b.y + TEZGAH_K, H = Math.min(560, oda.h - y), K = 10;
-      if (H <= 0) continue;
-      const parca = [];
-      if (b.z0 < 1) parca.push([b.x0, 0, b.x1 - b.x0, K]);
-      if (b.x0 < 1) parca.push([0, b.z0, K, b.z1 - b.z0]);
-      if (b.x1 > oda.w - 1) parca.push([oda.w - K, b.z0, K, b.z1 - b.z0]);
-      if (b.z1 > oda.d - 1) parca.push([b.x0, oda.d - K, b.x1 - b.x0, K]);
-      for (const [x, z, sx, sz] of parca) {
-        const dv = z < 1 && sz === K ? 'arka' : x < 1 && sx === K ? 'sol' : sx === K ? 'sag' : 'on';
-        if (gizliKume.has('duvar:' + dv)) continue;
-        const boyuna = dv === 'arka' || dv === 'on'; // kaplama duvar boyunca x ekseninde mi uzanıyor
-        // Niş ve pencerenin önü açık kalır: kaplama o dikdörtgenlerin çevresinden dolanır
-        let dikler = [{ a0: boyuna ? x : z, a1: boyuna ? x + sx : z + sz, y0: y, y1: y + H }];
-        for (const m of p.moduller) {
-          if (m.duvar !== dv || (m.tip !== 'nis' && m.tip !== 'pencere' && !tezgahUstuMu(m))) continue;
-          const d = { a0: m.x, a1: m.x + m.w, y0: m.y, y1: m.y + m.h }, yeni = [];
-          for (const r of dikler) {
-            if (d.a0 >= r.a1 || d.a1 <= r.a0 || d.y0 >= r.y1 || d.y1 <= r.y0) { yeni.push(r); continue; }
-            if (d.y0 > r.y0) yeni.push({ ...r, y1: d.y0 });
-            if (d.y1 < r.y1) yeni.push({ ...r, y0: d.y1 });
-            const ya = Math.max(r.y0, d.y0), yb = Math.min(r.y1, d.y1);
-            if (d.a0 > r.a0) yeni.push({ a0: r.a0, a1: d.a0, y0: ya, y1: yb });
-            if (d.a1 < r.a1) yeni.push({ a0: d.a1, a1: r.a1, y0: ya, y1: yb });
-          }
-          dikler = yeni;
-        }
-        for (const r of dikler) {
-          if (r.a1 - r.a0 < 1 || r.y1 - r.y0 < 1) continue;
-          const am = amYap(r.a1 - r.a0, r.y1 - r.y0);
-          const ar = boyuna ? kutuEkle(kok, r.a0, r.y0, z, r.a1 - r.a0, r.y1 - r.y0, sz, am, tk, false)
-            : kutuEkle(kok, x, r.y0, r.a0, sx, r.y1 - r.y0, r.a1 - r.a0, am, tk, false);
-          ar.raycast = () => {};
-          ar.userData.duvar = dv; kok.children[kok.children.length - 1].userData.duvar = dv;
-        }
-      }
+    for (const r of tezgahArasi(p)) {
+      if (gizliKume.has('duvar:' + r.duvar)) continue;
+      const boyuna = r.duvar === 'arka' || r.duvar === 'on', K = 10, am = amYap(r.a1 - r.a0, r.y1 - r.y0); // kaplama duvar boyunca x ekseninde mi uzanıyor
+      const ar = boyuna ? kutuEkle(kok, r.a0, r.y0, r.duvar === 'arka' ? 0 : oda.d - K, r.a1 - r.a0, r.y1 - r.y0, K, am, tk, false)
+        : kutuEkle(kok, r.duvar === 'sol' ? 0 : oda.w - K, r.y0, r.a0, K, r.y1 - r.y0, r.a1 - r.a0, am, tk, false);
+      ar.raycast = () => {};
+      ar.userData.duvar = r.duvar; kok.children[kok.children.length - 1].userData.duvar = r.duvar;
     }
     yapiVurgu('arasi', yapiBas);
   }
+  if (fy && (fy.arasi.acik || fy.duvar.acik || fy.zemin.acik)) { yapiBas = kok.children.length; fayansCiz(p, fy, renk, tk); if (fy.arasi.acik) yapiVurgu('arasi', yapiBas); }
   if (ops.olculer) olcuCiz(p);
   // Çalışma üçgeni: evye, ocak ve buzdolabı arasında tezgah üstü hizasında çizgi ve mesafeler
   if (ops.ucgen) {
@@ -2399,8 +2406,8 @@ export function fotoSahne({ W = 1200, H: Histenen = 0, aksam = false, spot = tru
   const kx = cam.position.x * 100, ky = cam.position.y * 100, kz = cam.position.z * 100;
   const icerde = kx > 0 && kx < ow && ky > 0 && ky < oh && kz > 0 && kz < od;
   const ds = proje.desen || {}, rn = proje.renk || {};
-  const zKod = fotoDokuKod(malzemeRenkten(rn.zemin)), dKod = fotoDokuKod(malzemeRenkten(rn.duvar)); // katalogdan gerçek zemin ve duvar
-  if (!gizliKume.has('zemin')) renkli([-K, -4, -K, ow + K, 0, od + K], zKod ? '#ffffff' : rn.zemin || '#c9a77c', zKod || (ds.zemin === 'parke' ? 7 : ds.zemin === 'mermer' || ds.zemin === 'karo' ? 15 : 10));
+  const zFayans = fayansAyari(proje).zemin.acik, zKod = zFayans ? 0 : fotoDokuKod(malzemeRenkten(rn.zemin)), dKod = fotoDokuKod(malzemeRenkten(rn.duvar)); // katalogdan gerçek zemin ve duvar
+  if (!gizliKume.has('zemin')) renkli([-K, -4, -K, ow + K, 0, od + K], zKod ? '#ffffff' : rn.zemin || '#c9a77c', zKod || (!zFayans && ds.zemin === 'parke' ? 7 : zFayans || ds.zemin === 'mermer' || ds.zemin === 'karo' ? 15 : 10));
   const tavanVar = !gizliKume.has('tavan');
   if (tavanVar) renkli([-K, oh, -K, ow + K, oh + 4, od + K], '#fbfaf7', 13);
   // Dışarıdan bakışta oda açık renkli geniş bir zemine oturur (stüdyo zemini): gölgesi düşer, arka plan boşlukta kalmaz

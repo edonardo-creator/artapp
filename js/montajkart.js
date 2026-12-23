@@ -3,7 +3,7 @@
 import { modulNumaralari } from './kesim.js';
 import { TANIM } from './moduller.js';
 import { odaGorunumleri } from './odalar.js';
-import { isBilgisi, DURUM_ADI, MONTAJ_KONTROL, MONTAJ_FOTO_SINIR } from './istakip.js';
+import { EKSIK_TURLERI, EKSIK_KESIM, EKSIK_SINIR, EKSIK_FOTO_SINIR, eksikAcik, eksikAdi, isBilgisi, DURUM_ADI, MONTAJ_KONTROL, MONTAJ_FOTO_SINIR } from './istakip.js';
 import { telefonNo } from './siparis.js';
 
 const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -31,6 +31,19 @@ export function montajIlerleme(p) {
   return { modul: M.length, takilan, kontrol, kontrolToplam: MONTAJ_KONTROL.length, tamam: takilan === M.length && kontrol === MONTAJ_KONTROL.length };
 }
 
+// Montaj eksik listesi: dolap, tür, açıklama ve fotoğraf; giderilince kapatılır, gerekirse yeniden kesime gider
+export function eksikBolumu(mj, G) {
+  const acik = mj.eksikler.filter(eksikAcik), biten = mj.eksikler.filter(e => !eksikAcik(e)), fotoVar = mj.eksikler.filter(e => e.foto).length, g = t => t ? new Date(t + 'T12:00:00').toLocaleDateString('tr-TR') : '';
+  const satir = e => `<div class="mk-eksik${eksikAcik(e) ? '' : ' tamam'}">${e.foto ? `<img src="${e.foto}" alt="Eksik fotoğrafı">` : ''}<div><b>${kac(e.ad || 'Genel')}</b><span>${kac([eksikAdi(e), e.not].filter(Boolean).join(': '))}</span><small>${g(e.gun)}${e.bitti ? ` · ${g(e.bitti)} giderildi` : e.servis ? ` · ${g(e.servis)} servis kaydına yazıldı` : ''}</small>
+    <div class="mk-dugmeler yazdirma">${eksikAcik(e) ? `<button type="button" class="ana" data-mke-bitti="${kac(e.id)}">Giderildi</button>${EKSIK_KESIM.has(e.tur) && e.modul ? `<button type="button" data-mke-kes="${kac(e.id)}">Yeniden kes</button>` : ''}${!e.foto && fotoVar < EKSIK_FOTO_SINIR ? `<label class="dugme">Fotoğraf<input type="file" accept="image/*" capture="environment" data-mke-foto="${kac(e.id)}" hidden></label>` : ''}` : e.bitti ? `<button type="button" data-mke-ac="${kac(e.id)}">Yeniden aç</button>` : ''}<button type="button" class="tehlike" data-mke-sil="${kac(e.id)}">Sil</button></div></div></div>`;
+  const cok = new Set(G.map(x => x.oda)).size > 1;
+  return `<h2 class="araBaslik">Eksik listesi${mj.eksikler.length ? ` <small>${acik.length} açık, ${biten.length} kapandı</small>` : ''}</h2>${acik.map(satir).join('') || '<p class="aciklama">Açık eksik yok.</p>'}
+    ${mj.eksikler.length < EKSIK_SINIR ? `<div class="mk-eksikForm yazdirma"><label class="alan"><span>Dolap</span><select data-mke-alan="modul"><option value="">Genel</option>${G.flatMap(x => x.liste.map(m => `<option value="${kac(m.id)}">${kac((cok && x.oda ? x.oda + ' · ' : '') + `No ${m.no} ${m.ad}`)}</option>`)).join('')}</select></label>
+      <label class="alan"><span>Ne var?</span><select data-mke-alan="tur">${EKSIK_TURLERI.map(([k, y]) => `<option value="${k}">${kac(y)}</option>`).join('')}</select></label>
+      <label class="alan genis"><span>Açıklama</span><input type="text" maxlength="300" data-mke-alan="not" placeholder="ör. Sağ kapağın alt köşesi çizik"></label><button type="button" class="ana" data-mke-ekle="1">Listeye ekle</button></div>` : ''}
+    ${biten.length ? `<details class="acilir yazdirma"><summary>Kapananlar (${biten.length})</summary>${biten.map(satir).join('')}</details>` : ''}`;
+}
+
 export function montajKartSayfa(p, firma = {}) {
   const is = isBilgisi(p), b = p.bilgi || {}, G = montajModulleri(p), I = montajIlerleme(p), mj = is.montaj;
   const tel = telefonNo(b.tel), gunYazi = g => g ? new Date(g + 'T12:00:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
@@ -56,7 +69,8 @@ export function montajKartSayfa(p, firma = {}) {
   return `<section class="sayfa maliyet montajKart">${bas}
     <h2 class="araBaslik">Dolaplar</h2><p class="aciklama yazdirma">Numaralar teknik çizimdeki ve parça etiketlerindeki numaralardır. Taktıkça işaretleyin.</p>${moduller}
     <h2 class="araBaslik">Kontrol listesi</h2>${kontrol}
-    <h2 class="araBaslik">Eksik ve servis notu</h2><textarea data-mk-eksik="1" rows="3" maxlength="1000" placeholder="ör. 3 numaralı kapak çizik geldi, değişecek; tezgah ek yeri cumartesi silikonlanacak">${kac(mj.eksik)}</textarea>
+    ${eksikBolumu(mj, G)}
+    <h2 class="araBaslik">Not</h2><textarea data-mk-eksik="1" rows="3" maxlength="1000" placeholder="ör. Tezgah ek yeri cumartesi silikonlanacak">${kac(mj.eksik)}</textarea>
     <h2 class="araBaslik">Fotoğraflar</h2>${foto}
     ${bitti}
     <p class="aciklama">İşaretler, not ve fotoğraflar projeyle kaydedilir; ortak depoda öbür cihazlarda da görünür. Müşteriye giden 3B bağlantıya girmez.</p></section>`;

@@ -1,6 +1,6 @@
 // "Bugün" sayfası: atölyenin güne başlarken baktığı tek sayfa. Bugünün ve yakın günlerin işleri, gecikenler, aranacak müşteriler,
 // siparişi verilmemiş işler ve üretimin durumu. Her satırdan işe, telefona ve hazır mesaja geçilir.
-import { isPanosu } from './istakip.js';
+import { eksikAcik, eksikAdi, isPanosu } from './istakip.js';
 import { telefonNo } from './siparis.js';
 import { tl } from './maliyet.js';
 
@@ -22,6 +22,8 @@ export function bugunRaporu(kayitlar, olaylar, bugun) {
     const tk = (o.plan || []).filter(x => ['gecikti', 'bugun'].includes(x.durum)), bekler = (o.plan || []).some(x => x.kalan > 0 && x.gun >= bugun);
     if (o.durum !== 'iptal' && tk.length) { const ilk = tk.map(x => x.gun).sort()[0]; ara.push({ ...sira(k), tur: 'taksit', oncelik: 0, gun: fark(bugun, ilk), yazi: ilk === bugun ? 'Bugün ödeme günü' : `Ödeme ${fark(bugun, ilk)} gün gecikti`, tutar: Math.round(tk.reduce((t, x) => t + x.kalan, 0) * 100) / 100 }); }
     else if (o.durum === 'teslim' && o.kalan > 0.009 && !bekler) ara.push({ ...sira(k), tur: 'odeme', oncelik: 0, gun: o.tarih.teslim ? fark(bugun, o.tarih.teslim) : 0, yazi: 'Kalan ödeme', tutar: o.kalan });
+    const ek = (o.montaj?.eksikler || []).filter(eksikAcik);
+    if (o.durum !== 'iptal' && ek.length) ara.push({ ...sira(k), tur: 'servis', oncelik: 0, gun: ek[0].gun ? fark(bugun, ek[0].gun) : 0, yazi: `Montajda ${ek.length} eksik açık: ${(ek[0].not || eksikAdi(ek[0])).slice(0, 60)}`, tutar: 0 });
     const s = (o.servis || []).filter(x => !x.bitti && !x.gun);
     if (s.length) ara.push({ ...sira(k), tur: 'servis', oncelik: 0, gun: s[0].tarih ? fark(bugun, s[0].tarih) : 0, yazi: 'Servis günü verilecek: ' + s[0].sorun.slice(0, 80), tutar: 0 });
   }
