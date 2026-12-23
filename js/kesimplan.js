@@ -264,7 +264,7 @@ const renkKutu = r => r ? `<i class="renkKutu" style="background:${kac(r)}"></i>
 // Yazdırılabilir sayfalar: özet ve ayarlar, sonra her levha bir sayfa
 // ekler: birlikte planlanan projeler; kitaplik: seçilebilecek projeler [{ id, ad, secili }] (ekranda işaret kutuları olarak görünür)
 // stok: artık stoğu [{ id, malzeme, tur, renk, kalinlik, boy, en, kaynak, proje, projeAd, tarih }] (verilirse ekranda stok bölümü çıkar)
-export function kesimPlaniSayfa(p, ekler = [], kitaplik = [], stok = null) {
+export function kesimPlaniSayfa(p, ekler = [], kitaplik = [], stok = null, tasarruf = '') {
   const plan = kesimPlani(p, ekler), a = plan.ayar, tarih = new Date().toLocaleDateString('tr-TR');
   const cncAyni = !ekler.length && a.testere === CNC_PAY.freze && a.kenar >= CNC_PAY.kenar; // CNC makine dosyası bu planla aynı yerleşimi kullanır
   const baslik = alt => `<header><h1>${kac(p.ad)}</h1><span>${alt}</span><span>${tarih}</span></header>`;
@@ -289,6 +289,7 @@ export function kesimPlaniSayfa(p, ekler = [], kitaplik = [], stok = null) {
     ${plan.stok ? `<p class="aciklama"><b>Stoktaki artıklar kullanıldı:</b> ${plan.gruplar.filter(g => g.stokLevha.length).map(g => `${kac(g.ad)} ${g.kalinlik} mm: ${g.stokLevha.length} artıktan ${g.stokLevha.reduce((t, l) => t + l.konan.length, 0)} parça, yeni levha ${g.artiksiz > g.levhalar.length ? `<b>${g.artiksiz} yerine ${g.levhalar.length}</b>` : `sayısı değişmedi (${g.levhalar.length})`}`).join(' · ')}. Levha sayısı yalnızca yeni levhalardır; artık sayfaları en sondadır.</p>` : ''}
     ${a.damar ? damarNotu(plan) : ''}
     ${stokHtml}
+    ${tasarruf}
     ${sigmayan.length ? `<h2 class="araBaslik">Levhaya sığmayan parçalar</h2><ul class="duzListe">${sigmayan.map(s => `<li>${kac(s)}</li>`).join('')}</ul><p class="aciklama">Bu parçalar plana girmedi: ekli yapılır ya da daha büyük levha seçilir.</p>` : ''}
     <p class="aciklama"><b>Plan nasıl okunur.</b> Levha ${a.boy} × ${a.en} mm; dört kenardan ${a.kenar} mm temizleme payı, parçalar arasında ${a.testere} mm testere payı bırakılır. Parçaların üstündeki ölçü bitmiş ölçüdür (boy × en, mm).
       ${a.yontem === 'giyotin' ? 'Yerleşim ebatlama makinesine uygundur: her kesim parçayı bir kenardan öbürüne böler.' : 'Parçalar CNC için serbest dizilmiştir; ebatlama makinesinde kesecekseniz yukarıdan “Ebatlama makinesi”ni seçin.'}

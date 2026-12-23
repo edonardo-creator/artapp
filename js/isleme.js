@@ -44,6 +44,7 @@ export const ISLEME_KURAL = { vidaCap: 3, vidaKenar: 60, vidaOrta: 6000, kavela:
   ledKanal: 0, ledGen: 18, ledDer: 8, ledOn: 40, // gömme LED profilinin kanalı: ışıklı üst dolabın altına ve ışıklı rafların altına (1 ise)
   basAc: 0, basCap: 3, basDerin: 2, basUc: 40, // bas-aç iticinin kapaktaki karşılığı (1 ise): kulpsuz kapağın açılan köşesinde, iticinin takıldığı tablanın ortası hizasında
   cncCep: 0, // CNC makine dosyası: makinede matkabı olmayan delik (Ø8, Ø20) 1 ise 6 mm frezeyle oyulur, 0 ise dosyaya girmez (listede yazar)
+  menteseAgir: 0, // menteşe sayısı kapağın boyuna göre (0) ya da boyuna ve ağırlığına göre (1)
   cncMentese: 0 }; // menteşe yuvası (Ø35) CNC çıktılarına (DXF paketi, makine dosyası) girsin mi. 0: girmez; yeri işleme föyünde yazar, elde ya da menteşe makinesinde açılır
 // Kurallar projede değiştirilebilir (ayar.isleme); [en küçük, en büyük, ad, birim, seçenekler (0 ve 1'in adı: açılır liste)]. Cihazın varsayılanı islemeVarsayilanKoy ile verilir.
 export const ISLEME_ALAN = {
@@ -52,6 +53,7 @@ export const ISLEME_ALAN = {
   kavelaCap: [4, 12, 'Kavela çapı', 'mm'], kavelaDerin: [5, 16, 'Kavela derinliği (yan panelde)', 'mm'], kavelaKenar: [20, 150, 'Kavela: ön ve arka kenardan', 'mm'],
   pimCap: [3, 10, 'Raf pimi çapı', 'mm'], pimDerin: [5, 16, 'Raf pimi derinliği', 'mm'], pimKenar: [20, 150, 'Raf pimi: kenardan', 'mm'], pimAdim: [0, 64, 'Raf pimi kademe aralığı', 'mm'],
   yuvaCap: [20, 40, 'Menteşe yuvası çapı', 'mm'], yuvaDerin: [8, 16, 'Menteşe yuvası derinliği', 'mm'], yuvaKenar: [15, 30, 'Yuva merkezi: kapak kenarından', 'mm'], yuvaUc: [50, 250, 'Yuva: alttan ve üstten', 'mm'],
+  menteseAgir: [0, 1, 'Menteşe sayısı', '', ['Kapak boyuna göre', 'Boyuna ve ağırlığına göre']],
   tabanOn: [20, 80, 'Menteşe tabanı: ön kenardan', 'mm'], tabanAralik: [0, 64, 'Menteşe tabanı delik aralığı', 'mm'], kulpCap: [3, 8, 'Kulp deliği çapı', 'mm'],
   golaDerin: [10, 60, 'Gola kertme derinliği', 'mm'], golaL: [20, 120, 'Gola L kertme yüksekliği', 'mm'], golaC: [20, 150, 'Gola C kertme yüksekliği', 'mm'],
   rayYuk: [0, 200, 'Ray deliği: çekmece önünün altından (0: delik yok)', 'mm'], rayOn: [10, 100, 'Ray deliği: ön kenardan', 'mm'], rayAralik: [0, 480, 'Ray deliği: ikinci delik aralığı (0: tek delik)', 'mm'],
@@ -75,9 +77,12 @@ export const islemeKurali = p => {
   return R;
 };
 // Kapak boyuna göre menteşe sayısı: eB Creator'daki kural (95 cm'ye kadar 2, 150'ye kadar 3, 200'e kadar 4, üstünde 5)
-export const menteseSayisi = boy => boy <= 950 ? 2 : boy <= 1500 ? 3 : boy <= 2000 ? 4 : 5;
+// Kapağın eni ve kalınlığı verilir, kurallarda "ağırlığa göre" seçiliyse ağırlığın istediği sayı da aranır (genel menteşe tablosu; kapakagirlik.js)
+export const parcaKg = (boy, en, kal) => boy * en * kal / 1e9 * 720;
+export const menteseIhtiyaci = (kg, en) => { const e = kg * (1 + Math.max(0, en - 600) / 1200); return e <= 6 ? 2 : e <= 12 ? 3 : e <= 17 ? 4 : 5; };
+export const menteseSayisi = (boy, R = null, en = 0, kal = 18) => { const n = boy <= 950 ? 2 : boy <= 1500 ? 3 : boy <= 2000 ? 4 : 5; return R?.menteseAgir >= 0.5 && en > 0 ? Math.max(n, menteseIhtiyaci(parcaKg(boy, en, kal), en)) : n; };
 // Menteşe yuvalarının kapağın altından yükseklikleri (mm)
-export const menteseHizalari = (boy, R) => { const n = menteseSayisi(boy), uc = Math.min(R.yuvaUc, boy * 0.2); return Array.from({ length: n }, (_, i) => uc + (boy - 2 * uc) * (n === 1 ? 0.5 : i / (n - 1))); };
+export const menteseHizalari = (boy, R, en = 0, kal = 18) => { const n = menteseSayisi(boy, R, en, kal), uc = Math.min(R.yuvaUc, boy * 0.2); return Array.from({ length: n }, (_, i) => uc + (boy - 2 * uc) * (n === 1 ? 0.5 : i / (n - 1))); };
 export const kavelaVar = R => R.kavela >= 0.5 && R.kavelaCap > 0; // gövde kavelayla da toplanıyor mu (tercih)
 export const menteseYuvasi = i => i.t === 'delik' && i.ac === 'menteşe yuvası';
 const yuv = n => Math.round(n * 10) / 10;
@@ -340,7 +345,7 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
     const kenarX = yon === 'sol' ? K.q.x : K.q.x + K.q.sx;
     const adaylar = yanlar.map(S => [S, Math.abs(S.q.x + S.q.sx / 2 - kenarX)]).filter(e => e[1] < 60).sort((a, b) => a[1] - b[1]), sigar = (S, pay) => S.q.y <= K.q.y + pay && S.q.y + S.q.sy >= K.q.y + K.q.sy - pay;
     const yan = (adaylar.find(e => sigar(e[0], 5 + (K.q.sarkma || 0))) || adaylar.find(e => e[0].ad === 'Dikme' && sigar(e[0], T + 5)))?.[0]; // dikme kapaktan kısadır: tablaların arasında durur
-    for (const y of menteseKaydir(menteseHizalari(K.q.sy, R).map(h => K.q.y + h), K.q, yan, yon === 'sol' ? 1 : -1)) {
+    for (const y of menteseKaydir(menteseHizalari(K.q.sy, R, K.q.sx, K.q.sz).map(h => K.q.y + h), K.q, yan, yon === 'sol' ? 1 : -1)) {
       delik(K, { x: kenarX + (yon === 'sol' ? R.yuvaKenar : -R.yuvaKenar), y, z: 0 }, R.yuvaCap, R.yuvaDerin, 'menteşe yuvası');
       if (R.yuvaVida) for (const dy of [-R.yuvaVidaAralik / 2, R.yuvaVidaAralik / 2]) delik(K, { x: kenarX + (yon === 'sol' ? 1 : -1) * (R.yuvaKenar + R.yuvaVida), y: y + dy, z: 0 }, R.isaretCap, R.isaretDerin, 'menteşe vidası (işaret)');
       if (yan) for (const dy of [-R.tabanAralik / 2, R.tabanAralik / 2]) delik(yan, { x: 0, y: y + dy, z: yan.q.z + yan.q.sz - R.tabanOn }, R.tabanCap, R.tabanDerin, 'menteşe tabanı', yon === 'sol' ? 1 : -1);

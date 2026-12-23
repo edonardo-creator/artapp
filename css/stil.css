@@ -292,6 +292,7 @@ body.sunum #fotoCanli, body.sunum #fotoIz, body.sunum #fotoRozet { display: none
 #denetim ul { list-style: none; margin: 0 0 6px; padding: 0; }
 #denetim li { display: flex; gap: 8px; padding: 6px; font-size: 12.5px; line-height: 1.4; border-radius: var(--r-k); }
 #denetim li[data-sec] { cursor: pointer; }
+#denetim li .mini { margin-left: 6px; white-space: nowrap; }
 #denetim li[data-sec]:hover { background: var(--panel-2); }
 #denetim li i { font-style: normal; flex: none; width: 16px; text-align: center; }
 .d-uyari i { color: var(--uyari); } .d-iyi i { color: var(--basari); } .d-bilgi i { color: var(--soluk); }

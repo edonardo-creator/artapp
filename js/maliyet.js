@@ -51,8 +51,8 @@ export function hirdavatListesi(p) {
       if (kapakMi && q.katli === 'alt') ekle('mentese|orta', 'Orta menteşe (katlanır kapak)', 'adet', menteseSayisi(q.sx));
       else if (kapakMi && q.katli === 'ust') ekle('kalkar|katli', 'Katlanır kalkar kapak mekanizması', 'takım', 1);
       else if (kapakMi && q.mentese === 'ust') ekle('kalkar', 'Kalkar kapak mekanizması', 'takım', 1); // yukarı açılan kapak: menteşe yerine mekanizma
-      else if (kapakMi && q.genis) ekle('mentese|genis', 'Menteşe, geniş açılı (155° ve üstü)', 'adet', menteseSayisi(q.sy)); // ardında çekmeli donanım olan kapak
-      else if (kapakMi) ekle(U.mentese === 'frenli' ? 'mentese' : 'mentese|frensiz', `Menteşe (${U.mentese === 'frenli' ? 'frenli' : 'frensiz'})`, 'adet', menteseSayisi(q.mentese === 'alt' ? q.sx : Number.isFinite(q.sy) ? q.sy : o.h));
+      else if (kapakMi && q.genis) ekle('mentese|genis', 'Menteşe, geniş açılı (155° ve üstü)', 'adet', menteseSayisi(q.sy, R, q.sx, q.sz)); // ardında çekmeli donanım olan kapak
+      else if (kapakMi) ekle(U.mentese === 'frenli' ? 'mentese' : 'mentese|frensiz', `Menteşe (${U.mentese === 'frenli' ? 'frenli' : 'frensiz'})`, 'adet', q.mentese === 'alt' ? menteseSayisi(q.sx) : Number.isFinite(q.sy) ? menteseSayisi(q.sy, R, q.sx, q.sz) : menteseSayisi(o.h));
       if (kapakMi && q.mentese === 'alt') ekle('duser', 'Düşer kapak makası (frenli, çift)', 'takım', 1);
       if (q.ad === 'Çekmece kasası') { const boy = Math.min(600, Math.max(250, Math.floor((q.cephe ? q.sx : q.sz) / 50) * 50)); ekle('ray|' + boy + (U.ray === 'teleskopik' ? '' : '|' + U.ray), `Çekmece rayı ${boy} mm${U.ray === 'teleskopik' ? '' : ' · ' + rayAd[U.ray].toLocaleLowerCase('tr')}`, 'takım', 1); }
       if (R.basAc >= 0.5 && kapakMi && ['sol', 'sag'].includes(q.mentese) && !q.sarkma && (o.kulp === 'yok' || (o.kulp === 'gola' && sinif === 'ust'))) ekle('basac', 'Bas-aç itici (kapak)', 'adet', 1);
@@ -60,7 +60,7 @@ export function hirdavatListesi(p) {
       else if (q.ad === 'Cam raf') ekle('rafpimi|cam', 'Cam raf pimi (vantuzlu)', 'adet', 4);
       else if (q.mat === 'govde' && !q.sekil && !q.sus && Number.isFinite(q.sy) && q.sy <= 25 && q.sy <= q.sx && q.sy <= q.sz && q.ad !== 'Çekmece kasası') vida += 4;
       if (kapakMi && q.katli === 'alt') vida += 4 * menteseSayisi(q.sx);
-      if (kapakMi && q.mentese !== 'ust') vida += 4 * menteseSayisi(q.mentese === 'alt' ? q.sx : Number.isFinite(q.sy) ? q.sy : o.h);
+      if (kapakMi && q.mentese !== 'ust') vida += 4 * (q.mentese === 'alt' ? menteseSayisi(q.sx) : Number.isFinite(q.sy) ? menteseSayisi(q.sy, R, q.sx, q.sz) : menteseSayisi(o.h));
       if (q.ad === 'Çekmece kasası') vida += 12;
       if (q.ekDelik) vida += q.ekDelik.filter(e => e.cap === 'vida').length; // perde, tabla, sırt paneli ve ranza vidaları
       if (q.tur === 'kulp' && q.mat === 'kulp' && !q.kulpEk) vida += 2;

@@ -46,7 +46,7 @@ export function kapakParcasi(o, stil, R, kalinlik, ad = 'Kapak') {
   if (egim) { P.dis = [[0, 0], [y1(egim.u0), 0], [y1(egim.u1), P.en], [0, P.en]]; P.egik = 'üst kenarı eğik'; }
   if (o.men !== 'yok') {
     const sol = o.men === 'sol', ek = v => sol ? v : W - v;
-    for (const y of menteseHizalari(sol ? o.boy : sag, R)) { delik(ek(R.yuvaKenar), y, R.yuvaCap, R.yuvaDerin, 'menteşe yuvası'); if (R.yuvaVida) for (const d of [-1, 1]) delik(ek(R.yuvaKenar + R.yuvaVida), y + d * R.yuvaVidaAralik / 2, R.isaretCap, R.isaretDerin, 'menteşe vidası (işaret)'); }
+    for (const y of menteseHizalari(sol ? o.boy : sag, R, o.en, kalinlik)) { delik(ek(R.yuvaKenar), y, R.yuvaCap, R.yuvaDerin, 'menteşe yuvası'); if (R.yuvaVida) for (const d of [-1, 1]) delik(ek(R.yuvaKenar + R.yuvaVida), y + d * R.yuvaVidaAralik / 2, R.isaretCap, R.isaretDerin, 'menteşe vidası (işaret)'); }
   }
   if (o.kulp) { const x = o.men === 'sag' ? 40 : W - 40, u = tepe(x), y0 = o.kulpYer === 'alt' ? 50 : u - 50 - o.kulp; if (y0 > 20 && y0 + o.kulp < u - 20) for (const y of [y0, y0 + o.kulp]) delik(x, y, R.kulpCap, 0, `kulp (aralık ${o.kulp})`); }
   if (M) { const I = desenIslemleri(M, W, H, egim); P.islem.push(...I.arka.map(i => cizgili(i, T))); if (I.on.length) P.arka = { yuz: 'ön yüz', kose: 'alt – sağ köşe (önden bakışta)', islem: I.on.map(i => cizgili(i, ([x, y]) => [y1(y), y1(W - x)])), ...(P.dis ? { dis: P.dis.map(([a, b]) => [a, y1(P.en - b)]).reverse() } : null) }; }

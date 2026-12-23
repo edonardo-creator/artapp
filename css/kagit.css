@@ -174,6 +174,11 @@
 .if-nokta { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .sayfa table.kesim th:nth-child(8) { text-align: left; padding-left: 12px; }
 .sayfa table.kesim td:nth-child(7) { white-space: nowrap; }
+.tsListe { list-style: none; margin: 0 0 8px; padding: 0; }
+.tsListe li { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #dfe3e8; }
+.tsBolum button { flex: none; }
+section.recete table.maliyetTablo :is(th, td).sag { text-align: right; }
+.recete .eksik { color: #b45309; }
 .planEk { gap: 6px 18px; }
 .sayfa table.an-finans { width: auto; min-width: 46%; margin-top: 6px; }
 .sayfa table.an-finans th { text-align: left; font-weight: 400; border-bottom: 1px solid var(--cizgi); padding-right: 30px; }

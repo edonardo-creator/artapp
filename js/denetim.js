@@ -11,6 +11,8 @@ import { golaAyari } from './kulpsuz.js';
 import { acilisMaddeleri } from './acilis.js';
 import { sehimMaddeleri } from './sehim.js';
 import { gonyeMaddeleri } from './gonye.js';
+import { tasimaMaddeleri } from './tasima.js';
+import { agirlikMaddeleri } from './kapakagirlik.js';
 
 const merkez = (m, oda) => { const k = kutu(m, oda); return { x: (k.x0 + k.x1) / 2, z: (k.z0 + k.z1) / 2 }; };
 const uzaklik = (a, b) => Math.round(Math.hypot(a.x - b.x, a.z - b.z));
@@ -27,7 +29,7 @@ function aralik(a, b) {
 // Elle yerleştirilen kulplar (kulpyer.js): vida deliği menteşe yuvasına ya da kapağın kenarına denk geliyorsa, kulp o yönde sığmıyorsa
 function kulpMaddeleri(p) {
   const ters = p.moduller.filter(m => m.kulp === 'gola' && golaAyari(p.ayar).yeni && m.gola?.dikey && TANIM[m.tip]?.sinif === 'boy' && m.gola.dikey.endsWith(m.mentese || 'sol') && parcalar(m).some(q => q.mentese === m.mentese));
-  return [...ters.map(m => ({ tur: 'uyari', mesaj: `${TANIM[m.tip].ad}: dikey gola profili kapağın menteşe yanında. Menteşeyi öbür yana alın.`, id: m.id })), ...elleKulplar(p)];
+  return [...ters.map(m => ({ tur: 'uyari', mesaj: `${TANIM[m.tip].ad}: dikey gola profili kapağın menteşe yanında. Menteşeyi öbür yana alın.`, id: m.id, duzelt: { degis: { mentese: m.mentese === 'sag' ? 'sol' : 'sag' }, yazi: 'Menteşeyi çevir' } })), ...elleKulplar(p)];
 }
 function elleKulplar(p) {
   const elle = m => m.kulpYer || p.ayar?.kulpYer?.[TANIM[m.tip]?.sinif] || (Array.isArray(m.satirlar) && JSON.stringify(m.satirlar).includes('"kulpYer"'));
@@ -150,7 +152,7 @@ export function denetle(p) {
   const ocak = moduller.find(ocakMi);
   const buz = moduller.find(m => m.tip === 'buzdolabi');
   if (!moduller.some(dolap)) return tek('Denetlenecek dolap yok.');
-  M.push(...acilisMaddeleri(p), ...sehimMaddeleri(p), ...gonyeMaddeleri(p));
+  M.push(...acilisMaddeleri(p), ...sehimMaddeleri(p), ...gonyeMaddeleri(p), ...tasimaMaddeleri(p), ...agirlikMaddeleri(p));
 
   // Mutfak öğesi hiç yoksa (gardırop, banyo, TV ünitesi) mutfak denetimleri uygulanmaz
   M.push(...mobilyaMaddeleri(p));

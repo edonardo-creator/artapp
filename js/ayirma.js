@@ -3,6 +3,7 @@
 import { parcaEtiketleri } from './etiket.js';
 import { projeHirdavati } from './maliyet.js';
 import { camMalzemeAdi } from './camliste.js';
+import { yukBolumu } from './kapakagirlik.js';
 
 const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const yer = e => e.modulNo ? { sira: e.modulNo, ad: `No ${e.modulNo}`, tam: `${e.oda ? e.oda + ' · ' : ''}No ${e.modulNo} · ${e.modul}` } : { sira: 1e5, ad: e.modul || 'Serbest', tam: `${e.oda ? e.oda + ' · ' : ''}${e.modul || 'Serbest parça'}` };
@@ -34,5 +35,6 @@ export function receteSayfa(p, recete = {}) {
   const l = projeHirdavati(p).filter(k => !k.anahtar.startsWith('aksesuar|')), dolu = l.filter(k => recete[k.anahtar]).length, g = (k, a, ad, ph) => `<input type="text" data-recete="${kac(k.anahtar)}|${a}" value="${kac(recete[k.anahtar]?.[a] || '')}" placeholder="${ph}" maxlength="40" aria-label="${kac(k.ad)} ${ad}">`;
   return `<section class="sayfa maliyet recete"><header><h1>Donanım reçetesi<small>${kac(p.ad)}</small></h1><span>${dolu} / ${l.length} kalemin ürünü yazılı</span></header>
     <p class="aciklama">Çizimdeki her donanımın yerine atölyede hangi ürünü kullandığınızı bir kez yazın. Marka ve kod bütün projelerde geçerlidir; tedarikçi siparişinde, mesajında ve montaj şablonunda kalemin yanında görünür.</p>
-    ${l.length ? `<div class="tabloKap"><table class="maliyetTablo"><thead><tr><th>Donanım</th><th class="sag">Bu işte</th><th>Marka</th><th>Ürün kodu</th></tr></thead><tbody>${l.map(k => `<tr><td>${kac(k.ad)}</td><td class="sag">${String(k.miktar).replace('.', ',')} ${kac(k.birim)}</td><td>${g(k, 'marka', 'markası', 'marka')}</td><td>${g(k, 'kod', 'kodu', 'kod')}</td></tr>`).join('')}</tbody></table></div>` : '<p>Bu projede donanım yok. Dolap ekleyince kalemleri burada görünür.</p>'}</section>`;
+    ${l.length ? `<div class="tabloKap"><table class="maliyetTablo"><thead><tr><th>Donanım</th><th class="sag">Bu işte</th><th>Marka</th><th>Ürün kodu</th></tr></thead><tbody>${l.map(k => `<tr><td>${kac(k.ad)}</td><td class="sag">${String(k.miktar).replace('.', ',')} ${kac(k.birim)}</td><td>${g(k, 'marka', 'markası', 'marka')}</td><td>${g(k, 'kod', 'kodu', 'kod')}</td></tr>`).join('')}</tbody></table></div>` : '<p>Bu projede donanım yok. Dolap ekleyince kalemleri burada görünür.</p>'}
+    ${yukBolumu(p)}</section>`;
 }

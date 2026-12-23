@@ -85,7 +85,7 @@ export function acilisSorunlari(p) {
     const r = { id: m.id, tip: m.tip, tur: s.tur, yol: s.yol, tam: s.tam, ne: s.ne, cozum: '', pay: 0 };
     const ters = { ...m, mentese: m.mentese === 'sag' ? 'sol' : 'sag' };
     if (s.tur === 'kapak' && m.mentese && !kotu(ters)) { r.cozum = 'mentese'; r.yeni = ters.mentese; }
-    else if (m.duvar !== 'ada') for (let d = 10; d <= PAY_COK && !r.pay; d += 10) for (const y of [d, -d]) if (!kotu({ ...m, x: m.x + y }, E.filter(k => k.id === s.kim))) { r.cozum = 'pay'; r.pay = d; break; }
+    else if (m.duvar !== 'ada') for (let d = 10; d <= PAY_COK && !r.pay; d += 10) for (const y of [d, -d]) if (!kotu({ ...m, x: m.x + y }, E.filter(k => k.id === s.kim))) { r.cozum = 'pay'; r.pay = d; r.yon = Math.sign(y); break; }
     out.push(r);
   }
   return out;
@@ -94,6 +94,7 @@ export function acilisSorunlari(p) {
 export function acilisMaddeleri(p) {
   return acilisSorunlari(p).map(s => {
     const ne = s.tur === 'cekmece' ? 'çekmece' : 'kapak', cozum = s.cozum === 'mentese' ? ` Menteşeyi ${s.yeni === 'sag' ? 'sağa' : 'sola'} alın.` : s.cozum === 'pay' ? ` Araya yaklaşık ${s.pay} mm dolgu koyun.` : ' Önündeki boşluğu artırın.';
-    return { tur: 'uyari', id: s.id, mesaj: `${TANIM[s.tip].ad}: ${ne} açılırken ${s.ne} çarpıyor, ${s.tur === 'kapak' ? `en çok ${s.yol}° açılır` : `${s.tam} mm yerine ${s.yol} mm açılır`}.${cozum}` };
+    const duzelt = s.cozum === 'mentese' ? { degis: { mentese: s.yeni }, yazi: 'Menteşeyi çevir' } : s.cozum === 'pay' ? { x: [s.yon * s.pay, s.yon * (s.pay + 10)], yazi: `${s.pay} mm kaydır` } : null;
+    return { tur: 'uyari', id: s.id, ...(duzelt ? { duzelt } : null), mesaj: `${TANIM[s.tip].ad}: ${ne} açılırken ${s.ne} çarpıyor, ${s.tur === 'kapak' ? `en çok ${s.yol}° açılır` : `${s.tam} mm yerine ${s.yol} mm açılır`}.${cozum}` };
   });
 }

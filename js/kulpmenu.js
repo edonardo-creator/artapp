@@ -82,7 +82,7 @@ export function kulpSorunu(m, e, p) {
   if (d.nokta.some(q => q.x < X0 + 8 || q.x > X1 - 8 || q.y < Y0 + 8 || q.y > Y1 - 8)) return 'Vida deliği kapağın kenarına çok yakın: kulpu içeri alın.';
   if ((e.mentese === 'sol' || e.mentese === 'sag') && e.tur === 'kapak') {
     const R = islemeKurali(p), yx = e.mentese === 'sol' ? X0 + R.yuvaKenar : X1 - R.yuvaKenar, sinir = R.yuvaCap / 2 + R.kulpCap / 2 + 2;
-    if (menteseHizalari(Y1 - Y0, R).some(h => d.nokta.some(q => Math.hypot(q.x - yx, q.y - (Y0 + h)) < sinir))) return 'Kulpun vida deliği menteşe yuvasına denk geliyor: kulpu kaydırın.';
+    if (menteseHizalari(Y1 - Y0, R, X1 - X0).some(h => d.nokta.some(q => Math.hypot(q.x - yx, q.y - (Y0 + h)) < sinir))) return 'Kulpun vida deliği menteşe yuvasına denk geliyor: kulpu kaydırın.';
   }
   return '';
 }
