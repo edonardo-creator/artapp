@@ -382,6 +382,18 @@ export function tesisatSvg(p, duvar, l) {
   return g.replace(/<\/svg>$/, s + '</svg>');
 }
 
+// Asma planı için duvar görünüşü: w: asmaPlani'nın duvarı (raylar kırmızı çizgi, delikler numaralı)
+export function asmaSvg(p, duvar, w) {
+  projeAyarla(p.ayar);
+  const H = p.oda.h, g = gorunus({ ...p, moduller: p.moduller.filter(m => !['priz', 'anahtar', 'su_giris', 'gider', 'dogalgaz'].includes(m.tip)) }, duvar, {});
+  let s = '';
+  for (const r of w.diziler) s += `<line x1="${r.bas}" y1="${H - r.y}" x2="${r.bas + r.boy}" y2="${H - r.y}" class="asRay"/>`;
+  for (const n of w.noktalar) s += `<circle cx="${n.x}" cy="${H - n.y}" r="22" class="asDelik${n.engel ? ' engel' : ''}"/>`;
+  const kot = new Set();
+  for (const n of w.noktalar) if (!kot.has(n.y)) { kot.add(n.y); s += `<text x="${n.x + 40}" y="${H - n.y + 105}" class="asKot">${n.y}</text>`; }
+  return g.replace(/<\/svg>$/, s + '</svg>');
+}
+
 // LED ışık planı için duvar görünüşü: l: [{ no, soldan, y, boy, dik }], prizler: [{ soldan, y, ad }]
 export function ledSvg(p, duvar, l, prizler = []) {
   projeAyarla(p.ayar);

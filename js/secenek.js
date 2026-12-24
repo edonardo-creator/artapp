@@ -9,6 +9,7 @@ import { tezgahAdi } from './tezgahkatalog.js';
 import { kulpSecimAdi } from './kulpsuz.js';
 import { uretimAyari } from './uretim.js';
 
+import { depoOzeti } from './depo.js';
 export const SECENEK_SINIR = 4;
 const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const kopya = o => JSON.parse(JSON.stringify(o));
@@ -46,17 +47,18 @@ function ozellik(p, fiyat) {
   let dolap = 0;
   for (const g of odaGorunumleri(p)) dolap += g.proje.moduller.length;
   projeAyarla(p.ayar);
+  const depo = depoOzeti(p);
   const T = teklifVerisi(p, fiyat); projeAyarla(p.ayar);
   const stil = a => KAPAK_MODELLERI[p.ayar?.[a]] || KAPAK_MODELLERI[p.ayar?.kapakModel] || KAPAK_MODELLERI.duz;
   const tek = (...l) => [...new Set(l.filter(Boolean))].join(' / '), renk = r => r ? renkAdi(r) || 'Özel renk' : '';
   return { toplam: T.genelToplam, fiyatsiz: T.fiyatsiz, satir: {
     'Kapak malzemesi': uretimAyari(p).kapak, 'Kapak modeli': tek(stil('kapakModel'), stil('kapakModelUst'), stil('kapakModelBoy')),
     'Kapak rengi': tek(renk(p.renk?.kapak), renk(p.renk?.ustKapak)), 'Tezgah': T.tezgahVar ? tezgahAdi(p, { kodlu: false }) : '', 'Kulp': kulpSecimAdi(p.ayar?.kulp || 'cubuk', p.ayar),
-    'Modül sayısı': String(dolap), 'Aksesuar': T.aksesuar.concat(T.takilar).reduce((t, x) => t + x.adet, 0) ? T.aksesuar.concat(T.takilar).reduce((t, x) => t + x.adet, 0) + ' adet' : '' },
+    'Modül sayısı': String(dolap), 'Depolama': depo.litre ? `${Math.round(depo.litre / 10) * 10} litre, ${depo.cekmece} çekmece` : '', 'Aksesuar': T.aksesuar.concat(T.takilar).reduce((t, x) => t + x.adet, 0) ? T.aksesuar.concat(T.takilar).reduce((t, x) => t + x.adet, 0) + ' adet' : '' },
     renkler: [p.renk?.kapak, p.renk?.ustKapak, p.renk?.govde, p.renk?.tezgah].filter(Boolean) };
 }
 // İşin malzeme özeti (sözleşmede): { 'Kapak malzemesi': … }
-export const isIcerigi = (p, fiyat = {}) => ozellik(p, fiyat).satir;
+export const isIcerigi = (p, fiyat = {}) => { const { Depolama, ...s } = ozellik(p, fiyat).satir; return s; };
 // Karşılaştırma sütunları: saklanan seçenekler, ekrandaki çizim bunlardan farklıysa o da eklenir
 export function karsilastir(p, fiyat = {}, gorsel = '') {
   const L = secenekListesi(p), acik = ekrandakiSecenek(p, L);

@@ -49,7 +49,7 @@ function yazi(t, x, y, boyut, { kalin = false, en = 0, hiza = 'start', renk = '#
   const sik = en && t.length * harf > en ? ` textLength="${en}" lengthAdjust="spacingAndGlyphs"` : '';
   return `<text x="${x}" y="${y}" font-size="${boyut}"${kalin ? ' font-weight="700"' : ''}${hiza !== 'start' ? ` text-anchor="${hiza}"` : ''}${renk !== '#000' ? ` fill="${renk}"` : ''}${sik}>${kac(t)}</text>`;
 }
-const BANT_YAZISI = b => { const n = b.filter(Boolean).length; return n >= 4 ? '4 kenar' : n === 3 ? '3 kenar' : n ? '1 boy kenarı' : 'yok'; };
+export const BANT_YAZISI = b => { const boy = b.slice(0, 2).filter(Boolean).length, en = b.slice(2).filter(Boolean).length, n = boy + en; return n >= 3 ? n + ' kenar' : n ? [boy && boy + ' boy', en && en + ' en'].filter(Boolean).join(', ') + ' kenarı' : 'yok'; };
 
 // Karekodun içeriği (parcakodu.js). Dolaba bağlı olmayan parçada (baza, taç, ada paneli) yalnız parçanın kendisi vardır.
 export const KAREKOD_MM = 24.5;

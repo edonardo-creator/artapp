@@ -315,10 +315,12 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
   }
   // Rayı yan levhaya vidalanan aksesuar menteşeyle aynı yüksekliğe gelirse menteşe en yakın boş yere kayar (kapaktaki yuva ve yandaki taban birlikte).
   // Önce ürünün boyunca, yer yoksa yalnızca ray sıralarından kaçılır; hiç yer yoksa menteşe yerinde kalır (aksesuarMenteseCakismasi uyarır)
+  // Kapağın arkasındaki iç çekmecenin rayı da böyledir.
   function menteseKaydir(yler, kapak, yan, yz) {
-    if (!yan || !(R.aksDerin > 0)) return yler;
+    if (!yan) return yler;
     const taraf = yz > 0 ? 'sol' : 'sag', yuzX = yz > 0 ? yan.q.x + yan.q.sx : yan.q.x, dolu = [];
-    for (const b of baglar) { const l = b.nokta.filter(n => n.yuz === taraf && Math.abs(n.x - yuzX) < 1.6 && b.on - n.z < 130); if (l.length) dolu.push([b, l.map(n => n.y)]); }
+    if (R.aksDerin > 0) for (const b of baglar) { const l = b.nokta.filter(n => n.yuz === taraf && Math.abs(n.x - yuzX) < 1.6 && b.on - n.z < 130); if (l.length) dolu.push([b, l.map(n => n.y)]); }
+    for (const o of ps) if (o.ad === 'İç çekmece önü' && o.y > kapak.y - 1 && o.y < kapak.y + kapak.sy && Math.abs(yz > 0 ? o.x - yuzX : o.x + o.sx - yuzX) < 45) { const y = o.y + (R.rayYuk > 0 ? R.rayYuk : 60); dolu.push([{ alt: y - 15, ust: y + 15 }, [y]]); }
     if (!dolu.length) return yler;
     const bos = (y, l, pay) => l.every(([a, b]) => y < a - pay || y > b + pay), ray = dolu.flatMap(([, r]) => r.map(v => [v, v])), urun = dolu.map(([b, r]) => [Math.min(b.alt, ...r), Math.max(b.ust, ...r)]);
     const levha = yataylar.filter(H => dokunur(H.q.x, yuzX) || dokunur(H.q.x + H.q.sx, yuzX)).map(H => [H.q.y, H.q.y + H.q.sy]), son = [];

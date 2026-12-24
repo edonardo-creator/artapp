@@ -1165,7 +1165,7 @@ export function parcalar(m, kayit = null) {
       break;
     case 'alt_kose': {
       baza(); kasa(BAZA, h - BAZA, false, m.raf);
-      const kw = Math.min(450, w - 300), kor = w - kw; // kör bölüm komşu duvarın dolabının arkasında kalır
+      const kw = Math.max(150, Math.min(450, w - 300)), kor = w - kw; // kör bölüm komşu duvarın dolabının arkasında kalır
       const solKor = m.korYon === 'sol';
       k('Kör panel', solKor ? 0 : kw, BAZA, d, kor, h - BAZA - (golaY ? golaTepe(h, solKor ? 0 : kw, kor) : 0), KAPAK_K, 'govde');
       const eski = m.mentese;
@@ -2371,7 +2371,8 @@ export function parcalar(m, kayit = null) {
 
   // Masanın vidaları: kayıtlar alttan tablaya, perde yanlara ve üstündeki arka kayıta bağlanır. da, db: perdenin iki ucu
   function masaBagla(l, H, da, db) {
-    const xs = vidaYer(T, w - T), bul = ad => l.find(q => q.ad === ad), on = bul('Ön kayıt'), arka = bul('Arka kayıt'), perde = bul('Masa perdesi');
+    const dik = P.filter(q => q.ad === 'Dikme').map(q => q.x + q.sx / 2), xs = vidaYer(T, w - T).map(x => { const c = dik.find(c => Math.abs(c - x) < 15); return c == null ? x : c + (x < c ? -30 : 30); }), bul = ad => l.find(q => q.ad === ad), // keson dikmesinin vidasıyla üst üste gelmesin
+      on = bul('Ön kayıt'), arka = bul('Arka kayıt'), perde = bul('Masa perdesi');
     ekDelik(on, 'vida: masa tablası', xs.map(x => [x, 0, on.z + on.sz / 2]));
     ekDelik(arka, 'vida: masa tablası', xs.map(x => [x, 0, arka.z + 65]));
     if (!perde) return;
