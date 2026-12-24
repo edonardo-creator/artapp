@@ -27,9 +27,14 @@ export const STANDART_VARSAYILAN = { govde: 18, arkalik: 8, kapak: 18, baza: 150
 // yüksekliği sabit 860 mm idi: baza değiştirilmişse gövde 860 − baza olur.
 export const STANDART_ONCEKI = { ...STANDART_VARSAYILAN, baza: 100, altGovde: 760, altDerin: 560, tezgah: 40, tezgahTasma: 40, bosluk: 2, ustYuk: 700, ustDerin: 320, ustHat: 2200, tac: 50 };
 const ONCEKI_ALT_YUK = 860;
-export const OLCU_SURUM = 4; // yeni projenin ayar.olcu değeri. 2: yeni ölçü kuralları (2026-11-22). 3: ayrıca köşe gövdesi kuralı (2026-11-23). 4: ayrıca L köşe kuralı (2026-12-12)
+export const OLCU_SURUM = 5; // yeni projenin ayar.olcu değeri. 5: ayrıca cihaz dolabı kuralı (2026-12-24). 2: yeni ölçü kuralları (2026-11-22). 3: ayrıca köşe gövdesi kuralı (2026-11-23). 4: ayrıca L köşe kuralı (2026-12-12)
 const YENI_KURAL_SURUM = 2;   // bu sürümden itibaren std içinde eksik alan başlangıç ölçüsünden okunur ve yeni ölçü kuralları geçerlidir
 const KOSE_KURAL_SURUM = 3;   // bu sürümden itibaren L köşe ve kavisli gövdede arkalık kanallıdır, raf hareketli raf ölçüsündedir
+const CIHAZ_KURAL_SURUM = 5;
+// Cihaz dolabı kuralı: bulaşık makinesi gövdesiz (yalnız önü ve bazası), fırının ve mikrodalganın altında raf, ankastre buzdolabına tek boydan niş; cihaz raflarının
+// arkası hava için HAVA_PAYI kadar açıktır. Yeni projelerde etkindir; önceki projede “Cihaz yerleri” sayfasındaki düğme açar (ayar.cihazKural).
+export let CIHAZ_KURAL = false;
+export const HAVA_PAYI = 50, BUZ_NIS = 1780, FIRIN_NIS = 600; // ankastre buzdolabı nişi 1772–1788 mm; tezgah altı fırın nişi en az 600 mm
 const LKOSE_KURAL_SURUM = 4;  // bu sürümden itibaren L köşe kapakları kendi yan paneline menteşelidir, kulp köşe tarafındadır, raf tek parça L'dir
 export const STANDART_SINIR = { // [en az, en çok]
   govde: [12, 25], arkalik: [3, 18], kapak: [16, 25], baza: [60, 200], tezgah: [12, 80], tezgahTasma: [20, 80], bosluk: [1, 5], ustKot: [1200, 1800], ustHat: [1900, 2700],
@@ -96,6 +101,7 @@ export function projeAyarla(ayar) {
   CAM_AYAR = camAyari(ayar);
   KULP_YER = ayar?.kulpYer || null; GOLA = golaAyari(ayar); KENDIN = kendinAyari(ayar);
   RAY = RAY_OLCU[ayar?.uretim?.ray] ? ayar.uretim.ray : 'teleskopik';
+  CIHAZ_KURAL = ayar?.olcu >= CIHAZ_KURAL_SURUM || !!ayar?.cihazKural;
   return standartAyarla(ayar?.std, ayar?.olcu);
 }
 // Modülün kapak stili: modüle özel seçim, yoksa sırasına (üst, boy) özel proje seçimi, yoksa projenin genel modeli
@@ -511,6 +517,7 @@ export const IC_DONANIM = { cekmece: 'İç çekmece', pantolon: 'Pantolonluk (ç
   asansor: 'Askı asansörü', kravat: 'Kravat ve kemer askısı', kanca: 'Askı kancaları', utu: 'Ütü masası (katlanır)', kasa: 'Çelik kasa', makine: 'Çamaşır makinesi', somine: 'Elektrikli şömine',
   firin: 'Ankastre fırın', mikro: 'Ankastre mikrodalga', kahve: 'Ankastre kahve makinesi', tepsi: 'Tepsilik (dikmeli)' };
 // Bölmeye takılan cihaz ve ahşap düzenler: hırdavat listesinde yer almaz (cihazı müşteri alır, tepsiliğin dikmeleri kesim listesindedir)
+const RAFLI_CIHAZ = new Set(['firin', 'mikro', 'kahve']); // rafa oturan ankastre cihazlar
 export const IC_CIHAZ = new Set(['makine', 'somine', 'firin', 'mikro', 'kahve']);
 export const tepsiSayisi = W => Math.max(1, Math.min(8, Math.round(W / 110) - 1)); // tepsiliğin dikme sayısı: aralar yaklaşık 9–10 cm
 // Çekmeli tel donanımın kat sayısı (H: bölmenin net yüksekliği); ötekiler tek takımdır
@@ -588,8 +595,9 @@ export function ozelYerlesim(m) {
     let a = dik ? R.y0 : R.x0, kOnce = dik ? R.kb : R.kl;
     liste.forEach((s, i) => {
       const son = i === liste.length - 1, b = son ? (dik ? R.y1 : R.x1) : a + boy[i], y = [...yol, i], ad = y.join('.');
-      const kSonra = son ? (dik ? R.kt : R.kr) : liste[i + 1].levhasiz ? 0 : T / 2;
-      if (i) ogeler.push(dik ? { bolucu: 'yatay', x0: R.x0, x1: R.x1, y: a, ic0: R.x0 + R.kl, ic1: R.x1 - R.kr, levha: !s.levhasiz, ortulu, yol: ad }
+      const ustCihaz = !son && dik && CIHAZ_KURAL && RAFLI_CIHAZ.has(liste[i + 1].don) && !RAFLI_CIHAZ.has(s.don); // cihaz rafın üstüne oturur: raf ek yerinin altında kalır, niş daralmaz
+      const kSonra = son ? (dik ? R.kt : R.kr) : liste[i + 1].levhasiz ? 0 : ustCihaz ? T : T / 2;
+      if (i) ogeler.push(dik ? { bolucu: 'yatay', ...(CIHAZ_KURAL && RAFLI_CIHAZ.has(s.don) && !RAFLI_CIHAZ.has(liste[i - 1].don) ? { kay: T / 2 } : null), ...(CIHAZ_KURAL && (RAFLI_CIHAZ.has(s.don) || RAFLI_CIHAZ.has(liste[i - 1].don)) ? { hava: true } : null), x0: R.x0, x1: R.x1, y: a, ic0: R.x0 + R.kl, ic1: R.x1 - R.kr, levha: !s.levhasiz, ortulu, yol: ad }
         : { bolucu: 'dikey', y0: R.y0, y1: R.y1, x: a, ic0: R.y0 + R.kb, ic1: R.y1 - R.kt, levha: !s.levhasiz, ortulu, yol: ad });
       const C = dik ? { x0: R.x0, x1: R.x1, y0: a, y1: b, kl: R.kl, kr: R.kr, kb: kOnce, kt: kSonra } : { x0: a, x1: b, y0: R.y0, y1: R.y1, kl: kOnce, kr: kSonra, kb: R.kb, kt: R.kt };
       bolgeler[ad] = C;
@@ -610,7 +618,7 @@ export function ozelYerlesim(m) {
           ...(s.aks && !IC_DONANIM[s.don] && (!ozelCoklu(tur) || ortulu) && aksListesi(s).length ? { aks: aksListesi(s) } : null), // takılı katalog ürünleri (dolapaksesuar.js)
           adet: ozelCoklu(tur) && !ortulu ? Math.max(1, Math.min(5, Math.round(Number(s.adet) || 1))) : 0, mentese });
       }
-      a = b; kOnce = kSonra;
+      a = b; kOnce = ustCihaz && !liste[i + 1].levhasiz ? 0 : kSonra;
     });
   };
   const kok = ozelCocuk(m.satirlar), R = { x0: 0, x1: m.w, y0: taban, y1: Math.max(m.h, taban + 100), kl: T, kr: T, kb: T, kt: T };
@@ -1067,6 +1075,8 @@ export function parcalar(m, kayit = null) {
   };
   // Ankastre fırın veya mikrodalga önü
   const cihaz = cihazCizer(k, P, m);
+  // Cihazın üstüne oturduğu raf: yeni kuralda arkasından hava geçer
+  const cihazRafi = y => { const z = CIHAZ_KURAL ? IC + HAVA_PAYI : IC; k('Ara raf', T, y, z, w - 2 * T, T, d - z, 'govde'); };
   const cihazOnu = (y0, hh, ad) => (ad === 'Mikrodalga' ? cihaz.mikro : cihaz.firin)(B, y0 + B, d, w - 2 * B, hh - 2 * B, ad);
 
   const ustKot = h + TEZGAH_K; // tezgah üstü (alt modüller için)
@@ -1094,8 +1104,12 @@ export function parcalar(m, kayit = null) {
     }
     case 'alt_firin': {
       baza(); kasa(BAZA, h - BAZA, false, 0);
-      const fh = Math.min(595, h - BAZA - 60);
-      const ch = h - BAZA - fh;
+      const nis = Math.min(CIHAZ_KURAL ? FIRIN_NIS : 595, h - BAZA - 60), fh = Math.min(595, nis);
+      const ch = h - BAZA - nis;
+      if (CIHAZ_KURAL) { // fırın rafa oturur; ön kayıt nişi 600'ün altına düşürdüğü için konmaz
+        const i = P.findIndex(q => q.ad === 'Ön kayıt'); if (i >= 0) P.splice(i, 1);
+        cihazRafi(BAZA + ch - T);
+      }
       k('Çekmece önü', B, BAZA + B, d, w - 2 * B, ch - B, KAPAK_K, 'kapak', 'kapak');
       cihazOnu(BAZA + ch, fh, 'Fırın');
       ocak();
@@ -1151,7 +1165,9 @@ export function parcalar(m, kayit = null) {
         cihaz.bulasik(2, 0, d, w - 4, mh, cm, cr ? { renk: cr } : null);
         break;
       }
-      baza(); kasa(BAZA, h - BAZA, false, 0);
+      baza();
+      if (CIHAZ_KURAL) cihaz.ek('Bulaşık makinesi gövdesi', 2, BAZA, 25, w - 4, h - BAZA - 6, d - 26, 'koyu'); // makine iki dolabın arasına girer: gövde kesilmez
+      else kasa(BAZA, h - BAZA, false, 0);
       if (golaY) { k('Makine önü', B, BAZA + B, d, w - 2 * B, h - BAZA - B - golaTepe(h, 0, w), KAPAK_K, 'kapak', 'kapak'); break; } // tam boy ön: kumanda makinenin üst kenarında, profilin arkasındadır
       if (m.bulTip === 'tam') {
         onKur('Makine önü', 'makine', 'ust', '', B, BAZA + B, w - 2 * B, h - BAZA - 2 * B);
@@ -1360,7 +1376,7 @@ export function parcalar(m, kayit = null) {
       for (const o of ogeler) {
         if (o.bolucu) { // levhasız sınırda yalnızca ön yüz bölünür
           if (!o.levha) continue;
-          if (o.bolucu === 'yatay') k('Ara tabla', o.ic0, o.y - T / 2, IC, o.ic1 - o.ic0, T, D - IC, 'govde');
+          if (o.bolucu === 'yatay') k('Ara tabla', o.ic0, o.y - T / 2 - (o.kay || 0), IC + (o.hava ? HAVA_PAYI : 0), o.ic1 - o.ic0, T, D - IC - (o.hava ? HAVA_PAYI : 0), 'govde');
           else k('Dikme', o.x - T / 2, o.ic0, IC, T, o.ic1 - o.ic0, D - IC, 'govde');
           continue;
         }
@@ -1493,7 +1509,8 @@ export function parcalar(m, kayit = null) {
     case 'boy_ankastre': { // ankastre buzdolabı dolabı: iki boydan kapak
       baza(); kasa(BAZA, h - BAZA, true, 0);
       const altH = Math.round((h - BAZA) * 0.36);
-      k('Ara raf', T, BAZA + altH - T, IC, w - 2 * T, T, d - IC, 'govde');
+      if (!CIHAZ_KURAL) k('Ara raf', T, BAZA + altH - T, IC, w - 2 * T, T, d - IC, 'govde');
+      else if (h - BAZA - 3 * T - BUZ_NIS >= 60) cihazRafi(BAZA + T + BUZ_NIS); // buzdolabı tek boydan nişe girer, üstünde küçük göz kalır
       kapaklar(0, BAZA, w, altH, 1, 'ust');
       kapaklar(0, BAZA + altH, w, h - BAZA - altH, 1, 'orta');
       break;
@@ -1835,10 +1852,11 @@ export function parcalar(m, kayit = null) {
       const altH = m.kule === 'cift' ? 420 : 620, fh = 595, mh = m.kule === 'firin' ? 0 : m.kule === 'cift' ? 595 : 390;
       onKur('Çekmece önü', 'cekmece', 'ust', '', B, BAZA + B, w - 2 * B, altH - B - (golaY ? golaTepe(BAZA + altH, 0, w, 'L') : B), { ham: true });
       if (kulpVar) kulpK('cekmece', 'ust', w / 2 - 100, BAZA + altH - 50, d + KAPAK_K, 200, 12, 26);
-      k('Ara raf', T, BAZA + altH - T, IC, w - 2 * T, T, d - IC, 'govde');
+      cihazRafi(BAZA + altH - T);
+      if (CIHAZ_KURAL && mh) cihazRafi(BAZA + altH + fh - T / 2);
       cihazOnu(BAZA + altH, fh, 'Fırın');
       if (mh) cihazOnu(BAZA + altH + fh, mh, m.kule === 'cift' ? 'Üst fırın' : 'Mikrodalga');
-      k('Ara raf', T, BAZA + altH + fh + mh, IC, w - 2 * T, T, d - IC, 'govde');
+      cihazRafi(BAZA + altH + fh + mh);
       const kalan = h - BAZA - altH - fh - mh;
       if (kalan > 80) kapaklar(0, h - kalan, w, kalan, 1, 'alt');
       break;

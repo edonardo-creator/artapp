@@ -665,6 +665,35 @@ dialog.utKamera button { min-height: 42px; padding: 0 20px; }
 .hz-dur > i { color: #b42318; } .hz-bak > i { color: #92500a; } .hz-tamam > i { color: #1f7a4d; }
 .hzListe ul { margin: 4px 0 0; padding-left: 16px; color: #5b6572; font-size: 12.5px; }
 .hzElle { display: grid; gap: 8px; margin-bottom: 10px; }
+.ktGir { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 4px 20px; margin: 8px 0; }
+.ktSvg { display: block; width: 100%; max-width: 620px; height: auto; margin: 10px auto; }
+.ktSvg .ktOda { fill: none; stroke: #1b2530; stroke-width: 4; }
+.ktSvg .ktDolap { stroke: #6b7480; stroke-width: 1.2; }
+.ktSvg .ktNokta { fill: #1b2530; }
+.ktSvg text { font-size: 18px; font-weight: 600; fill: #1b2530; text-anchor: middle; }
+.cyAz, .cySonuc.kotu, .cyKart.kotu .cySonuc { color: #b3261e; font-weight: 700; }
+.cyListe { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; }
+.cyKart { border: 1px solid #d5dae0; border-radius: 10px; padding: 12px 14px; break-inside: avoid; }
+.cyKart.kotu { border-color: #b3261e; }
+.cyKart h2 { margin: 0 0 6px; font-size: 16px; }
+.cyKart h2 small { display: block; font-weight: 400; color: #5b6570; }
+.cyGir { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+.cyGir em { grid-column: 1 / -1; font-style: normal; font-size: 13px; color: #5b6570; }
+.cyGir span { display: block; font-size: 12px; }
+.cyGir input { width: 100%; box-sizing: border-box; }
+.cySonuc { margin: 6px 0; font-weight: 600; }
+.cyEski { border: 1px solid #d9a441; background: #fff8e8; border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
+.cyEski p { margin: 0 0 8px; }
+.bkIzgara { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 0 28px; }
+.bkIzgara > div, .bkMentese { break-inside: avoid; }
+.bakim .bkSvg { width: 260px; max-width: 100%; height: auto; }
+.sayfa table.maliyetTablo.cyTablo th, .sayfa table.maliyetTablo.cyTablo td { text-align: left; }
+.sayfa table.maliyetTablo.cyTablo .sag { text-align: right; }
+.bkSvg .bkYan { fill: #e9ecef; stroke: #6b7480; }
+.bkSvg .bkKol, .bkSvg .bkTas { fill: #c9d0d7; stroke: #6b7480; }
+.bkSvg .bkVida { fill: #fff; stroke: #1b2530; stroke-width: 1.5; }
+.bkSvg .bkArti { stroke: #1b2530; stroke-width: 2.5; }
+.bkSvg text { font-size: 18px; font-weight: 700; text-anchor: middle; fill: #1b2530; }
 .gnKoseler { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 6px 28px; }
 .gnSonuc { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
 .gnSonuc ul { flex: 1 1 200px; margin: 0; }

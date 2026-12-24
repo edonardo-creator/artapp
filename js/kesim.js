@@ -1,6 +1,6 @@
 // Kesim listesi: çizimdeki dolapların levha parçaları (ölçü, adet, malzeme, kenar bandı), tezgahlar ve özet.
 // Parçalar 3B çizimde kullanılan aynı parça üreticisinden (parcalar) gelir; çizim ile liste birbirini tutar.
-import { EGIK_VIDA, egikOlcu, kavisOlcu, kavisKaburga, TANIM, parcalar, projeAyarla, donanimAdi, modulKapakStili, T, ARK, TEZGAH_K, KAPAK_K, GOLA, AYNA_K, CAM_RAF_K, LAVABOLAR, AGACLI, ozelYerlesim, surguluMu, masaKesonlari, yatakMi, masaMi, bankoMasaMi, metalMasaMi, cekmeceliBazaMi, bazaYanlari, yerelCephe, yerelModul, geriCephe, YENI_KURAL, RAY, RAY_OLCU, KOSE_KURAL, LKOSE_KURAL, ARK_KANAL, KANAL_ARKA, KANAL_DERIN } from './moduller.js';
+import { CIHAZ_KURAL, EGIK_VIDA, egikOlcu, kavisOlcu, kavisKaburga, TANIM, parcalar, projeAyarla, donanimAdi, modulKapakStili, T, ARK, TEZGAH_K, KAPAK_K, GOLA, AYNA_K, CAM_RAF_K, LAVABOLAR, AGACLI, ozelYerlesim, surguluMu, masaKesonlari, yatakMi, masaMi, bankoMasaMi, metalMasaMi, cekmeceliBazaMi, bazaYanlari, yerelCephe, yerelModul, geriCephe, YENI_KURAL, RAY, RAY_OLCU, KOSE_KURAL, LKOSE_KURAL, ARK_KANAL, KANAL_ARKA, KANAL_DERIN } from './moduller.js';
 import { kapakStili, aluminyumMu, boyaliMi, camTuru, camAyari } from './kapaklar.js';
 import { kapakListesi, listeParcalari } from './kapaklistesi.js';
 import { DUVAR_LISTE, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
@@ -143,6 +143,8 @@ export function modulKesimi(m, p) {
   if (LAVABOLAR[m.lavabo]) ozel.push(`${LAVABOLAR[m.lavabo][0]}${LAVABOLAR[m.lavabo][2] ? ' ve tezgahı' : ''} hazır alınır; arkalıkta su ve gider deliği yerinde açılır`);
   if (AGACLI.has(m.tip) && ozelYerlesim(m).hucreler.some(o => o.don === 'makine')) ozel.push('Çamaşır makinesi bölmesi: arkalıkta su, gider ve priz için açıklık bırakın; makinenin ağırlığı alt tablada kalmasın, ortaya da ayak koyun');
   if (AGACLI.has(m.tip) && ozelYerlesim(m).hucreler.some(o => ['firin', 'mikro', 'kahve'].includes(o.don))) ozel.push('Ankastre cihaz bölmesi: arkalıkta havalandırma ve priz için açıklık bırakın; bölmenin net ölçüsünü cihazın montaj kılavuzuyla karşılaştırmadan kesmeyin');
+  if (CIHAZ_KURAL && m.tip === 'alt_bulasik' && m.bulTip !== 'solo') ozel.push('Bulaşık makinesinin gövdesi yoktur: makine iki dolabın arasına girer, yalnız önü ve bazası kesilir. Sıranın ucundaysa yanına panel koyun');
+  if (CIHAZ_KURAL && ['alt_firin', 'boy_firin', 'boy_ankastre'].includes(m.tip)) ozel.push('Ankastre cihaz dolabı: arkalıkta hava ve priz için açıklık bırakın; nişin ölçüsü “Cihaz yerleri” sayfasındadır, cihazın kılavuzuyla karşılaştırmadan kesmeyin');
   if (ps.some(q => q.katli)) ozel.push('Katlanır kalkar kapak: iki parça arasındaki orta menteşelerin ve mekanizmanın delikleri föyde yoktur, alınan mekanizmanın şablonuyla açılır');
   if (m.tip === 'alt_sise' && m.siseTip === 'cek') ozel.push('Çekmeli şişelik hazır alınır; kapak mekanizmanın önüne, kendi bağlantı parçasıyla takılır');
   if (m.tip === 'tv_panel') {

@@ -1,8 +1,9 @@
 // Montaj günü kartı: montaj ekibinin telefonda açtığı tek sayfa. Müşteri, adres ve telefon; modül modül "takıldı" işareti,
 // kontrol listesi, eksik ve servis notu, fotoğraflar ve "montaj bitti". İşaretler projenin iş bilgisine yazılır (P.is.montaj).
 import { gonyeNotlari } from './gonye.js';
+import { kotNotlari } from './zemin.js';
 import { modulNumaralari } from './kesim.js';
-import { TANIM } from './moduller.js';
+import { TANIM, projeAyarla } from './moduller.js';
 import { odaGorunumleri } from './odalar.js';
 import { EKSIK_TURLERI, EKSIK_KESIM, EKSIK_SINIR, EKSIK_FOTO_SINIR, eksikAcik, eksikAdi, isBilgisi, DURUM_ADI, MONTAJ_KONTROL, MONTAJ_FOTO_SINIR } from './istakip.js';
 import { telefonNo } from './siparis.js';
@@ -45,6 +46,7 @@ export function eksikBolumu(mj, G) {
     ${biten.length ? `<details class="acilir yazdirma"><summary>Kapananlar (${biten.length})</summary>${biten.map(satir).join('')}</details>` : ''}`;
 }
 
+const kotlari = p => odaGorunumleri(p).flatMap((g, i, l) => { projeAyarla(g.proje.ayar); return kotNotlari(g.proje).map(y => (l.length > 1 && g.ad ? g.ad + ': ' : '') + y); });
 const gonyeleri = p => odaGorunumleri(p).flatMap((g, i, l) => gonyeNotlari(g.proje).map(y => (l.length > 1 && g.ad ? g.ad + ': ' : '') + y));
 export function montajKartSayfa(p, firma = {}) {
   const is = isBilgisi(p), b = p.bilgi || {}, G = montajModulleri(p), I = montajIlerleme(p), mj = is.montaj;
@@ -70,6 +72,7 @@ export function montajKartSayfa(p, firma = {}) {
     : `<p class="yazdirma"><button type="button" class="ana" data-mk-bitti="1">Montaj bitti, teslim edildi</button></p>`;
   return `<section class="sayfa maliyet montajKart">${bas}
     <h2 class="araBaslik">Dolaplar</h2><p class="aciklama yazdirma">Numaralar teknik çizimdeki ve parça etiketlerindeki numaralardır. Taktıkça işaretleyin.</p>${moduller}
+    ${(l => l.length ? `<h2 class="araBaslik">Zemin eğimi</h2><ul class="duzListe">${l.map(y => `<li>${kac(y)}</li>`).join('')}</ul>` : '')(kotlari(p))}
     ${(l => l.length ? `<h2 class="araBaslik">Duvar gönyesi</h2><ul class="duzListe">${l.map(y => `<li>${kac(y)}</li>`).join('')}</ul>` : '')(gonyeleri(p))}
     <h2 class="araBaslik">Kontrol listesi</h2>${kontrol}
     ${eksikBolumu(mj, G)}
