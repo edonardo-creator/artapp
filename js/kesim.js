@@ -1,6 +1,6 @@
 // Kesim listesi: çizimdeki dolapların levha parçaları (ölçü, adet, malzeme, kenar bandı), tezgahlar ve özet.
 // Parçalar 3B çizimde kullanılan aynı parça üreticisinden (parcalar) gelir; çizim ile liste birbirini tutar.
-import { CIHAZ_KURAL, KAYIT_KURAL, EGIK_VIDA, egikOlcu, kavisOlcu, kavisKaburga, TANIM, parcalar, projeAyarla, donanimAdi, modulKapakStili, T, ARK, TEZGAH_K, KAPAK_K, GOLA, AYNA_K, CAM_RAF_K, LAVABOLAR, AGACLI, ozelYerlesim, surguluMu, masaKesonlari, yatakMi, masaMi, bankoMasaMi, metalMasaMi, cekmeceliBazaMi, bazaYanlari, yerelCephe, yerelModul, geriCephe, YENI_KURAL, RAY, RAY_OLCU, KOSE_KURAL, LKOSE_KURAL, ARK_KANAL, KANAL_ARKA, KANAL_DERIN } from './moduller.js';
+import { kavisLevha, gommeLavabo, DOLAP_KURAL, CIHAZ_KURAL, KAYIT_KURAL, EGIK_VIDA, egikOlcu, kavisOlcu, kavisKaburga, TANIM, parcalar, projeAyarla, donanimAdi, modulKapakStili, T, ARK, TEZGAH_K, KAPAK_K, GOLA, AYNA_K, CAM_RAF_K, LAVABOLAR, AGACLI, ozelYerlesim, surguluMu, masaKesonlari, yatakMi, masaMi, bankoMasaMi, metalMasaMi, cekmeceliBazaMi, bazaYanlari, yerelCephe, yerelModul, geriCephe, YENI_KURAL, RAY, RAY_OLCU, KOSE_KURAL, LKOSE_KURAL, ARK_KANAL, KANAL_ARKA, KANAL_DERIN } from './moduller.js';
 import { kapakStili, aluminyumMu, boyaliMi, camTuru, camAyari } from './kapaklar.js';
 import { kapakListesi, listeParcalari } from './kapaklistesi.js';
 import { DUVAR_LISTE, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
@@ -34,8 +34,10 @@ export function modulKesimi(m, p) {
   let simdi = null; // satırı yazılan çizim parçası
   const yerleri = (q, ad, en, adet) => q.cephe ? parcaYerleri(yerelCephe(q, m), ps, ad, en, adet, m).map(l => l.map(n => geriCephe(n, q.cephe, m))) : parcaYerleri(q, ps, ad, en, adet, m); // yana bakan bölüm kendi önünden ölçülür
   const ekle = (malzeme, renk, kalinlik, ad, boy, en, bant = 0, adet = 1) => (yer.push(yerleri(simdi, ad, en, adet)), kaynak.push(simdi), out).push({ malzeme, tur: malzeme === 'Gövde' ? mm.govde : malzeme === 'Kapak' ? mm.kapak : '', renk, kalinlik: yuv(kalinlik), ad, boy: yuv(boy), en: yuv(en), adet, bant: yuv(bant) });
-  const r = p.renk || {}, ps = parcalar(m);
+  const r = p.renk || {}, ps = parcalar(m), kavLevha = kavisLevha(m), kavAd = new Set(kavLevha.map(q => q.ad));
+  for (const q of kavLevha) { simdi = q; ekle('Gövde', parcaRengi(q, m, r), T, 'Kavisli ' + q.ad.toLocaleLowerCase('tr'), Math.max(q.sx, q.sz), Math.min(q.sx, q.sz), yuv(q.on)); }
   for (const ham of ps) {
+    if (kavAd.has(ham.ad)) continue; // kavisli dış hattıyla yukarıda yazıldı
     simdi = ham;
     const q = ham.cephe ? yerelCephe(ham, m) : ham;
     if (q.sus || q.tur === 'kulp' || q.tur === 'cihaz' || q.mat === 'tezgah') continue; // süsleme ayrı kesilen parça değildir
@@ -109,9 +111,15 @@ export function modulKesimi(m, p) {
     for (const q of kavisKaburga(m)) { simdi = q; ekle('Gövde', parcaRengi(q, m, r), T, q.ad, q.sx, q.sz); }
     ozel.push(`Kavisli kapama, yarıçap ${o.R} mm: kavis yüzü esnek (bükülebilir) MDF’den ${yuv(o.yay)} × ${yuv(m.h)} mm, toplam ${yuv(KAPAK_K)} mm kalınlıkta (örneğin iki kat) kaburgalara sarılıp yapıştırılır; listede ve kesim planında yok. Kaplamayı ya da boyayı kapakla aynı seçin`);
     ozel.push('Kavis kaburgası listede dış ölçüsüyle (dikdörtgen) yer alır; CNC dosyasında kavisli dış hatlıdır. Kaburgalar dolabın yan paneline içeriden vidalanır');
+  } else if (kavLevha.length) {
+    const o = kavisOlcu(m), by = ps.find(q => q.ad === 'Kavisli kapak'), bz = ps.find(q => q.ad === 'Baza' && q.sekil);
+    ozel.push('Kavisli tabla ve raf listede dış ölçüsüyle (dikdörtgen) yer alır; CNC dosyasında kavisli dış hatlıdır, yan panele vidalanır. Rafı arkalığın arkasından da vidalayın');
+    if (by) ozel.push(`Kavisli kapak: esnek (bükülebilir) MDF’den ${yuv(Math.round((o.R + KAPAK_K) * Math.PI / 2))} × ${yuv(by.h)} mm, toplam ${yuv(KAPAK_K)} mm kalınlıkta (örneğin iki kat); tablaların kavisine yapıştırılır, listede ve kesim planında yok`);
+    if (bz) ozel.push(`Kavisli baza: esnek MDF’den ${yuv(Math.round(bz.rx * Math.PI / 2))} × ${yuv(bz.h)} mm, listede yok`);
   } else if (kavisli.length) ozel.push(`Kavisli parçalar şablonla kesilir, listede yok: ${[...new Set(kavisli)].join(', ')}`);
   // Köşe gövdesi kuralı (kanallı arkalık): föyde çıkmayan, elde yapılacak işler
-  if (KOSE_KURAL && ARK_KANAL && /^(alt|ust)_kavis/.test(m.tip)) ozel.push(`Kavisli alt ve üst tablada arkalık kanalı elde açılır: arka kenardan ${String(KANAL_ARKA).replace('.', ',')} mm içeride, ${String(KANAL_DERIN).replace('.', ',')} mm derin`);
+  if (DOLAP_KURAL && gommeLavabo(m) && ps.some(q => q.ad === 'Ön kayıt')) ozel.push(`Ön ve arka kayıt dik durur: lavabo teknesi aralarına iner${ps.some(q => q.ad === 'Dikme') ? '. Dikme kayıtların altında biter, üstünü kayıda köşebentle bağlayın' : ''}`);
+  if (KOSE_KURAL && ARK_KANAL && !kavLevha.length && /^(alt|ust)_kavis/.test(m.tip)) ozel.push(`Kavisli alt ve üst tablada arkalık kanalı elde açılır: arka kenardan ${String(KANAL_ARKA).replace('.', ',')} mm içeride, ${String(KANAL_DERIN).replace('.', ',')} mm derin`);
   if (KOSE_KURAL && ARK_KANAL && String(m.tip).endsWith('_lkose') && m.tip !== 'gen_lkose') ozel.push(LKOSE_KURAL ? 'L köşe: iki arkalık köşede birbirine dayanır (orada kanal yoktur), elde tutturulur' : 'L köşe: iki arkalık köşede birbirine dayanır (orada kanal yoktur), elde tutturulur; raf iki parçadır');
   if (LKOSE_KURAL && ps.some(q => q.lRaf === 'A')) ozel.push('L raf tek parçadır: CNC dosyasında L dış hatlıdır; bu listede ve kesim planında dış ölçüsüyle (dikdörtgen) yer alır');
   if (kertmeOlculeri(m, p).length) ozel.push('Kolon ya da kiriş için kertme var: ölçüsü teknik çizimde, modül ayrıntılarında');

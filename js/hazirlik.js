@@ -19,7 +19,9 @@ export function hazirlikListesi(p, D) {
   if (!dolap) return [{ durum: 'dur', ad: 'Çizim', yazi: 'Bu projede dolap yok.', liste: [], ac: '' }];
   const U = O.flatMap(o => uyarilar(o.proje).map(u => `${on(o)}${TANIM[o.proje.moduller.find(m => m.id === u.id)?.tip]?.ad || 'Modül'} ${u.mesaj}`));
   U.length ? ekle('dur', 'Çizim', `${U.length} yerleşim sorunu var.`, U, 'denetim') : ekle('tamam', 'Çizim', 'Çakışan ya da odaya sığmayan dolap yok.');
-  const N = O.flatMap(o => denetle(o.proje).maddeler.filter(m => m.tur === 'uyari').map(m => on(o) + m.mesaj));
+  const W = O.flatMap(o => denetle(o.proje).maddeler.filter(m => m.tur === 'uyari').map(m => ({ o, m }))), G = W.filter(x => x.m.govde).map(x => on(x.o) + x.m.mesaj);
+  G.length ? ekle('dur', 'Gövde', `${G.length} dolapta parçalar iç içe geçiyor.`, G, 'denetim') : ekle('tamam', 'Gövde', 'Dolapların içinde birbirine giren parça yok.');
+  const N = W.filter(x => !x.m.govde).map(({ o, m }) => (m => on(o) + m.mesaj));
   N.length ? ekle('bak', 'Denetim', `${N.length} öneri var.`, N, 'denetim') : ekle('tamam', 'Denetim', 'Uyarı yok.');
   const L = O.flatMap(o => delikSorunlari(o.proje).map(x => `${on(o)}${x.modul}, ${x.parca}: ${x.sorun.join('; ')}`));
   L.length ? ekle('dur', 'Delikler', `${L.length} parçada delik sorunu var.`, L, 'islemeAc') : ekle('tamam', 'Delikler', 'Üst üste binen, dışarı taşan ya da karşıya çıkan delik yok.');

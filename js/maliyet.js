@@ -1,7 +1,7 @@
 // Hırdavat listesi, maliyet hesabı ve müşteri teklifi.
 // Miktarlar çizimden gelir: levha sayısı kesim planından, kenar bandı ve tezgah kesim listesinden, donanım modüllerin parçalarından.
 // Birim fiyatları kullanıcı girer (fiyat listesi bütün projelerde ortaktır); işçilik, kâr ve KDV projeye yazılır.
-import { kavisOlcu, TANIM, parcalar, projeAyarla, donanimAdi, AGACLI, ozelYerlesim, IC_DONANIM, IC_CIHAZ, LAVABOLAR, SURGULER, surguluMu, donKat, MOBILYA, panelBolumleri, tezgahUstuMu, CAM_RAF_K, yatakMi, masaMi, bankoMasaMi, metalMasaMi, bazaYanlari, masaKesonlari } from './moduller.js';
+import { DOLAP_KURAL, KAPAK_K as KK, kavisOlcu, TANIM, parcalar, projeAyarla, donanimAdi, AGACLI, ozelYerlesim, IC_DONANIM, IC_CIHAZ, LAVABOLAR, SURGULER, surguluMu, donKat, MOBILYA, panelBolumleri, tezgahUstuMu, CAM_RAF_K, yatakMi, masaMi, bankoMasaMi, metalMasaMi, bazaYanlari, masaKesonlari } from './moduller.js';
 import { kulpAdi } from './kulplar.js';
 import { dikKayit } from './ortak.js';
 import { modulAksesuarlari, aksAdi } from './dolapaksesuar.js';
@@ -46,6 +46,7 @@ export function hirdavatListesi(p) {
     if (!dolapMi(o)) continue;
     const ps = parcalar(o), sinif = TANIM[o.tip].sinif;
     if (o.tip === 'kapama_kavis') ekle('esnekmdf', 'Esnek (bükülebilir) MDF, kavis yüzü', 'm²', kavisOlcu(o).yay * o.h / 1e6);
+    if (DOLAP_KURAL && /^(alt|ust)_kavis/.test(o.tip)) for (const q of ps) if (q.sekil === 'ceyrek' && ['Kavisli kapak', 'Baza'].includes(q.ad)) ekle('esnekmdf', 'Esnek (bükülebilir) MDF, kavis yüzü', 'm²', (q.ad === 'Baza' ? q.rx : kavisOlcu(o).R + KK) * Math.PI / 2 * q.h / 1e6);
     const govdeli = ps.some(q => q.ad === 'Alt tabla' || q.ad === 'Üst tabla');
     for (const q of ps) {
       const kapakMi = !q.onBagli && (q.mentese || (q.ad === 'Kapak' && q.mat === 'kapak') || q.ad === 'Kavisli kapak'); // mekanizmaya bağlı kapakta menteşe yok

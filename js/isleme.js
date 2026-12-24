@@ -26,7 +26,7 @@
 //     L köşe dolabında iki kol ayrı ayrı işlenir (B kolu çeyrek tur döndürülüp düz gövde gibi okunur): iki arkalığın kanalları,
 //     iki yan panelin birleşim delikleri ve raf pimleri, iki kapağın kulp delikleri. Kavisli dolapta yan panelin kanalı açılır;
 //     kavisli tablalar şablonla kesildiği için föyde yoktur (kanalı elde açılır, kesim listesindeki not).
-import { egikOlcu, kavisKaburga, TANIM, parcalar, T, ARK, GOLA, KABLO_CAP, yerelCephe, yerelModul } from './moduller.js';
+import { egikOlcu, kavisLevha, kavisKaburga, TANIM, parcalar, T, ARK, GOLA, KABLO_CAP, yerelCephe, yerelModul } from './moduller.js';
 import { aksAdi } from './dolapaksesuar.js';
 import { yatayBoyEkseni, YATAY_PARCA, dikKayit } from './ortak.js';
 import { kulpAraligi } from './kulplar.js';
@@ -101,6 +101,12 @@ export function modulIslemleri(m, kural) {
     return [...oku(undefined, m), ...oku('x+', yerelModul(m)), ...oku('x-', yerelModul(m))];
   }
   if (m.tip === 'kapama_kavis') return [...govdeIslemleri(m, R, ps, false).map(sade), ...kavisKaburga(m).map(q => ({ ad: q.ad, malzeme: 'Gövde', boy: yuv(q.sx), en: yuv(q.sz), kalinlik: yuv(q.sy), yuz: 'alt yüz', kose: 'sol – arka köşe', alin: 0, alinKavela: 0, dis: q.dis.map(([x, z]) => [x - q.x, z]), islem: [] }))];
+  const kav = kavisLevha(m);
+  if (kav.length) { // kavisli bitiş: tablalar dış kutusuyla işlenir, dış hattı sonra yazılır; kısa yan panel tablanın düz arka bölümünden vidalanır
+    const ad = new Set(kav.map(q => q.ad)), oteki = ps.filter(q => !ad.has(q.ad)), oku = l => govdeIslemleri(m, R, [...l, ...oteki], false), A = oku(kav), kisa = oteki.filter(q => q.ad === 'Yan').sort((x, y) => x.sz - y.sz);
+    const B = kisa.length > 1 && kisa[0].sz >= 40 ? oku(kav.map(q => { const x0 = Math.max(q.x, T), x1 = Math.min(q.x + q.sx, m.w - T); return { ...q, x: x0, sx: x1 - x0, sz: Math.min(q.sz, kisa[0].sz - q.z) }; })) : null;
+    return A.map((P, i) => { const k = kav.find(q => q === P.q); if (k) { P.ad = 'Kavisli ' + k.ad.toLocaleLowerCase('tr'); P.dis = k.dis.map(([x, z]) => yerel(P, { x, y: k.y, z })); } return sade(B && P.q === kisa[0] ? B[i] : P); });
+  }
   if (!String(m.tip).endsWith('_lkose')) return govdeIslemleri(m, R, ps, false, hepsi.filter(q => q.baglanti).map(q => q.baglanti)).map(sade);
   // L köşe: A kolu (duvar boyunca, ön yüzü +z) olduğu gibi işlenir. B kolu için bütün parçalar düşey eksen çevresinde çeyrek tur
   // döndürülür: B kolunun duvarı z' = 0, önü z' = kol derinliği, yan paneli düz gövdenin yan paneli olur. Her parça bir kez raporlanır:

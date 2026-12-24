@@ -12,6 +12,7 @@ import { acilisMaddeleri } from './acilis.js';
 import { sehimMaddeleri } from './sehim.js';
 import { gonyeMaddeleri } from './gonye.js';
 import { kotMaddeleri } from './zemin.js';
+import { govdeMaddeleri } from './govdedenetim.js';
 import { cihazMaddeleri } from './cihazyeri.js';
 import { tasimaMaddeleri } from './tasima.js';
 import { agirlikMaddeleri } from './kapakagirlik.js';
@@ -154,7 +155,7 @@ export function denetle(p) {
   const ocak = moduller.find(ocakMi);
   const buz = moduller.find(m => m.tip === 'buzdolabi');
   if (!moduller.some(dolap)) return tek('Denetlenecek dolap yok.');
-  M.push(...acilisMaddeleri(p), ...sehimMaddeleri(p), ...gonyeMaddeleri(p), ...kotMaddeleri(p), ...cihazMaddeleri(p), ...tasimaMaddeleri(p), ...agirlikMaddeleri(p));
+  M.push(...govdeMaddeleri(p), ...acilisMaddeleri(p), ...sehimMaddeleri(p), ...gonyeMaddeleri(p), ...kotMaddeleri(p), ...cihazMaddeleri(p), ...tasimaMaddeleri(p), ...agirlikMaddeleri(p));
 
   // Mutfak öğesi hiç yoksa (gardırop, banyo, TV ünitesi) mutfak denetimleri uygulanmaz
   M.push(...mobilyaMaddeleri(p));

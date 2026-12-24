@@ -13,7 +13,7 @@ export const bantEni = k => EN.find(e => e >= k + 3) || Math.ceil(k + 4); // ban
 // Bantlanan kenarlar: { boy, en } sayısı. Boşta kalan ölçü bandın toplam metresinden bulunur (L raf gibi)
 export function bantKenar(s) {
   if (s.malzeme === 'Kapak') { const k = { boy: 2, en: 2 }; if (s.kb >= 0) k[s.kb < 2 ? 'boy' : 'en']--; return k; }
-  return s.ad === 'L raf' ? null : s.yb === 1 ? { boy: 2, en: 0 } : s.yb ? { boy: 1, en: 1 } : { boy: 1, en: 0 };
+  return s.ad === 'L raf' || /^Kavisli /.test(s.ad) ? null : s.yb === 1 ? { boy: 2, en: 0 } : s.yb ? { boy: 1, en: 1 } : { boy: 1, en: 0 };
 }
 export function bantPlani(p) {
   const A = bantAyari(p), G = new Map(), { etiketler } = parcaEtiketleri(p), ad = (m, r, k, a, b, e) => [m, r, k, a, b, e].join('|'), E = new Map();

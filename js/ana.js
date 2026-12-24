@@ -5282,6 +5282,10 @@ function olaylar() {
       if (confirm('Evye ve ocak dolaplarının kesim listesi değişecek: ön ve arka kayıt dik durur, ocağın altındaki üst çekmece alçalır. Geri al düğmesiyle dönebilirsiniz. Devam edilsin mi?')) { degistir(() => { P.ayar.kayitKural = 1; projeAyarla(P.ayar); }); kagitYenidenKur(); }
       return;
     }
+    if (e.target.closest('[data-cy-dolap]')) {
+      if (confirm('TV ünitesinin, lavabolu ve kavisli dolapların kesim listesi değişecek. Geri al düğmesiyle dönebilirsiniz. Devam edilsin mi?')) { degistir(() => { P.ayar.dolapKural = 1; projeAyarla(P.ayar); }); kagitYenidenKur(); }
+      return;
+    }
     if (e.target.closest('[data-cy-kural]')) {
       if (confirm('Cihaz dolaplarının kesim listesi değişecek: bulaşık makinesinin gövdesi kalkar, fırının altına raf gelir, ankastre buzdolabının ortasındaki raf yukarı çıkar. Geri al düğmesiyle dönebilirsiniz. Devam edilsin mi?')) { degistir(() => { P.ayar.cihazKural = 1; projeAyarla(P.ayar); }); kagitYenidenKur(); }
       return;
