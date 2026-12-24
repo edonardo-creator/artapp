@@ -3,6 +3,7 @@
 // Birim fiyatları kullanıcı girer (fiyat listesi bütün projelerde ortaktır); işçilik, kâr ve KDV projeye yazılır.
 import { kavisOlcu, TANIM, parcalar, projeAyarla, donanimAdi, AGACLI, ozelYerlesim, IC_DONANIM, IC_CIHAZ, LAVABOLAR, SURGULER, surguluMu, donKat, MOBILYA, panelBolumleri, tezgahUstuMu, CAM_RAF_K, yatakMi, masaMi, bankoMasaMi, metalMasaMi, bazaYanlari, masaKesonlari } from './moduller.js';
 import { kulpAdi } from './kulplar.js';
+import { dikKayit } from './ortak.js';
 import { modulAksesuarlari, aksAdi } from './dolapaksesuar.js';
 import { golaAyari, golaRengi, kendinBoyu, KENDIN_TURLERI } from './kulpsuz.js';
 import { menteseSayisi, islemeKurali } from './isleme.js';
@@ -59,6 +60,7 @@ export function hirdavatListesi(p) {
       if (q.ad === 'Raf') ekle('rafpimi', 'Raf pimi', 'adet', 4);
       else if (q.ad === 'Cam raf') ekle('rafpimi|cam', 'Cam raf pimi (vantuzlu)', 'adet', 4);
       else if (q.mat === 'govde' && !q.sekil && !q.sus && Number.isFinite(q.sy) && q.sy <= 25 && q.sy <= q.sx && q.sy <= q.sz && q.ad !== 'Çekmece kasası') vida += 4;
+      else if (dikKayit(q)) vida += 4;
       if (kapakMi && q.katli === 'alt') vida += 4 * menteseSayisi(q.sx);
       if (kapakMi && q.mentese !== 'ust') vida += 4 * (q.mentese === 'alt' ? menteseSayisi(q.sx) : Number.isFinite(q.sy) ? menteseSayisi(q.sy, R, q.sx, q.sz) : menteseSayisi(o.h));
       if (q.ad === 'Çekmece kasası') vida += 12;

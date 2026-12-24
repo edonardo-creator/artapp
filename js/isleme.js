@@ -28,7 +28,7 @@
 //     kavisli tablalar şablonla kesildiği için föyde yoktur (kanalı elde açılır, kesim listesindeki not).
 import { egikOlcu, kavisKaburga, TANIM, parcalar, T, ARK, GOLA, KABLO_CAP, yerelCephe, yerelModul } from './moduller.js';
 import { aksAdi } from './dolapaksesuar.js';
-import { yatayBoyEkseni, YATAY_PARCA } from './ortak.js';
+import { yatayBoyEkseni, YATAY_PARCA, dikKayit } from './ortak.js';
 import { kulpAraligi } from './kulplar.js';
 import { golaAyari, kendinAlani, kendindenMi } from './kulpsuz.js';
 import { desenIslemleri } from './ozelkapak.js';
@@ -194,7 +194,7 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
     if (eks === 'y') [u, v] = (q.mat === 'govde' ? yatayBoyEkseni(q, m) === 'x' : q.sx >= q.sz) ? ['x', 'z'] : ['z', 'x'];
     else { const yatay = eks === 'x' ? 'z' : 'x', serit = Math.min(q.sy, q['s' + yatay]) < 120; [u, v] = serit && q['s' + yatay] > q.sy ? [yatay, 'y'] : ['y', yatay]; }
     if (q.ad === 'İç çekmece önü') [u, v] = ['x', 'y']; // boyu uzun kenarı (kesim listesiyle aynı)
-    if (YATAY_PARCA.test(q.ad)) [u, v] = [eks === 'x' ? 'z' : 'x', 'y'];
+    if (YATAY_PARCA.test(q.ad) || dikKayit(q)) [u, v] = [eks === 'x' ? 'z' : 'x', 'y'];
     const P = { q, eks, u, v, ad: q.ad, malzeme: q.mat === 'kapak' ? 'Kapak' : 'Gövde', boy: Math.round(q['s' + u]), en: Math.round(q['s' + v]), kalinlik: Math.round(q.kk || k), islem: [], yuz: '', kose: '', ters: false };
     if (q.sekil === 'egik') { if (q.mat === 'kapak') { P.dis = egikHat(q); P.egik = 'üst kenarı eğik'; } else if (Math.abs(q.e.u1 - q.e.u0) > 0.05) P.egik = `üst ucu testere yatırılarak kesilir: bir yüzü ${Math.round(Math.max(q.e.u0, q.e.u1) * 10) / 10}, öbür yüzü ${Math.round(Math.min(q.e.u0, q.e.u1) * 10) / 10} mm`.replace(/(\d)\.(\d)/g, '$1,$2'); }
     paneller.push(P);
@@ -211,7 +211,7 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
   for (const K of paneller.filter(P => P.malzeme === 'Kapak')) { K.yuz = 'arka yüz'; K.kose = 'alt – sağ köşe (arkadan bakışta)'; K.ters = false; // kapağın boyu sağa yatırılınca aynalanmamış çizim: eni arkadan bakışta sağdan (modülün solundan) başlar
     if (K.eks === 'y' && (K.q.ekDelik || K.q.delikler)) { K.yuz = 'alt yüz'; K.ters = K.u !== 'x'; K.kose = K.u === 'x' ? 'sol – arka köşe' : 'arka – sağ köşe'; } // masa tablası, örtü, basamak: alttan işlenir
   }
-  for (const K of paneller) if (K.eks !== 'y' && YATAY_PARCA.test(K.ad)) { // kuşak, perde, korkuluk: boyu yatay
+  for (const K of paneller) if (K.eks !== 'y' && (YATAY_PARCA.test(K.ad) || dikKayit(K.q))) { // kuşak, perde, korkuluk: boyu yatay
     if (K.eks === 'z') { K.yuz = 'ön yüz'; K.kose = 'sol – alt köşe'; K.ters = false; } else { const yon = K.q.x + K.q.sx / 2 < merkezX ? 1 : -1; K.yuz = 'iç yüz'; Object.assign(K, yuzDuzeni(K.u, yon)); }
   }
   for (const K of paneller) if (K.eks === 'z' && K.q.ekDelik && !K.yuz) { K.yuz = 'arka yüz'; K.kose = 'alt – sağ köşe (arkadan bakışta)'; } // sırt paneli
@@ -300,6 +300,15 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
       if (kavelaVar(R)) for (const z of n.kavela) delik(S, { x: 0, y, z }, R.kavelaCap, R.kavelaDerin, 'kavela: ' + ad, yz);
       H.alin = (H.alin || 0) + n.vida.length; if (kavelaVar(R)) H.alinKavela = (H.alinKavela || 0) + n.kavela.length;
     }
+  }
+  // dik kayıt (evye ve ocak dolabı): uçlarından, yüksekliği boyunca vidalanır
+  for (const S of yanlar) for (const H of paneller.filter(P => dikKayit(P.q))) {
+    const sag = dokunur(H.q.x, S.q.x + S.q.sx), sol = dokunur(H.q.x + H.q.sx, S.q.x);
+    if (!sag && !sol) continue;
+    const n = noktalar(H.q.y, H.q.y + H.q.sy), z = H.q.z + H.q.sz / 2, ad = H.ad.toLocaleLowerCase('tr'), yz = sag ? 1 : -1;
+    for (const y of n.vida) delik(S, { x: 0, y, z }, R.vidaCap, 0, 'vida: ' + ad, yz);
+    if (kavelaVar(R)) for (const y of n.kavela) delik(S, { x: 0, y, z }, R.kavelaCap, R.kavelaDerin, 'kavela: ' + ad, yz);
+    H.alin = (H.alin || 0) + n.vida.length; if (kavelaVar(R)) H.alinKavela = (H.alinKavela || 0) + n.kavela.length;
   }
   // dikme (ara bölme) uçları: üstündeki ve altındaki yatay parçadan vidalanır
   for (const S of yanlar) for (const H of yataylar) {

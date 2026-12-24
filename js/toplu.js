@@ -46,6 +46,14 @@ export function aynaModul(m, ortak = null) {
   return k;
 }
 
+// Odanın ölçülen köşeleri ve duvarları (gönye, zemin kotu) da yer değiştirir
+const aynaAnahtar = o => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [k.split('-').map(ters).join('-'), v]));
+function aynaOlcu(oda) {
+  const o = kopya(oda);
+  if (o.gonye) { o.gonye.kose = aynaAnahtar(o.gonye.kose); o.gonye.sakul = aynaAnahtar(o.gonye.sakul); }
+  if (o.kot?.nokta) o.kot.nokta = aynaAnahtar(o.kot.nokta);
+  return o;
+}
 // Bir odanın eşi. kulpYer: projenin ortak kulp yeri ayarı; "sol" ya da "sağ" diye yazılmışsa çevrilmişi dolapların kendisine yazılır
 export function aynaOda(v, kulpYer) {
   const W = v.oda.w, moduller = v.moduller.map(m => {
@@ -55,7 +63,7 @@ export function aynaOda(v, kulpYer) {
     else { const r = m.rot || 0; k.x = W - m.x - (r % 2 ? m.d : m.w); if (r % 2) k.rot = 4 - r; }
     return k;
   });
-  return { oda: kopya(v.oda), moduller, bakislar: [], asmaTavan: v.asmaTavan || 0, egim: v.egim ? { ...v.egim, duvar: ters(v.egim.duvar) } : null };
+  return { oda: aynaOlcu(v.oda), moduller, bakislar: [], asmaTavan: v.asmaTavan || 0, egim: v.egim ? { ...v.egim, duvar: ters(v.egim.duvar) } : null };
 }
 const odaVerisi = q => ({ oda: q.oda, moduller: q.moduller, bakislar: [], egim: q.ayar?.egim || null, asmaTavan: q.ayar?.asmaTavan || 0 });
 
@@ -64,6 +72,13 @@ function odalariKoy(p, liste) {
   const [ilk] = liste;
   return { ...p, bakislar: [], aktifOda: 0, oda: ilk.veri.oda, moduller: ilk.veri.moduller, ayar: { ...(p.ayar || {}), egim: ilk.veri.egim, asmaTavan: ilk.veri.asmaTavan },
     odalar: liste.map((o, i) => i ? { id: 'o' + i, ad: o.ad, veri: o.veri } : { id: 'o0', ad: o.ad }) };
+}
+// Açık odayı yerinde aynalar: dolaplar, kapı pencere, tesisat, eğimli tavan ve ölçülen köşeler sağ sol yer değiştirir. Kayıtlı bakışlar eski yönü gösterdiği için silinir.
+export function odaAynala(p) {
+  projeAyarla(p.ayar);
+  const v = aynaOda(odaVerisi(p), p.ayar?.kulpYer), id = new Set(p.moduller.map(m => m.id));
+  p.oda = v.oda; p.moduller = v.moduller; p.bakislar = []; p.ayar = { ...(p.ayar || {}), egim: v.egim };
+  if (Array.isArray(p.aksesuar)) p.aksesuar = p.aksesuar.map(a => a?.modul && id.has(a.modul) ? karsiKalem(a) : a);
 }
 export function aynaProje(p) {
   projeAyarla(p.ayar);

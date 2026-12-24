@@ -682,6 +682,12 @@ dialog.utKamera button { min-height: 42px; padding: 0 20px; }
 .cyGir span { display: block; font-size: 12px; }
 .cyGir input { width: 100%; box-sizing: border-box; }
 .cySonuc { margin: 6px 0; font-weight: 600; }
+.tzDelik { margin: 14px 0 0; border: 1px solid #d5dae0; border-radius: 10px; padding: 10px 14px; }
+.tzDelik > div { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: end; margin-top: 8px; }
+.tzDelik em { font-style: normal; min-width: 90px; }
+.tzDelik span { display: block; font-size: 12px; color: #5b6570; }
+.tzDelik input { width: 100px; box-sizing: border-box; }
+.sayfa svg .tzDk { stroke: #b3261e; fill: none; }
 .cyEski { border: 1px solid #d9a441; background: #fff8e8; border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
 .cyEski p { margin: 0 0 8px; }
 .bkIzgara { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 0 28px; }

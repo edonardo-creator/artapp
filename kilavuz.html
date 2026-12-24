@@ -182,6 +182,15 @@
       <p class="not">Yazdıklarınız telefonda saklanır: telefon kilitlense ya da pencere kapansa da kaldığınız yerden sürer.</p><p class="baglar"><button type="button" data-ac="yerindeAc">Uygulamada aç</button></p></div>
     </div>
   </details>
+  <details class="is" id="is-aynala">
+    <summary><b>Mutfağın sağını soluna çevirin</b><span>Çizimi baştan yapmadan ters yerleşim.</span></summary>
+    <div class="is-ic dar">
+      <div><ol><li>Soldaki <b>Oda</b> sekmesinde, oda adlarının altındaki <b>Aynala</b>’ya basın.</li>
+        <li>Dolaplar, kapı, pencere, tesisat, menteşeler ve damlalık yer değiştirir. Yeniden basınca eski yönüne döner.</li>
+        <li>İki yerleşimi de saklamak için önce <b>Kopyala</b>, sonra <b>Aynala</b> deyin.</li></ol>
+      <p class="not">Yalnız açık oda çevrilir. O odanın kayıtlı bakışları silinir. Tek dolabın ters eşi için dolaba sağ tıklayıp <b>Ayna kopya</b> deyin.</p><p class="baglar"><button type="button" data-ac="sekme:oda">Uygulamada aç</button></p></div>
+    </div>
+  </details>
   <details class="is" id="is-cihazyeri">
     <summary><b>Fırın, buzdolabı ve makineler yerine girer mi</b><span>Niş ölçüsü, altındaki raf, hava yolu.</span></summary>
     <div class="is-ic">
@@ -189,8 +198,8 @@
         <li>Müşterinin cihazı belliyse kılavuzundaki niş ölçüsünü kutulara yazın; karşılaştırma ona göre yapılır.</li>
         <li>Kırmızı yazan cihaz yerine girmez: dolabın ölçüsünü değiştirin.</li>
         <li>Bulaşık makinesinin yanı açıktaysa tezgahı taşıyacak <b>yan panel</b> ekleyin.</li>
-        <li>Proje eski kuralla çizildiyse sayfanın başında <b>Bu projede yeni kurala geç</b> düğmesi çıkar.</li></ol>
-      <p class="not">Yeni kuralda bulaşık makinesine gövde kesilmez, fırının altına raf gelir, ankastre buzdolabı tek boydan nişe girer. Levhası kesilmiş işte kuralı değiştirmeyin.</p><p class="baglar"><button type="button" data-ac="cihazYeriAc">Uygulamada aç</button></p></div>
+        <li>Proje eski kuralla çizildiyse sayfanın başında <b>Bu projede yeni kurala geç</b> ya da <b>Kayıtları dik çevir</b> düğmesi çıkar.</li></ol>
+      <p class="not">Evye ve ocak dolabında ön ve arka kayıt dik durur; ocağın altındaki üst çekmece bunun için alçaktır. Yeni kuralda bulaşık makinesine gövde kesilmez, fırının altına raf gelir, ankastre buzdolabı tek boydan nişe girer. Levhası kesilmiş işte kuralı değiştirmeyin.</p><p class="baglar"><button type="button" data-ac="cihazYeriAc">Uygulamada aç</button></p></div>
       <figure><a class="resim" href="img/kilavuz/cihazyeri.webp" target="_blank" rel="noopener" title="Büyük görmek için tıklayın"><img src="img/kilavuz/cihazyeri.webp" alt="Cihaz yerleri sayfasında fırın ve bulaşık makinesinin niş ölçüleri" width="1100" height="790" loading="lazy"></a></figure>
     </div>
   </details>
@@ -688,8 +697,9 @@
       <div><ol><li><b>Üretim › Tezgah planı</b>’nı açın.</li>
         <li>Tezgahçınızın plaka ölçüsünü seçin ya da yazın; damarlı taşta <b>Damarlı</b> kutusunu işaretleyin.</li>
         <li>Sayfada her parçanın ölçüsü, işlenecek kenarı, evye ve ocağın merkezi, plakalara dizilişi vardır.</li>
+        <li>Cihazlar belliyse kılavuzlarındaki <b>delik ölçüsünü</b> kutulara yazın: çizimde kırmızı kesik çizgiyle görünür, dolaba sığmıyorsa sayfa uyarır.</li>
         <li><b>Yazdır / PDF</b> ile verin.</li></ol>
-      <p class="not">Evye ve ocak kutusu cihazın dış ölçüsüdür; deliği cihazın kendi şablonuna göre açtırın. Kesimden önce yerinde ölçü alınmalıdır.</p><p class="baglar"><button type="button" data-ac="tezgahPlanAc">Uygulamada aç</button></p></div>
+      <p class="not">Evye ve ocak kutusu cihazın dış ölçüsüdür; delik ölçüsünü yazsanız da cihazın kendi şablonuyla karşılaştırın. Kesimden önce yerinde ölçü alınmalıdır.</p><p class="baglar"><button type="button" data-ac="tezgahPlanAc">Uygulamada aç</button></p></div>
     </div>
   </details>
   <details class="is" id="is-led">
@@ -1419,7 +1429,7 @@
     <tr><th>Sağ tık</th><td>Modülün üstünde: Çoğalt, Ayna kopya, Kopyala, Yapıştır, Sil. Sağ tuşla sürüklemek görüşü kaydırmaya devam eder.</td></tr>
     <tr><th>Kopyala / Yapıştır</th><td><kbd>Ctrl</kbd> + <kbd>C</kbd> ve <kbd>Ctrl</kbd> + <kbd>V</kbd>. Kopyalanan modül başka odaya ya da başka projeye de yapıştırılabilir; boş yere oturur.</td></tr>
     <tr><th>Kalkar kapak</th><td>Üst dolabı seçip özellik panelinde “Açılış › Yukarı (kalkar kapak)” deyin: dolap tek kapaklı olur, kapak üst kenarından yukarı açılır, kulp alt kenara yatay gelir. “Açık” gösteriminde kapak yukarı kalkar; açılış üçgeninin tepesi üsttedir. Hırdavat listesinde menteşe yerine kalkar kapak mekanizması sayılır. Üst dolap, tepe dolabı, buzdolabı üstü dolabı ve camlı üst dolapta seçilebilir.</td></tr>
-    <tr><th>Ayna kopya</th><td>Menteşe, köşe ve damlalık yönü ters çevrilmiş eşini ekler.</td></tr>
+    <tr><th>Ayna kopya</th><td>Menteşe, köşe, bölme ve damlalık yönü ters çevrilmiş eşini ekler.</td></tr>
     <tr><th>Ölçü çiz</th><td>Düğmeye basıp iki noktaya tıklayın: odadaki herhangi iki nokta arası her yönde ölçülür (dolap, ada, tezgah, kapak, pencere, duvar, zemin ve tavan). <b>Mıknatıs</b> açıkken nokta en yakın köşeye, kenar ortasına, yüz ortasına ya da kenar çizgisine yapışır; nereye yapıştığı yazar (köşe turuncu, orta mavi, kenar yeşil işaret). Eğik ölçüde toplam boyun yanında soldan sağa, derinlik ve yükseklik farkı da yazar. Shift basılı tıklama ölçüyü tek eksene hizalar; Alt basılıyken mıknatıs kapanır; Esc önce başlangıç noktasını bırakır, ikinci kez araçtan çıkar. Son sekiz ölçü araç açık kaldıkça çizimde durur, “Temizle” siler; projeye kaydedilmez. Mıknatıs ve seçilen yol bu cihazda hatırlanır. <b>Duvara çizgi</b> eski yoldur: aynı duvarda iki noktaya tıklayınca yatay ya da dikey ölçü çizgisi eklenir, noktalar dolabın kenarına, tam ortasına, altına, üstüne ve duvar uçlarına yapışır; bu çizgi projeye kaydedilir, teknik çizimde ve DXF’te görünür.</td></tr>
   </table>
 

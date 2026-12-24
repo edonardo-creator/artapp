@@ -1,6 +1,6 @@
 // Cihaz yerleri: ankastre fırın, mikrodalga, buzdolabı ve makinelerin dolapta kalan net nişi, gereken ölçüyle karşılaştırması ve hava yolu.
 // Gereken ölçü alışılmış en az niştir; cihazın kılavuzundaki ölçü yazılırsa (m.cihazNis[tür] = { w, h, d }) o kullanılır. 3B kütüphaneye bağlı değildir.
-import { TANIM, AGACLI, IC, CIHAZ_KURAL, parcalar, projeAyarla } from './moduller.js';
+import { TANIM, AGACLI, IC, CIHAZ_KURAL, KAYIT_KURAL, parcalar, projeAyarla } from './moduller.js';
 import { duvarBoyu, kutu } from './yerlesim.js';
 import { odaGorunumleri } from './odalar.js';
 import { modulNumaralari } from './kesim.js';
@@ -106,17 +106,21 @@ export function cihazMaddeleri(p) {
     if (a.length) out.push({ tur: 'uyari', id: m.id, mesaj: `Bulaşık makinesinin ${a.map(y => YAN_AD[y]).join(' ve ')} yanı açıkta: tezgahı taşıyacak yan panel koyun.` });
   }
   if (eski.length) out.push({ tur: 'uyari', mesaj: `Bu proje eski cihaz dolabı kuralıyla çizilmiş, ${eski.length} cihaz dolabı olduğu gibi kesilirse uymaz: ${eski.join(', ')}. “Cihaz yerleri” sayfasındaki düğmeyle düzeltin.` });
+  if (kayitEski(p)) out.push({ tur: 'uyari', mesaj: 'Evye ya da ocak dolabında yatık kayıt var: evye teknesi ve ocak kayıda denk gelir. “Cihaz yerleri” sayfasındaki düğmeyle kayıtları dik çevirin ya da takarken kayıttan kertin.' });
   return out;
 }
+// Evye ya da ocak dolabı olan, kayıtları yatık çizilmiş önceki proje
+const kayitEski = p => !KAYIT_KURAL && p.moduller.some(m => m.tip === 'alt_evye' || m.tip === 'alt_ocak' && m.ocakTip !== 'yok');
 
 export function cihazSayfa(p, firma = {}) {
   const L = cihazListesi(p), tarih = new Date().toLocaleDateString('tr-TR'), cok = new Set(L.map(x => x.oda)).size > 1, kotu = L.filter(x => x.durum.eksik.length).length, panel = L.filter(x => x.acik.length).length;
   projeAyarla(p.ayar);
   const bas = `<header><h1>${kac(p.ad)}${firma.ad ? `<small>${kac(firma.ad)}</small>` : ''}</h1><span>Cihaz yerleri</span><span>${tarih}</span></header>`;
   const eski = !CIHAZ_KURAL && p.moduller.length ? `<div class="cyEski yazdirma"><p><b>Bu proje eski cihaz dolabı kuralıyla çizildi.</b> Yeni kuralda bulaşık makinesine gövde kesilmez, fırının ve mikrodalganın altına raf gelir, ankastre buzdolabı tek boydan nişe girer. Kesim listesi değişir; levhası kesilmiş işte dokunmayın.</p><button type="button" data-cy-kural="1">Bu projede yeni kurala geç</button></div>` : '';
-  if (!L.length) return `<section class="sayfa maliyet cihazyeri">${bas}${eski}<p class="aciklama">Çizimde ankastre cihaz ya da makine yok.</p></section>`;
+  const eski2 = kayitEski(p) ? '<div class="cyEski yazdirma"><p><b>Evye ve ocak dolabında kayıtlar yatık.</b> Evye teknesi ve ocak bu kayıtlara denk gelir. Yeni kuralda kayıtlar dik durur, ocağın altındaki üst çekmece alçalır. Kesim listesi değişir; levhası kesilmiş işte dokunmayın.</p><button type="button" data-cy-kayit="1">Kayıtları dik çevir</button></div>' : '';
+  if (!L.length) return `<section class="sayfa maliyet cihazyeri">${bas}${eski}${eski2}<p class="aciklama">Çizimde ankastre cihaz ya da makine yok.</p></section>`;
   const kutucuk = (x, k, ad) => `<label><span>${ad}</span><input type="number" data-cy="${kac(x.m.id)}|${x.n.tur}|${k}" value="${x.m.cihazNis?.[x.n.tur]?.[k] || ''}" placeholder="${x.durum.g[k] || '–'}" min="100" max="2500" inputmode="numeric" aria-label="${kac(x.n.ad)} için gereken ${ad}"></label>`;
-  return `<section class="sayfa maliyet cihazyeri">${bas}${eski}
+  return `<section class="sayfa maliyet cihazyeri">${bas}${eski}${eski2}
     <p>${kotu ? `<b>${kotu} cihaz yerine girmiyor.</b>` : `<b>${L.length} cihazın hepsi yerine giriyor.</b>`}${panel ? ` ${panel} bulaşık makinesine yan panel gerekiyor.` : ''}</p>
     <div class="cyListe">${L.map(x => `<article class="cyKart${x.durum.eksik.length ? ' kotu' : ''}"><h2>${x.no ? `<b>${kac(x.no)}</b> ` : ''}${kac(x.n.ad)}<small>${[cok ? x.oda : '', TANIM[x.m.tip].ad === x.n.ad ? '' : TANIM[x.m.tip].ad].filter(Boolean).map(kac).join(' · ')}</small></h2>
       <table class="maliyetTablo cyTablo"><thead><tr><th></th><th class="sag">Genişlik</th><th class="sag">Yükseklik</th><th class="sag">Derinlik</th></tr></thead><tbody>

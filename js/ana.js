@@ -70,9 +70,9 @@ import { hazirlikListesi, hazirlikSayfa } from './hazirlik.js';
 import { camSayfa, camSiparisi, camMetni, camAyarlari } from './cam.js';
 import { komutCoz } from './seslikomut.js';
 import { cizimOzu, iletisimTel, secimler, secimFarki, secimUygula, secimYazisi, cevapMetni, cevapCoz } from './onay.js';
-import { topluAyari, daireKur, partiler, topluProje, topluSayfa, aynaliYeni } from './toplu.js';
+import { topluAyari, daireKur, partiler, topluProje, topluSayfa, aynaliYeni, aynaModul, odaAynala } from './toplu.js';
 import { yenidenSayfa, yenidenCoz, yenidenPlani, yenidenMakine, kalemYap } from './yeniden.js';
-import { tezgahPlanSayfa, PLAKALAR } from './tezgahplan.js';
+import { tezgahPlanSayfa, PLAKALAR, DELIK_SINIR } from './tezgahplan.js';
 import { tesisatSayfa, tesisatOnerisi, oneriModulleri } from './tesisat.js';
 import { sozlesmeSayfa, planBolumu, SOZLESME_METNI } from './sozlesme.js';
 import { iscilikRaporu, iscilikSayfa, hizOnerisi, calismaGirisi, calismaSatiri } from './iscilik.js';
@@ -1707,14 +1707,10 @@ function kopyaTasi() {
 function aynaKopya() {
   const liste = seciliModuller();
   if (!liste.length) return;
-  const ters = v => v === 'sol' ? 'sag' : v === 'sag' ? 'sol' : v;
   degistir(() => {
     const yeni = new Set();
     for (const m of liste) {
-      const k = { ...JSON.parse(JSON.stringify(m)), id: yeniKimlik(), mentese: ters(m.mentese), korYon: ters(m.korYon) };
-      if (Array.isArray(k.bolmeIc)) { const n = (k.bolme || 0) + 1; k.bolmeIc = Array.from({ length: n }, (_, i) => m.bolmeIc[n - 1 - i] ?? null); }
-      kulpTekTasi(m, k, true); // kulp yerleri de aynalanır
-      if (k.evye === 'damla') k.evye = 'damlaSol'; else if (k.evye === 'damlaSol') k.evye = 'damla';
+      const k = { ...aynaModul(m, P.ayar.kulpYer?.[TANIM[m.tip]?.sinif]), id: yeniKimlik() }; // bölmeler, menteşe, köşe, keson, kulp ve takılı ürünler çevrilir
       Object.assign(k, bosYerBul(k, P.moduller, P.oda));
       P.moduller.push(k);
       yeni.add(k.id); secili = k.id;
@@ -2582,6 +2578,17 @@ function kagitDegisti(e) {
     else { const x = yenidenCoz(P, isBilgisi(P).yeniden.filter(k => !k.bitti)).find(y => y.etiket?.no === no); projeAyarla(P.ayar); if (x) isYaz(P.id, is => ({ ...is, yeniden: is.yeniden.filter(k => k.id !== x.kalem.id) })); utSon = null; }
     kagitYenidenKur(); return;
   }
+  if (el.dataset.tzDelik) { // tezgaha açılacak delik: cihazın kılavuzundaki ölçü
+    const [id, tur, k] = el.dataset.tzDelik.split('|'), n = Number(el.value);
+    degistir(() => {
+      const m = P.moduller.find(x => x.id === id) || (P.odalar || []).flatMap(o => o.veri?.moduller || []).find(x => x.id === id); if (!m) return;
+      const t = { ...(m.tezgahDelik || {}) }, o = { ...(t[tur] || {}) };
+      if (el.value !== '' && n >= DELIK_SINIR[0] && n <= DELIK_SINIR[1]) o[k] = Math.round(n); else delete o[k];
+      if (Object.keys(o).length) t[tur] = o; else delete t[tur];
+      if (Object.keys(t).length) m.tezgahDelik = t; else delete m.tezgahDelik;
+    });
+    kagitYenidenKur(); return;
+  }
   if (el.dataset.tz) {
     const ad = el.dataset.tz, h = PLAKALAR[el.value];
     if (ad === 'hazir' && !h) return;
@@ -2959,6 +2966,7 @@ function odaSekmeCiz() {
     `<button data-oda="${i}" class="${i === P.aktifOda ? 'aktif' : ''}">${String(o.ad).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</button>`).join('') + `</div>
     <div class="dugmeler dort"><button data-oda="ekle" title="Projeye yeni bir oda ekler: kiler, banyo, ikinci mutfak…">+ Oda</button>
     <button data-oda="kopya" title="Açık odayı içindekilerle birlikte çoğaltır">Kopyala</button>
+    <button data-oda="ayna" ${P.moduller.length ? '' : 'disabled'} title="Açık odanın sağını soluna çevirir: dolaplar, kapı pencere, tesisat">Aynala</button>
     <button data-oda="ad" title="Açık odanın adını değiştirir">Adlandır</button>
     <button data-oda="sil" class="tehlike" ${liste.length < 2 ? 'disabled' : ''} title="Açık odayı içindekilerle birlikte siler">Sil</button></div>`;
 }
@@ -2968,6 +2976,11 @@ function odaIslemi(is) {
   if (is === 'kopya') {
     degistir(() => { odaKopyala(P, i); secili = null; $('#oda').dataset.yenile = '1'; });
     sahne.kamera('3b');
+    return;
+  }
+  if (is === 'ayna') {
+    degistir(() => { odaAynala(P); secili = null; secililer = new Set(); $('#oda').dataset.yenile = '1'; });
+    sahne.kamera('3b'); bildir('Odanın sağı soluna çevrildi. Yeniden basınca eski yönüne döner.');
     return;
   }
   if (is === 'ad') {
@@ -5265,6 +5278,10 @@ function olaylar() {
     if (usD) { tedarikYaz(a => { if (usD.dataset.usEkle) a.ustalar.push({ id: yeniKimlik(), ad: '', ucret: 0 }); else a.ustalar.splice(Number(usD.dataset.usSil), 1); }); kagitYenidenKur(); $('#teknikIcerik .caAyar details').open = true; if (usD.dataset.usEkle) [...$('#teknikIcerik').querySelectorAll('[data-us$="|ad"]')].pop()?.focus(); return; }
     if (e.target.closest('[data-tn-imza]')) { tnImzaKaydet(); return; }
     if (e.target.closest('[data-tn-temizle]')) { const c = $('#teknikIcerik [data-tn-tuval]'); c.getContext('2d').clearRect(0, 0, c.width, c.height); tnDolu = false; return; }
+    if (e.target.closest('[data-cy-kayit]')) {
+      if (confirm('Evye ve ocak dolaplarının kesim listesi değişecek: ön ve arka kayıt dik durur, ocağın altındaki üst çekmece alçalır. Geri al düğmesiyle dönebilirsiniz. Devam edilsin mi?')) { degistir(() => { P.ayar.kayitKural = 1; projeAyarla(P.ayar); }); kagitYenidenKur(); }
+      return;
+    }
     if (e.target.closest('[data-cy-kural]')) {
       if (confirm('Cihaz dolaplarının kesim listesi değişecek: bulaşık makinesinin gövdesi kalkar, fırının altına raf gelir, ankastre buzdolabının ortasındaki raf yukarı çıkar. Geri al düğmesiyle dönebilirsiniz. Devam edilsin mi?')) { degistir(() => { P.ayar.cihazKural = 1; projeAyarla(P.ayar); }); kagitYenidenKur(); }
       return;

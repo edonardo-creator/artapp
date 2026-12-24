@@ -1940,8 +1940,10 @@ export function kamera(ad) { if (yok) return null;
   const yatay = Math.atan(Math.tan(dusey) * cam.aspect);
   const yaricap = 0.5 * Math.hypot(W, D, H);
   const mesafe = yaricap / Math.sin(Math.min(dusey, yatay)) * 0.92;
+  // Dolaplar sağ duvarda soldakinden çoksa soldan bakılır; yoksa sırtları görünürdü
+  const dizi = d => proje.moduller.filter(m => m.duvar === d && ['alt', 'ust', 'boy'].includes(TANIM[m.tip].sinif)).reduce((s, m) => s + m.w, 0), yon = dizi('sag') > dizi('sol') ? -1 : 1;
   const bak = ad === 'on' ? new THREE.Vector3(0, 0.12, 1)
-    : ad === 'sol' ? new THREE.Vector3(1, 0.12, 0) : new THREE.Vector3(0.55, 0.6, 0.78);
+    : ad === 'sol' ? new THREE.Vector3(yon, 0.12, 0) : new THREE.Vector3(0.55 * yon, 0.6, 0.78);
   hedef.set(W / 2, H * 0.4, D / 2);
   cam.position.copy(hedef).addScaledVector(bak.normalize(), mesafe);
   controls.target.copy(hedef);

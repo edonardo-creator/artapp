@@ -27,13 +27,17 @@ export const STANDART_VARSAYILAN = { govde: 18, arkalik: 8, kapak: 18, baza: 150
 // yüksekliği sabit 860 mm idi: baza değiştirilmişse gövde 860 − baza olur.
 export const STANDART_ONCEKI = { ...STANDART_VARSAYILAN, baza: 100, altGovde: 760, altDerin: 560, tezgah: 40, tezgahTasma: 40, bosluk: 2, ustYuk: 700, ustDerin: 320, ustHat: 2200, tac: 50 };
 const ONCEKI_ALT_YUK = 860;
-export const OLCU_SURUM = 5; // yeni projenin ayar.olcu değeri. 5: ayrıca cihaz dolabı kuralı (2026-12-24). 2: yeni ölçü kuralları (2026-11-22). 3: ayrıca köşe gövdesi kuralı (2026-11-23). 4: ayrıca L köşe kuralı (2026-12-12)
+export const OLCU_SURUM = 6; // yeni projenin ayar.olcu değeri. 6: ayrıca dik kayıt kuralı (2026-12-24). 5: ayrıca cihaz dolabı kuralı (2026-12-24). 2: yeni ölçü kuralları (2026-11-22). 3: ayrıca köşe gövdesi kuralı (2026-11-23). 4: ayrıca L köşe kuralı (2026-12-12)
 const YENI_KURAL_SURUM = 2;   // bu sürümden itibaren std içinde eksik alan başlangıç ölçüsünden okunur ve yeni ölçü kuralları geçerlidir
 const KOSE_KURAL_SURUM = 3;   // bu sürümden itibaren L köşe ve kavisli gövdede arkalık kanallıdır, raf hareketli raf ölçüsündedir
-const CIHAZ_KURAL_SURUM = 5;
+const CIHAZ_KURAL_SURUM = 5, KAYIT_KURAL_SURUM = 6;
 // Cihaz dolabı kuralı: bulaşık makinesi gövdesiz (yalnız önü ve bazası), fırının ve mikrodalganın altında raf, ankastre buzdolabına tek boydan niş; cihaz raflarının
 // arkası hava için HAVA_PAYI kadar açıktır. Yeni projelerde etkindir; önceki projede “Cihaz yerleri” sayfasındaki düğme açar (ayar.cihazKural).
 export let CIHAZ_KURAL = false;
+// Dik kayıt kuralı: evye ve ocak dolabında ön ve arka kayıt dik durur; yatık kayıt evye teknesinin ve ocağın altına giriyordu. Yeni projelerde etkindir;
+// önceki projede “Cihaz yerleri” sayfasındaki düğme açar (ayar.kayitKural).
+export let KAYIT_KURAL = false;
+export const DIK_KAYIT = 80; // kayıdın yüksekliği: üst menteşenin üstünde kalır
 export const HAVA_PAYI = 50, BUZ_NIS = 1780, FIRIN_NIS = 600; // ankastre buzdolabı nişi 1772–1788 mm; tezgah altı fırın nişi en az 600 mm
 const LKOSE_KURAL_SURUM = 4;  // bu sürümden itibaren L köşe kapakları kendi yan paneline menteşelidir, kulp köşe tarafındadır, raf tek parça L'dir
 export const STANDART_SINIR = { // [en az, en çok]
@@ -102,6 +106,7 @@ export function projeAyarla(ayar) {
   KULP_YER = ayar?.kulpYer || null; GOLA = golaAyari(ayar); KENDIN = kendinAyari(ayar);
   RAY = RAY_OLCU[ayar?.uretim?.ray] ? ayar.uretim.ray : 'teleskopik';
   CIHAZ_KURAL = ayar?.olcu >= CIHAZ_KURAL_SURUM || !!ayar?.cihazKural;
+  KAYIT_KURAL = ayar?.olcu >= KAYIT_KURAL_SURUM || !!ayar?.kayitKural;
   return standartAyarla(ayar?.std, ayar?.olcu);
 }
 // Modülün kapak stili: modüle özel seçim, yoksa sırasına (üst, boy) özel proje seçimi, yoksa projenin genel modeli
@@ -903,7 +908,10 @@ export function parcalar(m, kayit = null) {
     k('Sağ yan', w - T, y0, GZ, T, hh, d - GZ, 'govde');
     k('Alt tabla', T, y0, GZ, w - 2 * T, T, d - GZ, 'govde');
     if (ustTam) k('Üst tabla', T, y0 + hh - T, GZ, w - 2 * T, T, d - GZ, 'govde');
-    else {
+    else if (KAYIT_KURAL && (m.tip === 'alt_evye' || m.tip === 'alt_ocak')) {
+      k('Ön kayıt', T, y0 + hh - DIK_KAYIT, d - T, w - 2 * T, DIK_KAYIT, T, 'govde');
+      k('Arka kayıt', T, y0 + hh - DIK_KAYIT, IC, w - 2 * T, DIK_KAYIT, T, 'govde');
+    } else {
       k('Ön kayıt', T, y0 + hh - T, d - 100, w - 2 * T, T, 100, 'govde');
       k('Arka kayıt', T, y0 + hh - T, IC, w - 2 * T, T, 100, 'govde');
     }
@@ -1099,6 +1107,7 @@ export function parcalar(m, kayit = null) {
     case 'alt_ocak': {
       baza(); kasa(BAZA, h - BAZA, false, 0);
       cekmeceler(BAZA, h - BAZA, m.cekmece);
+      if (KAYIT_KURAL) for (const q of P) if (q.ad === 'Çekmece kasası') q.sy = Math.min(q.sy, Math.max(40, h - DIK_KAYIT - 5 - q.y)); // üst çekmece dik kayıdın altından geçer
       ocak();
       break;
     }
@@ -2061,6 +2070,7 @@ export function parcalar(m, kayit = null) {
         const [a, b] = g.kert, tasan = q.z + q.sz - g.z;
         if (tasan < 0.5 || q.x > g.x + g.sx - 1 || q.x + q.sx < g.x + 1 || q.y > b - 0.5 || q.y + q.sy < a + 0.5) continue;
         if (yatik) { if (q.ad === 'Ön kayıt') q.z -= tasan; else q.sz -= tasan; }
+        else if (q.ad === 'Ön kayıt') q.z -= tasan; // dik kayıt profilin arkasına çekilir
         else if (dik) (q.oyuk ||= { yon: 'z', l: [] }).l.push({ y0: Math.max(0, a - q.y), y1: Math.min(q.sy, b - q.y), der: g.der });
       }
     }

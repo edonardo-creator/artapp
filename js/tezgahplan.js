@@ -1,7 +1,7 @@
 // Tezgah kesim planı ve tezgahçı çizimi: çizimdeki tezgahlar parça parça (uzunsa ek yeriyle) çıkarılır, evye ve ocak yerleri ölçülenir,
 // parçalar plakaya dizilir. Tezgahın yeri 3B çizimdekiyle aynıdır (ortak.js tezgahlar). Kesim deliğinin kendisi cihazın şablonundandır.
 import { gonyeNotlari } from './gonye.js';
-import { TANIM, TEZGAH_K, parcalar, projeAyarla } from './moduller.js';
+import { T as LEVHA, TANIM, TEZGAH_K, parcalar, projeAyarla } from './moduller.js';
 import { kutu, yerelKutu, yon } from './yerlesim.js';
 import { tezgahlar, tezgahSupurgelikleri, adaEkleri } from './ortak.js';
 import { odaGorunumleri } from './odalar.js';
@@ -30,18 +30,22 @@ function yerele(b, y) {
       : y === 2 ? k => ({ u0: b.x1 - k.x1, u1: b.x1 - k.x0, v0: b.z1 - k.z1, v1: b.z1 - k.z0 })
         : k => ({ u0: k.z0 - b.z0, u1: k.z1 - b.z0, v0: b.x1 - k.x1, v1: b.x1 - k.x0 });
 }
-// Tezgaha açılacak yerler: { tur, ad, k } (k: oda koordinatında dış ölçü)
+// Cihazın kılavuzundaki delik ölçüsü: m.tezgahDelik = { ocak: { w, d }, evye: { w, d } } (soldan sağa × önden arkaya, mm)
+export const DELIK_SINIR = [100, 1500];
+const delikOlcusu = (m, tur) => { const o = m.tezgahDelik?.[tur] || {}, s = v => Number(v) >= DELIK_SINIR[0] && Number(v) <= DELIK_SINIR[1] ? Math.round(Number(v)) : 0; return { w: s(o.w), d: s(o.d) }; };
+// Tezgaha açılacak yerler: { tur, ad, k, id, yaz, ic, on } (k: oda koordinatında dış ölçü; ic: dolabın iç eni, on: ön kayıda kadar derinlik)
 function delikler(p) {
   const l = [];
   for (const m of p.moduller) {
     if (!TANIM[m.tip].tezgah || m.y !== 0) continue;
     const P = parcalar(m), al = q => yerelKutu(m, p.oda, ...(q.sekil === 'sil' ? [q.x - q.r, q.x + q.r, q.z - q.r, q.z + q.r] : [q.x, q.x + q.sx, q.z, q.z + q.sz]));
     const o = P.find(q => q.ad === 'Ocak'), e = P.find(q => q.ad === 'Evye'), d = P.find(q => q.ad === 'Damlalık'), b = P.find(q => q.ad === 'Batarya tabanı');
-    if (o && o.y >= m.h) l.push({ tur: 'ocak', ad: 'Ocak', k: al(o) });
+    const ek = tur => ({ id: m.id, yaz: delikOlcusu(m, tur), ic: m.w - 2 * LEVHA, on: P.find(q => q.ad === 'Ön kayıt' && q.sz < q.sy)?.z ?? m.d });
+    if (o && o.y >= m.h) l.push({ tur: 'ocak', ad: 'Ocak', k: al(o), ...ek('ocak') });
     if (e) {
       const k = al(e);
       if (d) { const j = al(d); for (const x of ['x0', 'z0']) k[x] = Math.min(k[x], j[x]); for (const x of ['x1', 'z1']) k[x] = Math.max(k[x], j[x]); }
-      l.push({ tur: 'evye', ad: e.sekil === 'sil' ? 'Yuvarlak evye' : 'Evye', k });
+      l.push({ tur: 'evye', ad: e.sekil === 'sil' ? 'Yuvarlak evye' : 'Evye', k, ...ek('evye') });
     }
     if (b) l.push({ tur: 'batarya', ad: 'Batarya deliği', k: al(b) });
   }
@@ -73,7 +77,11 @@ function odaParcalari(p, U) {
     const alan = m => { const k = kutu(m, oda); return Math.max(0, Math.min(k.x1, b.x1) - Math.max(k.x0, b.x0)) * Math.max(0, Math.min(k.z1, b.z1) - Math.max(k.z0, b.z0)); };
     const uye = altlar.filter(m => alan(m) > 100).sort((x, y) => alan(y) - alan(x)), y = duvar.length === 1 && uye[0]?.duvar !== 'ada' ? duvar[0] : uye[0] ? yon(uye[0]) : duvar[0] ?? 0;
     const f = yerele(b, y), { u1: L, v1: E } = f(b);
-    const d = D.filter(o => kes(o.k, b)).map(o => ({ tur: o.tur, ad: o.ad, ...f(o.k) }));
+    const d = D.filter(o => kes(o.k, b)).map(o => ({ tur: o.tur, ad: o.ad, id: o.id, yaz: o.yaz, ...f(o.k) }));
+    for (const o of D.filter(o => o.yaz?.w && kes(o.k, b))) {
+      if (o.yaz.w > o.ic) uyari.push(`${o.ad} deliği ${o.yaz.w} mm, dolabın içi ${o.ic} mm: delik yan levhanın üstüne geliyor. Dolabı genişletin ya da yanı kertin.`);
+      if (o.yaz.d) { const q = f(o.k), alt = (q.v0 + q.v1 + o.yaz.d) / 2, ust = (q.v0 + q.v1 - o.yaz.d) / 2; if (alt > o.on || ust < 40) uyari.push(`${o.ad} deliği ${o.yaz.d} mm derin: ${alt > o.on ? 'öndeki kayıda ya da kapağa' : 'arka duvara'} çok yaklaşıyor.`); }
+    }
     const sinir = uye.flatMap(m => { const k = f(kutu(m, oda)); return [k.u0, k.u1]; }).filter(x => x > 1 && x < L - 1);
     const { ekler, zor } = ekYerleri(L, U, sinir, d.filter(o => o.tur !== 'batarya').map(o => [o.u0 - EK_PAY, o.u1 + EK_PAY]));
     if (zor) uyari.push('Bir ek yeri evyeye ya da ocağa denk geliyor; daha uzun plaka seçin ya da ek yerini tezgahçıyla belirleyin.');
@@ -141,6 +149,7 @@ export function parcaSvg(q) {
   for (const d of q.delik) {
     const cx = (d.u0 + d.u1) / 2, cy = (d.v0 + d.v1) / 2, w = d.u1 - d.u0;
     s += d.tur === 'batarya' || /^Yuvarlak/.test(d.ad) ? `<circle class="tzD" cx="${cx}" cy="${cy}" r="${w / 2}"/>` : `<rect class="tzD" x="${d.u0}" y="${d.v0}" width="${w}" height="${d.v1 - d.v0}" rx="12"/>`;
+    if (d.yaz?.w && d.yaz.d) s += `<rect class="tzD tzDk" x="${cx - d.yaz.w / 2}" y="${cy - d.yaz.d / 2}" width="${d.yaz.w}" height="${d.yaz.d}" rx="12"/>`;
     if (d.tur !== 'batarya') s += `<path class="tzM" d="M${cx - f} ${cy}h${2 * f}M${cx} ${cy - f}v${2 * f}"/><text x="${cx}" y="${cy + f * 2}" font-size="${Math.min(f, w / 8).toFixed(1)}">${kac(d.ad)}</text>`;
   }
   return s + `${us.length > 2 ? zx(us, -f * 1.2) : ''}${zx([0, L], E + f * 2.55)}${zy([0, E], L + f * 2.6)}${vs.length > 2 ? zy(vs, -f) : ''}<text class="tzOn" x="${L / 2}" y="${E + f * .95}" font-size="${(f * .75).toFixed(1)}">ön kenar</text></svg>`;
@@ -153,6 +162,12 @@ function odaSvg(o) {
 const KENAR_ADI = { on: 'ön', arka: 'arka', sol: 'sol', sag: 'sağ' };
 const islenen = q => KENARLAR.filter(k => q.kenar[k]?.acik.length).map(k => { const t = Math.round(q.kenar[k].acik.reduce((s, [a, b]) => s + b - a, 0)); return KENAR_ADI[k] + (t < (k === 'on' || k === 'arka' ? q.boy : q.en) - 2 ? ` (${t} mm)` : ''); }).join(', ');
 
+// Cihazın kılavuzundaki delik ölçüsünün yazıldığı kutular (kâğıda basılmaz)
+function delikGir(o) {
+  const l = o.parcalar.flatMap(q => q.delik.filter(d => d.yaz && d.id).map(d => ({ ...d, no: q.no }))), g = l.filter((d, i) => l.findIndex(e => e.id === d.id && e.tur === d.tur) === i);
+  const kutucuk = (d, k, ad) => `<label><span>${ad}</span><input type="number" data-tz-delik="${kac(d.id)}|${d.tur}|${k}" value="${d.yaz[k] || ''}" min="${DELIK_SINIR[0]}" max="${DELIK_SINIR[1]}" inputmode="numeric" aria-label="${kac(d.ad)} deliği, ${ad}"></label>`;
+  return g.length ? `<div class="tzDelik yazdirma"><b>Cihazın kılavuzundaki delik ölçüsü (mm)</b>${g.map(d => `<div><em>${d.no} · ${kac(d.ad)}</em>${kutucuk(d, 'w', 'Eni')}${kutucuk(d, 'd', 'Derinliği')}</div>`).join('')}</div>` : '';
+}
 export function tezgahPlanSayfa(p, firma = {}) {
   const R = tezgahPlani(p), a = R.ayar, tarih = new Date().toLocaleDateString('tr-TR'), b = p.bilgi || {}, m = v => (v / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 2 }), m2 = v => v.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
   const baslik = alt => `<header><h1>${kac(p.ad)}<small>${kac([b.musteri, b.adres].filter(Boolean).join(' · '))}</small></h1><span>${alt}</span><span>${kac(firma.ad || '')} ${tarih}</span></header>`;
@@ -171,10 +186,10 @@ export function tezgahPlanSayfa(p, firma = {}) {
     if (!o.parcalar.length) continue;
     const t = o.parcalar.filter(q => q.tur === 'Tezgah');
     h += `<section class="sayfa maliyet tzSayfa">${baslik(`${o.ad ? kac(o.ad) + ' · ' : ''}Tezgah parçaları`)}${t.length ? odaSvg(o) : ''}
-      <table class="maliyetTablo tzTablo"><thead><tr><th>No</th><th>Parça</th><th class="sag">Boy × en × kalınlık</th><th>İşlenecek kenar</th><th>Açılacak yer (merkezi)</th></tr></thead><tbody>${o.parcalar.map(q => `<tr><td><b>${q.no}</b></td><td>${kac(q.tur)}</td><td class="sag">${q.boy} × ${q.en} × ${q.kalinlik}</td><td>${islenen(q) || '—'}</td><td>${q.delik.map(d => `${kac(d.ad)}${d.tur === 'batarya' ? '' : ` ${Math.round(d.u1 - d.u0)} × ${Math.round(d.v1 - d.v0)}`}: soldan ${Math.round((d.u0 + d.u1) / 2)}, önden ${Math.round(q.en - (d.v0 + d.v1) / 2)}`).join('<br>') || '—'}</td></tr>`).join('')}</tbody></table></section>`;
+      <table class="maliyetTablo tzTablo"><thead><tr><th>No</th><th>Parça</th><th class="sag">Boy × en × kalınlık</th><th>İşlenecek kenar</th><th>Açılacak yer (merkezi)</th></tr></thead><tbody>${o.parcalar.map(q => `<tr><td><b>${q.no}</b></td><td>${kac(q.tur)}</td><td class="sag">${q.boy} × ${q.en} × ${q.kalinlik}</td><td>${islenen(q) || '—'}</td><td>${q.delik.map(d => `${kac(d.ad)}${d.tur === 'batarya' ? '' : ` ${Math.round(d.u1 - d.u0)} × ${Math.round(d.v1 - d.v0)}`}: soldan ${Math.round((d.u0 + d.u1) / 2)}, önden ${Math.round(q.en - (d.v0 + d.v1) / 2)}${d.yaz?.w && d.yaz.d ? `; <b>açılacak delik ${d.yaz.w} × ${d.yaz.d}</b>` : ''}`).join('<br>') || '—'}</td></tr>`).join('')}</tbody></table>${delikGir(o)}</section>`;
     const gn = t.length ? gonyeNotlari(o.proje) : [];
     if (gn.length) h += `<section class="sayfa maliyet tzSayfa">${baslik(`${o.ad ? kac(o.ad) + ' · ' : ''}Duvar gönyesi`)}<ul class="duzListe">${gn.map(y => `<li>${kac(y)}</li>`).join('')}</ul></section>`;
-    if (t.length) h += `<section class="sayfa maliyet tzSayfa">${baslik(`${o.ad ? kac(o.ad) + ' · ' : ''}Ölçülü parça çizimleri`)}<p class="aciklama">Parçalara önünden, üstten bakılır. Kalın çizgi işlenecek kenar, kesik çizgi birleşim. Evye ve ocak kutusu cihazın dış ölçüsüdür; <b>delik, alınan cihazın kendi şablonuyla</b> bu merkeze göre açılır.</p>
+    if (t.length) h += `<section class="sayfa maliyet tzSayfa">${baslik(`${o.ad ? kac(o.ad) + ' · ' : ''}Ölçülü parça çizimleri`)}<p class="aciklama">Parçalara önünden, üstten bakılır. Kalın çizgi işlenecek kenar, kesik çizgi birleşim. Evye ve ocak kutusu cihazın dış ölçüsüdür; kılavuzdaki ölçü yazıldıysa açılacak delik kutunun içindeki ince kırmızı çizgidir. <b>Ölçüyü, alınan cihazın kendi şablonuyla karşılaştırıp</b> bu merkeze göre açın.</p>
       <div class="tzIzgara">${t.map(q => `<figure><figcaption><b>${q.no}</b> · ${q.boy} × ${q.en} × ${q.kalinlik} mm</figcaption>${parcaSvg(q)}</figure>`).join('')}</div></section>`;
   }
   for (const g of R.gruplar) g.levhalar.forEach((l, i) => {
