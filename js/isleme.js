@@ -26,7 +26,7 @@
 //     L köşe dolabında iki kol ayrı ayrı işlenir (B kolu çeyrek tur döndürülüp düz gövde gibi okunur): iki arkalığın kanalları,
 //     iki yan panelin birleşim delikleri ve raf pimleri, iki kapağın kulp delikleri. Kavisli dolapta yan panelin kanalı açılır;
 //     kavisli tablalar şablonla kesildiği için föyde yoktur (kanalı elde açılır, kesim listesindeki not).
-import { egikOlcu, kavisLevha, kavisKaburga, TANIM, parcalar, T, ARK, GOLA, KABLO_CAP, yerelCephe, yerelModul } from './moduller.js';
+import { BAGLANTI_KURAL, egikOlcu, kavisLevha, kavisKaburga, TANIM, parcalar, T, ARK, GOLA, KABLO_CAP, yerelCephe, yerelModul } from './moduller.js';
 import { aksAdi } from './dolapaksesuar.js';
 import { yatayBoyEkseni, YATAY_PARCA, dikKayit } from './ortak.js';
 import { kulpAraligi } from './kulplar.js';
@@ -265,6 +265,13 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
     }
   }
   // modül koordinatındaki noktayı parçanın yüzündeki (x, y)'ye çevirir
+  // düşer kapağın altındaki tabla: menteşe tabanı üst yüzüne işaretlenir; yüz, delikler yazılmadan önce seçilir
+  const duserTabla = K => yataylar.find(H => Math.abs(H.q.y - K.q.y) < T && H.q.x < K.q.x + K.q.sx / 2 && H.q.x + H.q.sx > K.q.x + K.q.sx / 2);
+  if (BAGLANTI_KURAL) for (const K of paneller) if (K.malzeme === 'Kapak' && K.q.mentese === 'alt') {
+    const H = duserTabla(K);
+    if (!H || H.yuz === 'üst yüz' || kanallar.some(k => k[0] === H) || aksNokta.some(a => a[0] === H)) continue;
+    H.yuz = 'üst yüz'; H.ters = H.u === 'x'; H.kose = H.u === 'x' ? 'sol – ön köşe' : 'arka – sol köşe';
+  }
   const yerel = (P, n) => { const x = n[P.u] - P.q[P.u]; let y = n[P.v] - P.q[P.v]; if (P.ters) y = P.q['s' + P.v] - y; return [yuv(x), yuv(y)]; };
   // taraf: deliğin açıldığı yüz (1: parçanın sağa, -1: sola bakan yüzü). Dikmede esas yüzün karşısındaysa öbür yüzün listesine (karsi) yazılır
   const liste = (P, taraf) => taraf && taraf !== P.icYon && P.ad === 'Dikme' && !lk ? (P.karsi || (P.karsi = [])) : P.islem;
@@ -291,7 +298,8 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
     if (H.q.y < S.q.y - 1 || H.q.y + H.q.sy > S.q.y + S.q.sy + 1) continue;
     const z0 = Math.max(H.q.z, S.q.z), z1 = Math.min(H.q.z + H.q.sz, S.q.z + S.q.sz), L = z1 - z0;
     if (L < 40) continue;
-    const raf = /raf/i.test(H.ad), yz = sag ? 1 : -1; // yz: yatay parçanın dayandığı yüz
+    const raf = /raf/i.test(H.ad) && !(BAGLANTI_KURAL && R.rafBag < 0.5 && /^(Ara raf|Şapkalık rafı)$/.test(H.ad)), // cihaz taşıyan raf ve askı borulu şapkalık sabittir
+      yz = sag ? 1 : -1; // yz: yatay parçanın dayandığı yüz
     if (raf) {
       const zs = L < 2.8 * R.pimKenar ? [z0 + L / 2] : [z0 + R.pimKenar, z1 - R.pimKenar];
       if (R.rafBag >= 0.5 && H.ad !== 'Cam raf') { // rafix: yan panelde cıvata deliği (raf kalınlığının ortası), rafın alt yüzünde yuva (yan kenardan içeride)
@@ -323,7 +331,8 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
     if (S.q.x < H.q.x - 1 || S.q.x + S.q.sx > H.q.x + H.q.sx + 1) continue;
     const z0 = Math.max(H.q.z, S.q.z), z1 = Math.min(H.q.z + H.q.sz, S.q.z + S.q.sz), L = z1 - z0;
     if (L < 40) continue;
-    for (const z of L < 140 ? [z0 + L / 2] : noktalar(z0, z1).vida) {
+    const dar = BAGLANTI_KURAL && S.q.sz < 140 && L >= 50; // dar dikme (kör köşe) tek vidayla kendi ekseninde döner: iki uçta ikişer vida
+    for (const z of dar ? [z0 + R.kucukVidaKenar, z1 - R.kucukVidaKenar] : L < 140 ? [z0 + L / 2] : noktalar(z0, z1).vida) {
       const n = { x: S.q.x + S.q.sx / 2, y: 0, z }, [hx, hy] = yerel(H, n);
       if (!H.islem.some(i => i.t === 'delik' && i.cap === R.vidaCap && Math.abs(i.x - hx) < 0.3 && Math.abs(i.y - hy) < 0.3)) delik(H, n, R.vidaCap, 0, 'vida: ' + S.ad.toLocaleLowerCase('tr'));
     }
@@ -353,9 +362,11 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
   // 2) Menteşe yuvası (kapak) ve menteşe tabanı (yan panel)
   for (const K of paneller.filter(P => P.malzeme === 'Kapak' && (!lk || P.eks === 'z'))) {
     const yon = K.q.mentese;
+    const altT = yon === 'alt' && BAGLANTI_KURAL ? [duserTabla(K)].find(H => H?.yuz === 'üst yüz') : null; // menteşe tabanının vidalandığı tabla
     if (yon === 'alt') for (const hiza of menteseHizalari(K.q.sx, R)) { // düşer kapak: yuvalar alt kenarda
       const x = K.q.x + hiza;
       delik(K, { x, y: K.q.y + R.yuvaKenar, z: 0 }, R.yuvaCap, R.yuvaDerin, 'menteşe yuvası');
+      if (altT) for (const dx of [-R.tabanAralik / 2, R.tabanAralik / 2]) delik(altT, { x: x + dx, y: 0, z: altT.q.z + altT.q.sz - R.tabanOn }, R.tabanCap, R.tabanDerin, 'menteşe tabanı');
       if (R.yuvaVida) for (const dx of [-R.yuvaVidaAralik / 2, R.yuvaVidaAralik / 2]) delik(K, { x: x + dx, y: K.q.y + R.yuvaKenar + R.yuvaVida, z: 0 }, R.isaretCap, R.isaretDerin, 'menteşe vidası (işaret)');
     }
     if (yon !== 'sol' && yon !== 'sag' || K.q.onBagli) continue;

@@ -1,6 +1,6 @@
 // Kesim listesi: çizimdeki dolapların levha parçaları (ölçü, adet, malzeme, kenar bandı), tezgahlar ve özet.
 // Parçalar 3B çizimde kullanılan aynı parça üreticisinden (parcalar) gelir; çizim ile liste birbirini tutar.
-import { kavisLevha, gommeLavabo, DOLAP_KURAL, CIHAZ_KURAL, KAYIT_KURAL, EGIK_VIDA, egikOlcu, kavisOlcu, kavisKaburga, TANIM, parcalar, projeAyarla, donanimAdi, modulKapakStili, T, ARK, TEZGAH_K, KAPAK_K, GOLA, AYNA_K, CAM_RAF_K, LAVABOLAR, AGACLI, ozelYerlesim, surguluMu, masaKesonlari, yatakMi, masaMi, bankoMasaMi, metalMasaMi, cekmeceliBazaMi, bazaYanlari, yerelCephe, yerelModul, geriCephe, YENI_KURAL, RAY, RAY_OLCU, KOSE_KURAL, LKOSE_KURAL, ARK_KANAL, KANAL_ARKA, KANAL_DERIN } from './moduller.js';
+import { BAGLANTI_KURAL, kavisLevha, gommeLavabo, DOLAP_KURAL, CIHAZ_KURAL, KAYIT_KURAL, EGIK_VIDA, egikOlcu, kavisOlcu, kavisKaburga, TANIM, parcalar, projeAyarla, donanimAdi, modulKapakStili, T, ARK, TEZGAH_K, KAPAK_K, GOLA, AYNA_K, CAM_RAF_K, LAVABOLAR, AGACLI, ozelYerlesim, surguluMu, masaKesonlari, yatakMi, masaMi, bankoMasaMi, metalMasaMi, cekmeceliBazaMi, bazaYanlari, yerelCephe, yerelModul, geriCephe, YENI_KURAL, RAY, RAY_OLCU, KOSE_KURAL, LKOSE_KURAL, ARK_KANAL, KANAL_ARKA, KANAL_DERIN } from './moduller.js';
 import { kapakStili, aluminyumMu, boyaliMi, camTuru, camAyari } from './kapaklar.js';
 import { kapakListesi, listeParcalari } from './kapaklistesi.js';
 import { DUVAR_LISTE, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
@@ -182,7 +182,14 @@ export function modulKesimi(m, p) {
   else if (cekmeceliBazaMi(m)) ozel.push('Çekmeceli baza: alttaki dolap başlığa ve ayak ucuna içeriden vidalanır (delikleri işleme föyünde)' + (bazaYanlari(m).length === 1 ? '; çekmecesiz yan köşe bağlantı demiriyle bağlanır' : '') + '. Yatağın ölçüsünü kesmeden önce doğrulayın');
   else if (yatakMi(m)) ozel.push('Baza: yanlar, başlık ve ayak ucu köşe bağlantı demiriyle birleşir, delikleri föyde yoktur. Kaldırma mekanizmasının yerini alacağınız takımın şablonuna göre işaretleyin; yatağın ölçüsünü kesmeden önce doğrulayın');
   if (/^(tv_(boy|vitrin|kitap)|gen_boy|duk_(raf|giyim|teshir|dosya))$/.test(m.tip)) ozel.push('Devrilmeye karşı üstten duvara bağlanır');
-  if (ps.some(q => q.mentese === 'alt')) ozel.push('Düşer kapak: menteşe yuvası kapağın alt kenarında (föyde); menteşe tabanı alt tablaya, makas yan panele üreticinin ölçüsüyle elde takılır');
+  if (ps.some(q => q.mentese === 'alt')) ozel.push('Düşer kapak: menteşe yuvası kapağın alt kenarında (föyde); ' + (BAGLANTI_KURAL ? 'menteşe tabanının yeri altındaki tablada işaretli; makas yan panele üreticinin ölçüsüyle elde takılır' : 'menteşe tabanı alt tablaya, makas yan panele üreticinin ölçüsüyle elde takılır'));
+  if (ps.some(q => q.mentese === 'ust' && !q.katli)) ozel.push('Kalkar kapak: mekanizmanın delikleri föyde yoktur, alınan mekanizmanın şablonuyla açılır; mekanizma ayrıca menteşe istiyorsa hırdavata ekleyin');
+  if (BAGLANTI_KURAL && ps.some(q => q.mentese === 'alt') && TANIM[m.tip].sinif === 'ust' && p?.ayar?.led && p.ayar.isleme?.ledKanal >= 0.5) ozel.push('Dolabın altındaki LED kanalı menteşe tabanlarının altına gelebilir: tabanı takan vida 10 mm’yi geçmesin');
+  if (BAGLANTI_KURAL && ps.some(q => /^(Üst kapama|Oturma) tablası$/.test(q.ad))) ozel.push('Üst kapama ya da oturma tablası alttan vidalanır (delikleri işleme föyünde); vidanın bu tablaya giren ucu 15 mm’yi, 18 mm levhada boyu 30 mm’yi geçmesin');
+  if (BAGLANTI_KURAL && m.tip === 'alt_kose' && m.donanim === 'sihirli') ozel.push('Sihirli köşe: kapak mekanizmaya bağlı sayılır, menteşe yuvası ve dikme çizilmez. Bağımsız ya da döner tablalı ürün alındıysa kapak menteşelidir; menteşenin yerini ürünün montaj kılavuzuna göre belirleyin');
+  if (BAGLANTI_KURAL && /^(alt|ust)_kose$/.test(m.tip) && ps.some(q => q.ad === 'Raf' && q.sz < 140)) ozel.push('Kör köşenin rafı dikmenin arkasında dar kalıyor: rafı elde sabitleyin ya da kaldırın');
+  if (BAGLANTI_KURAL && ps.some(q => q.ad === 'Kör panel' && q.ekDelik)) ozel.push('Kör köşe: ' + (ps.some(q => q.ad === 'Dikme') ? 'kapağın menteşesi içerideki dikmeye takılır, ' : '') + 'kör panel gövdenin ön kenarına vidalanır; vida başları komşu dolabın arkasında kalır');
+  if (m.tip === 'alt_tv') ozel.push('Üst tabla yanlara ve dikmelere içeriden köşebentle bağlanır; delikleri föyde yoktur');
   if (AGACLI.has(m.tip) && ozelYerlesim(m).hucreler.some(o => o.don === 'somine')) ozel.push('Elektrikli şömine hazır alınır: göz ölçüsünü ve hava payını cihazın montaj kılavuzuyla karşılaştırmadan kesmeyin');
   if (donanimAdi(m)) ozel.push('İç donanım: ' + donanimAdi(m) + ' (hazır alınır, listede yok)');
   { // kapak modeli düz değilse not düşülür: alüminyum çerçeve ayrıca sipariş edilir, lake kapak boyalıdır

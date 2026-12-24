@@ -27,10 +27,10 @@ export const STANDART_VARSAYILAN = { govde: 18, arkalik: 8, kapak: 18, baza: 150
 // yüksekliği sabit 860 mm idi: baza değiştirilmişse gövde 860 − baza olur.
 export const STANDART_ONCEKI = { ...STANDART_VARSAYILAN, baza: 100, altGovde: 760, altDerin: 560, tezgah: 40, tezgahTasma: 40, bosluk: 2, ustYuk: 700, ustDerin: 320, ustHat: 2200, tac: 50 };
 const ONCEKI_ALT_YUK = 860;
-export const OLCU_SURUM = 7; // yeni projenin ayar.olcu değeri. 7: ayrıca TV, lavabo ve kavisli bitiş dolabı kuralı (2026-12-24). 6: ayrıca dik kayıt kuralı (2026-12-24). 5: ayrıca cihaz dolabı kuralı (2026-12-24). 2: yeni ölçü kuralları (2026-11-22). 3: ayrıca köşe gövdesi kuralı (2026-11-23). 4: ayrıca L köşe kuralı (2026-12-12)
+export const OLCU_SURUM = 8; // yeni projenin ayar.olcu değeri. 8: ayrıca bağlantı kuralı (2026-12-24). 7: ayrıca TV, lavabo ve kavisli bitiş dolabı kuralı (2026-12-24). 6: ayrıca dik kayıt kuralı (2026-12-24). 5: ayrıca cihaz dolabı kuralı (2026-12-24). 2: yeni ölçü kuralları (2026-11-22). 3: ayrıca köşe gövdesi kuralı (2026-11-23). 4: ayrıca L köşe kuralı (2026-12-12)
 const YENI_KURAL_SURUM = 2;   // bu sürümden itibaren std içinde eksik alan başlangıç ölçüsünden okunur ve yeni ölçü kuralları geçerlidir
 const KOSE_KURAL_SURUM = 3;   // bu sürümden itibaren L köşe ve kavisli gövdede arkalık kanallıdır, raf hareketli raf ölçüsündedir
-const CIHAZ_KURAL_SURUM = 5, KAYIT_KURAL_SURUM = 6, DOLAP_KURAL_SURUM = 7;
+const CIHAZ_KURAL_SURUM = 5, KAYIT_KURAL_SURUM = 6, DOLAP_KURAL_SURUM = 7, BAGLANTI_KURAL_SURUM = 8;
 // Cihaz dolabı kuralı: bulaşık makinesi gövdesiz (yalnız önü ve bazası), fırının ve mikrodalganın altında raf, ankastre buzdolabına tek boydan niş; cihaz raflarının
 // arkası hava için HAVA_PAYI kadar açıktır. Yeni projelerde etkindir; önceki projede “Cihaz yerleri” sayfasındaki düğme açar (ayar.cihazKural).
 export let CIHAZ_KURAL = false;
@@ -40,6 +40,10 @@ export let KAYIT_KURAL = false;
 // Dolap kuralı: TV ünitesinin yanı üst tablanın altında biter; gömme lavabolu dolapta kayıtlar dik, üst çekmece teknenin altındadır; kavisli bitişin
 // tablaları ve rafı kesim listesinde ve CNC dosyasındadır (kavisLevha). Yeni projelerde etkindir; önceki projede ayar.dolapKural açar.
 export let DOLAP_KURAL = false;
+// Bağlantı kuralı: kör köşe dolabında kapağın menteşesi için dikme (KOSE_DIKME derinlikte) ve kör panelin vidaları; cihazın altındaki raf ve şapkalık pime
+// oturmaz, yandan vidalanır; düşer kapağın menteşe tabanı alt tablada işaretlidir. Yeni projelerde etkindir; önceki projede ayar.baglantiKural açar.
+export let BAGLANTI_KURAL = false;
+export const KOSE_DIKME = 80;
 export const DIK_KAYIT = 80; // kayıdın yüksekliği: üst menteşenin üstünde kalır
 export const HAVA_PAYI = 50, BUZ_NIS = 1780, FIRIN_NIS = 600; // ankastre buzdolabı nişi 1772–1788 mm; tezgah altı fırın nişi en az 600 mm
 const LKOSE_KURAL_SURUM = 4;  // bu sürümden itibaren L köşe kapakları kendi yan paneline menteşelidir, kulp köşe tarafındadır, raf tek parça L'dir
@@ -111,6 +115,7 @@ export function projeAyarla(ayar) {
   CIHAZ_KURAL = ayar?.olcu >= CIHAZ_KURAL_SURUM || !!ayar?.cihazKural;
   KAYIT_KURAL = ayar?.olcu >= KAYIT_KURAL_SURUM || !!ayar?.kayitKural;
   DOLAP_KURAL = ayar?.olcu >= DOLAP_KURAL_SURUM || !!ayar?.dolapKural;
+  BAGLANTI_KURAL = ayar?.olcu >= BAGLANTI_KURAL_SURUM || !!ayar?.baglantiKural;
   return standartAyarla(ayar?.std, ayar?.olcu);
 }
 // Modülün kapak stili: modüle özel seçim, yoksa sırasına (üst, boy) özel proje seçimi, yoksa projenin genel modeli
@@ -959,6 +964,18 @@ export function parcalar(m, kayit = null) {
   const baza = () => k('Baza', 0, 0, 40, w, BAZA, d - 90, 'baza');
   // Parçanın hesapla bulunmayan delikleri (modül koordinatında). cap 'vida': işleme kurallarındaki gövde vidası çapı; der 0: boydan boya
   const ekDelik = (q, ac, l, cap = 'vida', der = 0) => { if (q && l.length) (q.ekDelik ||= []).push(...l.map(([x, y, z]) => ({ x, y, z, cap, der, ac }))); };
+  // Kör köşe dolabı: menteşe dikmesi kapağın arkasında, kör panelin bittiği yerdedir (yan paneldeki gibi tam binen kapak); raf onun arkasında biter.
+  // Kör panel yan panelin, alt tablanın ve üst tablanın (kayıdın) ön kenarına vidalanır; vidalar komşu dolabın arkasında kalan bölümdedir
+  const koseBagla = (y0, solKor, kor, golali) => {
+    if (!BAGLANTI_KURAL || kor < T) return; // çok dar dolap: kapağın menteşe kenarı yan panelde kalır
+    const xd = solKor ? kor : w - kor - T, son = Math.min(kor, d + KAPAK_K) - 30, X = v => solKor ? v : w - v, ust = P.find(q => q.ad === 'Üst tabla' || q.ad === 'Ön kayıt'), panel = P.find(q => q.ad === 'Kör panel');
+    const cekmeli = m.donanim === 'sihirli'; // kapak mekanizmaya bağlıdır: menteşe yok, açıklık boş kalır
+    if (!cekmeli) k('Dikme', xd, y0 + T, d - KOSE_DIKME, T, h - y0 - 2 * T, KOSE_DIKME, 'govde');
+    if (!cekmeli) for (const q of P) if (q.ad === 'Raf' || q.ad === 'Cam raf') q.sz = Math.min(q.sz, d - KOSE_DIKME - 5 - q.z);
+    const xs = son < T + 10 ? [] : vidaYer(T, son, 60, 250).map(X), ys = vidaYer(y0 + T, panel.y + panel.sy - T, 80, 300);
+    ekDelik(panel, 'vida: yan panel', ys.map(y => [X(T / 2), y, d])); if (xs.length) ekDelik(panel, 'vida: alt tabla', xs.map(x => [x, y0 + T / 2, d]));
+    if (xs.length && ust && !golali) ekDelik(panel, 'vida: ' + ust.ad.toLocaleLowerCase('tr'), xs.map(x => [x, ust.y + T / 2, d]));
+  };
   const vidaYer = (a, b, pay = 60, adim = 400) => { const n = Math.max(1, Math.ceil((b - a - 2 * pay) / adim)); return b - a < 2 * pay + 60 ? [(a + b) / 2] : Array.from({ length: n + 1 }, (_, i) => a + pay + (b - a - 2 * pay) * i / n); };
   const sonuncu = ad => P.filter(q => q.ad === ad).pop();
 
@@ -1218,6 +1235,7 @@ export function parcalar(m, kayit = null) {
       const eski = m.mentese;
       m.mentese = solKor ? 'sol' : 'sag';
       kapaklar(solKor ? kor : 0, BAZA, kw, h - BAZA, 1, 'ust');
+      koseBagla(BAZA, solKor, kor, !!golaY);
       m.mentese = eski;
       break;
     }
@@ -1434,6 +1452,10 @@ export function parcalar(m, kayit = null) {
       if (ogeler.some(o => o.aks)) dolapAksesuarlari(ogeler.filter(o => o.aks), D);
       if (USTLER[m.ustu] && !LAVABOLAR[m.lavabo]) {
         k(m.ustu === 'minder' ? 'Oturma tablası' : 'Üst kapama tablası', 0, h, 0, w, KAPAK_K, d + KAPAK_K, 'kapak');
+        if (BAGLANTI_KURAL) { // alttan, gövdenin üst tablasından ya da kayıtlarından vidalanır; dikmenin üstüne gelen vida yana kayar
+          const dik = P.filter(q => q.ad === 'Dikme' && q.y + q.sy > h - T - 2).map(q => q.x + q.sx / 2), xs = vidaYer(T, w - T, 60, 500).map(x => { const c = dik.find(c => Math.abs(c - x) < 30); return c == null ? x : c + (x < c ? -40 : 40); });
+          for (const q of P) if (q.ad === 'Üst tabla' || q.ad === 'Ön kayıt' || q.ad === 'Arka kayıt') ekDelik(q, 'vida: ' + (m.ustu === 'minder' ? 'oturma tablası' : 'üst kapama tablası'), xs.flatMap(x => (q.ad === 'Üst tabla' && q.sz >= 280 ? [q.z + 90, q.z + q.sz - 90] : [q.z + q.sz / 2]).map(z => [x, 0, z])));
+        }
         if (m.ustu === 'minder') k('Minder', 8, h + KAPAK_K, 8, w - 16, 45, d + KAPAK_K - 16, 'kumas', 'cihaz');
       }
       if (m.tip === 'duk_banko' && m.duvar === 'ada' && m.musteri !== 0) k('Müşteri paneli', 0, 0, -KAPAK_K, w, h, KAPAK_K, 'kapak'); // ortada duran bankonun müşteriye bakan yüzü
@@ -1626,6 +1648,7 @@ export function parcalar(m, kayit = null) {
       k('Kör panel', solKor ? 0 : kw, 0, d, kor, h, KAPAK_K, 'govde');
       m.mentese = solKor ? 'sol' : 'sag';
       kapaklar(solKor ? kor : 0, 0, kw, h, kw >= 620 ? 2 : 1, 'alt');
+      koseBagla(0, solKor, kor, false);
       m.mentese = eski;
       break;
     }

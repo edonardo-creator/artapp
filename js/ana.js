@@ -5282,6 +5282,10 @@ function olaylar() {
       if (confirm('Evye ve ocak dolaplarının kesim listesi değişecek: ön ve arka kayıt dik durur, ocağın altındaki üst çekmece alçalır. Geri al düğmesiyle dönebilirsiniz. Devam edilsin mi?')) { degistir(() => { P.ayar.kayitKural = 1; projeAyarla(P.ayar); }); kagitYenidenKur(); }
       return;
     }
+    if (e.target.closest('[data-cy-baglanti]')) {
+      if (confirm('Kör köşe, cihaz, şapkalık raflı, düşer kapaklı ve üst kapama tablalı dolapların delikleri, kör köşenin kesim listesi de değişecek. Geri al düğmesiyle dönebilirsiniz. Devam edilsin mi?')) { degistir(() => { P.ayar.baglantiKural = 1; projeAyarla(P.ayar); }); kagitYenidenKur(); }
+      return;
+    }
     if (e.target.closest('[data-cy-dolap]')) {
       if (confirm('TV ünitesinin, lavabolu ve kavisli dolapların kesim listesi değişecek. Geri al düğmesiyle dönebilirsiniz. Devam edilsin mi?')) { degistir(() => { P.ayar.dolapKural = 1; projeAyarla(P.ayar); }); kagitYenidenKur(); }
       return;

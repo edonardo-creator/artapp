@@ -94,12 +94,18 @@ const imza = m => JSON.stringify(Object.fromEntries(Object.entries(m).filter(([k
 export function toplamaAdimlari(m, R) {
   const ps = parcalar(m), ad = new Set(ps.filter(q => q.mat === 'govde').map(q => q.ad)), say = f => ps.filter(f).length; if (!ad.has('Alt tabla') && !ad.has('Üst tabla')) return [];
   const P = modulIslemleri(m, R), ops = P.flatMap(q => [...q.islem, ...(q.arka?.islem || [])]), n = re => ops.filter(i => re.test(i.ac || '')).length, l = [], tr = v => String(Math.round(v)).replace('.', ',');
-  const yan = [n(/^menteşe tabanı/) ? 'menteşe tabanları' : '', n(/^ray vidası/) ? 'çekmece rayları' : '', n(/^rafix cıvatası/) ? 'rafix cıvataları' : '', n(/^kavela/) ? 'kavelalar' : ''].filter(Boolean);
+  // donanım ve vida hangi levhada: dikmede mi, tablada mı, ötekilerde mi
+  const var_ = (re, a) => P.some(q => a.test(q.ad) && [...q.islem, ...(q.arka?.islem || [])].some(i => re.test(i.ac || ''))), DK = /^Dikme$/, AT = /^Alt tabla$/, OT = /^(?!Dikme$|Alt tabla$)/;
+  const yan = [var_(/^menteşe tabanı/, OT) ? 'menteşe tabanları' : '', var_(/^ray vidası/, OT) ? 'çekmece rayları' : '', n(/^rafix cıvatası/) ? 'rafix cıvataları' : '', n(/^kavela/) ? 'kavelalar' : ''].filter(Boolean);
   if (yan.length) l.push(`Yanlar yatarken iç yüzlerine takın: ${yan.join(', ')}.`);
+  if (var_(/^menteşe tabanı/, AT)) l.push('Düşer kapağın menteşe tabanlarını altındaki tablada işaretli yere takın.');
+  const dik = [var_(/^menteşe tabanı/, DK) ? 'menteşe tabanlarını' : '', var_(/^ray vidası/, DK) ? 'çekmece raylarını' : ''].filter(Boolean).join(' ve '), sabit = ['Ara raf', 'Şapkalık rafı'].filter(a => n(new RegExp('^vida: ' + a.toLocaleLowerCase('tr') + '$')));
   const ust = [...ad].filter(a => /tabla$|kayıt$|kuşak$/i.test(a) && a !== 'Alt tabla' && !/raf/i.test(a));
-  l.push(`${ad.has('Alt tabla') ? 'Alt tablayı' : 'Üst tablayı'} iki yanın arasına vidalayın${ad.has('Alt tabla') && ust.length ? `; ardından ${ust.map(a => a.toLocaleLowerCase('tr')).join(', ')}` : ''}. Ön kenarlar aynı hizada olsun.`);
-  if (ad.has('Dikme')) l.push('Dikmeyi yerine koyup alttan ve üstten vidalayın.');
+  l.push(`${ad.has('Alt tabla') ? 'Alt tablayı' : 'Üst tablayı'} iki yanın arasına vidalayın${ad.has('Alt tabla') && ust.length ? `; ardından ${[...ust, ...sabit].map(a => a.toLocaleLowerCase('tr')).join(', ')}` : ''}. Ön kenarlar aynı hizada olsun.`);
+  if (ad.has('Dikme')) l.push(`${dik ? `Dikmeye ${dik} takın, dikmeyi` : 'Dikmeyi'} yerine koyup ${m.tip === 'alt_tv' ? 'alttan vidalayın. Üst tablayı üstüne oturtup içeriden köşebentle bağlayın' : 'alttan ve üstten vidalayın'}.`);
   if (ad.has('Arkalık') && !m.tip.endsWith('_egik')) l.push(`Arkalığı ${n(/^arkalık kanalı/) ? 'kanalına sürün' : 'arkadan çakın'}, köşegenleri ölçün: ikisi de ${tr(Math.hypot(m.w, (ps.find(q => /yan$/i.test(q.ad))?.sy || m.h)))} mm olmalı.`); else if (ad.has('Arkalık')) l.push('Arkalığı yerine takın, gövdenin gönyesini denetleyin.');
+  if (var_(/^vida: /, /^Kör panel$/)) l.push('Kör paneli gövdenin ön kenarına vidalayın; vida başları komşu dolabın arkasında kalır.');
+  if (n(/^vida: (üst kapama|oturma) tablası/)) l.push(`${n(/^vida: oturma/) ? 'Oturma' : 'Üst kapama'} tablasını gövdenin üstüne oturtun, içeriden yukarı vidalayın.`);
   if (n(/^LED kanalı/)) l.push('LED profilini kanalına oturtun, kabloyu arkaya çıkarın.');
   if (ps.some(q => q.ad === 'Baza')) l.push('Baza ayaklarını takın, dolabı ayağa kaldırın.');
   const raf = say(q => q.ad === 'Raf'), cr = say(q => q.ad === 'Cam raf'), ck = say(q => q.ad === 'Çekmece kasası'), kp = say(q => q.mentese && !q.onBagli);
