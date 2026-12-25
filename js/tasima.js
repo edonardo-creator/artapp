@@ -4,7 +4,7 @@ import { TANIM, BAZA } from './moduller.js';
 import { tavanSiniri } from './duzelt.js';
 
 export const KASA_PAYI = 100, DIKME_PAYI = 10; // kapı ölçüsünden kasa ve kanat için düşülen; dikerken tavanda bırakılan pay (mm)
-const PARCALI = /^(gen_|duk_|panel|kapama|dolgu|davlumbaz|tv_panel|ves_panel)|^(buzdolabi|alt_solo|alt_bulasik|alt_camasir|boy_camasir)$/; // yerinde toplanan mobilya, düz panel ve hazır cihaz
+const PARCALI = /^(gen_|duk_|sal_(bank$|sedir|masa|petek)|panel|kapama|dolgu|davlumbaz|tv_panel|ves_panel)|^(buzdolabi|alt_solo|alt_bulasik|alt_camasir|boy_camasir)$/; // yerinde toplanan mobilya, düz panel ve hazır cihaz
 const govde = m => ({ w: m.w, d: m.d, h: m.h - (m.y === 0 && TANIM[m.tip].sinif !== 'ust' ? BAZA : 0) });
 
 export function tasimaSorunlari(p) {

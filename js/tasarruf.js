@@ -9,7 +9,7 @@ import { enAzYukseklik } from './duzelt.js';
 export const TS_AZ = { alt: 550, boy: 550, ust: 280 }; // inilecek en az derinlik (mm): ankastre cihaz ve tabak için
 export const SON_LEVHA = 20; // doluluğu bundan az olan levha "neredeyse boş" sayılır (%)
 const DERIN = [10, 20, 30], HAT = [20, 40, 60];
-const sinif = m => TANIM[m.tip]?.sinif, DUZ = m => m.duvar !== 'ada' && !/_l?kose$|kavis|_uc$|^(panel|kapama|dolgu|davlumbaz)|^gen_|^duk_/.test(m.tip) && !m.egik;
+const sinif = m => TANIM[m.tip]?.sinif, DUZ = m => m.duvar !== 'ada' && !/_l?kose$|kavis|_uc$|^(panel|kapama|dolgu|davlumbaz)|^gen_|^duk_|^sal_/.test(m.tip) && !m.egik;
 const levhaliMi = m => !['buzdolabi', 'alt_solo', 'alt_bulasik', 'alt_camasir', 'boy_camasir'].includes(m.tip);
 
 // Adaylar: [{ tur, eksi, yazi, degis: Map(id → alanlar) }], küçük değişiklikten büyüğe

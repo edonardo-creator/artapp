@@ -12,7 +12,7 @@ export const SABIT = { inox: '#b9bec4', siyah: '#1b1c20', koyu: '#3b3d42', cam: 
 // (YATAY_PARCA: boyu yatay duran dik parçalar — bant, kuşak, perde; desen ve bant uzun yatay kenar boyuncadır)
 // Dik duran ön ya da arka kayıt (evye ve ocak dolabı)
 export const dikKayit = q => /^(Ön|Arka) kayıt$/.test(q.ad) && q.sz < q.sy;
-export const YATAY_PARCA = /^(Masa perdesi|Keson bazası|Baza (kayıtı|yanı|ayak ucu|ön paneli)|Yatak yanı|Korkuluk)$/;
+export const YATAY_PARCA = /^(Masa perdesi|Keson bazası|Baza (kayıtı|yanı|ayak ucu|ön paneli)|Yatak yanı|Korkuluk|Bank önü|Sandık arkası|Masa kuşağı)$/;
 export function yatayBoyEkseni(q, m) {
   const uzunX = q.sx >= q.sz;
   if (String(m?.tip || '').endsWith('_lkose') && m.tip !== 'gen_lkose') return uzunX ? 'x' : 'z';

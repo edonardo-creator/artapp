@@ -4,6 +4,7 @@
 import { takimAyari, sayacAyari } from './takim.js';
 import { teslimAyari } from './teslimgun.js';
 import { dovizAyari } from './doviz.js';
+import { baglantiAyari } from './baglantimalzeme.js';
 import { maliyet, projeHirdavati } from './maliyet.js';
 import { kesimListesi, modulNumaralari } from './kesim.js';
 import { kesimPlani, planAyari } from './kesimplan.js';
@@ -55,10 +56,11 @@ export function tedarikAyari(a) {
   const kat = v => Math.min(300, Math.max(30, Math.round(Number(v) || 100)));
   const kapakModel = (Array.isArray(a?.kapakModel) ? a.kapakModel : []).filter(m => m?.kod).slice(0, 60).map(ozelTamamla); // kapak atölyesinde kaydedilen modeller
   const recete = receteAyari(a?.recete), etiketBoy = /^\d{2,3}x\d{2,3}$/.test(a?.etiketBoy) ? a.etiketBoy : '';
+  const bagla = baglantiAyari(a?.baglanti); // vida ve kavelanın yedek payı, kutu adetleri (baglantimalzeme.js)
   const doviz = dovizAyari(a?.doviz); // dövizle alınan kalemler ve kur (doviz.js)
   const teslim = teslimAyari(a?.teslim); // teslim günü hesabının atölye bilgileri (teslimgun.js)
   const takim = takimAyari(a?.takim), sayac = sayacAyari(a?.sayac); // takım tablosu, takım ömrü ve bakım (takim.js)
-  return { ...(doviz.tarih || Object.keys(doviz.liste).length ? { doviz } : null), ...(JSON.stringify(takim) !== TAKIM_BOS ? { takim } : null), ...(sayac.dk || sayac.bakim.length || Object.keys(sayac.takim).length ? { sayac } : null), ...(kapakModel.length ? { kapakModel } : null), ...(Object.keys(recete).length ? { recete } : null), ...(etiketBoy ? { etiketBoy } : null), liste, grup: sec(a?.grup), kalem: sec(a?.kalem), disKapak, stok, stokKullan: a?.stokKullan !== false, mesaj, garanti, ustalar, sozlesme, esle, ekipler, ...(JSON.stringify(teslim) !== TESLIM_BOS ? { teslim } : null), sure: { uretim: kat(a?.sure?.uretim), montaj: kat(a?.sure?.montaj) } };
+  return { ...(bagla.pay !== 10 || Object.keys(bagla.kutu).length ? { baglanti: bagla } : null), ...(doviz.tarih || Object.keys(doviz.liste).length ? { doviz } : null), ...(JSON.stringify(takim) !== TAKIM_BOS ? { takim } : null), ...(sayac.dk || sayac.bakim.length || Object.keys(sayac.takim).length ? { sayac } : null), ...(kapakModel.length ? { kapakModel } : null), ...(Object.keys(recete).length ? { recete } : null), ...(etiketBoy ? { etiketBoy } : null), liste, grup: sec(a?.grup), kalem: sec(a?.kalem), disKapak, stok, stokKullan: a?.stokKullan !== false, mesaj, garanti, ustalar, sozlesme, esle, ekipler, ...(JSON.stringify(teslim) !== TESLIM_BOS ? { teslim } : null), sure: { uretim: kat(a?.sure?.uretim), montaj: kat(a?.sure?.montaj) } };
 }
 
 // Birkaç işin tek siparişi: aynı malzeme (renk ve ölçüsüyle) toplanır, stok toplamdan bir kez düşülür. Hırdavatı daha önce
