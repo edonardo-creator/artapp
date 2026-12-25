@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="tr">
+<!-- Müşteri bilgi formu: atölyenin gönderdiği bağlantıyla açılır. Firma adı ve numara adresin # bölümündedir (js/form.js); yazılanlar hiçbir
+     sunucuya gitmez, müşterinin WhatsApp'ında hazır mesaj olur. Telefonda hemen açılsın diye uygulamanın öbür dosyalarından bağımsızdır. -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bilgi formu</title>
+  <meta name="theme-color" content="#ffffff">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="simge.svg" type="image/svg+xml">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #17202a; background: #f4f5f7; -webkit-text-size-adjust: 100%; }
+    main { max-width: 600px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)); }
+    h1 { margin: 0; font-size: 25px; line-height: 1.2; } header p { margin: 6px 0 0; color: #4d5966; }
+    #firma { margin: 0 0 4px; font-weight: 600; color: #b93c0b; }
+    fieldset, .soru { margin: 14px 0 0; padding: 14px 16px 16px; background: #fff; border: 1px solid #dfe3e8; border-radius: 14px; min-width: 0; }
+    legend { float: left; width: 100%; padding: 0; margin: 0 0 10px; font-weight: 600; } legend + * { clear: both; }
+    .soru > span { display: block; font-weight: 600; margin-bottom: 8px; } label.soru { display: block; }
+    small { display: block; margin-top: 8px; color: #5b6672; font-size: 14.5px; }
+    .sec { display: flex; flex-wrap: wrap; gap: 8px; } .sec + .sec { margin-top: 10px; padding-top: 10px; border-top: 1px solid #eceff2; }
+    .sec label { position: relative; } .sec input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+    .sec span { display: block; min-height: 46px; padding: 10px 14px; border: 1.5px solid #b9c1ca; border-radius: 11px; background: #fff; }
+    .sec input:checked + span { border-color: #b93c0b; background: #fff1ea; box-shadow: inset 0 0 0 1px #b93c0b; font-weight: 600; }
+    .sec input:focus-visible + span, button:focus-visible, a:focus-visible { outline: 3px solid #1f7ae0; outline-offset: 2px; }
+    input[type=text], input[type=tel], input[type=number], textarea { width: 100%; min-height: 48px; padding: 10px 12px; font: inherit; color: inherit; background: #fff; border: 1.5px solid #b9c1ca; border-radius: 11px; }
+    input[type=number] { width: 9em; } .birim { display: flex; align-items: center; gap: 10px; }
+    #alt { margin-top: 20px; } button, .dugme { display: block; width: 100%; min-height: 54px; padding: 14px; border: 1.5px solid #b9c1ca; border-radius: 13px; background: #fff; color: inherit; font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; margin-top: 10px; }
+    .ana { background: #b93c0b; border-color: #b93c0b; color: #fff; } #uyari { color: #9b1c13; font-weight: 600; min-height: 1.5em; margin: 10px 0 0; }
+    #plan { margin: 14px 0 0; padding: 12px 16px; background: #fff; border: 1px solid #dfe3e8; border-radius: 14px; } #plan svg { display: block; width: 100%; max-height: 300px; margin-top: 6px; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 15.5px; background: #fff; border: 1px solid #dfe3e8; border-radius: 14px; padding: 14px 16px; margin: 14px 0 0; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><p id="firma" hidden></p><h1 id="baslik">Size nasıl bir mobilya yapalım?</h1><p id="giris">Bildiğiniz kadarını doldurun, bilmediğinizi boş bırakın.</p></header>
+    <form id="form" novalidate></form>
+    <section id="son" hidden></section>
+    <p id="uyari" role="alert"></p>
+  </main>
+  <script type="module">
+    import { SORULAR, URUN, yerler, formPlani, soruVar, soruAdi, formMetni, formFirma } from './js/form.js';
+    const $ = s => document.querySelector(s), kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const F = formFirma(location.hash), v = { urun: '' }, kimlik = Array.from(crypto.getRandomValues(new Uint8Array(9)), n => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join('');
+    if (F?.ad) { $('#firma').textContent = F.ad; $('#firma').hidden = false; document.title = F.ad + ' — bilgi formu'; }
+    const secenek = (k, l, secili, tur = 'radio', veri = '') => `<div class="sec">${l.map(([d, y]) => `<label><input type="${tur}" name="${k}" value="${d}"${veri}${secili(d) ? ' checked' : ''}><span>${y}</span></label>`).join('')}</div>`;
+    function soru(s) {
+      const [k, t, , sec, , not] = s, ad = soruAdi(s, v.urun), alt = not ? `<small>${not}</small>` : '';
+      if (t === 'sayi') return `<label class="soru"><span>${ad}</span><div class="birim"><input type="number" inputmode="numeric" min="0" name="${k}" value="${kac(v[k])}"> ${sec}</div>${alt}</label>`;
+      if (t === 'yazi') return `<label class="soru"><span>${ad}</span><input type="text" name="${k}" maxlength="120" placeholder="${sec}" value="${kac(v[k])}"></label>`;
+      if (t === 'yer') return `<fieldset><legend>${ad}</legend>${secenek(k, [...sec, ['', 'Yok ya da bilmiyorum']], d => (v[k]?.[0] || (v[k] ? '' : null)) === d)}${v[k]?.[0] ? secenek(k + '-yer', yerler(v[k][0]), d => v[k][1] === d) : ''}</fieldset>`;
+      return `<fieldset><legend>${ad}</legend>${secenek(k, sec, d => t === 'cok' ? (v[k] || []).includes(d) : v[k] === d, t === 'cok' ? 'checkbox' : 'radio')}</fieldset>`;
+    }
+    const yazi = (k, ad, tur, en, tam, uzun = false) => `<label class="soru"><span>${ad}</span>${uzun ? `<textarea name="${k}" rows="4" maxlength="${en}">${kac(v[k])}</textarea>` : `<input type="${tur}" name="${k}" maxlength="${en}" autocomplete="${tam}" value="${kac(v[k])}">`}</label>`;
+    function ciz() {
+      $('#form').innerHTML = `<fieldset><legend>Ne yaptırmak istiyorsunuz?</legend>${secenek('urun', URUN, d => v.urun === d)}</fieldset>`
+        + (v.urun ? `${v.urun === 'mutfak' || v.urun === 'gardirop' || v.urun === 'banyo' ? '<p><small>Soruları, kapıdan girip mobilyanın geleceği duvara bakıyormuş gibi cevaplayın: o duvar “karşı duvar”dır.</small></p>' : ''}${SORULAR.filter(s => soruVar(s, v.urun)).map(s => soru(s) + (s[0] === sonYer() ? '<figure id="plan"></figure>' : '')).join('')}${yazi('not', 'Eklemek istedikleriniz', '', 800, '', true)}${yazi('ad', 'Adınız soyadınız', 'text', 80, 'name')}${yazi('tel', 'Telefonunuz', 'tel', 40, 'tel')}${yazi('adres', 'İlçe ve mahalle', 'text', 160, 'off')}<div id="alt"><button class="ana">Devam</button></div>` : '');
+    }
+    const sonYer = () => SORULAR.filter(s => s[1] === 'yer' && soruVar(s, v.urun)).at(-1)?.[0];
+    const plan = () => { const p = $('#plan'); if (p) p.innerHTML = '<figcaption>Tarifinize göre oda (yaklaşık)</figcaption>' + formPlani(v); };
+    ciz();
+    $('#form').addEventListener('input', e => {
+      const { name: k, value, type } = e.target; $('#uyari').textContent = '';
+      if (type === 'checkbox') { v[k] = [...document.querySelectorAll(`[name="${k}"]:checked`)].map(x => x.value); return; }
+      if (k.endsWith('-yer')) { v[k.slice(0, -4)][1] = value; plan(); return; }
+      const s = SORULAR.find(x => x[0] === k);
+      if (s?.[1] === 'yer') v[k] = [value, v[k]?.[1] || 'orta']; else v[k] = value;
+      if (k === 'a' || k === 'b') plan();
+      if (k === 'urun' || s?.[1] === 'yer') { ciz(); plan(); const y = document.querySelector(`[name="${k}"][value="${value}"]`); y?.focus({ preventScroll: true }); }
+    });
+    $('#form').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!v.ad?.trim() || !v.tel?.trim()) { $('#uyari').textContent = 'Size dönebilmemiz için adınızı ve telefonunuzu yazın.'; document.querySelector(`[name="${v.ad?.trim() ? 'tel' : 'ad'}"]`).focus(); return; }
+      const t = new Date(), metin = formMetni({ ...v, id: kimlik, tarih: `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}` });
+      $('#form').hidden = true; $('#son').hidden = false; $('#baslik').textContent = 'Son adım: gönderin'; $('#giris').textContent = 'WhatsApp açılınca gönder düğmesine basın. Alttaki kodu silmeyin; bilgileriniz bize onunla ulaşır.';
+      $('#son').innerHTML = `<pre></pre><a class="dugme ana" target="_blank" rel="noopener">WhatsApp ile gönder</a><button type="button" data-is="kopya">Metni kopyala</button><button type="button" data-is="geri">Geri dön, düzelt</button><p><small>Yerin birkaç fotoğrafını da aynı sohbetten gönderirseniz çok yardımcı olur. Bu sayfa yazdıklarınızı kaydetmez.</small></p>`;
+      $('#son pre').textContent = metin; $('#son a').href = `https://wa.me/${F?.tel || ''}?text=${encodeURIComponent(metin)}`; scrollTo(0, 0);
+    });
+    $('#son').addEventListener('click', e => {
+      const is = e.target.dataset?.is;
+      if (is === 'geri') { $('#son').hidden = true; $('#form').hidden = false; $('#baslik').textContent = 'Size nasıl bir mobilya yapalım?'; $('#giris').textContent = 'Bildiğiniz kadarını doldurun, bilmediğinizi boş bırakın.'; $('#uyari').textContent = ''; }
+      else if (is === 'kopya') navigator.clipboard?.writeText($('#son pre').textContent).then(() => { e.target.textContent = 'Kopyalandı'; }, () => { $('#uyari').textContent = 'Kopyalanamadı; metni basılı tutup seçin.'; });
+    });
+  </script>
+</body>
+</html>

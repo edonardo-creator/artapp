@@ -31,6 +31,12 @@ const urunu = m => /^gar_|^boy_gardirop$/.test(m.tip) ? 'gardirop' : /^ves_|^boy
 const ADETLE = new Set(['ban_ayna', 'ves_ayna', 'tv_raf', 'gen_masa', 'gen_lkose', 'gen_makyaj', 'gen_sifayna', 'gen_yatak', 'gen_cift', 'gen_ranza', 'duk_resepsiyon', 'duk_yonetici', 'duk_masa', 'duk_toplanti', 'duk_gondol']); // dolap olmayan ayna ve duvar rafı: ölçüsüyle, adetle
 const URUN_ADI = { gardirop: { boy: 'Gardırop', ust: 'Yüklük (gardırop üstü)' }, vestiyer: { boy: 'Vestiyer', alt: 'Ayakkabılık ve oturak', ust: 'Askılık paneli' }, banyo: { alt: 'Lavabo dolabı', ust: 'Banyo üst dolabı', boy: 'Banyo boy dolabı' }, tv: { alt: 'TV alt dolabı', ust: 'TV üst dolabı ve kutu raf', boy: 'TV yan dolabı, vitrin ve kitaplık' }, genc: { alt: 'Komodin, şifonyer ve yazıcı dolabı', ust: 'Masa üstü kitaplık', boy: 'Kitaplık' }, dukkan: { alt: 'Satış bankosu', ust: 'Duvar dolabı', boy: 'Raf reyonu, teşhir ve dosya dolabı' } };
 const adetBoyu = m => /^(gen|duk)_/.test(m.tip) && m.tip !== 'duk_gondol' ? m.d : m.h; // masa ve baza eni × derinliğiyle, ayna ve raf eni × yüksekliğiyle yazılır
+// Projedeki dolapların ürün ürün toplam genişliği (metre; bütün odalar). Kesim listesi kurulmadığı için hızlıdır.
+export function dolapMetresi(p) {
+  const out = {};
+  for (const g of odaGorunumleri(p)) for (const m of g.proje.moduller) if (metreyeGirer(m) && !ADETLE.has(m.tip)) { const u = urunu(m) || 'mutfak'; out[u] = (out[u] || 0) + (/lkose$/.test(m.tip) && TANIM[m.tip].sinif === 'boy' ? onMetre(m) : m.w / 1000); }
+  return out;
+}
 const acikMi = m => m.tip === 'gar_acik' || m.tip === 'duk_giyim';
 // Gardırop ve vestiyerin kapak türü ayrı fiyatlanır: sürgülü, aynalı, sürgülü aynalı, açık
 const kapakTuru = m => surguluMu(m) ? (/a$/.test(m.onYuz) ? 'surguayna' : 'surgu') : /^ayna/.test(m.onYuz || '') ? 'ayna' : acikMi(m) ? 'acik' : '';
