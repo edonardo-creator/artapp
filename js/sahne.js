@@ -23,6 +23,22 @@ import { yakalamaListesi, kutuYakalama, yapistir } from './miknatis.js';
 import { golaKutulari, kendinBicimi, oyukluBicim } from './kulpsuz.js';
 import { ozelBicim } from './ozelkapak.js';
 
+// Ton eğrisi: orta tonlar ve renkler olduğu gibi kalır (beyaz kapak beyaz, seçilen lake kendi renginde görünür), yalnız çok parlak yerler yumuşatılır.
+// Khronos PBR Neutral yönteminin aynısıdır; three.js'in "özel eğri" yerine konur.
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
+  color *= toneMappingExposure;
+  float x = min( color.r, min( color.g, color.b ) ), kay = x < 0.04 ? 0.5 * x - 6.25 * x * x : 0.01;
+  color -= kay;
+  float tepe = max( color.r, max( color.g, color.b ) ), bas = 0.76;
+  if ( tepe < bas ) return color;
+  float d = 1.0 - bas, yeni = 1.0 - d * d / ( tepe + d - bas );
+  color *= yeni / tepe;
+  return mix( color, vec3( yeni ), 1.0 - 1.0 / ( 0.15 * ( tepe - yeni ) + 1.0 ) );
+}`);
+
+// Beyazın bu eğriden sonraki ekran değeri (0–1)
+const tonBeyaz = pozlama => { const x = pozlama - 0.01, l = x < 0.76 ? x : 1 - 0.0576 / (x + 0.24 - 0.76); return l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055; };
+
 const KUTU = new THREE.BoxGeometry(1, 1, 1);
 const KENAR = new THREE.EdgesGeometry(KUTU);
 const YUZEY_MAT = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.16, depthWrite: false }); // seçili duvarın ve tavanın örtüsü
@@ -220,10 +236,10 @@ export function kur(canvas, geriCagri) {
   catch (h) { yok = true; console.warn('3B çizim açılamadı:', h.message); return false; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap; // gölge kenarı ışığın 'radius' değeriyle yumuşar
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; // parlak yerler yanmadan yumuşar
-  renderer.toneMappingExposure = 0.92;
+  renderer.toneMapping = THREE.CustomToneMapping; // renkler olduğu gibi (yukarıdaki eğri)
+  renderer.toneMappingExposure = 1;
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color('#e9ecef');
@@ -232,7 +248,7 @@ export function kur(canvas, geriCagri) {
   {
     const ortam = new THREE.Scene();
     ortam.add(new THREE.Mesh(new THREE.BoxGeometry(10, 6, 10),
-      new THREE.MeshBasicMaterial({ color: 0xa3a09a, side: THREE.BackSide })));
+      new THREE.MeshBasicMaterial({ color: 0xb4b3b0, side: THREE.BackSide })));
     // şerit ışıklar: metal ve parlak yüzeylerde uzun, net yansıma çizgileri verir
     for (const [x, z, w, d] of [[-2.2, -3.5, 0.35, 5], [2.4, 3.2, 5, 0.3], [4.2, -1, 0.3, 4]]) {
       const serit = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 4.8), side: THREE.DoubleSide }));
@@ -242,9 +258,10 @@ export function kur(canvas, geriCagri) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: renk, side: THREE.DoubleSide }));
       m.position.set(x, y, z); m.lookAt(...bak); ortam.add(m);
     };
+    panel(0, -2.95, 0, 10, 10, 0x6e6860, [0, 0, 0]);    // koyu zemin: metal ve parlak kapakta alttan üste ton geçişi
     panel(0, 2.95, 0, 6, 6, 0xffffff, [0, 0, 0]);       // tavan ışığı
-    panel(-4.9, 0.5, 0, 5, 3, 0xdfe9ff, [0, 0.5, 0]);   // soldan pencere ışığı
-    panel(3, 0.5, 4.9, 4, 2.5, 0xfff0d6, [0, 0.5, 0]);  // önden sıcak dolgu
+    panel(-4.9, 0.5, 0, 5, 3, 0xf0f4fb, [0, 0.5, 0]);   // soldan pencere ışığı
+    panel(3, 0.5, 4.9, 4, 2.5, 0xfff8ec, [0, 0.5, 0]);  // önden sıcak dolgu
     const pmrem = new THREE.PMREMGenerator(renderer);
     ortamTex = pmrem.fromScene(ortam, 0.03).texture;
     scene.environment = ortamTex;
@@ -252,11 +269,12 @@ export function kur(canvas, geriCagri) {
   }
   cam = new THREE.PerspectiveCamera(42, 1, 0.05, 100);
   ortho = new THREE.OrthographicCamera(-3, 3, 3, -3, -50, 100);
+  cam.layers.enable(1); ortho.layers.enable(1); ray.layers.enable(1); // 1: her şeyin üstünde duran yazı ve seçim çizgileri (biriktirBasla ayırır)
   aktifKam = cam;
 
-  hemi = new THREE.HemisphereLight(0xffffff, 0xb9b3a8, 0.55); // ortam haritası da ışık verdiği için kısık
+  hemi = new THREE.HemisphereLight(0xffffff, 0xd6d3ce, 0.55); // ortam haritası da ışık verdiği için kısık
   scene.add(hemi);
-  const gunes = gunesIsik = new THREE.DirectionalLight(0xfff4e2, 1.9);
+  const gunes = gunesIsik = new THREE.DirectionalLight(0xfffaf3, 1.9);
   gunes.shadow.radius = 5;
   gunes.position.set(4, 7, 6);
   gunes.castShadow = true;
@@ -264,7 +282,7 @@ export function kur(canvas, geriCagri) {
   Object.assign(gunes.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 0.5, far: 30 });
   gunes.shadow.bias = -0.0004;
   scene.add(gunes, gunes.target);
-  const dolgu = dolguIsik = new THREE.DirectionalLight(0xdfe9ff, 0.45);
+  const dolgu = dolguIsik = new THREE.DirectionalLight(0xf1f5ff, 0.45);
   dolgu.position.set(-5, 4, 3);
   dolgu.shadow.mapSize.set(2048, 2048); dolgu.shadow.radius = 9; dolgu.shadow.bias = -0.0005; dolgu.shadow.normalBias = 0.03;
   scene.add(dolgu, dolgu.target);
@@ -345,13 +363,24 @@ export function kur(canvas, geriCagri) {
     } else sonOynat = 0;
     if (oynadi || kirli || controls.autoRotate) {
       if (net) { oranKoy(tabanOran); net = false; }
+      if (biriken) { biriken = 0; renderer.shadowMap.needsUpdate = true; }
       kirli = false;
       gorunurluk();
       renderer.render(scene, aktifKam);
       sonCizim = simdi;
       hareketli = true; cb.cizildi?.(oynadi || controls.autoRotate); // canlı fotoğraf: kamera oynadıysa ya da sahne değiştiyse fotoğraf geçersiz
     } else {
-      if (!net && !surukle && simdi - sonCizim > 220 && netOran() > tabanOran + 0.1 && canvas.clientWidth) {
+      if (durum.mod === 'gercek' && proje) { // sahne durunca aynı bakış üst üste biriktirilir: gölgeler yumuşar, kenarlar pürüzsüzleşir; dokunulduğu an bırakılır
+        const son = hafif ? 12 : 32;
+        if (biriken < son && !surukle && simdi - sonCizim > 160 && canvas.clientWidth && !document.hidden) {
+          if (!biriken) {
+            const o = Math.max(tabanOran, Math.min(netOran(), hafif ? tabanOran : Math.sqrt(3e6 / (canvas.clientWidth * canvas.clientHeight))));
+            if (o > tabanOran + 0.1) { oranKoy(o); net = true; } // yazılar ve ince çizgiler de net
+            gorunurluk(); biriktirBasla();
+          }
+          ornekCiz(biriken++); birikimGoster(biriken);
+        }
+      } else if (!net && !surukle && simdi - sonCizim > 220 && netOran() > tabanOran + 0.1 && canvas.clientWidth) {
         oranKoy(netOran()); net = true;
         gorunurluk();
         kareCiz();
@@ -673,6 +702,7 @@ function mat(renk, tur, desen, ru = 1, rv = 1, gm = null) {
       clearcoatRoughness: tur === 'siyah' ? 0.04 : 0.2,
       envMapIntensity: tur === 'ayna' ? 1.4 : tur === 'krom' ? 1.9 : metal ? 1.35 : tur === 'siyah' ? 1.2 : tur === 'tezgah' || tur === 'arasi' ? 0.8 : tur === 'kapak' ? 0.55 : 0.4,
     });
+    if (tur === 'inox') { m.anisotropy = 0.75; m.anisotropyRotation = Math.PI / 2; m.roughness = 0.36; m.envMapIntensity = 1.15; } // fırçalı çelik: yansıma fırça izine dik yayılır
   } else {
     m = new THREE.MeshStandardMaterial({
       color: renk, roughness: puruz, metalness: tur === 'ayna' ? 1 : metal ? 0.75 : 0,
@@ -938,9 +968,9 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
   const aksam = !!ops.aksam && durum.mod !== 'tel';
   scene.background.set(durum.mod === 'tel' ? '#10161d' : aksam ? '#141a22' : '#e9ecef');
   const gercek = durum.mod === 'gercek';
-  hemi.intensity = aksam ? 0.07 : gercek ? 0.2 : 0.55; gunesIsik.intensity = aksam ? 0.05 : gercek ? 2.9 : 1.9; dolguIsik.intensity = aksam ? 0.04 : gercek ? 0.7 : 0.45;
+  hemi.intensity = aksam ? 0.14 : gercek ? 1.15 : 0.75; gunesIsik.intensity = aksam ? 0.05 : gercek ? 2 : 1.6; dolguIsik.intensity = aksam ? 0.04 : gercek ? 0.6 : 0.5;
   scene.environment = aksam ? null : ortamTex;
-  renderer.toneMappingExposure = aksam ? 0.8 : gercek ? 0.9 : 0.92;
+  renderer.toneMappingExposure = aksam ? 1.7 : 1;
   const tel = durum.mod === 'tel';
   { // Gölge alanı odaya göre daraltılır: aynı gölge haritası daha küçük alana yayıldığı için gölgeler keskinleşir
     const R = Math.hypot(oda.w, oda.d, oda.h) / 2000 + 0.4, merkez = new THREE.Vector3(oda.w / 2000, oda.h / 2000, oda.d / 2000);
@@ -951,9 +981,9 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
       isik.shadow.camera.updateProjectionMatrix();
       if (isik.shadow.mapSize.x !== boyut) { isik.shadow.mapSize.set(boyut, boyut); isik.shadow.map?.dispose(); isik.shadow.map = null; }
     };
-    yerlestir(gunesIsik, new THREE.Vector3(4, 7, 6), gercek && !hafif ? 4096 : 2048);
+    yerlestir(gunesIsik, new THREE.Vector3(4, 7, 6), 2048);
     yerlestir(dolguIsik, new THREE.Vector3(-5, 4, 3), 2048);
-    gunesIsik.shadow.radius = gercek ? 3.5 : 5; gunesIsik.shadow.normalBias = 0.02;
+    gunesIsik.shadow.radius = 2.5; dolguIsik.shadow.radius = 4; gunesIsik.shadow.normalBias = 0.02;
     dolguIsik.castShadow = gercek && !aksam; // ikinci, yumuşak gölge: köşelerde ve dolap altlarında derinlik verir
   }
 
@@ -983,6 +1013,7 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
   // Tavan: aşağı bakan tek yüzlü düzlem; yukarıdan bakınca görünmez, iç görünüşte görünür
   const tavan = new THREE.Mesh(new THREE.PlaneGeometry(oda.w, oda.d),
     new THREE.MeshStandardMaterial({ color: '#fbfaf7', roughness: 0.95, transparent: tel, opacity: tel ? 0.03 : 1 }));
+  if (gercek && !aksam) { tavan.material.emissive.set('#ffffff'); tavan.material.emissiveIntensity = 0.22; } // tavana duvarlardan yansıyan ışık
   tavan.rotation.x = Math.PI / 2; tavan.position.set(oda.w / 2, oda.h, oda.d / 2);
   tavan.raycast = () => {}; tavan.userData.yapi = true;
   const tavanGizli = gizliKume.has('tavan');
@@ -1023,7 +1054,7 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
     kok.add(egim);
   }
   const dm = new THREE.MeshStandardMaterial({ color: renk.duvar, roughness: 0.95, transparent: tel, opacity: tel ? 0.04 : 1 });
-  if (gercek) dm.envMapIntensity = 0.3; // duvar ortam ışığından az pay alsın: dolap gölgeleri ve hacim belirginleşir
+  if (gercek) dm.envMapIntensity = 0.55; // duvar ortam ışığından az pay alsın: dolap gölgeleri ve hacim belirginleşir
   const dMd = tel ? null : malzemeRenkten(renk.duvar), dDoku = dMd?.dokulu ? gercekDoku(dMd) : null;
   if (dDoku?.hazir) { // katalogdan gerçek duvar kaplaması (duvar kağıdı, seramik, taş): duvarın doku koordinatı milimetredir
     const t = dDoku.tex.clone(); t.repeat.set(1 / dMd.en, 1 / dMd.boy); t.needsUpdate = true; dm.map = t; dm.color.set('#ffffff'); gecici.push(t);
@@ -1089,7 +1120,7 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
     if (tel || !ISIKLAR[m.tip] || (!ops.aksam && m.tip === 'spot') || lambaSira++ % lambaAdim !== 0 || isikSayisi >= 8) return;
     isikSayisi++;
     const [gunduz, aksam, uzak] = ISIKLAR[m.tip];
-    const isik = new THREE.PointLight(0xffe4b8, (ops.aksam ? aksam : gunduz) * Math.min(lambaAdim, 3), uzak + (lambaAdim > 1 ? 1.5 : 0), 1.7);
+    const isik = new THREE.PointLight(0xffe4b8, (ops.aksam ? aksam : gunduz * 0.5) * Math.min(lambaAdim, 3), uzak + (lambaAdim > 1 ? 1.5 : 0), 1.7);
     isik.position.set(m.w / 2, -60, m.d / 2);
     g.add(isik);
   };
@@ -1937,15 +1968,25 @@ export function kamera(ad) { if (yok) return null;
   }
   // Odanın tamamı görünecek uzaklık (dar ekranlarda yatay görüş açısı belirler)
   const dusey = THREE.MathUtils.degToRad(cam.fov) / 2;
-  const yatay = Math.atan(Math.tan(dusey) * cam.aspect);
-  const yaricap = 0.5 * Math.hypot(W, D, H);
-  const mesafe = yaricap / Math.sin(Math.min(dusey, yatay)) * 0.92;
+  const c = renderer.domElement.getBoundingClientRect(), kenar = (s, alt) => { const e = renderer.domElement.parentElement?.querySelector(s), k = e?.getBoundingClientRect(); return k?.height ? Math.max(0, alt ? c.bottom - k.top : k.bottom - c.top) : 0; };
+  const H0 = c.height || 1, us = Math.min(H0 * 0.35, kenar('.ust-arac', false)), al = Math.min(H0 * 0.2, kenar('.alt-bilgi', true)), acik = (H0 - us - al) / H0;
   // Dolaplar sağ duvarda soldakinden çoksa soldan bakılır; yoksa sırtları görünürdü
   const dizi = d => proje.moduller.filter(m => m.duvar === d && ['alt', 'ust', 'boy'].includes(TANIM[m.tip].sinif)).reduce((s, m) => s + m.w, 0), yon = dizi('sag') > dizi('sol') ? -1 : 1;
   const bak = ad === 'on' ? new THREE.Vector3(0, 0.12, 1)
     : ad === 'sol' ? new THREE.Vector3(yon, 0.12, 0) : new THREE.Vector3(0.55 * yon, 0.6, 0.78);
-  hedef.set(W / 2, H * 0.4, D / 2);
-  cam.position.copy(hedef).addScaledVector(bak.normalize(), mesafe);
+  hedef.set(W / 2, H * 0.4, D / 2); bak.normalize();
+  // Odanın köşeleri ekranın açık kalan alanını tam dolduracak uzaklık ve kayma: birkaç adımda oturur
+  const sag = new THREE.Vector3(0, 1, 0).cross(bak).normalize(), yuk = bak.clone().cross(sag), tY = Math.tan(dusey), tX = tY * cam.aspect, kose = [];
+  for (const x of [0, W]) for (const y of [0, H]) for (const z of [0, D]) if (!(y && ad !== 'on' && ad !== 'sol' && z && (x > 0) === (yon > 0))) kose.push(new THREE.Vector3(x, y, z)); // bize en yakın üst köşe boştur, yer ayrılmaz
+  let mesafe = Math.hypot(W, D, H) * 1.5;
+  const orta = (us - al) / H0;
+  for (let t = 0; t < 8; t++) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const k of kose) { const v = k.clone().sub(hedef), u = mesafe - v.dot(bak), X = v.dot(sag) / u / tX, Y = v.dot(yuk) / u / tY; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+    hedef.addScaledVector(sag, (x0 + x1) / 2 * tX * mesafe).addScaledVector(yuk, ((y0 + y1) / 2 + orta) * tY * mesafe);
+    mesafe *= Math.max((x1 - x0) / 2 / 0.95, (y1 - y0) / 2 / (acik * 0.95));
+  }
+  cam.position.copy(hedef).addScaledVector(bak, mesafe);
   controls.target.copy(hedef);
   cam.up.set(0, 1, 0);
   controls.update();
@@ -2034,7 +2075,63 @@ function kareCiz() {
 // Aynı bakış birçok kez çizilip ortalaması alınır. Her çizimde güneş ve dolgu ışığı biraz kaydırılır (ışık bir
 // noktadan değil geniş bir yüzeyden geliyormuş gibi: gölgelerin kenarı uzaklaştıkça yumuşar), kamera piksel altı
 // kaydırılır (kenarlar pürüzsüzleşir) ve ortam gölgesinin örnekleme deseni değişir (kumlanma kaybolur).
-let renderde = false, birikim = null, sonMat = null, sonSahne = null;
+let renderde = false, biriken = 0, birikim = null, sonMat = null, sonSahne = null;
+function biriktirBasla() {
+  if (!aoHedef) aoKur();
+  const b = renderer.getDrawingBufferSize(new THREE.Vector2());
+  if (!birikim) {
+    birikim = new THREE.WebGLRenderTarget(b.x, b.y, { type: THREE.HalfFloatType, depthBuffer: false });
+    sonMat = new THREE.ShaderMaterial({
+      uniforms: { tBirikim: { value: birikim.texture }, carpan: { value: 1 } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `uniform sampler2D tBirikim; uniform float carpan; varying vec2 vUv;
+        void main() { gl_FragColor = vec4(texture2D(tBirikim, vUv).rgb * carpan, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          gl_FragColor.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; // düz duvarda ton basamağı görünmesin
+        }`,
+      depthTest: false, depthWrite: false,
+    });
+    sonSahne = new THREE.Scene();
+    const d = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), sonMat); d.frustumCulled = false; sonSahne.add(d);
+  }
+  if (aoHedef.width !== b.x || aoHedef.height !== b.y) aoHedef.setSize(b.x, b.y);
+  if (birikim.width !== b.x || birikim.height !== b.y) birikim.setSize(b.x, b.y);
+  kok.traverse(o => { if (o.material?.depthTest === false) o.layers.set(1); });
+  const eski = renderer.getClearColor(new THREE.Color()), alfa = renderer.getClearAlpha();
+  renderer.setRenderTarget(birikim); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.setRenderTarget(null); renderer.setClearColor(eski, alfa);
+}
+// Işığın geldiği yöne dik iki eksen: ışık kaynağı bu düzlemde bir daire içinde gezdirilir (geniş ışık, yumuşak gölge)
+const isikEksen = isik => { const yon = isik.position.clone().sub(isik.target.position).normalize(), u = new THREE.Vector3(0, 1, 0).cross(yon).normalize(); return [u, yon.clone().cross(u).normalize()]; };
+// i. örnek: ışık, kamera ve ortam gölgesi biraz kaydırılıp çizilir, birikime eklenir. Çizimden sonra ışık ve kamera yerine döner.
+function ornekCiz(i) {
+  const b = renderer.getDrawingBufferSize(new THREE.Vector2()), gercek = durum.mod === 'gercek', U = aoMat.uniforms, otoTemizle = renderer.autoClear;
+  const g0 = gunesIsik.position.clone(), d0 = dolguIsik.position.clone(), gR = gunesIsik.shadow.radius, dR = dolguIsik.shadow.radius;
+  const r = Math.sqrt(halton(i + 1, 2)), a = halton(i + 1, 3) * Math.PI * 2, [gu, gv] = isikEksen(gunesIsik), [du, dv] = isikEksen(dolguIsik);
+  try {
+    gunesIsik.position.addScaledVector(gu, Math.cos(a) * r * 1.1).addScaledVector(gv, Math.sin(a) * r * 1.1);
+    dolguIsik.position.addScaledVector(du, Math.cos(a + 2) * r * 2.6).addScaledVector(dv, Math.sin(a + 2) * r * 2.6);
+    gunesIsik.shadow.radius = 2.2; dolguIsik.shadow.radius = 4;
+    aktifKam.setViewOffset(b.x, b.y, halton(i + 1, 5) - 0.5, halton(i + 1, 7) - 0.5, b.x, b.y);
+    renderer.shadowMap.needsUpdate = true; renderer.autoClear = true; aktifKam.layers.disable(1);
+    renderer.setRenderTarget(aoHedef); renderer.render(scene, aktifKam);
+    U.proj.value.copy(aktifKam.projectionMatrix); U.invProj.value.copy(aktifKam.projectionMatrixInverse);
+    U.tohum.value = i * 7.31; U.agirlik.value = 1; U.siddet.value = gercek ? 1.4 : 0; U.yaricap.value = i % 2 ? 0.6 : 0.2; // dar ve geniş ortam gölgesi sırayla
+    aoMat.blending = THREE.CustomBlending; aoMat.blendEquation = THREE.AddEquation; aoMat.blendSrc = THREE.OneFactor; aoMat.blendDst = THREE.OneFactor;
+    renderer.autoClear = false;
+    renderer.setRenderTarget(birikim); renderer.render(aoSahne, aoKam);
+  } finally {
+    renderer.setRenderTarget(null); renderer.autoClear = otoTemizle; aktifKam.clearViewOffset(); aktifKam.layers.enable(1);
+    gunesIsik.position.copy(g0); dolguIsik.position.copy(d0); gunesIsik.shadow.radius = gR; dolguIsik.shadow.radius = dR;
+    aoMat.blending = THREE.NormalBlending; U.tohum.value = 0; U.siddet.value = 1.15; U.yaricap.value = 0.22;
+  }
+}
+function birikimGoster(n) {
+  sonMat.uniforms.carpan.value = 1 / n; renderer.setRenderTarget(null); renderer.render(sonSahne, aoKam);
+  const oto = renderer.autoClear, zemin = scene.background; // ölçü yazıları ve seçim çizgisi: ortam gölgesi değmeden, net
+  try { renderer.autoClear = false; scene.background = null; aktifKam.layers.set(1); renderer.render(scene, aktifKam); }
+  finally { renderer.autoClear = oto; scene.background = zemin; aktifKam.layers.set(0); aktifKam.layers.enable(1); }
+}
 const halton = (i, taban) => { let f = 1, r = 0; while (i > 0) { f /= taban; r += f * (i % taban); i = Math.floor(i / taban); } return r; };
 export const renderSuruyor = () => renderde;
 // genislik: görüntü genişliği (px), ornek: çizim sayısı, ilerleme(0..1): her birkaç çizimde çağrılır. Dönen: PNG (data URL)
@@ -2046,67 +2143,19 @@ export async function render({ genislik = 3840, ornek = 48, ilerleme } = {}) {
   // en ve boy birlikte ekran kartının doku sınırına sığar (dik ekranda boy sınırı aşabiliyordu)
   const olcek = Math.min(1, sinir / Math.round(genislik), sinir / Math.max(1, Math.round(genislik * h / w)));
   const G = Math.max(1, Math.round(genislik * olcek)), Y = Math.max(1, Math.round(G * h / w));
-  const gPos = gunesIsik.position.clone(), dPos = dolguIsik.position.clone(), gR = gunesIsik.shadow.radius, dR = dolguIsik.shadow.radius;
-  const otoTemizle = renderer.autoClear;
   let veri = null;
   try {
     controls.enabled = false;
     renderer.setPixelRatio(1); renderer.setSize(G, Y, false);
-    aktifKam.updateMatrixWorld(); gorunurluk();
-    if (!aoHedef) aoKur();
-    aoHedef.setSize(G, Y);
-    if (!birikim) {
-      birikim = new THREE.WebGLRenderTarget(G, Y, { type: THREE.HalfFloatType, depthBuffer: false });
-      sonMat = new THREE.ShaderMaterial({
-        uniforms: { tBirikim: { value: birikim.texture }, carpan: { value: 1 } },
-        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-        fragmentShader: `uniform sampler2D tBirikim; uniform float carpan; varying vec2 vUv;
-          void main() { gl_FragColor = vec4(texture2D(tBirikim, vUv).rgb * carpan, 1.0);
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
-          }`,
-        depthTest: false, depthWrite: false,
-      });
-      sonSahne = new THREE.Scene();
-      const d = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), sonMat); d.frustumCulled = false; sonSahne.add(d);
-    }
-    birikim.setSize(G, Y);
-    renderer.setRenderTarget(birikim); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.setRenderTarget(null);
-    // ışığın geldiği yöne dik iki eksen: ışık kaynağı bu düzlemde bir daire içinde gezdirilir
-    const eksenler = (isik) => {
-      const yon = isik.position.clone().sub(isik.target.position).normalize();
-      const u = new THREE.Vector3(0, 1, 0).cross(yon).normalize(), v = yon.clone().cross(u).normalize();
-      return [u, v];
-    };
-    const [gu, gv] = eksenler(gunesIsik), [du, dv] = eksenler(dolguIsik);
-    const gercek = durum.mod === 'gercek';
-    aoMat.uniforms.siddet.value = gercek ? 1.15 : 0;
-    aoMat.blending = THREE.CustomBlending; aoMat.blendEquation = THREE.AddEquation; aoMat.blendSrc = THREE.OneFactor; aoMat.blendDst = THREE.OneFactor;
-    aoMat.uniforms.agirlik.value = 1 / ornek;
-    gunesIsik.shadow.radius = 1.6; dolguIsik.shadow.radius = 3;
-    const goster = n => { sonMat.uniforms.carpan.value = ornek / n; renderer.autoClear = true; renderer.setRenderTarget(null); renderer.render(sonSahne, aoKam); };
+    aktifKam.updateMatrixWorld(); gorunurluk(); biriktirBasla();
     for (let i = 0; i < ornek; i++) {
-      const r = Math.sqrt(halton(i + 1, 2)), a = halton(i + 1, 3) * Math.PI * 2;
-      gunesIsik.position.copy(gPos).addScaledVector(gu, Math.cos(a) * r * 0.42).addScaledVector(gv, Math.sin(a) * r * 0.42);
-      dolguIsik.position.copy(dPos).addScaledVector(du, Math.cos(a + 2) * r * 0.9).addScaledVector(dv, Math.sin(a + 2) * r * 0.9);
-      aktifKam.setViewOffset(G, Y, halton(i + 1, 5) - 0.5, halton(i + 1, 7) - 0.5, G, Y);
-      renderer.shadowMap.needsUpdate = true;
-      renderer.autoClear = true;
-      renderer.setRenderTarget(aoHedef); renderer.render(scene, aktifKam);
-      aoMat.uniforms.proj.value.copy(aktifKam.projectionMatrix); aoMat.uniforms.invProj.value.copy(aktifKam.projectionMatrixInverse);
-      aoMat.uniforms.tohum.value = i * 7.31;
-      renderer.autoClear = false;
-      renderer.setRenderTarget(birikim); renderer.render(aoSahne, aoKam);
-      if (i % 4 === 3 && i < ornek - 1) { goster(i + 1); ilerleme?.((i + 1) / ornek); await new Promise(f => requestAnimationFrame(f)); }
+      ornekCiz(i);
+      if (i % 4 === 3 && i < ornek - 1) { birikimGoster(i + 1); ilerleme?.((i + 1) / ornek); await new Promise(f => requestAnimationFrame(f)); }
     }
-    goster(ornek);
+    birikimGoster(ornek);
     veri = c.toDataURL('image/png');
     ilerleme?.(1);
   } finally {
-    aktifKam.clearViewOffset();
-    gunesIsik.position.copy(gPos); dolguIsik.position.copy(dPos); gunesIsik.shadow.radius = gR; dolguIsik.shadow.radius = dR;
-    if (aoMat) { aoMat.blending = THREE.NormalBlending; aoMat.uniforms.agirlik.value = 1; aoMat.uniforms.tohum.value = 0; aoMat.uniforms.siddet.value = 1.15; }
-    renderer.autoClear = otoTemizle; renderer.setRenderTarget(null);
     renderer.setPixelRatio(oran); renderer.setSize(w, h, false);
     renderer.shadowMap.needsUpdate = true;
     controls.enabled = true;
@@ -2188,12 +2237,12 @@ export function png(genislik = 2560, tur = 'image/png') { if (yok) return null;
     renderer.setPixelRatio(1);
     renderer.setSize(genislik, Math.round(genislik * h / w), false);
     aktifKam.updateMatrixWorld(); gorunurluk(); // kamera az önce değiştiyse duvar gizleme güncel olsun
-    kareCiz();
+    if (durum.mod === 'gercek') { biriktirBasla(); const n = hafif ? 4 : 10; for (let i = 0; i < n; i++) ornekCiz(i); birikimGoster(n); renderer.shadowMap.needsUpdate = true; } else kareCiz();
     return c.toDataURL(tur, 0.9);
   } finally {
     renderer.setPixelRatio(oran);
     renderer.setSize(w, h, false);
-    renderer.render(scene, aktifKam);
+    renderer.render(scene, aktifKam); biriken = 0; // ekran yeniden netleşir
   }
 }
 
@@ -2217,8 +2266,10 @@ export function odaKaresi(k, eksen, W, H, o = {}) { if (yok || renderde || !proj
       if (gizle && a.visible) { a.visible = false; geri.push(() => { a.visible = true; }); }
     }
     renderer.shadowMap.needsUpdate = true;
-    const al = renk => { scene.background = new THREE.Color(renk); kareCiz(); const t = document.createElement('canvas'); t.width = W; t.height = H; const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0); return g.getImageData(0, 0, W, H).data; };
-    return { siyah: al('#000000'), beyaz: al('#ffffff') };
+    const al = renk => { scene.background = new THREE.Color(renk); if (durum.mod === 'gercek') { const n = o.ornek || 6; biriktirBasla(); for (let i = 0; i < n; i++) ornekCiz(i); birikimGoster(n); } else kareCiz(); const t = document.createElement('canvas'); t.width = W; t.height = H; const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0); return g.getImageData(0, 0, W, H).data; };
+    const siyah = al('#000000'), beyaz = al('#ffffff'), son = 255 * tonBeyaz(renderer.toneMappingExposure); // ton eğrisi beyaz zemini hafifçe kısar: boş yer tam saydam çıksın diye fark ona göre açılır
+    for (let i = 0; i < beyaz.length; i++) { if (i % 4 === 3) continue; const u = beyaz[i] - siyah[i]; beyaz[i] = u >= son - 2 ? 255 : siyah[i] + u * 255 / son; if (u >= son - 2) siyah[i] = 0; }
+    return { siyah, beyaz };
   } finally {
     for (const f of geri) f();
     scene.background = zeminRengi; aktifKam = onceKam; cam.aspect = once.aspect; cam.fov = once.fov; cam.position.copy(once.pos); cam.quaternion.copy(once.don); cam.updateProjectionMatrix(); cam.updateMatrixWorld();

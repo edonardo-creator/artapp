@@ -167,7 +167,7 @@
     & .ml-satir .gozDugme.kapali { background: transparent; color: var(--vurgu); }
 
     /* ---- Proje özeti (hiçbir şey seçili değilken) ---- */
-    & #ozellik .poRenk { display: grid; grid-template-columns: 30px 88px 1fr; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 2px 6px 2px 2px; border-color: transparent; background: transparent; text-align: left; justify-content: stretch; border-radius: 8px; }
+    & #ozellik .poRenk { display: grid; grid-template-columns: 30px 82px minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 2px 6px 2px 2px; border-color: transparent; background: transparent; text-align: left; justify-content: stretch; border-radius: 8px; }
     & #ozellik .poRenk:hover { background: var(--panel-2); }
     & .poRenk i { width: 30px; height: 26px; border-radius: 6px; border: 1px solid rgba(0, 0, 0, .14); }
     & .poRenk span { color: var(--soluk); font-size: 12.5px; font-weight: 400; }

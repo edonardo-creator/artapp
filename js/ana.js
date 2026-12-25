@@ -2,6 +2,7 @@
 import { ORTAYA, aksDene, aksDonat, aksSec, aksTak, aksUyarla, donCevir, hucreOlcusu, bolmeDugumu, IC_DONANIM, RAF_MALZEME, tezgahUstuMu, tezgahaOturt, KAPAK_K, surguUyarla, OZEL_TURLER, LAVABOLAR, USTLER, AGACLI, MOBILYA, ozelOnCizgileri, ozelYerlesim, KATALOG, TANIM, PANEL_TIP, yeniModul, yeniKimlik, alanlar, parcalar, standartAyarla, projeAyarla, KAPAK_MODELLERI, STANDART_SINIR, STANDART_VARSAYILAN, UST_HAT, ALT_DERIN, OLCU_SURUM } from './moduller.js';
 import { SABIT, tezgahlar, supurgelikler } from './ortak.js';
 import { YAPI, yapiMi, yuzeyMi, gozCevir, gorunurlukListesi, gizliSay, yuzeyKoseleri } from './gorunurluk.js';
+import { MODUL_RESIM } from './modulresim.js';
 import { lambriAralik, DUVARLAR, DUVAR_LISTE, xEksenli, duvarBoyu, bosYerBul, tasimaCoz, uyarilar, kutu, boslukDoldur, serbestMi, bitisParcalari, bosAraliklar, yukseklikHizala, hizalamayiUygula, EGIK_OLUR } from './yerlesim.js';
 
 const DESEN_KAPAK = { duz: 'Düz', ahsap: 'Ahşap' };
@@ -2150,8 +2151,12 @@ function tahtaKapatSor() {
 // Katalog kartındaki küçük resim. Bölme ağacıyla kurulan modüllerde gerçek ön yüz çizgileri (örtülü bölmelerde iç düzen), ötekilerde simge.
 const simgeler = new Map();
 function modulSimgesi(k) {
+  if (MODUL_RESIM.has(k.tip)) return `<img class="simgeResim" src="img/modul/${k.tip}.webp" alt="" width="240" height="168" loading="lazy" decoding="async">`;
+  return cizgiSimge(k);
+}
+function cizgiSimge(k) {
   if (k.tip === 'tv_panel') return `<svg class="simgeSvg" viewBox="0 0 60 48" aria-hidden="true"><rect x="3" y="3" width="54" height="42"/><path d="${[12, 21, 30, 39, 48].map(x => `M${x} 3V45`).join('')}"/></svg>`;
-  const SIMGE = { gen_duvaryatak: 'M12 3H48V46H12ZM15 6H45V43H15ZM30 6V43M21 12V18H39V12', sal_lambri: 'M3 4H57V40H3ZM3 40H57V45H3ZM8 4V40M13 4V40M18 4V40M23 4V40M28 4V40M33 4V40M38 4V40M43 4V40M48 4V40M53 4V40', sal_lambriyarim: 'M2 14H58V17H2ZM3 17H57V42H3ZM3 42H57V46H3ZM7 21H20V38H7ZM24 21H37V38H24ZM41 21H53V38H41Z', sal_bank: 'M3 24H57V30H3ZM5 30V46H55V30M30 30V46M4 18H56V24H4Z', sal_sedir: 'M3 8H57V46H3ZM3 22H8V46M57 22H52V46M8 28H52M8 34H52M30 28V46', sal_masa: 'M2 12H58V16H2ZM10 16H15V46H10ZM45 16H50V46H45ZM15 16V23H45V16', sal_petek: 'M3 8H57V12H3ZM6 14V42M11 14V42M16 14V42M21 14V42M26 14V42M31 14V42M36 14V42M41 14V42M46 14V42M51 14V42M54 14V42', duk_resepsiyon: 'M3 8H57V12H3ZM5 12V22M55 12V22M3 22H57V26H3ZM5 26V45M55 26V45M40 26V45M40 32H55M40 38H55', duk_yonetici: 'M3 12H57V16H3ZM5 16V45H18V16M42 16V45H55V16M5 26H18M5 35H18M42 26H55M42 35H55M18 34H42', duk_masa: 'M3 12H57V16H3ZM7 16V45M11 16V45M49 16V45M53 16V45M11 32H49', duk_toplanti: 'M2 18L12 8H48L58 18V22H2ZM2 18H58M8 22V44M52 22V44', duk_gondol: 'M12 5H48V45H12ZM12 15H48M12 25H48M12 35H48M12 41H48', boy_egik: 'M16 46V24L46 4V46ZM16 40H46', kapama_kavis: 'M8 6H30C46 6 54 14 54 28V42M8 6V42H54M30 6V20', panel_yatay: 'M6 26L18 18H56L44 26ZM6 26V30H44V26M44 30L56 22V18', gen_lkose: 'M4 10H56V16H4ZM8 16V44M52 16V44M4 16L18 24V44M52 25H40V16M52 34H40V44', gen_ranza: 'M8 3V45M48 3V45M8 32H48M8 16H48M8 9H36M48 12H56V45M48 22H56M48 31H56', gen_makyaj: 'M12 4H48V22H12ZM6 24H54V30H6ZM9 30V46M51 30V46M30 24V30', gen_sifayna: 'M14 3H46V20H14ZM8 21H52V45H8ZM30 21V45M8 29H52M8 37H52', gen_masa: 'M3 12H57M6 12V44M54 12V44M38 12V44M38 22H54M38 33H54', gen_yatak: 'M4 6V44H56V30H4M4 24Q14 18 22 24H56V30', gen_cift: 'M4 4V44H56V30H4M4 24Q12 18 18 24Q26 18 32 24H56V30', alt_uc: 'M12 4V44H46M12 4H46M12 24H46M18 4V44', ust_uc: 'M12 8V40H44M12 8H44M12 24H44M18 8V40', boy_cekkiler: 'M22 2H38V46H22ZM30 18V30', boy_lkose: 'M6 4H54V24H26V44H6Z' }[k.tip];
+  const SIMGE = { pencere: 'M8 6H52V42H8ZM12 10H29V38H12ZM31 10H48V38H31ZM4 42H56V46H4Z', kapi: 'M14 3H46V46M14 3V46M18 7H42V46M18 7V46M37 26V31M6 46H54', kolon: 'M20 10L28 4H42V38L34 46H20ZM20 10H34V46M34 10L42 4M6 46H20M42 38H56', kiris: 'M4 12L14 5H56V17L46 24H4ZM4 12H46V24M46 12L56 5M10 24V46M50 21V46', nis: 'M5 5H55V45H5ZM15 13H45V35H15ZM15 13L20 17H40L45 13M20 17V31H40V17M15 35L20 31M45 35L40 31', girinti: 'M6 6H54V26H32V44H6Z', priz: 'M12 6H48V42H12ZM30 12A12 12 0 1 1 29.9 12ZM25 24H26M34 24H35', anahtar: 'M12 6H48V42H12ZM20 13H40V35H20ZM20 24H40M29 17H31', su_giris: 'M6 14H26V24H6ZM26 11H32V27H26ZM32 16H42Q48 16 48 24V30H42V26Q42 23 38 23H32M45 35V37M45 41V43', gider: 'M6 12H30V22H6ZM30 9H36V25H30ZM36 12H40Q50 12 50 22V44H40V25Q40 22 36 22', dogalgaz: 'M30 5Q44 20 44 31A14 14 0 0 1 16 31Q16 22 23 16Q24 22 28 24Q32 15 30 5Z', not_yazi: 'M8 6H52V34H30L20 44V34H8ZM15 15H45M15 24H36', olcu_cizgi: 'M6 14V34M54 14V34M6 24H54M6 24L13 20M6 24L13 28M54 24L47 20M54 24L47 28', gen_duvaryatak: 'M12 3H48V46H12ZM15 6H45V43H15ZM30 6V43M21 12V18H39V12', sal_lambri: 'M3 4H57V40H3ZM3 40H57V45H3ZM8 4V40M13 4V40M18 4V40M23 4V40M28 4V40M33 4V40M38 4V40M43 4V40M48 4V40M53 4V40', sal_lambriyarim: 'M2 14H58V17H2ZM3 17H57V42H3ZM3 42H57V46H3ZM7 21H20V38H7ZM24 21H37V38H24ZM41 21H53V38H41Z', sal_bank: 'M3 24H57V30H3ZM5 30V46H55V30M30 30V46M4 18H56V24H4Z', sal_sedir: 'M3 8H57V46H3ZM3 22H8V46M57 22H52V46M8 28H52M8 34H52M30 28V46', sal_masa: 'M2 12H58V16H2ZM10 16H15V46H10ZM45 16H50V46H45ZM15 16V23H45V16', sal_petek: 'M3 8H57V12H3ZM6 14V42M11 14V42M16 14V42M21 14V42M26 14V42M31 14V42M36 14V42M41 14V42M46 14V42M51 14V42M54 14V42', duk_resepsiyon: 'M3 8H57V12H3ZM5 12V22M55 12V22M3 22H57V26H3ZM5 26V45M55 26V45M40 26V45M40 32H55M40 38H55', duk_yonetici: 'M3 12H57V16H3ZM5 16V45H18V16M42 16V45H55V16M5 26H18M5 35H18M42 26H55M42 35H55M18 34H42', duk_masa: 'M3 12H57V16H3ZM7 16V45M11 16V45M49 16V45M53 16V45M11 32H49', duk_toplanti: 'M2 18L12 8H48L58 18V22H2ZM2 18H58M8 22V44M52 22V44', duk_gondol: 'M12 5H48V45H12ZM12 15H48M12 25H48M12 35H48M12 41H48', boy_egik: 'M16 46V24L46 4V46ZM16 40H46', kapama_kavis: 'M8 6H30C46 6 54 14 54 28V42M8 6V42H54M30 6V20', panel_yatay: 'M6 26L18 18H56L44 26ZM6 26V30H44V26M44 30L56 22V18', gen_lkose: 'M4 10H56V16H4ZM8 16V44M52 16V44M4 16L18 24V44M52 25H40V16M52 34H40V44', gen_ranza: 'M8 3V45M48 3V45M8 32H48M8 16H48M8 9H36M48 12H56V45M48 22H56M48 31H56', gen_makyaj: 'M12 4H48V22H12ZM6 24H54V30H6ZM9 30V46M51 30V46M30 24V30', gen_sifayna: 'M14 3H46V20H14ZM8 21H52V45H8ZM30 21V45M8 29H52M8 37H52', gen_masa: 'M3 12H57M6 12V44M54 12V44M38 12V44M38 22H54M38 33H54', gen_yatak: 'M4 6V44H56V30H4M4 24Q14 18 22 24H56V30', gen_cift: 'M4 4V44H56V30H4M4 24Q12 18 18 24Q26 18 32 24H56V30', alt_uc: 'M12 4V44H46M12 4H46M12 24H46M18 4V44', ust_uc: 'M12 8V40H44M12 8H44M12 24H44M18 8V40', boy_cekkiler: 'M22 2H38V46H22ZM30 18V30', boy_lkose: 'M6 4H54V24H26V44H6Z' }[k.tip];
   if (SIMGE) return `<svg class="simgeSvg" viewBox="0 0 60 48" aria-hidden="true"><path d="${SIMGE}" fill="none"/></svg>`;
   if (k.tip === 'tv_raf') return '<svg class="simgeSvg" viewBox="0 0 60 48" aria-hidden="true"><rect x="3" y="22" width="54" height="5"/></svg>';
   if (!AGACLI.has(k.tip) || k.grup === 'Özel modül') return `<i class="simge s-${k.sinif} t-${k.tip}"></i>`;
@@ -3276,7 +3281,7 @@ function hedefDegistir(fn) { // fn: hedef modüllerin listesiyle çağrılır; t
 const panelTazele = () => { if (tahtaAcik()) return tahtaCiz(); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); };
 
 // ---- Modülün malzemesi: seçim satırları (örneğiyle), son kullanılanlar, başka dolaplara uygulama ----
-const renkIsmi = r => { const md = malzemeRenkten(r); return md ? md.ad : !r ? 'seçilmedi' : (renkAdi(r) || r).startsWith('#') ? `Özel renk (${r})` : renkAdi(r); };
+const renkIsmi = r => { const md = malzemeRenkten(r); return md ? md.ad : !r ? 'seçilmedi' : (renkAdi(r) || r).startsWith('#') ? `Özel ${r}` : renkAdi(r); };
 const MODUL_MALZEME = ['kapakRenk', 'govdeRenk', 'kapakModel', 'kapakMalzeme', 'govdeMalzeme'], SINIF_ADI = { alt: 'alt', ust: 'üst', boy: 'boy' };
 const kapakModelliMi = o => { const a = alanlar(o); return !!(a.kapak || a.cekmece || a.ozel); };
 const malzemeAlani = (o, k) => k === 'kapakModel' ? kapakModelliMi(o) : !!alanlar(o)[k.replace('Malzeme', 'Renk')]; // bu alan bu modülde var mı
@@ -4259,7 +4264,7 @@ function tutamakKur(t) {
 // Arayüz temaları: renkler stil.css içindeki değişken takımlarıdır; seçim bu cihazda saklanır (kurgu.tema.v1).
 // [kod, ad, açıklama, panel, zemin, yazı, vurgu]: son dört renk yalnızca penceredeki önizleme kartı içindir. 'grafit' varsayılandır (data-tema yok).
 const TEMALAR = [
-  ['grafit', 'Grafit', 'Açık gri yüzeyler, turuncu vurgu; logoyla aynı renkler', '#ffffff', '#eef0f2', '#1a1d22', '#d9480f'],
+  ['grafit', 'Grafit', 'Açık gri yüzeyler, turuncu vurgu; logoyla aynı renkler', '#ffffff', '#eef0f2', '#1a1d22', '#c83e08'],
   ['gece', 'Gece', 'Koyu grafit, turuncu vurgu; loş ortam ve uzun çalışma için', '#17191e', '#0f1114', '#eceef1', '#ff8a4c'],
   ['kum', 'Kum', 'Sıcak krem yüzeyler, bakır vurgu; mağaza ve sunum havası', '#fffdf9', '#f1ece4', '#2a241d', '#b4532a'],
   ['lacivert', 'Lacivert', 'Koyu lacivert, altın vurgu', '#121a30', '#0b1020', '#edf0f7', '#e3b453'],
@@ -4286,7 +4291,7 @@ function duzenAyarla(kod) {
 }
 // 3B çizimde seçili modülün çerçevesi temanın vurgu rengini alır
 function temaSahneyeYansit() {
-  try { sahne.vurguRengi(getComputedStyle(document.documentElement).getPropertyValue('--vurgu').trim() || '#d9480f'); guncelle(); } catch { /* sahne henüz kurulmadıysa sonra yansır */ }
+  try { sahne.vurguRengi(getComputedStyle(document.documentElement).getPropertyValue('--vurgu').trim() || '#c83e08'); guncelle(); } catch { /* sahne henüz kurulmadıysa sonra yansır */ }
 }
 function temaPencereCiz() {
   const secili = temaOku(), l = $('#temaListe');
@@ -4747,7 +4752,7 @@ function denetimCiz(den) {
 
 function ozetCiz() {
   const say = s => P.moduller.filter(m => TANIM[m.tip].sinif === s).length;
-  $('#ozet').textContent = `${P.moduller.length - say('yapi') - say('dekor') - say('tesisat')} modül ·${say('alt')} alt · ${say('ust')} üst · ${say('boy')} boy · oda ${olc(P.oda.w)} × ${olc(P.oda.d)} × ${olcB(P.oda.h)}`;
+  $('#ozet').textContent = `${P.moduller.length - say('yapi') - say('dekor') - say('tesisat')} modül · ${say('alt')} alt · ${say('ust')} üst · ${say('boy')} boy · oda ${olc(P.oda.w)} × ${olc(P.oda.d)} × ${olcB(P.oda.h)}`;
   $('#birimDugme').textContent = birim();
 }
 

@@ -1,13 +1,13 @@
 /* Kağıt: teknik çizim, müşteri sunum dosyası ve yazdırma. Arayüz teması ne olursa olsun kağıt açık renklidir. */
 #teknik { --cizgi: #dfe3e8; --cizgi-koyu: #c5ccd4; --soluk: #66727f; --yazi: #1b2530; --panel: #ffffff; --panel-2: #f3f5f7; --yuzey: #ffffff;
-  --vurgu: #1f7ae0; --vurgu-koyu: #1968c2; --vurgu-yazi: #ffffff; color: #1b2530; color-scheme: light; }
+  --vurgu: #c83e08; --vurgu-koyu: #a93406; --vurgu-acik: #fff1e8; --vurgu-yazi: #ffffff; color: #1b2530; color-scheme: light; }
 /* Teknik çizim */
 /* outline: 0 — kaydırılan katman klavyeyle odaklanınca çıkan mavi çerçeve baskıda her sayfanın altına çizgi olarak çıkıyordu */
 #teknik { position: fixed; inset: 0; z-index: 50; background: #eef0f2; overflow: auto; outline: 0; }
 .teknik-arac { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--cizgi); }
 .teknik-arac .ipucu { flex: 1; font-size: 12.5px; }
 .teknik-arac [hidden] { display: none; }
-.sayfa { background: #fff; max-width: 1100px; margin: 16px auto; padding: 18px 22px; box-shadow: 0 1px 6px rgba(0,0,0,.12); }
+.sayfa { background: #fff; max-width: 1100px; margin: 16px auto; padding: 20px 24px; border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 16px rgba(16,24,40,.07); }
 .sayfa header { position: static; z-index: auto; background: none; display: flex; align-items: baseline; gap: 14px; border: 0; border-bottom: 2px solid #1b2530; padding: 0 0 6px; margin-bottom: 8px; }
 .sayfa h1 { font-size: 17px; margin: 0; flex: 1; }
 .sayfa h1 small { display: block; font-size: 12.5px; font-weight: 400; color: var(--soluk); margin-top: 2px; }
@@ -71,7 +71,7 @@
 .sayfa table.maliyetTablo tfoot td { border-top: 0; border-bottom: 1px solid var(--cizgi); font-weight: 400; }
 .sayfa tr.toplamSatir th, .sayfa tr.toplamSatir td { font-weight: 700 !important; border-top: 1.5px solid #1b2530 !important; }
 .fiyatGiris { width: 96px; height: 28px; padding: 0 8px; text-align: right; font: inherit; color: inherit; background: #fff; border: 1px solid var(--cizgi-koyu); border-radius: 5px; font-variant-numeric: tabular-nums; }
-.fiyatGiris:focus { border-color: var(--vurgu); outline: 0; box-shadow: 0 0 0 3px rgba(31,122,224,.18); }
+.fiyatGiris:focus { border-color: var(--vurgu); outline: 0; box-shadow: 0 0 0 3px rgba(200,62,8,.16); }
 .sayfa.teklif > .sd-firma { border-top: 0; margin: 0 0 14px; padding-top: 0; }
 .sayfa table.teklifTablo { width: auto; min-width: 56%; margin: 18px 0 6px auto; font-size: 15px; }
 .sayfa table.teklifTablo th { text-align: left; font-weight: 400; border-bottom: 1px solid var(--cizgi); padding-right: 40px; }
@@ -416,7 +416,7 @@ section.recete table.maliyetTablo :is(th, td).sag { text-align: right; }
 /* Montaj günü kartı: telefonda parmakla işaretlenir */
 .montajKart .mk-musteri { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 10px; font-size: 15px; }
 .montajKart .mk-musteri b { font-size: 18px; }
-.montajKart .soluk { color: #8a94a0; }
+.montajKart .soluk { color: #66707c; }
 .montajKart .mk-dugmeler { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .montajKart .mk-dugmeler .dugme, .montajKart .mk-dugmeler button { min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; }
 .montajKart .mk-not { background: #fff8e6; border: 1px solid #f1d58a; border-radius: 8px; padding: 8px 10px; }
@@ -442,7 +442,7 @@ section.recete table.maliyetTablo :is(th, td).sag { text-align: right; }
 /* Üretim takibi */
 .uretimTakip .ut-asamalar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 10px; }
 .uretimTakip .ut-asamalar button { min-height: 44px; border: 1px solid #c9d0d8; border-radius: 8px; background: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-.uretimTakip .ut-asamalar button.secili { background: #1d4f8c; border-color: #1d4f8c; color: #fff; }
+.uretimTakip .ut-asamalar button.secili { background: var(--vurgu); border-color: var(--vurgu); color: #fff; }
 .uretimTakip .ut-okut { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .uretimTakip .ut-okut button { min-height: 42px; padding: 0 14px; }
 .uretimTakip .ut-okut .alan { margin: 0; }
@@ -459,7 +459,7 @@ section.recete table.maliyetTablo :is(th, td).sag { text-align: right; }
 .utTablo td small { display: block; color: #5b6672; }
 .utTablo input { width: 20px; height: 20px; }
 .utTablo tr.tamam td { background: #f2f9f4; }
-.utTablo .ut-yok { color: #a0a8b0; }
+.utTablo .ut-yok { color: #6b7480; }
 @media (max-width: 600px) { .uretimTakip .ut-ozet { grid-template-columns: repeat(2, 1fr); } .utTablo th { font-size: 10px; } }
 dialog.utKamera { padding: 10px; border: 0; border-radius: 12px; width: min(94vw, 520px); text-align: center; }
 dialog.utKamera video { width: 100%; border-radius: 8px; background: #000; aspect-ratio: 4 / 3; object-fit: cover; }
@@ -474,7 +474,7 @@ dialog.utKamera button { min-height: 42px; padding: 0 20px; }
 .gr-zarar b { color: #b3261e; }
 
 /* Fiyat listesini dosyadan al */
-.flSayfa label.ydYukle { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border: 1px solid #1d4f8c; border-radius: 8px; background: #1d4f8c; color: #fff; font-weight: 600; cursor: pointer; }
+.flSayfa label.ydYukle { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border: 1px solid var(--vurgu); border-radius: 8px; background: var(--vurgu); color: #fff; font-weight: 600; cursor: pointer; }
 .flAyar { display: flex; flex-wrap: wrap; gap: 8px 14px; }
 #teknikIcerik .flAyar select, #teknikIcerik .flAyar input { background: #fff; border: 1px solid #c9d0d8; }
 #teknikIcerik .flAyar input { width: 80px; }
@@ -630,7 +630,7 @@ dialog.utKamera button { min-height: 42px; padding: 0 20px; }
 .dvTablo td:nth-child(n+4), .dvTablo th:nth-child(n+4) { text-align: right; white-space: nowrap; } .dvTablo select { height: 34px; padding: 4px 8px; border: 1px solid #cfd4da; border-radius: 8px; background: #fff; font: inherit; } .dvTablo .dvVar { background: #f0f6fc; }
 .bsCubuk { height: 8px; border-radius: 4px; background: #e6eaee; overflow: hidden; } .bsCubuk i { display: block; height: 100%; background: #2e7d4f; }
 .bsListe { list-style: none; margin: 14px 0; padding: 0; } .bsListe li { display: grid; grid-template-columns: 34px 1fr auto; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid #e3e6ea; } .bsListe li > i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #e6eaee; font-style: normal; font-weight: 700; } .bsListe .tamam > i { background: #2e7d4f; color: #fff; } .bsListe b, .bsListe span { display: block; } .bsListe b { font-size: 15px; } .bsListe b small { color: #2e7d4f; } .bsListe span { color: #5b6672; line-height: 1.45; }
-.bsListe button { min-height: 40px; padding: 0 16px; border: 1px solid #cfd4da; border-radius: 10px; background: #fff; font: inherit; font-weight: 600; cursor: pointer; } .bsListe button.birincil { background: #d9480f; border-color: #d9480f; color: #fff; }
+.bsListe button { min-height: 40px; padding: 0 16px; border: 1px solid #cfd4da; border-radius: 10px; background: #fff; font: inherit; font-weight: 600; cursor: pointer; } .bsListe button.birincil { background: #c83e08; border-color: #c83e08; color: #fff; }
 @media (max-width: 640px) { .bsListe li { grid-template-columns: 34px 1fr; } .bsListe button { grid-column: 2; justify-self: start; } .ltTablo .fiyatGiris { width: 84px; } .dvTablo .fiyatGiris { width: 64px; } .dvTablo td:nth-child(2), .dvTablo th:nth-child(2) { display: none; } .pgTablo.dvTablo td, .pgTablo.dvTablo th { padding: 7px 4px; white-space: normal; } .dvTablo td:last-child { white-space: nowrap; } .dvTablo select { width: 72px; padding: 4px 2px; } }
 /* Teslim günü */
 .tgCevap { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 1.4fr); gap: 24px; align-items: center; } .tgBuyuk { padding: 18px 20px; border: 1px solid #b8d4bf; border-radius: 14px; background: #f0f8f2; } .tgBuyuk small, .tgBuyuk span { display: block; color: #41604a; } .tgBuyuk b { display: block; margin: 4px 0; font-size: 24px; line-height: 1.25; }
@@ -659,7 +659,7 @@ dialog.utKamera button { min-height: 42px; padding: 0 20px; }
 .klTablo input, .klTablo select { height: 34px; box-sizing: border-box; padding: 4px 8px; border: 1px solid #cfd4da; border-radius: 8px; background: #fff; font: inherit; } .klTablo input { width: 76px; } .klTablo input[type=text] { width: 110px; } .klTablo select { width: 76px; } .klResim svg { height: 44px; width: 44px; display: block; }
 @media (max-width: 700px) { .kaIki { grid-template-columns: 1fr; } }
 .pgSonuc { padding: 10px 14px; border-radius: 10px; margin: 10px 0; } .pgSonuc.iyi { background: #e8f5ee; color: #14603c; } .pgSonuc.kotu { background: #fdecea; color: #9b1c13; } .pgSonuc.uyari { background: #fff6e0; color: #6b4a00; }
-.pgDugme { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; } .pgDugme button, .pgOynat button { min-height: 40px; padding: 0 14px; border: 1px solid #cfd4da; border-radius: 10px; background: #fff; font: inherit; cursor: pointer; } .pgDugme .birincil { background: #d9480f; border-color: #d9480f; color: #fff; font-weight: 600; } .pgDugme button:disabled { opacity: .5; cursor: default; }
+.pgDugme { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; } .pgDugme button, .pgOynat button { min-height: 40px; padding: 0 14px; border: 1px solid #cfd4da; border-radius: 10px; background: #fff; font: inherit; cursor: pointer; } .pgDugme .birincil { background: #c83e08; border-color: #c83e08; color: #fff; font-weight: 600; } .pgDugme button:disabled { opacity: .5; cursor: default; }
 .pgSayfa button.baglanti { border: 0; background: none; padding: 4px 0; color: #b93c0b; text-decoration: underline; font: inherit; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
 .pgSayfa .tabloKap { overflow-x: auto; } .pgTablo { width: 100%; border-collapse: collapse; font-size: 13px; } .pgTablo th, .pgTablo td { padding: 7px 8px; border-bottom: 1px solid #e3e6ea; text-align: left; vertical-align: top; } .pgTablo tr.acik { background: #fff6f0; } .pgTablo td.iyi { color: #14603c; } .pgTablo td.kotu { color: #9b1c13; } .pgSayfa .kod { font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
 .pgSahne { perspective: 1600px; margin: 10px 0; overflow: hidden; } .pgSahne canvas { max-width: 100%; max-height: 68vh; width: auto; height: auto; margin: 0 auto; display: block; border-radius: 8px; transition: transform .35s; } .pgSahne.egik { padding: 0 6% 4%; } .pgSahne.egik canvas { transform: rotateX(48deg) rotateZ(-8deg); box-shadow: 0 14px 0 #a98a5f, 0 26px 30px rgba(0,0,0,.25); }
@@ -748,3 +748,7 @@ dialog.utKamera button { min-height: 42px; padding: 0 20px; }
 .gnSvg .gnKesik { stroke: #6b7480; stroke-dasharray: 5 4; stroke-width: 1.2; }
 .gnSvg .gnDuvar { fill: none; stroke: #1b2530; stroke-width: 4; stroke-linejoin: round; }
 .gnSvg text { font-size: 17px; font-weight: 600; fill: #1b2530; }
+/* Telefonda kâğıt sayfalarının küçük yazısı 11 pikselin altına inmez */
+@media screen and (max-width: 640px) { .sayfa small, .sayfa th { font-size: max(11px, .85em); } .sayfa { border-radius: 10px; }
+  .sayfa > header { flex-wrap: wrap; row-gap: 2px; } .sayfa > header > h1 { flex: 1 1 100%; } }
+.ktGir .alan { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 6px; align-items: center; margin: 0; } .ktGir .alan > span { grid-column: 1 / -1; }
