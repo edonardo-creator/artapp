@@ -2,7 +2,7 @@
 import { ORTAYA, aksDene, aksDonat, aksSec, aksTak, aksUyarla, donCevir, hucreOlcusu, bolmeDugumu, IC_DONANIM, RAF_MALZEME, tezgahUstuMu, tezgahaOturt, KAPAK_K, surguUyarla, OZEL_TURLER, LAVABOLAR, USTLER, AGACLI, MOBILYA, ozelOnCizgileri, ozelYerlesim, KATALOG, TANIM, PANEL_TIP, yeniModul, yeniKimlik, alanlar, parcalar, standartAyarla, projeAyarla, KAPAK_MODELLERI, STANDART_SINIR, STANDART_VARSAYILAN, UST_HAT, ALT_DERIN, OLCU_SURUM } from './moduller.js';
 import { SABIT, tezgahlar, supurgelikler } from './ortak.js';
 import { YAPI, yapiMi, yuzeyMi, gozCevir, gorunurlukListesi, gizliSay, yuzeyKoseleri } from './gorunurluk.js';
-import { DUVARLAR, DUVAR_LISTE, xEksenli, duvarBoyu, bosYerBul, tasimaCoz, uyarilar, kutu, boslukDoldur, serbestMi, bitisParcalari, bosAraliklar, yukseklikHizala, hizalamayiUygula, EGIK_OLUR } from './yerlesim.js';
+import { lambriAralik, DUVARLAR, DUVAR_LISTE, xEksenli, duvarBoyu, bosYerBul, tasimaCoz, uyarilar, kutu, boslukDoldur, serbestMi, bitisParcalari, bosAraliklar, yukseklikHizala, hizalamayiUygula, EGIK_OLUR } from './yerlesim.js';
 
 const DESEN_KAPAK = { duz: 'Düz', ahsap: 'Ahşap' };
 const DESEN_TEZGAH = { duz: 'Düz', mermer: 'Mermer', ahsap: 'Ahşap' };
@@ -108,7 +108,7 @@ import { isSuresi, montajGunu } from './sure.js';
 import { DURUMLAR, DURUM_ADI, TARIHLER, ODEME_TURLERI, isBilgisi, isOzeti, isPanosu, durumDegis, sonrakiDurum, bugunu } from './istakip.js';
 import { AKSESUAR_GENEL, AKSESUAR_GRUPLARI, aksesuarAra, aksesuarKaydi, aksesuarListesi, aksesuarGrubu } from './aksesuarlar.js';
 import { CIHAZ_ADI, CIHAZ_STIL, CIHAZ_RENK, OCAK_RENK, BATARYA_RENK, modulCihazlari, fotoGecerli } from './cihazlar.js';
-import { egikOlcu, EGIK_EN_AZ, donanimSecenekleri, yatakOlcusu, yatakOlcuVer, yatakSecenekleri } from './moduller.js';
+import { lambriMi, lambriDerin, duvarYatakMi, duvarYatakDerin, duvarYatakOlcu, egikOlcu, EGIK_EN_AZ, donanimSecenekleri, yatakOlcusu, yatakOlcuVer, yatakSecenekleri } from './moduller.js';
 import { tl } from './maliyet.js';
 import { URETIM_SECENEK, uretimAyari } from './uretim.js';
 import { TEZGAH_TEMEL, TEZGAH_MARKALARI, TEZGAH_GRUPLARI, TEZGAH_YUZEYLERI, tezgahListesi, tezgahBilgisi, tezgahSecimi, tezgahAdi } from './tezgahkatalog.js';
@@ -1259,6 +1259,7 @@ function modulEkle(tip, ek = null) { // ek: yerleşmeden önce verilecek ölçü
     m.kulp = P.ayar.kulp || 'cubuk';
     if (ek) { Object.assign(m, ek); surguUyarla(m); }
     if (tip === 'kolon' || tip === 'girinti') m.h = P.oda.h;
+    if (lambriMi(m)) m.h = Math.min(m.h, P.oda.h);
     yonAyarla(m);
     if (tip === 'kiris') m.y = P.oda.h - m.h;
     if (TANIM[tip].sinif === 'tesisat') { // tesisat hiçbir şeyle çakışmaz; üst üste binmesinler diye duvar boyunca aralıklı konur
@@ -1287,6 +1288,7 @@ function modulSablonu(tip) {
   if (['sarkit', 'spot', 'plafonyer'].includes(tip)) m.y = P.oda.h - m.h;
   if (tip === 'davlumbaz_ada') { m.rot = 0; m.h = Math.max(300, P.oda.h - m.y); } // tavandan sarkar
   if (tip === 'kolon' || tip === 'girinti') m.h = P.oda.h;
+  if (lambriMi(m)) m.h = Math.min(m.h, P.oda.h);
   if (tip === 'kiris') m.y = P.oda.h - m.h;
   return m;
 }
@@ -2149,7 +2151,7 @@ function tahtaKapatSor() {
 const simgeler = new Map();
 function modulSimgesi(k) {
   if (k.tip === 'tv_panel') return `<svg class="simgeSvg" viewBox="0 0 60 48" aria-hidden="true"><rect x="3" y="3" width="54" height="42"/><path d="${[12, 21, 30, 39, 48].map(x => `M${x} 3V45`).join('')}"/></svg>`;
-  const SIMGE = { sal_bank: 'M3 24H57V30H3ZM5 30V46H55V30M30 30V46M4 18H56V24H4Z', sal_sedir: 'M3 8H57V46H3ZM3 22H8V46M57 22H52V46M8 28H52M8 34H52M30 28V46', sal_masa: 'M2 12H58V16H2ZM10 16H15V46H10ZM45 16H50V46H45ZM15 16V23H45V16', sal_petek: 'M3 8H57V12H3ZM6 14V42M11 14V42M16 14V42M21 14V42M26 14V42M31 14V42M36 14V42M41 14V42M46 14V42M51 14V42M54 14V42', duk_resepsiyon: 'M3 8H57V12H3ZM5 12V22M55 12V22M3 22H57V26H3ZM5 26V45M55 26V45M40 26V45M40 32H55M40 38H55', duk_yonetici: 'M3 12H57V16H3ZM5 16V45H18V16M42 16V45H55V16M5 26H18M5 35H18M42 26H55M42 35H55M18 34H42', duk_masa: 'M3 12H57V16H3ZM7 16V45M11 16V45M49 16V45M53 16V45M11 32H49', duk_toplanti: 'M2 18L12 8H48L58 18V22H2ZM2 18H58M8 22V44M52 22V44', duk_gondol: 'M12 5H48V45H12ZM12 15H48M12 25H48M12 35H48M12 41H48', boy_egik: 'M16 46V24L46 4V46ZM16 40H46', kapama_kavis: 'M8 6H30C46 6 54 14 54 28V42M8 6V42H54M30 6V20', panel_yatay: 'M6 26L18 18H56L44 26ZM6 26V30H44V26M44 30L56 22V18', gen_lkose: 'M4 10H56V16H4ZM8 16V44M52 16V44M4 16L18 24V44M52 25H40V16M52 34H40V44', gen_ranza: 'M8 3V45M48 3V45M8 32H48M8 16H48M8 9H36M48 12H56V45M48 22H56M48 31H56', gen_makyaj: 'M12 4H48V22H12ZM6 24H54V30H6ZM9 30V46M51 30V46M30 24V30', gen_sifayna: 'M14 3H46V20H14ZM8 21H52V45H8ZM30 21V45M8 29H52M8 37H52', gen_masa: 'M3 12H57M6 12V44M54 12V44M38 12V44M38 22H54M38 33H54', gen_yatak: 'M4 6V44H56V30H4M4 24Q14 18 22 24H56V30', gen_cift: 'M4 4V44H56V30H4M4 24Q12 18 18 24Q26 18 32 24H56V30', alt_uc: 'M12 4V44H46M12 4H46M12 24H46M18 4V44', ust_uc: 'M12 8V40H44M12 8H44M12 24H44M18 8V40', boy_cekkiler: 'M22 2H38V46H22ZM30 18V30', boy_lkose: 'M6 4H54V24H26V44H6Z' }[k.tip];
+  const SIMGE = { gen_duvaryatak: 'M12 3H48V46H12ZM15 6H45V43H15ZM30 6V43M21 12V18H39V12', sal_lambri: 'M3 4H57V40H3ZM3 40H57V45H3ZM8 4V40M13 4V40M18 4V40M23 4V40M28 4V40M33 4V40M38 4V40M43 4V40M48 4V40M53 4V40', sal_lambriyarim: 'M2 14H58V17H2ZM3 17H57V42H3ZM3 42H57V46H3ZM7 21H20V38H7ZM24 21H37V38H24ZM41 21H53V38H41Z', sal_bank: 'M3 24H57V30H3ZM5 30V46H55V30M30 30V46M4 18H56V24H4Z', sal_sedir: 'M3 8H57V46H3ZM3 22H8V46M57 22H52V46M8 28H52M8 34H52M30 28V46', sal_masa: 'M2 12H58V16H2ZM10 16H15V46H10ZM45 16H50V46H45ZM15 16V23H45V16', sal_petek: 'M3 8H57V12H3ZM6 14V42M11 14V42M16 14V42M21 14V42M26 14V42M31 14V42M36 14V42M41 14V42M46 14V42M51 14V42M54 14V42', duk_resepsiyon: 'M3 8H57V12H3ZM5 12V22M55 12V22M3 22H57V26H3ZM5 26V45M55 26V45M40 26V45M40 32H55M40 38H55', duk_yonetici: 'M3 12H57V16H3ZM5 16V45H18V16M42 16V45H55V16M5 26H18M5 35H18M42 26H55M42 35H55M18 34H42', duk_masa: 'M3 12H57V16H3ZM7 16V45M11 16V45M49 16V45M53 16V45M11 32H49', duk_toplanti: 'M2 18L12 8H48L58 18V22H2ZM2 18H58M8 22V44M52 22V44', duk_gondol: 'M12 5H48V45H12ZM12 15H48M12 25H48M12 35H48M12 41H48', boy_egik: 'M16 46V24L46 4V46ZM16 40H46', kapama_kavis: 'M8 6H30C46 6 54 14 54 28V42M8 6V42H54M30 6V20', panel_yatay: 'M6 26L18 18H56L44 26ZM6 26V30H44V26M44 30L56 22V18', gen_lkose: 'M4 10H56V16H4ZM8 16V44M52 16V44M4 16L18 24V44M52 25H40V16M52 34H40V44', gen_ranza: 'M8 3V45M48 3V45M8 32H48M8 16H48M8 9H36M48 12H56V45M48 22H56M48 31H56', gen_makyaj: 'M12 4H48V22H12ZM6 24H54V30H6ZM9 30V46M51 30V46M30 24V30', gen_sifayna: 'M14 3H46V20H14ZM8 21H52V45H8ZM30 21V45M8 29H52M8 37H52', gen_masa: 'M3 12H57M6 12V44M54 12V44M38 12V44M38 22H54M38 33H54', gen_yatak: 'M4 6V44H56V30H4M4 24Q14 18 22 24H56V30', gen_cift: 'M4 4V44H56V30H4M4 24Q12 18 18 24Q26 18 32 24H56V30', alt_uc: 'M12 4V44H46M12 4H46M12 24H46M18 4V44', ust_uc: 'M12 8V40H44M12 8H44M12 24H44M18 8V40', boy_cekkiler: 'M22 2H38V46H22ZM30 18V30', boy_lkose: 'M6 4H54V24H26V44H6Z' }[k.tip];
   if (SIMGE) return `<svg class="simgeSvg" viewBox="0 0 60 48" aria-hidden="true"><path d="${SIMGE}" fill="none"/></svg>`;
   if (k.tip === 'tv_raf') return '<svg class="simgeSvg" viewBox="0 0 60 48" aria-hidden="true"><rect x="3" y="22" width="54" height="5"/></svg>';
   if (!AGACLI.has(k.tip) || k.grup === 'Özel modül') return `<i class="simge s-${k.sinif} t-${k.tip}"></i>`;
@@ -4477,6 +4479,15 @@ function ozellikCiz(uy) {
   }
   if (a.mentese) ic += secim('mentese', 'Menteşe', m.mentese, { sol: 'Solda', sag: 'Sağda' });
   if (a.yatak) ic += secim('yatakOlcu', 'Yatak', yatakOlcusu(m), { '': 'Özel ölçü', ...Object.fromEntries(yatakSecenekleri(m).map(o => [o, o.replace('x', ' × ') + ' cm'])) });
+  if (a.duvarYatak) {
+    const O = duvarYatakOlcu(m);
+    ic += secim('yatakYon', 'Kurulum', m.yatakYon || '', { '': 'Dikey (uzun kenarı ayakta)', yatay: 'Yatay (uzun kenarı yerde)' }) + sayi('yatakKal', 'Yatak kalınlığı', m.yatakKal || 200, { min: 80 })
+      + `<p class="ipucu kisa">Yatak öne ${Math.round(O.erim - m.d)} mm iner. Açıkken yatağın üstü yerden yaklaşık ${Math.round(O.yuzu)} mm. Açık hâlini görmek için üstteki “Açık” kutusunu işaretleyin.</p>`;
+  }
+  if (a.lambri) ic += secim('lamTip', 'Yüzey', m.lamTip || '', { '': 'Dikey çıtalı', duz: 'Düz levha', kaset: 'Çerçeveli' }) + (m.lamTip ? '' : sayi('citaEn', 'Çıta eni', m.citaEn || 40, { min: 15 }) + sayi('citaAra', 'Çıta arası (yaklaşık)', m.citaAra || 20, { min: 5 }))
+    + secim('supurge', 'Süpürgelik', m.supurge === 0 ? 0 : 1, { 1: 'Var (80 mm)', 0: 'Yok' }) + secim('pervaz', 'Üst pervaz', m.pervaz ? 1 : 0, { 1: 'Var', 0: 'Yok' })
+    + secim('panelBol', 'Yan yana levha', m.panelBol || 0, { 0: 'Otomatik (en çok 1250 mm)', 1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6' })
+    + (m.duvar !== 'ada' ? '<button type="button" class="tam" data-is="lambriDuvar" title="Kapı, pencere, kolon ya da duvarın ucuna kadar uzatır">Duvar boyunca uzat</button>' : '');
   if (a.bazaTip) {
     ic += secim('bazaTip', 'Altı', m.bazaTip || '', { '': 'Sandıklı (kalkar)', sag: 'Çekmeceli, sağdan', sol: 'Çekmeceli, soldan', ...(m.w >= 1400 || m.bazaTip === 'iki' ? { iki: 'Çekmeceli, iki yandan' } : null) });
     if (m.bazaTip) ic += secim('cekmece', 'Çekmece', Number(m.cekmece) === 1 ? 1 : 2, { 2: 'Her yanda iki', 1: 'Yalnız ayak tarafı' });
@@ -4795,7 +4806,12 @@ function alanDegisti(el) {
   if (a === 'odayaTasi') { if (v !== '') odayaTasi(Number(v)); return; }
   const m = seciliModul();
   if (!m) return;
-  if (['kapak', 'cekmece', 'raf', 'rot', 'bolme', 'egikKes', 'denizlik', 'kalkar', 'ayakli', 'icLed', 'camRaf', 'panelBol', 'kablo', 'aynali', 'arkaIsik', 'musteri', 'perde', 'citaEn', 'citaAra'].includes(a)) v = Number(v);
+  if (['kapak', 'cekmece', 'raf', 'rot', 'bolme', 'egikKes', 'denizlik', 'kalkar', 'ayakli', 'icLed', 'camRaf', 'panelBol', 'kablo', 'aynali', 'arkaIsik', 'musteri', 'perde', 'citaEn', 'citaAra', 'supurge', 'pervaz', 'yatakKal'].includes(a)) v = Number(v);
+  if ((a === 'yatakYon' || a === 'yatakKal') && duvarYatakMi(m)) { // yatağın ölçüsü aynı kalır, dolap ona uyar
+    degistir(() => { const o = yatakOlcusu(m); if (a === 'yatakKal') m.yatakKal = Math.max(80, Math.min(400, v || 200)); else if (v !== (m.yatakYon || '')) { m.yatakYon = v; yatakOlcuVer(m, yatakSecenekleri(m).includes(o) ? o : '90x200'); } m.d = Math.max(m.d, Math.ceil(duvarYatakDerin(m) / 10) * 10); });
+    $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return;
+  }
+  if (a === 'lamTip') { degistir(() => { const pay = Math.max(0, m.d - lambriDerin(m)); m.lamTip = v; m.d = lambriDerin(m) + pay; }); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return; }
   if (a === 'camRaf') return degistir(() => { m.camRaf = v; for (const o of AGACLI.has(m.tip) ? ozelYerlesim(m).hucreler : []) delete bolmeDugumu(m, o.yol)?.camRaf; }); // bütün bölmelere
   if (a === 'yatakOlcu') { if (v) degistir(() => yatakOlcuVer(m, v)); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return; }
   if (a === 'inc') { if (v) degistir(() => tvOlcuVer(m, v)); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return; }
@@ -4939,6 +4955,7 @@ function olaylar() {
     if (is === 'cogalt') modulCogalt();
     if (is === 'goz') gozDugmesi();
     if (is === 'gozListe') gorunurlukAc(true);
+    if (is === 'lambriDuvar') { const m = seciliModul(), [x0, x1] = lambriAralik(m, P); if (x1 - x0 < 100) return bildir('Bu aralıkta lambriye yer yok.'); degistir(() => { m.x = Math.round(x0); m.w = Math.round(x1 - x0); }); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return bildir(`Lambri ${Math.round(x1 - x0)} mm oldu.`); }
     if (is === 'kaydet') modulKaydet();
     if (is === 'aksOynat') aksOynatAyarla(!gorunum.aksOynat);
     if (is === 'aksDonat') { let n = 0; degistir(() => { n = aksDonat(seciliModul()); }); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return bildir(`${n} aksesuar takıldı.`); }

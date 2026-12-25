@@ -1,6 +1,6 @@
 // Ergonomi denetimi: çizimi yaygın mutfak tasarım ölçülerine göre kontrol eder.
 // Sonuçlar öneridir; çizimi engellemez. Eşikler genel kabul gören değerlerdir, atölye tercihine göre değişebilir.
-import { sandikliMi, oturmaKotu, TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene, tezgahUstuMu, masaKesonlari, yatakMi, masaMi, bankoMasaMi, metalMasaMi, calismaKotu, bazaYanlari, YATAK_KOT } from './moduller.js';
+import { lambriMi, lambriPrizleri, lambriDerin, duvarYatakMi, duvarYatakOlcu, duvarYatakDerin, yatakOlcusu, sandikliMi, oturmaKotu, TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene, tezgahUstuMu, masaKesonlari, yatakMi, masaMi, bankoMasaMi, metalMasaMi, calismaKotu, bazaYanlari, YATAK_KOT } from './moduller.js';
 import { aksSira, aksAdi, aksSecenek } from './dolapaksesuar.js';
 import { tvMaddeleri } from './tvunite.js';
 import { aksesuarMenteseCakismasi, islemeKurali } from './isleme.js';
@@ -8,7 +8,7 @@ import { kutu, yon } from './yerlesim.js';
 import { OCAK_PAYI } from './oturt.js';
 import { kulpOnleri, kulpSorunu } from './kulpmenu.js';
 import { golaAyari } from './kulpsuz.js';
-import { acilisMaddeleri } from './acilis.js';
+import { acilisMaddeleri, yatakInis } from './acilis.js';
 import { sehimMaddeleri } from './sehim.js';
 import { gonyeMaddeleri } from './gonye.js';
 import { kotMaddeleri } from './zemin.js';
@@ -90,10 +90,25 @@ export function mobilyaMaddeleri(p) {
       }
       for (const x of aksesuarMenteseCakismasi(m, islemeKurali(p))) uyar(`${x}: rayı menteşeyle aynı yüksekliğe geliyor ve menteşeye kayacak yer yok. Ürünü biraz yukarı ya da aşağı alın.`);
     } else if (m.tip === 'boy_gardirop' && m.d < E.askiDerin) uyar(`derinlik ${m.d} mm; yan duran askı için en az ${E.askiDerin} mm gerekir.`);
-    if (TANIM[m.tip].sinif !== 'ust' && !m.tip.endsWith('_lkose')) { const b = onBosluk(m, p); if (yatakMi(m)) { if (b < 600) uyar(`ayak ucunda ${b} mm boşluk var; geçiş için en az 600 mm önerilir.`); } else if (b < E.onGecis) uyar(`önünde ${b} mm boşluk var; kapak ve çekmeceyi rahat kullanmak için en az ${E.onGecis} mm önerilir.`); }
+    if (TANIM[m.tip].sinif !== 'ust' && !m.tip.endsWith('_lkose') && !duvarYatakMi(m)) { const b = onBosluk(m, p); if (yatakMi(m)) { if (b < 600) uyar(`ayak ucunda ${b} mm boşluk var; geçiş için en az 600 mm önerilir.`); } else if (b < E.onGecis) uyar(`önünde ${b} mm boşluk var; kapak ve çekmeceyi rahat kullanmak için en az ${E.onGecis} mm önerilir.`); }
     for (const taraf of bazaYanlari(m)) { // çekmeceli baza: çekmece açılan yanda boşluk
       const b = yanBoslugu(m, p, taraf), ad = taraf === 'sag' ? 'sağ' : 'sol';
       if (b < 550) uyar(`bazanın ${ad} yanında ${Math.max(0, b)} mm boşluk var; çekmecenin açılması için en az 550 mm gerekir.${Number(m.cekmece) === 1 ? '' : ' Başucunda komodin varsa çekmeceyi “Yalnız ayak tarafı” yapın.'}`);
+    }
+    if (duvarYatakMi(m)) {
+      const O = duvarYatakOlcu(m), I = yatakInis(m, p), en = duvarYatakDerin(m), Y = [O.iw - 10, O.ih - 10];
+      if (m.duvar === 'ada') uyar('duvara bağlanmadan kullanılamaz; yatak inerken dolap devrilir. Bir duvara yerleştirin.');
+      else if (I.ne) uyar(`yatak öne ${I.erim} mm iner, inerken ${I.ne} çarpar.${O.yatay ? '' : ' Yeri açın ya da “Yatay” kurulumu deneyin.'}`);
+      else if (I.bos < 500) uyar(`yatak açıkken ucunda ${I.bos} mm kalıyor; geçiş için en az 500 mm önerilir.`);
+      if (m.d < en) uyar(`derinlik ${m.d} mm; ${O.kal} mm yatakla dönerken arkalığa değer. En az ${en} mm yapın ya da ince yatak seçin.`);
+      if (Y[0] < 700 || Y[1] < 700) uyar(`yatak yeri ${Math.round(Y[0])} × ${Math.round(Y[1])} mm kalıyor; dolabın ölçüsünü yatağın ölçüsünden seçin.`);
+      else if (!yatakOlcusu(m)) M.push({ tur: 'bilgi', id: m.id, mesaj: `${TANIM[m.tip].ad}: yatak yeri ${Math.round(Y[0])} × ${Math.round(Y[1])} mm, hazır yatak ölçülerinden biri değil.` });
+    }
+    if (lambriMi(m)) {
+      if (m.duvar === 'ada') uyar('duvarda durmuyor; bir duvara yerleştirin.');
+      if (m.d < lambriDerin(m)) uyar(`kalınlık ${m.d} mm; arkasındaki altlık çıtasıyla en az ${lambriDerin(m)} mm olur, altlık çizilemedi.`);
+      const pr = lambriPrizleri(m, p.moduller);
+      if (pr.length) M.push({ tur: 'bilgi', id: m.id, mesaj: `${TANIM[m.tip].ad}: ${pr.length} priz ya da anahtar lambrinin yüzüne taşınacak (${pr.map(o => `soldan ${o.x}, alttan ${o.y} mm`).join('; ')}). Kasayı öne almak elektrikçi işidir.` });
     }
     if (m.tip === 'gen_ranza') {
       if (m.h < 1600) uyar(`ranza yüksekliği ${m.h} mm; iki yatağın arasında oturacak yer için en az 1600 mm önerilir.`);
@@ -157,7 +172,7 @@ export function denetle(p) {
   const ocakMi = m => (m.tip === 'alt_ocak' || m.tip === 'alt_firin' || m.tip === 'alt_solo') && m.ocakTip !== 'yok';
   const ocak = moduller.find(ocakMi);
   const buz = moduller.find(m => m.tip === 'buzdolabi');
-  if (!moduller.some(dolap)) return tek('Denetlenecek dolap yok.');
+  if (!moduller.some(m => dolap(m) || lambriMi(m))) return tek('Denetlenecek dolap yok.');
   M.push(...govdeMaddeleri(p), ...acilisMaddeleri(p), ...sehimMaddeleri(p), ...gonyeMaddeleri(p), ...kotMaddeleri(p), ...cihazMaddeleri(p), ...tasimaMaddeleri(p), ...agirlikMaddeleri(p));
 
   // Mutfak öğesi hiç yoksa (gardırop, banyo, TV ünitesi) mutfak denetimleri uygulanmaz

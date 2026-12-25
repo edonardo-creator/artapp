@@ -23,7 +23,7 @@ export function asmaAyari(p) {
   for (const d of DUVAR_LISTE) { duvar[d] = DUVAR_TURU[a.duvar?.[d]] ? a.duvar[d] : 'tugla'; kg[d] = duvar[d] === 'alci' ? 30 : sinir(a.kg?.[d], 5, 200, DUVAR_TURU[duvar[d]][1]); }
   return { yontem: a.yontem === 'tek' ? 'tek' : 'ray', pay: sinir(a.pay, 10, 200, 50), ray: sinir(a.ray, 500, 6000, 2000), duvar, kg };
 }
-const asilir = m => TANIM[m.tip]?.sinif === 'ust' && !!m.duvar && m.duvar !== 'ada' && !tezgahUstuMu(m) && !/^(davlumbaz|panel|kapama|dolgu|tv_raf)/.test(m.tip);
+const asilir = m => TANIM[m.tip]?.sinif === 'ust' && !!m.duvar && m.duvar !== 'ada' && !tezgahUstuMu(m) && !/^(davlumbaz|panel|kapama|dolgu|tv_raf|sal_lambri)/.test(m.tip);
 const baglanir = m => TANIM[m.tip]?.sinif === 'boy' && m.duvar && m.duvar !== 'ada' && m.y + m.h > 1500 && !/^(buzdolabi|panel|kapama|dolgu|duk_gondol)/.test(m.tip);
 
 // Tek odanın planı: [{ duvar, L, dolaplar, diziler, noktalar: [{ no, x, y }], boy, uyari }]; x duvarın solundan (odanın içinden bakınca), y yerden

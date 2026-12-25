@@ -1,6 +1,6 @@
 // Kesim listesi: çizimdeki dolapların levha parçaları (ölçü, adet, malzeme, kenar bandı), tezgahlar ve özet.
 // Parçalar 3B çizimde kullanılan aynı parça üreticisinden (parcalar) gelir; çizim ile liste birbirini tutar.
-import { sandikliMi, BAGLANTI_KURAL, kavisLevha, gommeLavabo, DOLAP_KURAL, CIHAZ_KURAL, KAYIT_KURAL, EGIK_VIDA, egikOlcu, kavisOlcu, kavisKaburga, TANIM, parcalar, projeAyarla, donanimAdi, modulKapakStili, T, ARK, TEZGAH_K, KAPAK_K, GOLA, AYNA_K, CAM_RAF_K, LAVABOLAR, AGACLI, ozelYerlesim, surguluMu, masaKesonlari, yatakMi, masaMi, bankoMasaMi, metalMasaMi, cekmeceliBazaMi, bazaYanlari, yerelCephe, yerelModul, geriCephe, YENI_KURAL, RAY, RAY_OLCU, KOSE_KURAL, LKOSE_KURAL, ARK_KANAL, KANAL_ARKA, KANAL_DERIN } from './moduller.js';
+import { lambriMi, lambriPrizleri, LAMBRI_AD, duvarYatakMi, duvarYatakOlcu, duvarYatakAgirlik, sandikliMi, BAGLANTI_KURAL, kavisLevha, gommeLavabo, DOLAP_KURAL, CIHAZ_KURAL, KAYIT_KURAL, EGIK_VIDA, egikOlcu, kavisOlcu, kavisKaburga, TANIM, parcalar, projeAyarla, donanimAdi, modulKapakStili, T, ARK, TEZGAH_K, KAPAK_K, GOLA, AYNA_K, CAM_RAF_K, LAVABOLAR, AGACLI, ozelYerlesim, surguluMu, masaKesonlari, yatakMi, masaMi, bankoMasaMi, metalMasaMi, cekmeceliBazaMi, bazaYanlari, yerelCephe, yerelModul, geriCephe, YENI_KURAL, RAY, RAY_OLCU, KOSE_KURAL, LKOSE_KURAL, ARK_KANAL, KANAL_ARKA, KANAL_DERIN } from './moduller.js';
 import { kapakStili, aluminyumMu, boyaliMi, camTuru, camAyari } from './kapaklar.js';
 import { kapakListesi, listeParcalari } from './kapaklistesi.js';
 import { serbestKesim, kenarYazi } from './serbest.js';
@@ -103,7 +103,7 @@ export function modulKesimi(m, p) {
     if (enKucuk <= ARK + 0.5 && ARK < T) { ekle('Arkalık', renk, enKucuk, q.ad, boy, en); continue; }
     if (q.ucBant) { ekle('Gövde', renk, enKucuk, q.ad, boy, en, boy + en); out[out.length - 1].yb = q.x < 1 ? 2 : 3; continue; } // açık uç rafı: ön kenarla birlikte açık yanın kenarı da bantlı (yb: bandın sırası, sol ya da sağ)
     if (q.ikiBant) { ekle('Gövde', renk, enKucuk, q.ad, boy, en, 2 * boy); out[out.length - 1].yb = 1; continue; } // iki yüzü de açık reyon: iki boy kenarı bantlı
-    ekle('Gövde', renk, enKucuk, q.ad, boy, en, /^(Panel altlığı|Keson bazası|Baza kayıtı|Yatak tablası|Yatak çıtası|Birleşim plakası)$/.test(q.ad) ? 0 : boy); // (altlık görünmez, bantsızdır) gövde parçası: öne bakan kenar (boy) bantlı
+    ekle('Gövde', renk, enKucuk, q.ad, boy, en, /^(Panel altlığı|Keson bazası|Baza kayıtı|Yatak tablası|Yatak çıtası|Yatak kuşağı|Lambri altlığı|Birleşim plakası)$/.test(q.ad) ? 0 : boy); // (altlık görünmez, bantsızdır) gövde parçası: öne bakan kenar (boy) bantlı
   }
   const camRaf = ps.filter(q => q.ad === 'Cam raf');
   if (camRaf.length) ozel.push(`Cam raf (${camRaf.length} adet, ${CAM_RAF_K} mm) camcıdan temperli ve kenarları rodajlı istenir; cam raf pimine oturur${camRaf.some(q => q.sx > 900) ? '. 900 mm’den uzun cam raf ortadan desteklenmeli' : ''}`);
@@ -175,6 +175,18 @@ export function modulKesimi(m, p) {
   if (sandikliMi(m)) ozel.push('Sandıklı oturma: ön panel ve arka şerit gövdeye içeriden köşebentle bağlanır, sandık menteşesi arka şeride takılır; bunların delikleri föyde yoktur. Kapağı amortisörle açık duracak biçimde kurun: kendiliğinden inen kapak el sıkıştırır' + (m.tip === 'sal_sedir' ? '. Sırtlık ve kollar gövdeye içeriden vidalanır' : ''));
   if (m.tip === 'sal_masa' && !metalMasaMi(m)) ozel.push('Yemek masası: kuşaklar önce ayağın iç katına vidalanır (delikleri föyde), sonra dış kat yapıştırılıp vidalar kapatılır. Tabla kuşaklara köşebentle bağlanır');
   if (m.tip === 'sal_petek') ozel.push(`Petek kapatma: iç net ölçü ${yuv(m.w - 2 * KAPAK_K)} × ${yuv(m.h - KAPAK_K)} mm, derinlik ${yuv(m.d - KAPAK_K - T)} mm; petek, vana ve borunun sığdığını yerinde ölçün. Ön panel sökülür, altı 80 mm ve üstü 60 mm hava için açıktır. Çıtalar kuşaklara arkadan vidalanır; dar çıtada kenar bandı makinesinin en dar ölçüsüne bakın`);
+  if (duvarYatakMi(m)) {
+    const O = duvarYatakOlcu(m);
+    ozel.push(`Duvar yatağı: ${yuv(O.iw - 10)} × ${yuv(O.ih - 10)} mm yatağa göredir, kalınlığı en çok ${yuv(O.kal)} mm. Öne inen kısım yatak hariç yaklaşık ${duvarYatakAgirlik(m)} kg; kaldırma takımını bu ağırlığa ve yatağa göre seçin`);
+    ozel.push(`Dönme noktası çizimde yerden ${yuv(O.py)} mm, dolabın önünden ${yuv(m.d - O.pz)} mm içeridedir. Takımın kendi ölçüsü farklıysa kesmeden önce ona uyun; takımın delikleri föyde yoktur, kendi şablonuyla açılır`);
+    ozel.push('Ön panel yatak kuşaklarına içeriden köşebentle bağlanır, çıtalar kuşakların üstüne vidalanır; delikleri föyde yoktur. Dolabı yatağı takmadan önce duvar kuşağından taşıyıcı duvara bağlayın: bağlanmayan dolap yatak inerken devrilir. Alçıpan duvarda profile ya da arkaya konan takviyeye vidalayın');
+  }
+  if (lambriMi(m)) {
+    const pr = lambriPrizleri(m, p?.moduller || []);
+    ozel.push(`Duvar lambrisi (${LAMBRI_AD[m.lamTip || '']}): altlık çıtaları terazisinde duvara dübellenir, levha altlığa yapıştırılıp vidalanır${m.lamTip === 'duz' ? '' : '. Öndeki parçaları levhaya yerdeyken arkadan vidalayın'}. Duvarın eğriliğini altlığın arkasına takoz koyarak alın; levhaların arası 3 mm boştur`);
+    if (!m.lamTip) ozel.push('Lambri çıtaları dar parçadır: kenar bandı makinesinin alabildiği en dar ölçüye bakın; hazır kaplı çıta da kullanılabilir');
+    if (pr.length) ozel.push(`Lambriye denk gelen priz ve anahtarlar (ortası, karşıdan bakınca lambrinin sol alt köşesinden): ${pr.map(o => `${o.ad.toLocaleLowerCase('tr')} ${o.x} × ${o.y}`).join(', ')} mm. Deliği yerinde ölçüp açın, föyde yoktur`);
+  }
   if (/^sal_(balkon|balkonalt|temizlik)$/.test(m.tip)) ozel.push('Balkon dolabı: açık balkonda neme dayanıklı levha seçin, kesilen bütün kenarları bantlayın ya da yalıtın; duvarla arasında hava payı bırakın');
   if (m.tip === 'duk_gondol') ozel.push('Orta reyon: sırt paneli iki yandan ve üst tabladan vidalanır; yanların ve üst tablanın iki uzun kenarı da bantlı' + (m.h > 2 * m.d ? '. Boyu derinliğinin iki katını geçiyor: yere sabitleyin' : ''));
   if (m.tip === 'gen_lkose') ozel.push('L masa: iki tabla köşede tezgah birleştirme cıvatasıyla bağlanır, cıvata yuvası elde açılır; birleşim plakası kayıtlara alttan vidalanır, köşede metal ayak durur');

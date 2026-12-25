@@ -26,7 +26,7 @@ export function kapakYukleri(p) {
 }
 // Duvara asılan üst dolaplar: [{ m, bos, dolu, aski }] ; aski: askı başına yük (kg)
 export function askiYukleri(p) {
-  return p.moduller.filter(m => TANIM[m.tip]?.sinif === 'ust' && m.duvar !== 'ada' && !/^(davlumbaz|panel|kapama|dolgu)/.test(m.tip)).map(m => ({ m, ...askiYuku(m, p) }));
+  return p.moduller.filter(m => TANIM[m.tip]?.sinif === 'ust' && m.duvar !== 'ada' && !/^(davlumbaz|panel|kapama|dolgu|sal_lambri)/.test(m.tip)).map(m => ({ m, ...askiYuku(m, p) }));
 }
 export function askiYuku(m, p) {
     const bos = modulKesimi(m, p).parcalar.reduce((t, s) => t + parcaKg(s.boy, s.en, s.kalinlik) * s.adet * (s.malzeme === 'Cam' ? 2500 / 720 : 1), 0);

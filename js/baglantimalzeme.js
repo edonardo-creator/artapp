@@ -1,6 +1,6 @@
 // Bağlantı malzemesi: vida (boy boy), kavela, bağlantı cıvatası, raf pimi, dübel ve tutkal. Adetler çizimdeki gerçek deliklerden ve takılan donanımdan sayılır.
 // Boylar atölyede yaygın kullanılanlardır; hırdavat listesindeki tahmini "Vida" kalemine dokunmaz. Kayıt ortak tedarik ayarındadır: baglanti = { pay, kutu: { anahtar: adet } }.
-import { TANIM, T, ARK, parcalar, projeAyarla } from './moduller.js';
+import { KAPAK_K, TANIM, T, ARK, parcalar, projeAyarla } from './moduller.js';
 import { modulNumaralari } from './kesim.js';
 import { modulIslemleri, islemeKurali } from './isleme.js';
 import { hirdavatListesi, projeHirdavati } from './maliyet.js';
@@ -47,7 +47,7 @@ export function dolapBaglantisi(m, p) {
     else if (h.anahtar === 'aski') ekle('kucuk', 3 * n);
     else if (h.anahtar === 'rafpimi') ekle('pim', n);
     else if (h.anahtar === 'rafpimi|cam') ekle('pimcam', n);
-    if (/^(aski\|(sabit|agir)|kosebent\|ranza)$/.test(h.anahtar) || (h.anahtar === 'kosebent' && /duvara/.test(h.ad))) ekle('dubel', n);
+    if (/^(aski\|(sabit|agir)|kosebent\|(ranza|duvaryatak)|dubel\|lambri)$/.test(h.anahtar) || (h.anahtar === 'kosebent' && /duvara/.test(h.ad))) ekle('dubel', n);
   }
   projeAyarla(p.ayar);
   const cevre = (a, b) => 2 * Math.ceil(a / 200) + 2 * Math.ceil(b / 200);
@@ -56,6 +56,8 @@ export function dolapBaglantisi(m, p) {
     if (q.ad === 'Çekmece önü' || q.ad === 'İç çekmece önü') ekle('yuz|' + yuzVidasi(T, Math.min(q.sx, q.sz)), 4);
     if (q.ad === 'Arkalık' && !kanal && q.mat === 'govde' && Number.isFinite(q.sx) && q.sz <= ARK + 0.5) ekle('arkalik', cevre(q.sx, q.sy));
   }
+  const kusak = ps.filter(q => q.ad === 'Yatak kuşağı').length; ekle('govde|' + alinVidasi(T), kusak * ps.filter(q => q.ad === 'Yatak çıtası').length); // yatak çıtası her kuşağa bir vida
+  for (const q of ps) if (/^Lambri (çıtası|kaydı|dikmesi)$/.test(q.ad)) ekle('yuz|' + yuzVidasi(T, KAPAK_K), Math.ceil(Math.max(q.sx, q.sy) / 500) + 1);
   if (m.tip === 'sal_masa') for (const q of ps.filter(q => q.ad === 'Masa ayağı').slice(0, 2)) ekle('tutkal', Math.round(q.sy * q.sz / 1e6 * 150)); // iki kat ayak: m² başına 150 g
   return o;
 }

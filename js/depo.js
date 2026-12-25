@@ -5,7 +5,7 @@ import { odaGorunumleri } from './odalar.js';
 import { kutu } from './yerlesim.js';
 import { boyOlculeri, bolge, BOLGE_ADI, kullananBoyu, tezgahYuksekligi, BOY_SINIR, TEZGAH_PAYI } from './ergonomi.js';
 
-const CIHAZ = new Set(['alt_bulasik', 'alt_camasir', 'alt_solo', 'buzdolabi', 'boy_ankastre', 'boy_camasir', 'davlumbaz', 'davlumbaz_ada', 'ves_panel', 'ves_ayna', 'tv_panel', 'ban_ayna', 'panel_yan', 'panel_yatay', 'dolgu', 'kapama_kavis', 'gen_yatak', 'gen_cift', 'gen_ranza', 'tv_somine']);
+const CIHAZ = new Set(['alt_bulasik', 'alt_camasir', 'alt_solo', 'buzdolabi', 'boy_ankastre', 'boy_camasir', 'davlumbaz', 'davlumbaz_ada', 'ves_panel', 'ves_ayna', 'tv_panel', 'ban_ayna', 'panel_yan', 'panel_yatay', 'dolgu', 'kapama_kavis', 'gen_yatak', 'gen_cift', 'gen_ranza', 'gen_duvaryatak', 'sal_lambri', 'sal_lambriyarim', 'tv_somine']);
 const ONCIHAZ = /^(Fırın|Mikrodalga|Kahve makinesi|Isıtma çekmecesi|Çamaşır makinesi|Kurutma makinesi)$/; // ön yüzü bu olan bölüm depo değildir
 const ortak = (a, b) => Math.max(0, Math.min(a.x + a.sx, b.x + b.sx) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.z + a.sz, b.z + b.sz) - Math.max(a.z, b.z));
 const kasaMi = q => q.ad === 'Çekmece kasası', plakaMi = q => /raf|tabla|taban/i.test(q.ad) && !/üst tabla/i.test(q.ad) && q.sy <= 40 && Math.min(q.sx, q.sz) >= 120 && !/tepsi|çekmece|batarya|fırın/i.test(q.ad);

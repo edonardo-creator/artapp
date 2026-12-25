@@ -1,7 +1,7 @@
 // TV ünitesi kuralları: ekran ölçüleri, oturarak izleme yüksekliği, arka panelin önündeki modüllerin öne gelme payı ve denetim uyarıları.
 // 3B kütüphaneye bağlı değildir.
-import { TANIM, KAPAK_K, AGACLI, ozelYerlesim } from './moduller.js';
-import { kutu, yon, panelCifti } from './yerlesim.js';
+import { lambriMi, TANIM, KAPAK_K, AGACLI, ozelYerlesim } from './moduller.js';
+import { kutu, yon, panelCifti, kaplamaMi } from './yerlesim.js';
 
 // Ekran boyu (inç): [genişlik, yükseklik (mm), yaklaşık ağırlık (kg), arka vida aralığı]. Yaygın modellerin yaklaşık ölçüsüdür; askı ve niş için cihazın kendi ölçüsü esastır.
 export const TV_INC = { 43: [965, 560, 9, '200 × 200'], 50: [1120, 645, 12, '200 × 200'], 55: [1230, 710, 14, '300 × 200'], 65: [1450, 832, 21, '400 × 300'], 75: [1670, 960, 31, '400 × 400'], 85: [1900, 1090, 42, '600 × 400'] };
@@ -21,11 +21,11 @@ export const ustKotu = m => m.y + m.h + (m.ustu === 'tabla' ? KAPAK_K : m.ustu =
 const ayniYer = (a, b) => a.x < b.x + b.w - 5 && a.x + a.w > b.x + 5 && a.y < b.y + b.h - 5 && a.y + a.h > b.y + 5;
 // TV altına gelen dolap: duvardaki alt sınıf modül
 export const tvAlti = (p, m) => p.moduller.find(o => o.id !== m.id && o.duvar === m.duvar && TANIM[o.tip].sinif === 'alt' && o.x < m.x + m.w - 5 && o.x + o.w > m.x + 5 && o.y + o.h <= m.y + 5);
-// Panelin önündeki dolap, raf ve televizyon panel kalınlığı kadar öne gelir (m.one). Panel yoksa alan silinir: öteki projeler değişmez.
+// Priz ve anahtar da lambrinin yüzünde görünür. Panelin önündeki dolap, raf ve televizyon panel kalınlığı kadar öne gelir (m.one). Panel yoksa alan silinir: öteki projeler değişmez.
 export function panelOtur(p) {
-  const paneller = p.moduller.filter(m => m.tip === 'tv_panel' && m.duvar !== 'ada');
+  const paneller = p.moduller.filter(m => kaplamaMi(m) && m.duvar !== 'ada');
   for (const m of p.moduller) {
-    const one = Math.max(0, ...paneller.filter(q => panelCifti(m, q) && ayniYer(m, q)).map(q => q.d));
+    const one = Math.max(0, ...paneller.filter(q => (panelCifti(m, q) || (lambriMi(q) && q.duvar === m.duvar && (m.tip === 'priz' || m.tip === 'anahtar'))) && ayniYer(m, q)).map(q => q.d));
     if (one) m.one = one; else if ('one' in m) delete m.one;
   }
 }

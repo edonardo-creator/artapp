@@ -2,7 +2,7 @@
 // Oda ekseni: x = arka duvar boyunca (0..oda.w), z = arka duvardan odaya doğru (0..oda.d), y = yukarı.
 // Duvar modüllerinde m.x = duvar boyunca arka-sol köşeden (yan duvarlarda arka köşeden) uzaklık.
 // Ada modüllerinde (m.x, m.z) = gövdenin plandaki sol-arka (en küçük) köşesi, m.rot = 0..3 (x90°).
-import { egikOlcu, KAPAK_K, TANIM, MOBILYA, tezgahUstuMu } from './moduller.js';
+import { lambriMi, egikOlcu, KAPAK_K, TANIM, MOBILYA, tezgahUstuMu } from './moduller.js';
 
 // Ön duvarda da m.x odanın solundan (x ekseninde) ölçülür; modülün önü arka duvara bakar.
 export const DUVARLAR = { arka: 'Arka duvar', sol: 'Sol duvar', sag: 'Sağ duvar', on: 'Ön duvar', ada: 'Ada (serbest)' };
@@ -91,10 +91,17 @@ export function kesisir(a, b) {
 const KERTILMEZ = new Set(['alt_firin', 'alt_bulasik', 'alt_ocak', 'alt_evye', 'boy_firin', 'boy_firmik', 'boy_firtek', 'boy_firtepsi', 'boy_mikro', 'buzdolabi', 'boy_ankastre', 'davlumbaz', 'davlumbaz_ada', 'ust_mikro', 'alt_camasir', 'alt_sarap', 'alt_solo', 'boy_camasir']);
 export const engelMi = m => m.tip === 'kolon' || m.tip === 'kiris';
 export const kertilirMi = m => /^(alt|ust(?!_tz)|boy)_|^panel_yatay$/.test(m.tip) && !KERTILMEZ.has(m.tip) && !m.kertmeYok; // kertmeYok: kullanıcı bu dolapta kertik istemiyor
-// TV arka paneli duvar kaplaması gibidir: aynı duvardaki dolap, raf ve televizyon onun önünde durabilir (çakışma sayılmaz)
-export const panelCifti = (a, b) => a.duvar === b.duvar && a.duvar !== 'ada' && (a.tip === 'tv_panel') !== (b.tip === 'tv_panel') && [a, b].every(m => ['alt', 'ust', 'boy', 'dekor'].includes(TANIM[m.tip].sinif));
+// TV arka paneli ve duvar lambrisi duvar kaplaması gibidir: aynı duvardaki dolap, raf ve televizyon onun önünde durabilir (çakışma sayılmaz)
+export const kaplamaMi = m => m.tip === 'tv_panel' || lambriMi(m);
+export const panelCifti = (a, b) => a.duvar === b.duvar && a.duvar !== 'ada' && kaplamaMi(a) !== kaplamaMi(b) && [a, b].every(m => ['alt', 'ust', 'boy', 'dekor'].includes(TANIM[m.tip].sinif));
 const kertmeCifti = (a, b) => (engelMi(a) && kertilirMi(b)) || (engelMi(b) && kertilirMi(a));
 
+// Lambrinin duvarda uzanabileceği aralık: kendi yüksekliğindeki kapı, pencere, niş, kolon ve öbür kaplamaların arası [a, b]
+export function lambriAralik(m, p) {
+  let a = 0, b = duvarBoyu(m.duvar, p.oda); const orta = m.x + m.w / 2;
+  for (const o of p.moduller) if (o.id !== m.id && o.duvar === m.duvar && (['kapi', 'pencere', 'nis', 'kolon'].includes(o.tip) || kaplamaMi(o)) && o.y < m.y + m.h - 1 && o.y + o.h > m.y + 1) { if (o.x + o.w / 2 < orta) a = Math.max(a, o.x + o.w); else b = Math.min(b, o.x); }
+  return [a, b];
+}
 // Tesisat noktaları (priz, anahtar, su, gider, doğalgaz) duvardaki işaretlerdir: hiçbir şeyle çakışmış sayılmaz.
 const TESISAT = new Set(['priz', 'anahtar', 'su_giris', 'gider', 'dogalgaz', 'not_yazi', 'olcu_cizgi']);
 export const tesisatMi = m => TESISAT.has(m.tip);

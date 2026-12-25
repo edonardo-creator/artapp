@@ -1,7 +1,7 @@
 // Açılış denetimi: kapak ve çekmeceler açılırken duvara, komşu dolaba ya da onun kulpuna çarpıyor mu?
 // Kapak menteşesinin çevresinde 2 derecelik adımlarla döndürülür, çekmece 10 mm'lik adımlarla çekilir; ön yüzün ve kulpun üstündeki noktalar engellerle karşılaştırılır.
 // Yukarı açılan (kalkar), katlanan ve köşe kapakları denetlenmez. 3B kütüphaneye bağlı değildir.
-import { TANIM, TEZGAH_K, TEZGAH_TASMA, IC_CEKMELI, ozelYerlesim, AGACLI, parcalar } from './moduller.js';
+import { TANIM, TEZGAH_K, TEZGAH_TASMA, IC_CEKMELI, ozelYerlesim, AGACLI, parcalar, duvarYatakOlcu } from './moduller.js';
 import { kutu, yerelKutu, yerelNokta, engelMi } from './yerlesim.js';
 
 export const ACI_YETER = 80, ACI_IC = 90, PAY_COK = 120; // kapak en az bu kadar açılmalı; içinde çekmeli donanım varsa tam 90°; aranan en geniş dolgu payı (mm)
@@ -26,6 +26,7 @@ function engelKutulari(m, oda) {
 // Modülün açılan önleri: [{ tur: 'kapak' | 'duser' | 'cekmece', q, kulp: [parça] }]
 export function acilanOnler(m) {
   const P = parcalar(m), L = [];
+  if (m.tip === 'gen_duvaryatak') return L; // yatak öne iner: yatakInis
   for (const q of P) {
     if (q.sekil || q.tur !== 'kapak' || !(q.sz <= 40) || q.sx < 60) continue;
     const ayni = o => o.tur === 'kulp' && !o.sekil && o.x >= q.x - 1 && o.x + o.sx <= q.x + q.sx + 1 && o.y >= q.y - 40 && o.y + o.sy <= q.y + q.sy + 40, kulp = P.filter(ayni);
@@ -33,6 +34,21 @@ export function acilanOnler(m) {
     else if (q.cek && /[Çç]ekmece/.test(q.ad)) L.push({ tur: 'cekmece', q, kulp });
   }
   return L;
+}
+
+// Duvar yatağı inerken ve açıkken nereye değiyor: { erim: dolabın önünden yatağın ucuna (mm), bos: ayak ucunda kalan boşluk, ne: çarptığı şey ya da null }
+export function yatakInis(m, p) {
+  const O = duvarYatakOlcu(m), R = O.ustu - O.py, son = O.pz + R, { oda } = p; let ne = null, kim = null, bos = Infinity;
+  const E = p.moduller.filter(o => o.id !== m.id && (engelMi(o) || ['alt', 'ust', 'boy', 'yapi'].includes(TANIM[o.tip]?.sinif) || o.tip === 'sarkit') && !['kapi', 'pencere', 'nis', 'girinti'].includes(o.tip)).map(o => ({ o, k: kutu(o, oda) }));
+  const serit = (z0, z1) => yerelKutu(m, oda, 2, m.w - 2, z0, z1), kes = (a, k) => a.x0 < k.x1 - 2 && a.x1 > k.x0 + 2 && a.z0 < k.z1 - 2 && a.z1 > k.z0 + 2, disi = a => a.x0 < -1 || a.z0 < -1 || a.x1 > oda.w + 1 || a.z1 > oda.d + 1;
+  for (let z = m.d + 30; z < son + 1500; z += 25) {
+    const a = serit(z, z + 25), acik = z < son, ust = acik ? O.py + Math.sqrt(Math.max(0, R * R - (z - O.pz) ** 2)) : 1800;
+    const c = disi(a) ? { ne: 'duvara' } : E.find(({ o, k }) => kes(a, k) && o.y + (o.h || 0) > (acik ? O.alt - 5 : 0) && o.y < m.y + ust);
+    if (!c) continue;
+    if (acik) { ne = c.ne || `“${TANIM[c.o.tip].ad}” modülüne`; kim = c.o?.id || null; } else bos = Math.max(0, Math.round(z - son));
+    break;
+  }
+  return { erim: Math.round(son - m.d), bos: ne ? 0 : bos, ne, kim };
 }
 
 const icinde = (k, x, z) => x > k.x0 + 2 && x < k.x1 - 2 && z > k.z0 + 2 && z < k.z1 - 2;
