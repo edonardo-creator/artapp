@@ -9,7 +9,7 @@ const ara = (v, a, b, y) => { const n = Number(v); return Number.isFinite(n) ? M
 export const KULP_ARA = [0, 96, 128, 160, 192, 224, 256, 320];
 export function kapakListesi(p) {
   const h = p?.kapakListe || {}, n = v => Math.round(Number(v) * 10) / 10;
-  return { model: String(h.model || 'duz'), renk: String(h.renk || p?.renk?.kapak || ''), kalinlik: ara(h.kalinlik, 8, 40, 18), kulp: KULP_ARA.includes(Number(h.kulp)) ? Number(h.kulp) : 0, kulpYer: h.kulpYer === 'alt' ? 'alt' : 'ust',
+  return { model: String(h.model || 'duz'), renk: String(h.renk || p?.renk?.kapak || ''), kalinlik: ara(h.kalinlik, 8, 40, 18), kulp: KULP_ARA.includes(Number(h.kulp)) ? Number(h.kulp) : 0, kulpYer: h.kulpYer === 'alt' ? 'alt' : 'ust', ...Object.fromEntries(['teklif', 'takma', 'yeniMentese', 'yeniKulp'].filter(k => h[k]).map(k => [k, true])),
     satir: (Array.isArray(h.satir) ? h.satir : []).filter(s => s && s.boy > 0 && s.en > 0).slice(0, 400).map((s, i) => ({ id: String(s.id || i), ad: String(s.ad || '').slice(0, 40), boy: n(s.boy), boy2: Number(s.boy2) > 0 && n(s.boy2) !== n(s.boy) ? n(s.boy2) : 0, en: n(s.en), adet: Math.round(ara(s.adet, 1, 500, 1)), men: ['sol', 'sag', 'yok'].includes(s.men) ? s.men : 'sol' })) };
 }
 

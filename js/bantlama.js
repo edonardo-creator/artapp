@@ -4,6 +4,7 @@ import { odaGorunumleri } from './odalar.js';
 import { kesimListesi, bantSema, BANT_YAZI } from './kesim.js';
 import { parcaEtiketleri } from './etiket.js';
 import { BANTSIZ_KAPAK } from './uretim.js';
+import { kenarSay } from './serbest.js';
 import { projeAyarla } from './moduller.js';
 
 const sinir = (v, az, cok, d) => { const n = Number(v); return v !== '' && v != null && Number.isFinite(n) && n >= az && n <= cok ? Math.round(n * 10) / 10 : d; };
@@ -12,6 +13,7 @@ const EN = [22, 28, 36, 42, 45, 54, 65, 100];
 export const bantEni = k => EN.find(e => e >= k + 3) || Math.ceil(k + 4); // bant levhadan en az 3 mm geniş olur, fazlası tıraşlanır
 // Bantlanan kenarlar: { boy, en } sayısı. Boşta kalan ölçü bandın toplam metresinden bulunur (L raf gibi)
 export function bantKenar(s) {
+  if (s.kn) return kenarSay(s.kn);
   if (s.malzeme === 'Kapak') { const k = { boy: 2, en: 2 }; if (s.kb >= 0) k[s.kb < 2 ? 'boy' : 'en']--; return k; }
   return s.ad === 'L raf' || /^Kavisli /.test(s.ad) ? null : s.yb === 1 ? { boy: 2, en: 0 } : s.yb ? { boy: 1, en: 1 } : { boy: 1, en: 0 };
 }
@@ -20,9 +22,9 @@ export function bantPlani(p) {
   for (const e of etiketler) { const k = ad(e.malzeme, e.renk, e.kalinlik, e.ad, e.boy, e.en); (E.get(k) || E.set(k, []).get(k)).push(e.no); }
   projeAyarla(p.ayar);
   for (const o of odaGorunumleri(p)) for (const s of kesimListesi(o.proje).satirlar) {
-    if (!s.bant || (s.malzeme === 'Kapak' && BANTSIZ_KAPAK.has(s.tur))) continue;
+    if (!s.bant || (s.malzeme === 'Kapak' && !s.kn && BANTSIZ_KAPAK.has(s.tur))) continue;
     const a = [s.malzeme, s.renk, s.kalinlik].join('|'), g = G.get(a) || G.set(a, { malzeme: s.malzeme, renk: s.renk, kalinlik: s.kalinlik, bantEn: bantEni(s.kalinlik), parca: new Map() }).get(a);
-    const k = [s.ad, s.boy, s.en, s.kb, s.yb].join('|'), v = g.parca.get(k);
+    const k = [s.ad, s.boy, s.en, s.kb, s.yb, s.kn].join('|'), v = g.parca.get(k);
     if (v) { v.adet += s.adet; v.bant += s.bant; } else g.parca.set(k, { ...s, no: E.get(ad(s.malzeme, s.renk, s.kalinlik, s.ad, s.boy, s.en)) || [] });
   }
   projeAyarla(p.ayar);

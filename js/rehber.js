@@ -24,7 +24,7 @@ const ADIMLAR = [
   { sec: '#digerAc', yoksa: '#yeni', baslik: 'Çıktı ve projeler', metin: 'Yeni mutfak, projeler, teknik çizim, Sunum PDF, görsel ve dışa aktarma bu menüde. Yanındaki büyüteç her komutu ve modülü adıyla bulur.' },
 ];
 
-let kap = null, sira = 0, adimlar = [], panelAc = () => {};
+let kap = null, sira = 0, adimlar = [], panelAc = () => {}, bitince = null;
 const dar = () => gorunur(document.querySelector('#altGezinme'));
 
 // Ekranda gerçekten görünen hedefler (dar ekranda gizli paneller atlanır)
@@ -79,14 +79,15 @@ function tus(e) {
 
 function ileri(yon) {
   const yeni = sira + yon;
-  if (yeni >= adimlar.length) return kapat();
+  if (yeni >= adimlar.length) { kapat(); return void bitince?.(); } // tur sonuna kadar izlendi
   if (yeni < 0) return;
   sira = yeni;
   goster();
 }
 
 // panelFn(ad): hedefi bir panelin içinde olan adımlarda o paneli açar ('cizim': paneller kapalı)
-export function rehberBaslat(panelFn) {
+export function rehberBaslat(panelFn, bitinceFn = null) {
+  bitince = bitinceFn;
   kapat();
   if (panelFn) panelAc = panelFn;
   // panel içindeki hedefler o an gizli olabilir; panel adım gösterilirken açılır
@@ -114,8 +115,8 @@ export function rehberBaslat(panelFn) {
 }
 
 // İlk açılışta bir kez
-export function rehberGerekirse(panelFn) {
+export function rehberGerekirse(panelFn, bitinceFn = null) {
   let goruldu = false;
   try { goruldu = !!localStorage.getItem(ANAHTAR); } catch { goruldu = true; }
-  if (!goruldu) rehberBaslat(panelFn);
+  if (!goruldu) rehberBaslat(panelFn, bitinceFn);
 }

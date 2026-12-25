@@ -91,6 +91,6 @@ export function odaGorunumleri(p) {
   return liste.map((o, i) => {
     const v = i === aktif || !o.veri ? veriAl(p) : o.veri;
     return { ad: liste.length > 1 ? o.ad : '', aktif: i === aktif,
-      proje: { ...p, ...(i && p.kapakListe ? { kapakListe: null } : null), oda: v.oda, moduller: v.moduller, bakislar: v.bakislar || [], ayar: { ...(p.ayar || {}), egim: v.egim || null, asmaTavan: v.asmaTavan || 0 } } };
+      proje: { ...p, ...(i && p.kapakListe ? { kapakListe: null } : null), ...(i && p.serbest ? { serbest: null } : null), oda: v.oda, moduller: v.moduller, bakislar: v.bakislar || [], ayar: { ...(p.ayar || {}), egim: v.egim || null, asmaTavan: v.asmaTavan || 0 } } };
   });
 }

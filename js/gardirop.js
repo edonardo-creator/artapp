@@ -33,7 +33,7 @@ export function gardiropAyari(p) {
   return { duvar: yer.d, bas, en, h, kisi, miktar, hesap, ihtiyac: Object.fromEntries(Object.keys(ESYA).map(k => [k, sinir(g[k], 0, 999, hesap[k])])), yazili: Object.fromEntries(Object.keys(ESYA).map(k => [k, g[k] !== '' && g[k] != null])) };
 }
 // Boş aralıklardan, oda kapısının açıldığı yere rastlayan bölümler çıkarılır
-function kapisiz(d, araliklar, kapilar, oda, h) {
+export function kapisiz(d, araliklar, kapilar, oda, h) {
   const s = kutu({ ...yeniModul('gar_surgu'), h, duvar: d, x: 0, w: duvarBoyu(d, oda) }, oda), [e0, e1] = xEksenli(d) ? ['x0', 'x1'] : ['z0', 'z1']; let l = araliklar;
   for (const k of kapilar.filter(k => kesisir(s, k))) l = l.flatMap(([a, b]) => k[e1] <= a || k[e0] >= b ? [[a, b]] : [[a, k[e0]], [k[e1], b]].filter(([x, y]) => y - x >= 1));
   return l;

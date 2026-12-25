@@ -7,6 +7,7 @@ import { dikKayit } from './ortak.js';
 import { modulAksesuarlari, aksAdi } from './dolapaksesuar.js';
 import { golaAyari, golaRengi, kendinBoyu, KENDIN_TURLERI } from './kulpsuz.js';
 import { menteseSayisi, islemeKurali } from './isleme.js';
+import { yeniMentese } from './listeteklif.js';
 export { menteseSayisi };
 import { kesimListesi } from './kesim.js';
 import { arasiCamAlani } from './cam.js';
@@ -17,7 +18,7 @@ import { ledAyari, ledHirdavati } from './led.js';
 
 const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dolapMi = m => ['alt', 'ust', 'boy'].includes(TANIM[m.tip]?.sinif);
-export const MALIYET_VARSAYILAN = { iscilik: 0, nakliye: 0, kar: 0, kdv: 20, iskonto: 0, aksIskonto: 0, nakitIsk: 0, vadeFark: 0, kartKom: 0, gecerlilik: 15, gardBirim: 0, teslim: '', odeme: '', not: '', no: '' };
+export const MALIYET_VARSAYILAN = { iscilik: 0, nakliye: 0, kar: 0, kdv: 20, iskonto: 0, aksIskonto: 0, nakitIsk: 0, vadeFark: 0, kartKom: 0, gecerlilik: 15, gardBirim: 0, odaOzet: 1, teslim: '', odeme: '', not: '', no: '' };
 const para = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' });
 export const tl = n => para.format(Math.round((Number(n) || 0) * 100) / 100);
 const sayi = (n, basamak = 1) => (Math.round(n * 10 ** basamak) / 10 ** basamak).toLocaleString('tr-TR');
@@ -142,6 +143,10 @@ export function projeHirdavati(p) {
   for (const g of odaGorunumleri(p))
     for (const k of hirdavatListesi(g.proje)) { const e = m.get(k.anahtar); if (e) e.miktar = Math.round((e.miktar + k.miktar) * 10) / 10; else m.set(k.anahtar, { ...k }); }
   projeAyarla(p.ayar);
+  if (p.kapakListe?.teklif && p.kapakListe.yeniMentese && p.kapakListe.satir?.length) { // kapak yenileme: yeni menteşeler de alınır
+    const n = yeniMentese(p), f = uretimAyari(p).mentese === 'frenli', a = f ? 'mentese' : 'mentese|frensiz', e = m.get(a);
+    if (n > 0) { if (e) e.miktar += n; else m.set(a, { anahtar: a, ad: `Menteşe (${f ? 'frenli' : 'frensiz'})`, birim: 'adet', miktar: n }); }
+  }
   return [...m.values()];
 }
 
@@ -188,9 +193,9 @@ export function maliyet(p, fiyat = {}) {
     for (const s of kesimListesi(g.proje).satirlar) {
       const kapakTur = s.malzeme === 'Kapak' ? s.tur || U.kapak : ''; // satırın kendi kapak türü (modüle özel olabilir)
       if (s.malzeme === 'Kapak' && HAZIR.has(kapakTur)) { hazir.set(kapakTur, (hazir.get(kapakTur) || 0) + s.boy * s.en * s.adet / 1e6); if (s.islem) islemeli += s.adet; agirlik += s.boy * s.en * s.adet / 1e6 * s.kalinlik / 1000 * LEVHA_YOGUNLUK; continue; }
-      if (s.bant && !(s.malzeme === 'Kapak' && BANTSIZ_KAPAK.has(kapakTur))) bant.set(s.malzeme, (bant.get(s.malzeme) || 0) + s.bant / 1000);
+      if (s.bant && (s.serbest || !(s.malzeme === 'Kapak' && BANTSIZ_KAPAK.has(kapakTur)))) bant.set(s.malzeme, (bant.get(s.malzeme) || 0) + s.bant / 1000);
       if (s.islem) islemeli += s.adet;
-      if (s.malzeme === 'Kapak') { const alan = s.boy * s.en * s.adet / 1e6; kapakAlan += alan; if (kapakTur === 'Lake' || (!s.bant && !BANTSIZ_KAPAK.has(kapakTur))) boyaliAlan += alan; /* boyalı: lake türü ya da boyalı (lake) kapak modeli; membran ve masif boyanmaz */ if (kapakTur === 'Laminat') laminatAlan += alan; }
+      if (s.malzeme === 'Kapak') { const alan = s.boy * s.en * s.adet / 1e6; kapakAlan += alan; if (kapakTur === 'Lake' || (!s.bant && !s.serbest && !BANTSIZ_KAPAK.has(kapakTur))) boyaliAlan += alan; /* boyalı: lake türü ya da boyalı (lake) kapak modeli; membran ve masif boyanmaz */ if (kapakTur === 'Laminat') laminatAlan += alan; }
       if (s.malzeme === 'Tezgah') diger[s.ad === 'Tezgah süpürgeliği' ? 'tezgahSup' : 'tezgah'] += s.boy * s.adet / 1000;
       if (s.malzeme === 'Cam') diger[s.ad === 'Cam raf' ? 'camRaf' : 'cam'] += s.boy * s.en * s.adet / 1e6;
       if (s.malzeme !== 'Tezgah') agirlik += s.boy * s.en * s.adet / 1e6 * s.kalinlik / 1000 * (s.malzeme === 'Cam' ? CAM_YOGUNLUK : LEVHA_YOGUNLUK);

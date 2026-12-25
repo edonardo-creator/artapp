@@ -3,6 +3,7 @@
 import { BAGLANTI_KURAL, kavisLevha, gommeLavabo, DOLAP_KURAL, CIHAZ_KURAL, KAYIT_KURAL, EGIK_VIDA, egikOlcu, kavisOlcu, kavisKaburga, TANIM, parcalar, projeAyarla, donanimAdi, modulKapakStili, T, ARK, TEZGAH_K, KAPAK_K, GOLA, AYNA_K, CAM_RAF_K, LAVABOLAR, AGACLI, ozelYerlesim, surguluMu, masaKesonlari, yatakMi, masaMi, bankoMasaMi, metalMasaMi, cekmeceliBazaMi, bazaYanlari, yerelCephe, yerelModul, geriCephe, YENI_KURAL, RAY, RAY_OLCU, KOSE_KURAL, LKOSE_KURAL, ARK_KANAL, KANAL_ARKA, KANAL_DERIN } from './moduller.js';
 import { kapakStili, aluminyumMu, boyaliMi, camTuru, camAyari } from './kapaklar.js';
 import { kapakListesi, listeParcalari } from './kapaklistesi.js';
+import { serbestKesim, kenarYazi } from './serbest.js';
 import { DUVAR_LISTE, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
 import { parcaRengi, tezgahlar, adaEkleri, tezgahSupurgelikleri, yatayBoyEkseni, YATAY_PARCA, bazaKosuda, bazaKosulari } from './ortak.js';
 import { kertmeOlculeri } from './kertme.js';
@@ -259,7 +260,7 @@ export function lRafOlcu(a, b) {
 function birlestir(liste) {
   const m = new Map();
   for (const s of liste) {
-    const a = [s.malzeme, s.tur || '', s.renk, s.kalinlik, s.ad, s.boy, s.en, s.kb ?? '', s.yb ?? ''].join('|');
+    const a = [s.malzeme, s.tur || '', s.renk, s.kalinlik, s.ad, s.boy, s.en, s.kb ?? '', s.yb ?? '', ...(s.kn ? [s.kn] : [])].join('|');
     const k = m.get(a);
     if (k) { k.adet += s.adet; k.bant += s.bant * s.adet; if (s.no && !k.moduller.includes(s.no)) k.moduller.push(s.no); }
     else m.set(a, { ...s, bant: s.bant * s.adet, moduller: s.no ? [s.no] : [] });
@@ -295,6 +296,7 @@ export function kesimListesi(p) {
       if (x.s.boy2) ozel.push({ no: '—', modul: 'Kapak listesi', not: `${x.P.ad}: üstü eğik, solda ${x.s.boy}, sağda ${x.s.boy2} mm (önden bakışta)${x.cam?.not ? '; camı ' + x.cam.not : ''}. Listede dış ölçüsüyle yazar` });
     }
   }
+  if (p.serbest?.satir?.length) ham.push(...serbestKesim(p)); // serbest parçalar (serbest.js): dolaba bağlı değildir
   const r = p.renk || {}, kapakBantsiz = BANTSIZ_KAPAK.has(uretimAyari(p).kapak); // projenin kapak türü bantsızsa taç ve ada panelleri de bantsızdır
   for (const b of bazaKosulari(p)) { // tek parça baza: bitişik dolaplar boyunca, levha boyundan uzunu bölünür; üst kenarı bantlı
     let kalan = b.boy;
@@ -338,13 +340,14 @@ export function kesimListesi(p) {
   return { satirlar, ozel, ozet: ozetle(satirlar), modul: sirali.length };
 }
 
-export const BANT_YAZI = s => !s.bant ? '—' : s.malzeme === 'Kapak' ? (s.kb >= 0 ? '3 kenar' : '4 kenar') : s.yb === 1 ? '2 boy kenarı' : s.yb ? '2 kenar (ön ve açık yan)' : s.ad === 'L raf' ? '2 iç kenar (ön)' : s.malzeme === 'Baza' || /^(Çekmece|İç çekmece)/.test(s.ad) ? '1 boy kenarı (üst)' : '1 boy kenarı (ön)';
+export const BANT_YAZI = s => !s.bant ? '—' : s.kn ? kenarYazi(s.kn) : s.malzeme === 'Kapak' ? (s.kb >= 0 ? '3 kenar' : '4 kenar') : s.yb === 1 ? '2 boy kenarı' : s.yb ? '2 kenar (ön ve açık yan)' : s.ad === 'L raf' ? '2 iç kenar (ön)' : s.malzeme === 'Baza' || /^(Çekmece|İç çekmece)/.test(s.ad) ? '1 boy kenarı (üst)' : '1 boy kenarı (ön)';
 // Parçanın küçük şeması: bantlanacak kenarlar kalın ve renkli (kapakta dört kenar, gövde parçasında öne bakan boy kenarı)
 export function bantSema(s) {
   if (!s.bant) return '';
   const W = 34, H = 20, o = Math.max(0.3, Math.min(1, s.en / Math.max(1, s.boy))), w = W - 4, h = Math.max(5, Math.round((H - 4) * o)), x = 2, y = (H - h) / 2;
   const kenar = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1f7ae0" stroke-width="2.6" stroke-linecap="round"/>`;
   const dort = s.malzeme === 'Kapak';
+  if (s.kn) return `<svg class="bantSema" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="#9aa3ad" stroke-width="1"/>${[[x, y, x + w, y], [x, y + h, x + w, y + h], [x, y, x, y + h], [x + w, y, x + w, y + h]].filter((_, i) => s.kn[i] === '1').map(k => kenar(...k)).join('')}</svg>`; // serbest parça
   if (s.kb >= 0) // kendinden kulplu kapak: tutamak açılan kenar dışında üç kenar
     return `<svg class="bantSema" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="#9aa3ad" stroke-width="1"/>${[[x, y, x + w, y], [x, y + h, x + w, y + h], [x, y, x, y + h], [x + w, y, x + w, y + h]].filter((_, i) => i !== s.kb).map(k => kenar(...k)).join('')}</svg>`;
   if (s.ad === 'L raf') { // L biçim: bantlanan iki iç kenar

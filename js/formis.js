@@ -20,6 +20,7 @@ export function formdanProje(bos, c) {
   if (g.pen) g.penW = yeniModul('pencere').w;
   const q = oneriOdasi(p, g);
   if (c.urun === 'gardirop') q.ayar.gardirop = { ...(c.kadin != null || c.erkek != null || c.cocuk != null ? { kadin: c.kadin || 0, erkek: c.erkek || 0, cocuk: c.cocuk || 0 } : {}), ...(c.a && !c.b ? { duvar: 'arka' } : {}) };
+  if (['banyo', 'vestiyer', 'tv'].includes(c.urun)) q.ayar.yerOneri = { tur: c.urun === 'tv' ? 'tvunite' : c.urun, ...(c.urun !== 'banyo' ? { duvar: 'arka' } : {}) };
   q.is = { durum: 'teklif', not: [`Bilgi formu${c.tarih ? ' (' + c.tarih.split('-').reverse().join('.') + ')' : ''}:`, ...formSatirlari(c).map(([k, v]) => `${k}: ${v}`), ...(c.not ? ['Müşterinin notu: ' + c.not] : [])].join('\n').slice(0, 2000) };
   return { p: q, eksik };
 }
@@ -37,7 +38,7 @@ export function formSayfa({ adres = '', tel = '', gelen = '', cevap = null, hata
     <div class="fmIki"><dl class="fmListe">${formSatirlari(cevap).map(([a, b]) => `<div><dt>${kac(a)}</dt><dd>${kac(b)}</dd></div>`).join('')}${cevap.not ? `<div><dt>Not</dt><dd>${kac(cevap.not)}</dd></div>` : ''}</dl><figure><figcaption>Odanın yaklaşık planı</figcaption>${planSvg(k.p)}</figure></div>
     ${k.eksik.length ? `<p class="onUyari">Müşteri şu ölçüleri yazmamış, çizimde başlangıç ölçüsü durur: ${k.eksik.join(', ')}.</p>` : ''}
     <div class="pgDugme yazdirma"><button type="button" class="ana birincil" data-fm-is="ac">Yeni iş olarak aç</button>${formdanHizli(cevap) ? '<button type="button" data-fm-is="fiyat">Hızlı fiyat çıkar</button>' : ''}</div>
-    <p class="aciklama">Yeni işte müşterinin adı, telefonu, adresi ve cevapları yazılı gelir${cevap.urun === 'mutfak' ? '; ardından bu odaya üç mutfak önerisi açılır' : cevap.urun === 'gardirop' ? '; ardından bu odaya üç gardırop önerisi açılır' : ''}. Pencere, kapı ve su yeri müşterinin tarifidir: kesmeden önce ölçü alın.</p></section>` : '';
+    <p class="aciklama">Yeni işte müşterinin adı, telefonu, adresi ve cevapları yazılı gelir${cevap.urun === 'mutfak' ? '; ardından bu odaya üç mutfak önerisi açılır' : cevap.urun === 'gardirop' ? '; ardından bu odaya üç gardırop önerisi açılır' : ['banyo', 'vestiyer', 'tv'].includes(cevap.urun) ? '; ardından bu yer için hazır düzenler önerilir' : ''}. Pencere, kapı ve su yeri müşterinin tarifidir: kesmeden önce ölçü alın.</p></section>` : '';
   return `<section class="sayfa maliyet yazdirma siparisGiris"><header><h1>1. Formu müşteriye gönderin<small>Müşteri telefonunda doldurur, cevabı size WhatsApp mesajı olarak gelir.</small></h1></header>
     <div class="kagitAyar"><label class="alan genis"><span>Cevabın geleceği WhatsApp numarası</span><input type="tel" data-fm="tel" maxlength="40" placeholder="0532 000 00 00" value="${kac(tel)}"></label></div>
     ${adres ? `<div class="pgDugme"><a class="dugme" href="https://wa.me/?text=${encodeURIComponent(davet)}" target="_blank" rel="noopener">WhatsApp ile gönder</a><button type="button" data-fm-is="kopya">Bağlantıyı kopyala</button><a class="dugme" href="${kac(adres)}" target="_blank" rel="noopener">Formu gör</a></div>` : '<p class="onUyari">Numarayı yazın; bağlantı hazırlansın.</p>'}

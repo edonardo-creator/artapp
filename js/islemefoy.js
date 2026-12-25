@@ -126,7 +126,7 @@ export function cncParcalari(p) {
     const grupPoz = {};
     for (const s of kesimListesi(g.proje).satirlar) {
       if (s.moduller.length || ['Tezgah', 'Cam'].includes(s.malzeme)) continue;
-      const grup = /^Taç/.test(s.ad) ? 'üst bitiş' : s.malzeme === 'Baza' ? 'baza' : s.liste ? 'liste' : 'ada', n = grup === 'ada' ? ++poz : (grupPoz[grup] ||= ++poz);
+      const grup = /^Taç/.test(s.ad) ? 'üst bitiş' : s.malzeme === 'Baza' ? 'baza' : s.liste ? 'liste' : s.serbest ? 'serbest' : 'ada', n = grup === 'ada' ? ++poz : (grupPoz[grup] ||= ++poz);
       for (let i = 0; i < s.adet; i++) out.push({ oda: g.ad || '', no: 0, modul: '', kod: '', poz: n, s, P: liste.get(s.liste) || bosParca(s), sira: 0, grup });
     }
   }

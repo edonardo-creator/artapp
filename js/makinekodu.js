@@ -341,7 +341,7 @@ export function makineProgramlari(p, o = {}) {
       const b = camParcaBilgisi(s, parcaYonu(a, s), ur);
       const etiket = basili.get(c.no) || { no: c.no, levha: sira, levhaSayisi: sayi, malzeme: g.malzeme, tur: g.tur, renk: g.renk, kalinlik: g.kalinlik, ad: c.ad, boy: c.boy, en: c.en,
         cam: e && !e.kalan ? camEtiketi(P.ad, s.malzeme, e.sira) : camEtiketi(c.ad, g.malzeme), poz: e?.poz || 0, kod: e?.kod || '', oda: e?.oda || '', modulNo: e?.no || 0,
-        modul: e?.modul || (e?.grup === 'baza' ? 'Baza' : e?.grup === 'üst bitiş' ? 'Taç' : e?.grup === 'liste' ? 'Kapak listesi' : e?.grup ? 'Ada' : ''), malzemeAdi: b.malzeme, bant: b.bant, desen: !b.doner };
+        modul: e?.modul || (e?.grup === 'baza' ? 'Baza' : e?.grup === 'üst bitiş' ? 'Taç' : e?.grup === 'liste' ? 'Kapak listesi' : e?.grup === 'serbest' ? 'Serbest parça' : e?.grup ? 'Ada' : ''), malzemeAdi: b.malzeme, bant: b.bant, desen: !b.doner };
       return { x: c.x, y: ly - c.y - c.h, w: c.w, h: c.h, don: c.don, P, e, no: c.no, etiket };
     });
     const prg = levhaProgrami({ lx, ly, lz: g.kalinlik, parcalar }, { tarih, cep: kural.cncCep >= 0.5, mentese: kural.cncMentese >= 0.5, onYuz: P => { const i = P.arka?.islem.find(x => x.hat); return !!i && !!takimlar[onYuzTakimi(i)].kod; } });

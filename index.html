@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '25.12.2026 19:33';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '25.12.2026 20:27';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
@@ -171,6 +171,8 @@
           <button id="kapakSipAc" role="menuitem" title="Lake, membran, akrilik, highgloss ve masif kapakların kapak atölyesine sipariş formu: kapak kapak ölçü, adet, model, renk, delik; yazdırılır ya da WhatsApp ile gönderilir"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Kapak siparişi</button>
           <button id="kapakAtolyeAc" role="menuitem" title="Kendi kapak modelinizi çizin: çerçeve, kemer, kayıt, cam yuvası ya da göbek; her kapağın ölçüsüne kendiliğinden uyar"><svg class="ik" aria-hidden="true"><use href="#i-cizim"/></svg>Kapak atölyesi</button>
           <button id="kapakListeAc" role="menuitem" title="Yalnız kapak işi: ölçü listesini yapıştırın, kesim planı, etiket ve CNC programı çıksın"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Ölçüden kapak</button>
+          <button id="serbestAc" role="menuitem" title="Dolap çizmeden raf, yan ve panel kesimi: ölçü listesini yapıştırın, kesim planı, etiket, bantlama ve CNC programı çıksın"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Serbest parça</button>
+          <button id="dovizAc" role="menuitem" title="Dolar ya da euroyla alınan malzeme: kuru yazınca TL fiyatları yenilenir"><svg class="ik" aria-hidden="true"><use href="#i-para"/></svg>Dövizle alınan malzeme</button>
           <button id="programAc" role="menuitem" title="Makineye gidecek levha programları: geri okunup denetlenir, takım yolu ekranda oynatılır, makinenin klasörüne gönderilir"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>CNC programları</button>
           <button id="takimAc" role="menuitem" title="Makinedeki bıçak ve matkapların adları, hızları, ne kadar kullanıldıkları ve makine bakımı"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Takım ve bakım</button>
           <button id="camAc" role="menuitem" title="Kapak camı, cam raf, ayna ve tezgah arası camının camcıya ölçülü listesi; yazdırılır ya da WhatsApp ile gönderilir"><svg class="ik" aria-hidden="true"><use href="#i-katman"/></svg>Cam siparişi</button>
@@ -178,6 +180,8 @@
           <button id="gardiropAc" role="menuitem" title="Kim kullanacaksa eşyasına göre üç gardırop: kapaklı, sürgülü, açık; içi, aldığı eşya ve fiyatıyla"><svg class="ik" aria-hidden="true"><use href="#i-parla"/></svg>Gardırop önerisi</button>
           <button id="hizliAc" role="menuitem" title="Çizim yapmadan yaklaşık fiyat: duvar boyunu yazın, kapak modeli kapak modeli fiyat çıksın"><svg class="ik" aria-hidden="true"><use href="#i-parla"/></svg>Hızlı fiyat</button>
           <button id="formAc" role="menuitem" title="Müşteri telefonunda ölçüsünü ve isteklerini yazar; cevabı WhatsApp’tan gelir, iş ve çizim ondan başlar"><svg class="ik" aria-hidden="true"><use href="#i-paylas"/></svg>Müşteri bilgi formu</button>
+          <button id="teslimGunAc" role="menuitem" title="Ne zaman biter: eldeki işlere, malzemenin gelişine, ekibe ve tatillere göre müşteriye söylenecek montaj günü"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Teslim günü</button>
+          <button id="yerOneriAc" role="menuitem" title="Boş duvara sığan hazır banyo, vestiyer ve TV ünitesi düzenleri, fiyatlarıyla yan yana"><svg class="ik" aria-hidden="true"><use href="#i-parla"/></svg>Banyo, vestiyer ve TV önerisi</button>
           <button id="ergoAc" role="menuitem" title="Boya göre tezgah yüksekliği, dolapların kaç litre aldığı ve nereye ne konacağı"><svg class="ik" aria-hidden="true"><use href="#i-odak"/></svg>Ergonomi ve depolama</button>
           <button id="hazirAc" role="menuitem" title="Levhayı kesmeden önce son kontrol: çizim, delikler, kesim planı, CNC programı, takım, hırdavat, onay"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Kesime hazır mı</button>
           <button id="asmaAc" role="menuitem" title="Üst dolapların askı rayı, dübel yerleri, yerden yüksekliği ve duvara binen yük"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Asma planı</button>
@@ -209,6 +213,7 @@
           <hr>
           <button id="standartKisayol" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-ayar"/></svg>Atölye standartları ve firma</button>
           <button id="temaDegis" role="menuitem" title="Arayüzün renk teması: Grafit, Gece, Kum, Lacivert, Klasik mavi"><svg class="ik" aria-hidden="true"><use href="#i-ay"/></svg><span>Arayüz teması</span></button>
+          <button id="baslangicAc" role="menuitem" title="Programı atölyenize göre ayarlamak için yapılacaklar; hangisi tamam, hangisi eksik"><svg class="ik" aria-hidden="true"><use href="#i-yardim"/></svg>Başlangıç listesi</button>
           <button id="kilavuzAc" role="menuitem" title="Adım adım anlatım ve bütün özellikler (F1)"><svg class="ik" aria-hidden="true"><use href="#i-yardim"/></svg>Kullanım kılavuzu</button>
           <button id="yardimAc" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-yardim"/></svg>Tanıtım turu ve kısayollar</button>
         </div>
@@ -661,7 +666,7 @@
       <div class="tkBas"><button type="button" data-tk="-1" aria-label="Önceki ay">‹</button><b id="tkAy"></b><button type="button" data-tk="1" aria-label="Sonraki ay">›</button><button type="button" data-tk="0">Bugün</button></div>
       <div id="tkIzgara"></div>
       <div id="tkListe"></div>
-      <div class="dugmeler"><button type="button" id="tkProjeler">Projeler</button><button value="kapat" class="ana">Kapat</button></div>
+      <div class="dugmeler"><button type="button" id="tkAktar" title="Bugünden sonraki ölçü, montaj, servis ve taksit günlerini takvim dosyası olarak verir">Telefon takvimine aktar</button><button type="button" id="tkProjeler">Projeler</button><button value="kapat" class="ana">Kapat</button></div>
     </form>
   </dialog>
 
@@ -738,7 +743,7 @@
       <p class="ipucu">Yerleşimi ve ölçüyü seçin ya da cümleyle anlatın. Mevcut çizimin yerine geçer (geri alınabilir).</p>
       <div class="sihCumle"><label class="alan"><input type="text" id="cumleYaz" aria-label="Cümleyle anlatın" maxlength="400" autocomplete="off" placeholder="Cümleyle anlatın: Düz mutfak, duvar 3 metre. Evye solda, yanında bulaşık, fırın ocağın altında"></label><button type="button" id="cumleKur">Cümleden kur</button></div>
       <p class="ipucu kisa" id="cumleDurum" role="status" hidden></p>
-      <p class="ipucu kisa" id="sihYerinde"><button type="button" class="baglanti" data-tikla="oneriAc">Odama göre üç mutfak önerisi çıkar ›</button><br><button type="button" class="baglanti" data-tikla="gardiropAc">Eşyaya göre üç gardırop önerisi çıkar ›</button><br><button type="button" class="baglanti" data-tikla="yerindeAc">Müşterinin evindeyim: odayı duvar duvar ölçerek gir ›</button><br><button type="button" class="baglanti" data-tikla="planUstuAc">Elimde mimarın planı ya da kroki var: üstünden çiz ›</button></p>
+      <p class="ipucu kisa" id="sihYerinde"><button type="button" class="baglanti" data-tikla="oneriAc">Odama göre üç mutfak önerisi çıkar ›</button><br><button type="button" class="baglanti" data-tikla="gardiropAc">Eşyaya göre üç gardırop önerisi çıkar ›</button><br><button type="button" class="baglanti" data-tikla="yerOneriAc">Boş duvara banyo, vestiyer ya da TV ünitesi öner ›</button><br><button type="button" class="baglanti" data-tikla="yerindeAc">Müşterinin evindeyim: odayı duvar duvar ölçerek gir ›</button><br><button type="button" class="baglanti" data-tikla="planUstuAc">Elimde mimarın planı ya da kroki var: üstünden çiz ›</button></p>
       <div class="secenekler">
         <label><input type="radio" name="tip" value="duz"><span><i class="yer y-duz"></i>Düz</span></label>
         <label><input type="radio" name="tip" value="l" checked><span><i class="yer y-l"></i>L</span></label>
