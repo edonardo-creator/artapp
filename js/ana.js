@@ -54,6 +54,8 @@ import { planUstuBagla, planUstuAc } from './planustuekran.js';
 import { merdivenBagla, merdivenAc } from './merdiven.js';
 import { ledSayfa, ledAyari } from './led.js';
 import { asmaSayfa, asmaAyari } from './asma.js';
+import { profilSayfa } from './profil.js';
+import { gardiroplar, gardiropSayfa } from './gardirop.js';
 import { bantSayfa, bantAyari } from './bantlama.js';
 import { ledSvg, asmaSvg } from './teknik.js';
 import { oneriler, oneriOdasi, oneriSayfa, sabitMi } from './oneri.js';
@@ -695,6 +697,22 @@ function oneriSakla(i) {
   if (secenekListesi(P).length >= SECENEK_SINIR) { bildir(`En çok ${SECENEK_SINIR} teklif seçeneği saklanır; önce birini silin.`); return; }
   secenekYaz(l => { l.push({ id: yeniKimlik(), ad: o.ad, not: o.not, tarih: Date.now(), gorsel: '', veri: secenekVerisi({ ...P, oda: { ...o.p.oda }, moduller: o.p.moduller }) }); });
   bildir(`“${o.ad}” teklif seçeneklerine eklendi.`);
+}
+// ---- Gardırop önerisi: girişler projede (ayar.gardirop) durur; öneri çizime ancak "Bunu aç" ile geçer ----
+let gaListe = null;
+function gardiropAc(i) {
+  const o = gaListe?.liste[i]; if (!o) return;
+  const giden = P.moduller.length - (o.p.moduller.length - o.moduller.length);
+  if (giden > 0 && !confirm(`Bu yerdeki ${giden} dolabın yerine “${o.ad}” gardırop gelsin mi? “Geri al” ile dönebilirsiniz.`)) return;
+  degistir(() => { P.moduller = o.p.moduller.map(m => ({ ...m })); secili = null; secililer = new Set(); });
+  $('#teknikKapat').click(); sahne.kamera('3b'); bildir(`“${o.ad}” gardırop çizime kondu. Bölmeleri tasarım tahtasında değiştirebilirsiniz.`);
+}
+function gardiropSakla(i) {
+  const o = gaListe?.liste[i]; if (!o) return false;
+  if (secenekListesi(P).length >= SECENEK_SINIR) { bildir(`En çok ${SECENEK_SINIR} teklif seçeneği saklanır; önce birini silin.`); return false; }
+  const ad = o.ad + ' gardırop';
+  secenekYaz(l => { l.push({ id: yeniKimlik(), ad, not: o.not, tarih: Date.now(), gorsel: '', veri: secenekVerisi({ ...P, moduller: o.p.moduller }) }); });
+  bildir(`“${ad}” teklif seçeneklerine eklendi.`); return true;
 }
 async function secenekEkle(ad) {
   if (!skGorsel) await skGorselAl();
@@ -2223,7 +2241,7 @@ function hazirlikHtml() {
   hzKoru = false;
   const h = hazirlikSayfa(P, hazirlikListesi(P, hzVeri), firmaOku()); projeAyarla(P.ayar); return h;
 }
-const KAGIT = { cihazyeri: 'Cihaz yerleri', zemin: 'Zemin eğimi', bakim: 'Bakım kılavuzu', asma: 'Asma planı', bant: 'Bantlama listesi', ergo: 'Ergonomi ve depolama', hazir: 'Kesime hazır mı', gonye: 'Duvar gönyesi', takim: 'Takım ve bakım', pano: 'Atölye panosu', ayirma: 'Ayırma listesi', recete: 'Donanım reçetesi', kapakatolye: 'Kapak atölyesi', kapakliste: 'Ölçüden kapak', program: 'CNC programları', kabul: 'Kabul levhası', oneri: 'Mutfak önerisi', fayans: 'Fayans ve zemin hesabı', cam: 'Cam ve ayna siparişi', led: 'LED ışık planı', toplu: 'Toplu konut', yeniden: 'Yeniden kesilecek parçalar', tezgahplan: 'Tezgah planı', tahta: 'Modül teknik resmi', teknik: 'Teknik çizim', kesim: 'Kesim listesi', plan: 'Kesim planı', etiket: 'Parça etiketleri', maliyet: 'Hırdavat ve maliyet', teklif: 'Teklif dosyası', montaj: 'Montaj şablonu', deneme: 'Atölye deneme sayfası', isleme: 'İşleme föyü', siparis: 'Tedarikçi siparişi', kapak: 'Kapak siparişi', gelir: 'Aylık gelir raporu', montajkart: 'Montaj günü kartı', uretim: 'Üretim takibi', yedek: 'Yedekler', fiyatliste: 'Fiyat listesini dosyadan al', musteri: 'Müşteri rehberi', secenek: 'Teklif seçenekleri', tutanak: 'Teslim ve garanti belgesi', bugun: 'Bugün', sozlesme: 'Sipariş sözleşmesi', iscilik: 'İşçilik takibi', tesisat: 'Tesisat planı' };
+const KAGIT = { cihazyeri: 'Cihaz yerleri', zemin: 'Zemin eğimi', bakim: 'Bakım kılavuzu', asma: 'Asma planı', profil: 'Profil ve boru kesimi', gardirop: 'Gardırop önerisi', bant: 'Bantlama listesi', ergo: 'Ergonomi ve depolama', hazir: 'Kesime hazır mı', gonye: 'Duvar gönyesi', takim: 'Takım ve bakım', pano: 'Atölye panosu', ayirma: 'Ayırma listesi', recete: 'Donanım reçetesi', kapakatolye: 'Kapak atölyesi', kapakliste: 'Ölçüden kapak', program: 'CNC programları', kabul: 'Kabul levhası', oneri: 'Mutfak önerisi', fayans: 'Fayans ve zemin hesabı', cam: 'Cam ve ayna siparişi', led: 'LED ışık planı', toplu: 'Toplu konut', yeniden: 'Yeniden kesilecek parçalar', tezgahplan: 'Tezgah planı', tahta: 'Modül teknik resmi', teknik: 'Teknik çizim', kesim: 'Kesim listesi', plan: 'Kesim planı', etiket: 'Parça etiketleri', maliyet: 'Hırdavat ve maliyet', teklif: 'Teklif dosyası', montaj: 'Montaj şablonu', deneme: 'Atölye deneme sayfası', isleme: 'İşleme föyü', siparis: 'Tedarikçi siparişi', kapak: 'Kapak siparişi', gelir: 'Aylık gelir raporu', montajkart: 'Montaj günü kartı', uretim: 'Üretim takibi', yedek: 'Yedekler', fiyatliste: 'Fiyat listesini dosyadan al', musteri: 'Müşteri rehberi', secenek: 'Teklif seçenekleri', tutanak: 'Teslim ve garanti belgesi', bugun: 'Bugün', sozlesme: 'Sipariş sözleşmesi', iscilik: 'İşçilik takibi', tesisat: 'Tesisat planı' };
 // Tedarikçi siparişinde birlikte sipariş edilecek öbür işler (yalnızca bu oturumda)
 const spEk = new Set();
 function spToplu() {
@@ -2299,6 +2317,8 @@ function kagitIcerik() {
   if (kagit === 'toplu') return tpSayfa();
   if (kagit === 'yeniden') { const h = yenidenSayfa(P, firmaOku(), { stok: artikOku(), son: utSon, kamera: 'BarcodeDetector' in window, neden: ykNeden, acikModul: ykModul }); projeAyarla(P.ayar); return h; }
   if (kagit === 'oneri') { const q = oneriOdasi(P, onGirdi); onListe = oneriler(q); const h = oneriSayfa(P, onGirdi, onListe, fiyatOku(), firmaOku()); projeAyarla(P.ayar); return h; }
+  if (kagit === 'gardirop') { gaListe = gardiroplar(P); const h = gardiropSayfa(P, gaListe, fiyatOku(), firmaOku()); projeAyarla(P.ayar); return h; }
+  if (kagit === 'profil') { const h = profilSayfa(P, firmaOku()); projeAyarla(P.ayar); return h; }
   if (kagit === 'ergo') { const h = ergonomiSayfa(P, firmaOku()); projeAyarla(P.ayar); return h; }
   if (kagit === 'hazir') return hazirlikHtml();
   if (kagit === 'asma') { const h = asmaSayfa(P, firmaOku(), asmaSvg); projeAyarla(P.ayar); return h; }
@@ -2519,6 +2539,14 @@ function kagitDegisti(e) {
   if (el.dataset.sz) { sozlesmeYaz(s => { s[el.dataset.sz] = el.value.trim(); }); kagitYenidenKur(); return; }
   if (el.dataset.szMetin) { const v = el.value.trim(); tedarikYaz(a => { a.sozlesme = { metin: v === SOZLESME_METNI ? '' : v }; }); kagitYenidenKur(); return; }
   if (el.dataset.on) { onGirdi[el.dataset.on] = el.value; kagitYenidenKur(); return; }
+  if (el.dataset.ga) {
+    degistir(() => { const g = { ...(P.ayar.gardirop || {}) }, k = el.dataset.ga, v = el.value.trim(); if (v === '') delete g[k]; else g[k] = ['duvar', 'miktar'].includes(k) ? v : Math.round(Number(v)); if (k === 'duvar') { delete g.bas; delete g.en; } if (k === 'bas') delete g.en; P.ayar.gardirop = g; });
+    kagitYenidenKur(); return;
+  }
+  if (el.dataset.pf) {
+    degistir(() => { const a = { ...(P.ayar.profil || {}) }, [k, t] = el.dataset.pf.split('.'), v = el.value.trim(), s = k === 'gola' ? v : v === '' ? null : Number(v); if (t) { a.boy = { ...(a.boy || {}) }; if (s == null) delete a.boy[t]; else a.boy[t] = s; } else if (s == null) delete a[k]; else a[k] = s; P.ayar.profil = a; });
+    kagitYenidenKur(); return;
+  }
   if (el.dataset.egBoy) {
     const v = Math.round(Number(el.value)), [a, b] = BOY_SINIR; if (el.value.trim() && !(v >= a && v <= b)) { alert(`Boyu santimetre olarak yazın (${a}–${b}).`); kagitYenidenKur(); return; }
     degistir(() => { if (el.value.trim()) P.ayar.kullanan = v; else delete P.ayar.kullanan; }); kagitYenidenKur(); return;
@@ -3918,7 +3946,7 @@ function paletKomutlari() {
     dugme('panoAc', 'Atölye panosu', 'hangi iş hangi aşamada, haftalık üretim, makine yükü, levha, fire'), dugme('ayirmaAc', 'Ayırma listesi', 'levhadan çıkan parça hangi dolaba, raf, araba'), dugme('receteAc', 'Donanım reçetesi', 'menteşe, ray, marka ve ürün kodu'),
     dugme('kapakAtolyeAc', 'Kapak atölyesi', 'kendi kapak modelin, kemerli, camlı, kayıtlı, göbekli'), dugme('kapakListeAc', 'Ölçüden kapak', 'kapak listesi, ölçü yapıştır, yalnız kapak kesimi'),
     dugme('ergoAc', 'Ergonomi ve depolama', 'boya göre tezgah yüksekliği, kaç litre, raf, çekmece, nereye ne konur, dolap içi yerleşim'), dugme('hazirAc', 'Kesime hazır mı', 'son kontrol, delik çakışması, kesmeden önce, üretime hazır'),
-    dugme('asmaAc', 'Asma planı', 'üst dolap askı rayı, dübel yeri, duvara asma, delik, alçıpan, tuğla, montaj'), dugme('bantAc', 'Bantlama listesi', 'kenar bandı, pvc, rulo, metre, bant eni, kenar bantlama makinesi'),
+    dugme('asmaAc', 'Asma planı', 'üst dolap askı rayı, dübel yeri, duvara asma, delik, alçıpan, tuğla, montaj'), dugme('profilAc', 'Profil ve boru kesimi', 'gola, sürgü rayı, askı borusu, led profili, askı rayı, taç, boy, kaç boy, fire'), dugme('gardiropAc', 'Gardırop önerisi', 'giysi, elbise, askı, ayakkabı, kaç kişi, yatak odası, giyinme odası, dolap içi'), dugme('bantAc', 'Bantlama listesi', 'kenar bandı, pvc, rulo, metre, bant eni, kenar bantlama makinesi'),
     dugme('cihazYeriAc', 'Cihaz yerleri', 'ankastre, niş ölçüsü, fırın, bulaşık makinesi, buzdolabı, havalandırma, menfez'), dugme('zeminAc', 'Zemin eğimi', 'yer kaçık, lazer, kot, ayak ayarı, baza alıştırma, terazi'), dugme('bakimAc', 'Bakım kılavuzu', 'müşteri, temizlik, kullanım, menteşe ayarı, teslim'), dugme('gonyeAc', 'Duvar gönyesi', 'eğri duvar, köşe açısı, 90 derece değil, şakul, terazi, kapama payı'), dugme('takimAc', 'Takım ve bakım', 'V bıçağı, freze, matkap, takım tablosu, bileme, takım ömrü, makine bakımı'), dugme('teknikAc', 'Teknik çizim', 'plan, görünüş, liste'), dugme('tezgahPlanAc', 'Tezgah planı', 'tezgahçı, mermer, plaka, evye yeri'), dugme('oneriAc', 'Mutfak önerisi', 'odaya göre üç hazır yerleşim, otomatik, plan öner'), dugme('fayansAc', 'Fayans ve zemin hesabı', 'seramik, karo, derz, kaç kutu, döşeme'), dugme('programAc', 'CNC programları', 'pcni, makine dosyası, denetim, simülasyon, benzetim, makineye gönder, kabul levhası, usb'), dugme('camAc', 'Cam ve ayna siparişi', 'camcı, cam raf, ayna, tezgah arası cam, temperli'), dugme('ledAc', 'LED ışık planı', 'dolap altı, raf, baza ışığı, trafo'), dugme('yenidenAc', 'Bozulan parçayı yeniden kes', 'hasarlı, eksik parça'), dugme('topluAc', 'Toplu konut', 'daireler, site, çok daire'), dugme('cevapAc', 'Müşteri cevabı', 'bağlantıdan onay, değişiklik isteği'), dugme('arAcDugme', 'Odada gerçek boy (telefon)', 'kamera, artırılmış gerçeklik'), dugme('sesAc', 'Sesle komut', 'mikrofon, konuşarak çiz'), { tur: 'Komut', ad: 'Modül tasarım tahtası', ek: 'yeni modül tasarla, bölme, teknik resim', calistir: () => { const m = seciliModul(); if (cevrilirMi(m)) tahtaAc(m); else tahtaAc('alt'); } }, dugme('dosyaAc', 'Sunum PDF', 'müşteri dosyası'), dugme('gorsel', 'Görsel al', 'resim kaydet'),
     dugme('aktarAc', 'Dışa aktar', 'DXF, AutoCAD, SketchUp'), dugme('sunumAc', 'Sunum modu', 'tam ekran, döner'), dugme('vitrinAc', 'Müşteri gösterimi', 'çizim kilitli; renk, kapak, akşam, fotoğraf'),
     dugme('indir', 'Dosyaya kaydet', 'proje dosyası indir'), dugme('ac', 'Dosyadan aç', 'proje dosyası yükle'), dugme('paylas', 'Paylaş', 'proje dosyasını WhatsApp ya da e-postayla gönder'), dugme('ornek', 'Örnek mutfak'),
@@ -5080,7 +5108,7 @@ function olaylar() {
   $('#siparisAc').onclick = () => kagitAc('siparis');
   $('#oneriAc').onclick = () => { if ($('#sihirbaz').open) $('#sihirbaz').close(); onGirdi = {}; kagitAc('oneri'); };
   $('#cihazYeriAc').onclick = () => kagitAc('cihazyeri'); $('#zeminAc').onclick = () => kagitAc('zemin'); $('#bakimAc').onclick = () => kagitAc('bakim');
-  $('#gonyeAc').onclick = () => kagitAc('gonye'); $('#asmaAc').onclick = () => kagitAc('asma'); $('#bantAc').onclick = () => kagitAc('bant');
+  $('#gonyeAc').onclick = () => kagitAc('gonye'); $('#asmaAc').onclick = () => kagitAc('asma'); $('#profilAc').onclick = () => kagitAc('profil'); $('#gardiropAc').onclick = () => { if ($('#sihirbaz').open) $('#sihirbaz').close(); kagitAc('gardirop'); }; $('#bantAc').onclick = () => kagitAc('bant');
   $('#ergoAc').onclick = () => kagitAc('ergo'); $('#hazirAc').onclick = () => kagitAc('hazir');
   $('#fayansAc').onclick = () => kagitAc('fayans');
   $('#camAc').onclick = () => kagitAc('cam');
@@ -5222,6 +5250,8 @@ function olaylar() {
       if (acik.length && yer >= acik.length && confirm(`${acik.length} eksik açık. Servis kaydına yazılsın mı? (İptal: eksik listesinde açık kalır)`)) isYaz(P.id, is => ({ ...is, servis: [...is.servis, ...acik.map(x => ({ tarih: bugunu(), sorun: eksikYazi(x), gun: '', bitti: '', yapilan: '' }))], montaj: { ...is.montaj, eksikler: is.montaj.eksikler.map(x => eksikAcik(x) ? { ...x, servis: bugunu() } : x) } }));
       isYaz(P.id, is => durumDegis(is, 'teslim')); bildir('İş teslim edildi olarak işaretlendi.'); kagitYenidenKur(); return;
     }
+    const gaA = e.target.closest('[data-ga-ac],[data-ga-sakla]');
+    if (gaA) { if (gaA.dataset.gaAc != null) gardiropAc(Number(gaA.dataset.gaAc)); else if (gardiropSakla(Number(gaA.dataset.gaSakla))) gaA.disabled = true; return; }
     const onA = e.target.closest('[data-on-ac],[data-on-sakla]');
     if (onA) { if (onA.dataset.onAc != null) oneriAc(Number(onA.dataset.onAc)); else { oneriSakla(Number(onA.dataset.onSakla)); onA.disabled = true; } return; }
     if (e.target.closest('[data-sk-ekle]')) { if (secenekListesi(P).length < SECENEK_SINIR) secenekEkle($('#teknikIcerik [data-sk-ad]')?.value.trim()); return; }

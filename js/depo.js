@@ -10,11 +10,11 @@ const ONCIHAZ = /^(Fırın|Mikrodalga|Kahve makinesi|Isıtma çekmecesi|Çamaş�
 const ortak = (a, b) => Math.max(0, Math.min(a.x + a.sx, b.x + b.sx) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.z + a.sz, b.z + b.sz) - Math.max(a.z, b.z));
 const kasaMi = q => q.ad === 'Çekmece kasası', plakaMi = q => /raf|tabla|taban/i.test(q.ad) && !/üst tabla/i.test(q.ad) && q.sy <= 40 && Math.min(q.sx, q.sz) >= 120 && !/tepsi|çekmece|batarya|fırın/i.test(q.ad);
 
-// Bir dolabın gözleri: [{ tur: 'raf' | 'cekmece' | 'aski', y (yerden), h, alan (m²), litre }], alttan üste
+// Bir dolabın gözleri: [{ tur: 'raf' | 'cekmece' | 'aski', x (dolabın içinde), en, y (yerden), h, alan (m²), litre }], alttan üste
 export function dolapGozleri(m) {
   if (!['alt', 'ust', 'boy'].includes(TANIM[m.tip]?.sinif) || CIHAZ.has(m.tip)) return [];
   const P = parcalar(m).filter(q => [q.x, q.y, q.z, q.sx, q.sy, q.sz].every(Number.isFinite)), out = [], kasa = P.filter(kasaMi), boru = parcalar(m).filter(q => /askı/i.test(q.ad) && !/askılık|ayak/i.test(q.ad));
-  for (const q of kasa) out.push({ tur: 'cekmece', y: m.y + q.y, h: q.sy, alan: (q.sx - 2 * T) * (q.sz - 2 * T) / 1e6 });
+  for (const q of kasa) out.push({ tur: 'cekmece', x: q.x, en: q.sx, y: m.y + q.y, h: q.sy, alan: (q.sx - 2 * T) * (q.sz - 2 * T) / 1e6 });
   const yatay = P.filter(q => q.sy <= 40 && Math.min(q.sx, q.sz) >= 120 && /raf|tabla|taban/i.test(q.ad));
   // geniş tabla üstündeki dikmelerden bölünür: her bölme ayrı gözdür
   const bol = q => { const l = P.filter(o => o.sx <= 40 && o.sy > 100 && o.sz >= 120 && o.y <= q.y + q.sy + 5 && o.y + o.sy > q.y + q.sy + 60 && o.x > q.x + 60 && o.x + o.sx < q.x + q.sx - 60).sort((a, b) => a.x - b.x), out = []; let x = q.x; for (const o of l) { if (o.x - x > 60) out.push({ ...q, x, sx: o.x - x, asil: q }); x = Math.max(x, o.x + o.sx); } out.push({ ...q, x, sx: q.x + q.sx - x, asil: q }); return out; };
@@ -29,7 +29,7 @@ export function dolapGozleri(m) {
     const goz = { ...q, y: ustu, sy: h };
     if (P.some(o => o !== q.asil && !kasaMi(o) && !yatay.includes(o) && !/^(kapak|çekmece|yan|sol yan|sağ yan|arkalık|dikme|kulp|ayna|cam)/i.test(o.ad) && ortak(goz, o) * Math.max(0, Math.min(tavan, o.y + o.sy) - Math.max(ustu, o.y)) > alan * h * 0.3)) continue; // cihaz gözü
     const aski = h > 700 && boru.some(b => b.y > ustu && b.y < tavan && (b.x ?? 0) < q.x + q.sx && (b.x ?? 0) + (b.sx || 0) >= q.x);
-    out.push({ tur: aski ? 'aski' : 'raf', y: m.y + ustu, h, en: q.sx, alan: alan / 1e6 });
+    out.push({ tur: aski ? 'aski' : 'raf', y: m.y + ustu, h, x: q.x, en: q.sx, alan: alan / 1e6 });
   }
   if (/_lkose$/.test(m.tip)) for (let i = out.length - 1; i > 0; i--) { const j = out.findIndex((o, k) => k < i && o.tur === 'raf' && out[i].tur === 'raf' && Math.abs(o.y - out[i].y) < 2); if (j >= 0) { out[j].alan += out[i].alan; out.splice(i, 1); } } // köşenin iki kolu tek gözdür
   for (const g of out) { g.y = Math.round(g.y); g.h = Math.round(g.h); g.litre = g.alan * g.h * (m.tip === 'alt_evye' ? 0.5 : 1); } // evye altının yarısını tekne ve gider alır

@@ -115,21 +115,21 @@ export function veriYolu(n, sabit) {
   }
   return yol;
 }
-// Okunabilirlik cezası (standarttaki dört kural): en düşük cezalı maske seçilir
-function ceza(k) {
-  const n = k.length;
+// Okunabilirlik cezası (standarttaki dört kural): en düşük cezalı maske seçilir. k: satır satır 0 ve 1 (düz dizi); bir sayfada yüzlerce
+// etiket olduğu için iki yön tek geçişte, son 11 kare bit olarak tutularak sayılır
+function ceza(k, n) {
   let c = 0, siyah = 0;
-  for (const al of [(i, j) => k[i][j], (i, j) => k[j][i]]) for (let i = 0; i < n; i++) {
-    let ard = 0, renk = null, dizi = '';
-    for (let j = 0; j < n; j++) {
-      const v = al(i, j); dizi += v ? 1 : 0;
-      if (v === renk) { ard++; if (ard === 5) c += 3; else if (ard > 5) c++; } else { renk = v; ard = 1; }
+  for (let i = 0; i < n; i++) {
+    let sArd = 0, sRenk = -1, sDizi = 0, dArd = 0, dRenk = -1, dDizi = 0;
+    for (let j = 0, a = i * n, b = i; j < n; j++, a++, b += n) {
+      const u = k[a], v = k[b];
+      if (u === sRenk) { if (++sArd === 5) c += 3; else if (sArd > 5) c++; } else { sRenk = u; sArd = 1; }
+      if (v === dRenk) { if (++dArd === 5) c += 3; else if (dArd > 5) c++; } else { dRenk = v; dArd = 1; }
+      sDizi = (sDizi << 1 | u) & 0x7ff; dDizi = (dDizi << 1 | v) & 0x7ff;
+      if (j >= 10) { if (sDizi === 0b10111010000 || sDizi === 0b00001011101) c += 40; if (dDizi === 0b10111010000 || dDizi === 0b00001011101) c += 40; }
+      if (u) siyah++;
+      if (j < n - 1 && i < n - 1 && u === k[a + 1] && u === k[a + n] && u === k[a + n + 1]) c += 3;
     }
-    for (let j = 0; j + 11 <= n; j++) { const p = dizi.slice(j, j + 11); if (p === '10111010000' || p === '00001011101') c += 40; }
-  }
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    if (k[y][x]) siyah++;
-    if (x < n - 1 && y < n - 1 && k[y][x] === k[y][x + 1] && k[y][x] === k[y + 1][x] && k[y][x] === k[y + 1][x + 1]) c += 3;
   }
   return c + Math.floor(Math.abs(siyah * 20 - n * n * 10) / (n * n)) * 10;
 }
@@ -142,10 +142,12 @@ export function karekod(liste, { duzey = 'M', enCok = 40, maske = -1 } = {}) {
   const { n, kare, sabit } = iskelet(s), bayt = blokla(veriKodla(liste, s, duzey), s, duzey);
   veriYolu(n, sabit).forEach(([x, y], i) => { kare[y][x] = i < bayt.length * 8 && ((bayt[i >> 3] >>> (7 - (i & 7))) & 1) !== 0; });
   let en = null;
+  const duz = new Uint8Array(n * n);
   for (const m of maske >= 0 ? [maske] : [0, 1, 2, 3, 4, 5, 6, 7]) {
-    const k = kare.map((satir, y) => satir.map((v, x) => sabit[y][x] ? v : v !== MASKE[m](x, y)));
+    const M = MASKE[m], k = kare.map((satir, y) => { const t = sabit[y]; return satir.map((v, x) => t[x] ? v : v !== M(x, y)); });
     bicimYaz(k, s, duzey, m);
-    const c = ceza(k);
+    for (let y = 0, a = 0; y < n; y++) for (let x = 0; x < n; x++) duz[a++] = k[y][x] ? 1 : 0;
+    const c = ceza(duz, n);
     if (!en || c < en.c) en = { c, k, m };
   }
   return { n, kare: en.k, surum: s, duzey, maske: en.m };
@@ -153,8 +155,8 @@ export function karekod(liste, { duzey = 'M', enCok = 40, maske = -1 } = {}) {
 
 // Kareleri tek SVG yoluna çevirir: satırdaki bitişik siyahlar tek dikdörtgendir. x, y: sol üst köşe, b: bir karenin ölçüsü
 export function karekodYolu(k, x = 0, y = 0, b = 1) {
-  const f = v => Number(v.toFixed(4));
+  const f = v => Number(v.toFixed(4)), X = Array.from({ length: k.n }, (_, i) => f(x + i * b)), W = Array.from({ length: k.n + 1 }, (_, w) => f(w * b)), B = f(b);
   let d = '';
-  k.kare.forEach((satir, j) => { for (let i = 0; i < k.n; i++) if (satir[i]) { let w = 1; while (satir[i + w]) w++; d += `M${f(x + i * b)} ${f(y + j * b)}h${f(w * b)}v${f(b)}h${f(-w * b)}z`; i += w; } });
+  k.kare.forEach((satir, j) => { const Y = f(y + j * b); for (let i = 0; i < k.n; i++) if (satir[i]) { let w = 1; while (satir[i + w]) w++; d += `M${X[i]} ${Y}h${W[w]}v${B}h${-W[w]}z`; i += w; } });
   return d;
 }

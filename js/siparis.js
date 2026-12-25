@@ -6,6 +6,7 @@ import { maliyet, projeHirdavati } from './maliyet.js';
 import { kesimListesi, modulNumaralari } from './kesim.js';
 import { kesimPlani, planAyari } from './kesimplan.js';
 import { odaGorunumleri } from './odalar.js';
+import { profilNotlari } from './profil.js';
 import { projeAyarla, modulKapakStili, KAPAK_MODELLERI } from './moduller.js';
 import { kulpAdi } from './kulplar.js';
 import { ozelTamamla } from './ozelkapak.js';
@@ -74,7 +75,7 @@ export function topluKalemler(projeler, fiyat = {}, ham = null) {
   for (const e of m.values()) {
     if (STOK_GRUPLARI.has(e.grup) && A.stokKullan) { const d = Math.min(e.serbest, kalan[e.anahtar] || 0); if (d > 0) { e.miktar = y(e.miktar - d); kalan[e.anahtar] -= d; } }
     const { alan, serbest, isler, ...k } = e;
-    if (k.miktar > 0) out.push({ ...k, ...(alan ? { olcu: sayi(alan) + ' m²' } : {}), isSayi: isler.size });
+    if (k.miktar > 0) out.push({ ...boylu(k, isler.size === 1), ...(alan ? { olcu: sayi(alan) + ' m²' } : {}), isSayi: isler.size });
   }
   const sira = g => SIPARIS_GRUPLARI.indexOf(g);
   return out.sort((a, b) => sira(a.grup) - sira(b.grup));
@@ -92,7 +93,7 @@ export function tumKalemler(p, fiyat = {}, ham = null) {
     if (!STOK_GRUPLARI.has(k.grup)) return k;
     const dusulen = Number(D[k.anahtar]) || 0, stokta = A.stok[k.anahtar]?.miktar || 0;
     const miktar = dusulen > 0 || p.ayar?.hirdavatDusulen ? Math.max(0, k.miktar - dusulen) : A.stokKullan ? Math.max(0, Math.round((k.miktar - stokta) * 100) / 100) : k.miktar;
-    return { ...k, ihtiyac: k.miktar, stokta, dusulen, miktar };
+    return boylu({ ...k, ihtiyac: k.miktar, stokta, dusulen, miktar });
   });
 }
 // Bu işin hırdavatını stoktan düşmek: düşülecek miktarlar ve yeni stok (ham ayar değiştirilmez)
@@ -115,6 +116,8 @@ export function stogaGeriKoy(p, fiyat, ham) {
   }
   return stok;
 }
+// “Kaç boy alınacak” notu yalnız malzemenin tamamı bu iş için alınıyorsa yazılır: stoktan düşülen ya da birkaç işin toplamı olan satırda yanıltır
+const boylu = ({ boyNot, ...k }, tek = true) => boyNot && tek && k.miktar >= (k.ihtiyac ?? k.miktar) ? { ...k, olcu: boyNot } : k;
 function hamKalemler(p, fiyat = {}, ham = null) {
   const out = [], U = uretimAyari(p), A = tedarikAyari(ham || {}), dis = new Set(A.disKapak), rc = A.recete || {};
   const ekle = (grup, anahtar, ad, miktar, birim, renk = '', olcu = '', alan = 0) => { if (miktar > 0) out.push({ grup, anahtar, ad, renk, olcu, miktar, birim, ...(alan ? { alan } : {}), ...(rc[anahtar] ? { urun: receteYazi(rc[anahtar]) } : {}) }); };
@@ -145,12 +148,12 @@ function hamKalemler(p, fiyat = {}, ham = null) {
   projeAyarla(p.ayar);
   for (const [a, b] of bant) ekle('Kenar bandı', 'bant|' + a, `${b.malzeme} kenar bandı`, Math.ceil(b.m * (1 + BANT_PAYI)), 'm', renkYazi(b.renk), 'levha rengiyle');
   // Tezgah, cam, hırdavat ve boya: maliyet hesabındaki miktarlar
-  const M = maliyet(p, fiyat);
+  const M = maliyet(p, fiyat), PN = profilNotlari(p); // profil ve borunun yanında kaç boy alınacağı yazar
   projeAyarla(p.ayar);
   for (const k of M.kalemler) {
     if (k.grup === 'Tezgah') ekle('Tezgah', k.anahtar, k.anahtar === 'tezgah' ? 'Tezgah, ' + tezgahAdi(p) : k.ad, k.miktar, k.birim);
     else if (k.grup === 'Boya' && dis.has('Lake') && KS.adet && !KS.digerAdet) continue; // bütün kapaklar atölyeden hazır geliyor: boya alınmaz
-    else if (k.grup === 'Cam' || k.grup === 'Hırdavat' || k.grup === 'Boya') ekle(k.grup, k.anahtar, k.ad, k.miktar, k.birim);
+    else if (k.grup === 'Cam' || k.grup === 'Hırdavat' || k.grup === 'Boya') { ekle(k.grup, k.anahtar, k.ad, k.miktar, k.birim); if (PN[k.anahtar] && k.miktar > 0) out.at(-1).boyNot = PN[k.anahtar]; }
   }
   // Aksesuar: dolaplara takılı ürünler ve projeye katalogdan eklenenler
   for (const h of projeHirdavati(p)) if (h.anahtar.startsWith('aksesuar|')) ekle('Aksesuar', h.anahtar, h.ad, h.miktar, h.birim);

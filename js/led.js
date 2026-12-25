@@ -61,11 +61,27 @@ export function ledParcalari(p) {
 }
 
 // Profil çubuklarına yerleştirme: uzun hat çubuk boyunda bölünür, kalanlar büyükten küçüğe çubuklara dizilir (3 mm testere payı)
-export function profilBol(boylar, cubuk) {
+export function profilBol(boylar, cubuk, testere = 3) {
   const l = []; for (let b of boylar) { while (b > cubuk) { l.push(cubuk); b -= cubuk; } if (b > 0) l.push(Math.round(b)); }
-  const c = [];
-  for (const b of l.sort((a, d) => d - a)) { const k = c.find(q => q.kalan >= b + 3 || q.kalan === b); if (k) { k.parca.push(b); k.kalan -= b + 3; } else c.push({ parca: [b], kalan: cubuk - b - 3 }); }
-  return c.map(q => ({ parca: q.parca, kalan: Math.max(0, q.kalan) }));
+  return cubukKes(l.map(boy => ({ boy })), cubuk, testere).map(c => ({ parca: c.parca.map(o => o.boy), kalan: c.kalan }));
+}
+// Testere payı “Profil ve boru kesimi” sayfasında yazılır; LED ve askı rayı da onu kullanır
+export const testerePayi = p => { const v = p?.ayar?.profil?.testere, n = Number(v); return v !== '' && v != null && Number.isFinite(n) ? Math.min(10, Math.max(0, n)) : 3; };
+// Boyları çubuklara yerleştirir. Her çubuk, kalan boylardan onu en iyi dolduranlarla kurulur (en uzun parça hep girer, gerisi alt küme toplamıyla);
+// sonuç, büyükten küçüğe ilk sığan yere koyma yönteminden kötüyse o kullanılır. parca: [{ boy, … }], hepsi çubuğa sığmalı. Dönen: [{ parca, kalan }]
+export function cubukKes(parca, cubuk, testere = 3) {
+  const l = [...parca].sort((a, b) => b.boy - a.boy), pay = o => o.boy + testere, yer = cubuk + testere;
+  const bitir = c => c.map(p => ({ parca: p, kalan: Math.max(0, Math.round(cubuk - p.reduce((t, o) => t + pay(o), 0))) }));
+  const ilk = []; for (const o of l) { const c = ilk.find(q => q.dolu + pay(o) <= yer + 0.01); if (c) { c.dolu += pay(o); c.l.push(o); } else ilk.push({ dolu: pay(o), l: [o] }); }
+  const dolu = [], kalan = [...l];
+  while (kalan.length) {
+    const bas = kalan.shift(), bos = Math.floor(yer - pay(bas) + 0.01), nasil = new Map([[0, null]]); // toplam → { önceki, sıra }
+    kalan.forEach((o, i) => { const v = Math.ceil(pay(o)); for (const t of [...nasil.keys()]) if (t + v <= bos && !nasil.has(t + v)) nasil.set(t + v, { once: t, i }); });
+    let t = Math.max(...nasil.keys()); const al = new Set(); while (nasil.get(t)) { const e = nasil.get(t); al.add(e.i); t = e.once; }
+    dolu.push([bas, ...kalan.filter((o, i) => al.has(i))]); for (const i of [...al].sort((a, b) => b - a)) kalan.splice(i, 1);
+  }
+  const A = bitir(ilk.map(c => c.l)), B = bitir(dolu), en = c => Math.max(0, ...c.map(q => q.kalan));
+  return B.length < A.length || (B.length === A.length && en(B) >= en(A)) ? B : A;
 }
 
 export function ledPlani(p) {
@@ -84,7 +100,7 @@ export function ledPlani(p) {
   }
   let tn = 0; for (const h of hatlar) for (const q of h.trafo) q.no = ++tn;
   const uyari = parca.filter(o => o.boy > BESLEME[a.volt]).map(o => `${o.no} numaralı hat ${(o.boy / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} m: ${a.volt} V şerit tek uçtan ${BESLEME[a.volt] / 1000} m’den uzun beslenirse ucu sönük kalır. İki ucundan ya da ortasından besletin.`);
-  return { ayar: a, parca, hatlar, boy: parca.reduce((s, o) => s + o.boy, 0), w: hatlar.reduce((s, h) => s + h.w, 0), cubuk: profilBol(parca.filter(o => !o.kavis).map(o => o.boy), a.profil), kavis: parca.filter(o => o.kavis), uyari };
+  return { ayar: a, parca, hatlar, boy: parca.reduce((s, o) => s + o.boy, 0), w: hatlar.reduce((s, h) => s + h.w, 0), cubuk: profilBol(parca.filter(o => !o.kavis).map(o => o.boy), a.profil, testerePayi(p)), kavis: parca.filter(o => o.kavis), uyari };
 }
 
 // Maliyet ve sipariş için: [anahtar, ad, birim, miktar]

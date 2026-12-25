@@ -4,7 +4,7 @@ import { TANIM, T, projeAyarla, tezgahUstuMu } from './moduller.js';
 import { DUVARLAR, DUVAR_LISTE, duvarBoyu } from './yerlesim.js';
 import { modulNumaralari } from './kesim.js';
 import { askiYuku } from './kapakagirlik.js';
-import { profilBol } from './led.js';
+import { profilBol, testerePayi } from './led.js';
 import { odaGorunumleri } from './odalar.js';
 
 // Duvar türü: [adı, dübel başına en çok yük (kg), nasıl bağlanır]
@@ -59,7 +59,7 @@ export function asmaPlani(p) {
   }
   return out;
 }
-export const asmaRaylari = (plan, boy) => profilBol(plan.flatMap(w => w.diziler.map(s => s.boy)), boy);
+export const asmaRaylari = (plan, boy, testere = 3) => profilBol(plan.flatMap(w => w.diziler.map(s => s.boy)), boy, testere);
 
 const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const tablo = (bas, sat) => `<div class="tabloKap"><table class="maliyetTablo tzTablo"><thead><tr>${bas.map(b => `<th>${b}</th>`).join('')}</tr></thead><tbody>${sat.map(s => `<tr>${s.map(h => `<td>${h}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -71,7 +71,7 @@ export function asmaSayfa(p, firma = {}, cizim = () => '') {
     <label class="alan"><span>Delik dolabın üstünden</span><input type="number" data-asma="pay" value="${A.pay}" min="10" max="200" inputmode="numeric"><em>mm</em></label>
     ${A.yontem === 'ray' ? `<label class="alan"><span>Satılan ray boyu</span><input type="number" data-asma="ray" value="${A.ray}" min="500" max="6000" inputmode="numeric"><em>mm</em></label>` : ''}</form>`;
   if (!hepsi.length) return `<section class="sayfa maliyet">${baslik('Asma planı')}${form}<p class="aciklama">Çizimde duvara asılacak dolap yok.</p></section>`;
-  const C = asmaRaylari(hepsi, A.ray), nk = hepsi.reduce((t, w) => t + w.noktalar.length, 0), kg = hepsi.reduce((t, w) => t + w.dolaplar.reduce((a, o) => a + o.dolu, 0), 0);
+  const C = asmaRaylari(hepsi, A.ray, testerePayi(p)), nk = hepsi.reduce((t, w) => t + w.noktalar.length, 0), kg = hepsi.reduce((t, w) => t + w.dolaplar.reduce((a, o) => a + o.dolu, 0), 0);
   let h = '', ilk = true;
   for (const o of odalar) for (const w of o.W) {
     const [, , nasil] = DUVAR_TURU[w.tur], nl = w.noktalar, yer = l => l.map(n => nl.find(q => q.no === n)).map(q => `${q.x}${q.engel ? ' <b class="eksik">!</b>' : ''}`).join(' · ');

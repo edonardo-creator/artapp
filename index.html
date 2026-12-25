@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '25.12.2026 02:41';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '25.12.2026 09:14';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
@@ -175,9 +175,11 @@
           <button id="takimAc" role="menuitem" title="Makinedeki bıçak ve matkapların adları, hızları, ne kadar kullanıldıkları ve makine bakımı"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Takım ve bakım</button>
           <button id="camAc" role="menuitem" title="Kapak camı, cam raf, ayna ve tezgah arası camının camcıya ölçülü listesi; yazdırılır ya da WhatsApp ile gönderilir"><svg class="ik" aria-hidden="true"><use href="#i-katman"/></svg>Cam siparişi</button>
           <button id="oneriAc" role="menuitem" title="Oda ölçüsü, su, pencere ve kapıya göre üç ayrı mutfak yerleşimi, fiyatlarıyla yan yana"><svg class="ik" aria-hidden="true"><use href="#i-parla"/></svg>Mutfak önerisi</button>
+          <button id="gardiropAc" role="menuitem" title="Kim kullanacaksa eşyasına göre üç gardırop: kapaklı, sürgülü, açık; içi, aldığı eşya ve fiyatıyla"><svg class="ik" aria-hidden="true"><use href="#i-parla"/></svg>Gardırop önerisi</button>
           <button id="ergoAc" role="menuitem" title="Boya göre tezgah yüksekliği, dolapların kaç litre aldığı ve nereye ne konacağı"><svg class="ik" aria-hidden="true"><use href="#i-odak"/></svg>Ergonomi ve depolama</button>
           <button id="hazirAc" role="menuitem" title="Levhayı kesmeden önce son kontrol: çizim, delikler, kesim planı, CNC programı, takım, hırdavat, onay"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Kesime hazır mı</button>
           <button id="asmaAc" role="menuitem" title="Üst dolapların askı rayı, dübel yerleri, yerden yüksekliği ve duvara binen yük"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Asma planı</button>
+          <button id="profilAc" role="menuitem" title="Gola, sürgü rayı, askı borusu, LED ve askı rayı: kaç boy alınacak, hangi boydan hangi parça kesilecek"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Profil ve boru kesimi</button>
           <button id="bantAc" role="menuitem" title="Hangi parçanın hangi kenarına hangi bant: renk renk liste, metre ve rulo"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Bantlama listesi</button>
           <button id="cihazYeriAc" role="menuitem" title="Fırın, mikrodalga, buzdolabı ve makineler yerine giriyor mu: niş ölçüsü ve hava yolu"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Cihaz yerleri</button>
           <button id="zeminAc" role="menuitem" title="Yer kaçıksa: her dolabın ayak boyu ve bazanın kesilecek yüksekliği"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Zemin eğimi</button>
@@ -734,7 +736,7 @@
       <p class="ipucu">Yerleşimi ve ölçüyü seçin ya da cümleyle anlatın. Mevcut çizimin yerine geçer (geri alınabilir).</p>
       <div class="sihCumle"><label class="alan"><input type="text" id="cumleYaz" aria-label="Cümleyle anlatın" maxlength="400" autocomplete="off" placeholder="Cümleyle anlatın: Düz mutfak, duvar 3 metre. Evye solda, yanında bulaşık, fırın ocağın altında"></label><button type="button" id="cumleKur">Cümleden kur</button></div>
       <p class="ipucu kisa" id="cumleDurum" role="status" hidden></p>
-      <p class="ipucu kisa" id="sihYerinde"><button type="button" class="baglanti" data-tikla="oneriAc">Odama göre üç mutfak önerisi çıkar ›</button><br><button type="button" class="baglanti" data-tikla="yerindeAc">Müşterinin evindeyim: odayı duvar duvar ölçerek gir ›</button><br><button type="button" class="baglanti" data-tikla="planUstuAc">Elimde mimarın planı ya da kroki var: üstünden çiz ›</button></p>
+      <p class="ipucu kisa" id="sihYerinde"><button type="button" class="baglanti" data-tikla="oneriAc">Odama göre üç mutfak önerisi çıkar ›</button><br><button type="button" class="baglanti" data-tikla="gardiropAc">Eşyaya göre üç gardırop önerisi çıkar ›</button><br><button type="button" class="baglanti" data-tikla="yerindeAc">Müşterinin evindeyim: odayı duvar duvar ölçerek gir ›</button><br><button type="button" class="baglanti" data-tikla="planUstuAc">Elimde mimarın planı ya da kroki var: üstünden çiz ›</button></p>
       <div class="secenekler">
         <label><input type="radio" name="tip" value="duz"><span><i class="yer y-duz"></i>Düz</span></label>
         <label><input type="radio" name="tip" value="l" checked><span><i class="yer y-l"></i>L</span></label>

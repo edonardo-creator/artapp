@@ -604,6 +604,14 @@ dialog.utKamera button { min-height: 42px; padding: 0 20px; }
 .montajKart .mk-eksikForm .genis { flex-basis: 100%; }
 /* Fayans hesabı */
 .fySekil { margin: 14px 0; break-inside: avoid; } .fySekil svg { width: 100%; max-height: 420px; } .fySekil figcaption { margin-bottom: 4px; } .fyAyar { align-items: end; }
+/* Profil ve boru kesimi */
+.pfGrup + .pfGrup { margin-top: 22px; } .pfGrup { break-inside: avoid; }
+.pfCubuklar { display: grid; gap: 6px; margin: 8px 0 12px; } .pfCubuk { display: grid; grid-template-columns: 24px minmax(0, 1fr) 82px; gap: 8px; align-items: center; font-size: 12px; break-inside: avoid; } .pfCubuk svg { width: 100%; height: auto; display: block; } .pfCubuk span { color: #5b6672; white-space: nowrap; }
+@media screen and (max-width: 640px) { .pfCubuklar { overflow-x: auto; } .pfCubuk { min-width: 720px; } }
+/* Gardırop önerisi */
+.gaDurum { width: 100%; border-collapse: collapse; font-size: 12px; margin: 4px 0; } .gaDurum th { text-align: right; font-size: 11px; color: #5b6672; font-weight: 600; } .gaDurum th:first-child { text-align: left; } .gaDurum td { padding: 3px 0; border-bottom: 1px solid #eef1f4; text-align: right; color: #1e7a45; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gaDurum td:first-child { text-align: left; color: inherit; white-space: normal; } .gaDurum td:nth-child(2) { color: #3c4650; } .gaDurum small { color: #5b6672; } .gaDurum .gaEksik td:last-child { color: #a8480b; font-weight: 700; } .gaElle { margin: 4px 0; } .gaElle summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
+@media print { .gaKart.onKart figure { display: block; } .gaKart.onKart svg { max-height: 60mm; } }
 /* Otomatik mutfak önerisi */
 .onKart figure { margin: 6px 0; } .onKart figcaption { font-size: 11px; color: #5b6672; } .onKart svg { width: 100%; height: auto; max-height: 260px; } .onKart .skFiyat { margin-top: auto; }
 .onUyari { margin: 0 0 8px; padding-left: 16px; font-size: 12px; color: #8a4b08; } .skKart .onIyi { color: #1e7a45; } .onKart .skDugme { display: flex; flex-wrap: wrap; gap: 6px; } .onKart .skDugme button { min-height: 40px; }
