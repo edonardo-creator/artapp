@@ -783,14 +783,16 @@ small.gec, .tkOlaylar .gec .tkTur { color: var(--tehlike, #c5161d); }
 }
 
 /* Müşteriye 3B bağlantı */
-#baglantiPen { width: min(96vw, 560px); }
-#bgAdres { width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, Consolas, monospace; padding: 8px; border: 1px solid var(--cizgi); border-radius: var(--r-k); background: var(--panel-2); color: var(--yazi); word-break: break-all; resize: vertical; }
+#baglantiPen, #ustaPen { width: min(96vw, 560px); }
+#bgAdres, #ulAdres { width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, Consolas, monospace; padding: 8px; border: 1px solid var(--cizgi); border-radius: var(--r-k); background: var(--panel-2); color: var(--yazi); word-break: break-all; resize: vertical; }
 .bgDugmeler { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
 .bgDugmeler a.dugme { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--cizgi); border-radius: var(--r-k); color: var(--yazi); text-decoration: none; background: var(--panel); }
 .bgDugmeler a[hidden], .bgDugmeler button[hidden] { display: none; }
 .vt-misafir { display: none; }
 body.misafir .vt-misafir { display: flex; flex-direction: column; line-height: 1.15; margin-right: auto; }
 body.misafir .vt-misafir small { color: var(--soluk); font-size: 12px; }
+#ustaKart[hidden], #ustaPen label[hidden] { display: none; }
+.bgDugmeler a.dugme.ana { background: var(--vurgu); border-color: var(--vurgu); color: #fff; }
 body.misafir .vt-etiket, body.misafir [data-vt=cik], body.misafir #projeAd, body.misafir #menuCubuk, body.misafir header > nav, body.misafir #digerMenuAc { display: none !important; }
 
 /* Yerinde ölçü */
@@ -1191,3 +1193,7 @@ body:not(.arVar) .vtAr { display: none !important; }
 @media print { #sesPano { display: none !important; } }
 body.yuru #bildirim { bottom: auto; top: calc(14px + env(safe-area-inset-top)); }
 @media (max-width: 900px) { body.yuru #bildirim { top: calc(58px + env(safe-area-inset-top)); } }
+/* Teklif eskidi uyarısı (teklifeskime.js) */
+.tkEski { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin: 6px 0; }
+.tkEski > div, .tkEski > p { flex: 1 1 260px; margin: 0; }
+.tkEski > button { flex: none; }

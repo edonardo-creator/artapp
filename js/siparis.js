@@ -184,7 +184,7 @@ export function kapakSiparisi(p, { hepsi = false, dis = DIS_KAPAK } = {}) {
   for (const o of odalar) {
     const op = o.proje, k = kesimListesi(op), { no, sirali } = modulNumaralari(op), modul = new Map(sirali.map(m => [no[m.id], m]));
     for (const s of k.satirlar) {
-      if (s.malzeme !== 'Kapak') continue;
+      if (s.malzeme !== 'Kapak' || s.kapi) continue; // iç kapının kasası ve pervazı kapak siparişi değildir
       const tur = s.tur || U.kapak;
       if (!hepsi && !dis.has(tur)) { digerAdet += s.adet; continue; }
       const md = s.moduller.map(n => modul.get(n)).filter(Boolean);

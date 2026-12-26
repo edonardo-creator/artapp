@@ -2,6 +2,7 @@
 // Oda ekseni: x = arka duvar boyunca (0..oda.w), z = arka duvardan odaya doğru (0..oda.d), y = yukarı.
 // Duvar modüllerinde m.x = duvar boyunca arka-sol köşeden (yan duvarlarda arka köşeden) uzaklık.
 // Ada modüllerinde (m.x, m.z) = gövdenin plandaki sol-arka (en küçük) köşesi, m.rot = 0..3 (x90°).
+import { pervazTasma } from './ickapi.js';
 import { kosOturma, lambriMi, egikOlcu, KAPAK_K, TANIM, MOBILYA, tezgahUstuMu } from './moduller.js';
 
 // Ön duvarda da m.x odanın solundan (x ekseninde) ölçülür; modülün önü arka duvara bakar.
@@ -99,8 +100,22 @@ const kertmeCifti = (a, b) => (engelMi(a) && kertilirMi(b)) || (engelMi(b) && ke
 // Lambrinin duvarda uzanabileceği aralık: kendi yüksekliğindeki kapı, pencere, niş, kolon ve öbür kaplamaların arası [a, b]
 export function lambriAralik(m, p) {
   let a = 0, b = duvarBoyu(m.duvar, p.oda); const orta = m.x + m.w / 2;
-  for (const o of p.moduller) if (o.id !== m.id && o.duvar === m.duvar && (['kapi', 'pencere', 'nis', 'kolon'].includes(o.tip) || kaplamaMi(o)) && o.y < m.y + m.h - 1 && o.y + o.h > m.y + 1) { if (o.x + o.w / 2 < orta) a = Math.max(a, o.x + o.w); else b = Math.min(b, o.x); }
+  for (const o of p.moduller) if (o.id !== m.id && o.duvar === m.duvar && (['kapi', 'pencere', 'nis', 'kolon'].includes(o.tip) || kaplamaMi(o)) && o.y < m.y + m.h - 1 && o.y + o.h > m.y + 1) { const t = pervazTasma(o); if (o.x + o.w / 2 < orta) a = Math.max(a, o.x + o.w + t); else b = Math.min(b, o.x - t); }
   return [a, b];
+}
+// Lambriyle duvarın tamamı: kapı, pencere, niş ve kolonun yanları, pencerenin altı, kapı ve pencerenin üstü ayrı panel olur.
+// Üst kenar m'nin üst kenarıdır; 100 mm'den dar ve alçak artıklar atlanır. Dönen: [{ x, w, y, h, ek: { supurge, pervaz } }]
+export function lambriDuvari(m, p) {
+  const L = duvarBoyu(m.duvar, p.oda), H = m.y + m.h, EN_AZ = 100, E = [];
+  for (const o of p.moduller) if (o.id !== m.id && o.duvar === m.duvar && (['kapi', 'pencere', 'nis', 'kolon'].includes(o.tip) || o.tip === 'tv_panel')) { const t = pervazTasma(o); E.push({ x0: o.x - t, x1: o.x + o.w + t, y0: o.tip === 'kolon' ? 0 : o.y, y1: o.tip === 'kolon' ? 1e5 : o.y + o.h + t }); }
+  const xs = [...new Set([0, L, ...E.flatMap(e => [e.x0, e.x1])].map(v => Math.min(L, Math.max(0, v))))].sort((a, b) => a - b), out = [];
+  for (let i = 0; i + 1 < xs.length; i++) {
+    const a = xs[i], b = xs[i + 1], dolu = E.filter(e => e.x0 < b - 0.5 && e.x1 > a + 0.5).sort((x, y) => x.y0 - y.y0); let y = m.y; const bos = [];
+    for (const e of dolu) { if (e.y0 > y) bos.push([y, Math.min(H, e.y0)]); y = Math.max(y, e.y1); }
+    if (y < H) bos.push([y, H]);
+    for (const [y0, y1] of bos) { const v = out.find(o => o.y === y0 && Math.abs(o.y + o.h - y1) < 0.5 && Math.abs(o.x + o.w - a) < 0.5); if (v) v.w = b - v.x; else out.push({ x: a, w: b - a, y: y0, h: y1 - y0 }); }
+  }
+  return out.filter(o => o.w >= EN_AZ && o.h >= EN_AZ).map(o => ({ x: Math.round(o.x), w: Math.floor(o.w), y: Math.round(o.y), h: Math.floor(o.h), ek: { supurge: o.y <= m.y + 0.5 ? m.supurge : 0, pervaz: o.y + o.h >= H - 0.5 ? m.pervaz : 0 } }));
 }
 // Tesisat noktaları (priz, anahtar, su, gider, doğalgaz) duvardaki işaretlerdir: hiçbir şeyle çakışmış sayılmaz.
 const TESISAT = new Set(['priz', 'anahtar', 'su_giris', 'gider', 'dogalgaz', 'not_yazi', 'olcu_cizgi']);

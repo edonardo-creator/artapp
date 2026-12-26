@@ -4,7 +4,8 @@ import { basamakOlcu, gecitOlcu, cepliMi, cepOlcu, kosOturma, lambriMi, lambriPr
 import { aksSira, aksAdi, aksSecenek } from './dolapaksesuar.js';
 import { tvMaddeleri } from './tvunite.js';
 import { aksesuarMenteseCakismasi, islemeKurali } from './isleme.js';
-import { kutu, yon } from './yerlesim.js';
+import { kapiSorunlari } from './ickapi.js';
+import { duvarBoyu, kutu, yon } from './yerlesim.js';
 import { OCAK_PAYI } from './oturt.js';
 import { kulpOnleri, kulpSorunu } from './kulpmenu.js';
 import { golaAyari } from './kulpsuz.js';
@@ -205,6 +206,7 @@ export function denetle(p) {
   const ocakMi = m => (m.tip === 'alt_ocak' || m.tip === 'alt_firin' || m.tip === 'alt_solo') && m.ocakTip !== 'yok';
   const ocak = moduller.find(ocakMi);
   const buz = moduller.find(m => m.tip === 'buzdolabi');
+  for (const m of moduller) for (const s of m.duvar === 'ada' ? [] : kapiSorunlari(m, p, duvarBoyu(m.duvar, oda))) ekle('uyari', s, m.id);
   if (!moduller.some(m => dolap(m) || lambriMi(m) || m.tip === 'pet_yol')) return tek('Denetlenecek dolap yok.');
   M.push(...govdeMaddeleri(p), ...acilisMaddeleri(p), ...sehimMaddeleri(p), ...gonyeMaddeleri(p), ...kotMaddeleri(p), ...cihazMaddeleri(p), ...tasimaMaddeleri(p), ...agirlikMaddeleri(p));
 

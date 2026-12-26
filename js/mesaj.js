@@ -5,6 +5,7 @@ import { tl } from './maliyet.js';
 export const MESAJLAR = [
   ['olcu', 'Ölçü randevusu', 'Merhaba {musteri},\n\nÖlçü almak için {olcu} günü geleceğiz.\nAdres: {adres}\nUygun değilse lütfen haber verin.\n\n{firma}'],
   ['teklif', 'Teklif gönderimi', 'Merhaba {musteri},\n\n{is} için teklifimizi hazırladık.\nGenel toplam: {tutar} (KDV dahil)\nTeklif {gecerlilik} gün geçerlidir.\nSorularınız için buradan yazabilirsiniz.\n\n{firma}'],
+  ['guncel', 'Güncellenen teklif', 'Merhaba {musteri},\n\n{is} için verdiğimiz teklifi güncelledik; önceki teklif geçerli değildir.\nGüncel toplam: {tutar} (KDV dahil)\nTeklif {gecerlilik} gün geçerlidir.\nSorularınız için buradan yazabilirsiniz.\n\n{firma}'],
   ['hatirlat', 'Teklif hatırlatma', 'Merhaba {musteri},\n\n{is} için gönderdiğimiz teklifi inceleyebildiniz mi?\nDeğiştirmek istediğiniz bir şey varsa çizimi birlikte güncelleyebiliriz.\n\n{firma}'],
   ['onay', 'Onay ve kapora', 'Merhaba {musteri},\n\n{is} siparişiniz onaylandı, teşekkür ederiz.\nAnlaşılan tutar: {tutar}\nAlınan: {alinan}\nKalan: {kalan}\nPlanlanan montaj günü: {montaj}\n\n{firma}'],
   ['uretim', 'Üretim başladı', 'Merhaba {musteri},\n\n{is} üretime girdi.\nPlanlanan montaj günü: {montaj}\nGelişmeleri buradan bildireceğiz.\n\n{firma}'],

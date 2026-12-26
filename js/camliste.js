@@ -112,7 +112,7 @@ export function camParcalari(p) {
     const grupPoz = {};
     for (const s of kesimListesi(g.proje).satirlar) {
       if (s.moduller.length || ['Tezgah', 'Cam'].includes(s.malzeme)) continue;
-      const tur = /^Taç/.test(s.ad) ? 'üst bitiş' : s.malzeme === 'Baza' ? 'baza' : s.liste ? 'liste' : s.serbest ? 'serbest' : 'ada';
+      const tur = /^Taç/.test(s.ad) ? 'üst bitiş' : s.malzeme === 'Baza' ? 'baza' : s.liste ? 'liste' : s.serbest ? 'serbest' : s.kapi ? 'iç kapı' : 'ada';
       const n = tur === 'ada' ? ++poz : (grupPoz[tur] ||= ++poz);
       out.push({ ur, kod: '', poz: n, aciklama: `${s.ad} · ${oda}${tur === 'liste' ? 'kapak listesi' : tur === 'serbest' ? 'serbest parça' : tur}`, s: { ...s, bant: s.bant / (s.adet || 1) }, oda: g.ad || '', modulNo: 0, modul: tur === 'liste' ? 'Kapak listesi' : tur === 'serbest' ? 'Serbest parça' : tur === 'ada' ? 'Ada' : tur === 'baza' ? 'Baza' : 'Taç' });
     }
@@ -126,7 +126,7 @@ export function camParcalari(p) {
 export function camParcaBilgisi(s, yon, ur = null) {
   const l = camEtiketleri(s.ad, s.malzeme), kapak = l[0] === 'KAPAK' ? 1 : 0;
   // bantsız kapak boyalıdır: levhası ham MDF, görünen adı renk (eB Creator'daki kural); masif kapak ham MDF değildir
-  const boyali = kapak && !s.bant && !s.serbest && s.tur !== 'Masif', ad = camMalzemeAdi(s, ur), malzeme = boyali ? `Ham MDF ${s.kalinlik}mm|${ad}` : ad;
+  const boyali = kapak && !s.bant && !s.serbest && !(s.kapi && s.tur !== 'Lake') && s.tur !== 'Masif', ad = camMalzemeAdi(s, ur), malzeme = boyali ? `Ham MDF ${s.kalinlik}mm|${ad}` : ad;
   const doner = yon === 'serbest' || (yon === 'kapak' && !['Kapak', 'Baza'].includes(s.malzeme)) || s.malzeme === 'Arkalık'; // baza da kapak gibi desen yönlüdür (örnek CAM listesi)
   const dort = s.malzeme === 'Kapak' && s.bant > 0, tek = s.malzeme !== 'Kapak' && s.bant > 0; // kapakta dört kenar, gövde parçasında öne bakan kenar
   const bol = l.length > 1 && s.adet % l.length === 0;

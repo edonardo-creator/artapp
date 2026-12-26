@@ -3,6 +3,7 @@
 // Birim fiyatları kullanıcı girer (fiyat listesi bütün projelerde ortaktır); işçilik, kâr ve KDV projeye yazılır.
 import { TABANSIZ, basamakOlcu, kapCapi, cepliMi, lambriMi, duvarYatakMi, duvarYatakOlcu, duvarYatakAgirlik, sandikliMi, BAGLANTI_KURAL, DOLAP_KURAL, KAPAK_K as KK, kavisOlcu, TANIM, parcalar, projeAyarla, donanimAdi, AGACLI, ozelYerlesim, IC_DONANIM, IC_CIHAZ, LAVABOLAR, SURGULER, surguluMu, donKat, MOBILYA, panelBolumleri, tezgahUstuMu, CAM_RAF_K, yatakMi, masaMi, bankoMasaMi, metalMasaMi, bazaYanlari, masaKesonlari } from './moduller.js';
 import { kulpAdi } from './kulplar.js';
+import { kapiHirdavati } from './ickapi.js';
 import { dikKayit } from './ortak.js';
 import { modulAksesuarlari, aksAdi } from './dolapaksesuar.js';
 import { golaAyari, golaRengi, kendinBoyu, KENDIN_TURLERI } from './kulpsuz.js';
@@ -44,6 +45,7 @@ export function hirdavatListesi(p) {
   const R = islemeKurali(p), U = uretimAyari(p), rayAd = Object.fromEntries(URETIM_SECENEK.ray);
   let vida = 0; // gövde birleşimi (yatay parçanın iki ucunda ikişer), menteşe (4), ray takımı (12) ve kulp (2) vidaları
   for (const o of p.moduller) {
+    for (const [a, ad, b, n] of kapiHirdavati(o)) ekle(a, ad, b, n); // atölyede yapılan iç kapı
     if (!dolapMi(o)) continue;
     const ps = parcalar(o), sinif = TANIM[o.tip].sinif;
     if (o.tip === 'kapama_kavis') ekle('esnekmdf', 'Esnek (bükülebilir) MDF, kavis yüzü', 'm²', kavisOlcu(o).yay * o.h / 1e6);
@@ -151,7 +153,7 @@ export function hirdavatListesi(p) {
     for (const k of ['led', 'led|mobilya', 'ledtrafo']) m.delete(k);
     for (const [k, ad, birim, n] of ledHirdavati(p)) ekle(k, ad, birim, n);
   }
-  const sira = ['mentese', 'kalkar', 'duser', 'ray', 'kulp', 'gola', 'ayak', 'bazaklips', 'metalayak', 'pabuc', 'masaayak', 'tezgahbirles', 'kosebent', 'ranzacivata', 'sandikmentese', 'sandikamort', 'yatakmek', 'tutamak', 'konsolkat', 'yaprakmentese', 'utudestek', 'utukilit', 'duvaryatak', 'yatakayakkat', 'yatakkayis', 'yatakkose', 'yatakayak', 'aski', 'dubel', 'yapistirici', 'rafpimi', 'vida', 'led', 'ledprofil', 'ledtrafo', 'ledkumanda', 'kablokapak', 'surgu', 'surguRay', 'surguProfil', 'devrik', 'askiboru', 'askiflans', 'kanca', 'icdon', 'cep', 'mamakabi', 'hayvanminderi', 'kaymazortu', 'lavabo', 'lavaboTezgah', 'batarya', 'sifon', 'aynaled', 'donanim'];
+  const sira = ['kapi', 'mentese', 'kalkar', 'duser', 'ray', 'kulp', 'gola', 'ayak', 'bazaklips', 'metalayak', 'pabuc', 'masaayak', 'tezgahbirles', 'kosebent', 'ranzacivata', 'sandikmentese', 'sandikamort', 'yatakmek', 'tutamak', 'konsolkat', 'yaprakmentese', 'utudestek', 'utukilit', 'duvaryatak', 'yatakayakkat', 'yatakkayis', 'yatakkose', 'yatakayak', 'aski', 'dubel', 'yapistirici', 'rafpimi', 'vida', 'led', 'ledprofil', 'ledtrafo', 'ledkumanda', 'kablokapak', 'surgu', 'surguRay', 'surguProfil', 'devrik', 'askiboru', 'askiflans', 'kanca', 'icdon', 'cep', 'mamakabi', 'hayvanminderi', 'kaymazortu', 'lavabo', 'lavaboTezgah', 'batarya', 'sifon', 'aynaled', 'donanim'];
   return [...m.values()].map(k => ({ ...k, miktar: Math.round(k.miktar * 10) / 10 }))
     .sort((a, b) => sira.indexOf(a.anahtar.split('|')[0]) - sira.indexOf(b.anahtar.split('|')[0]) || a.ad.localeCompare(b.ad, 'tr', { numeric: true }));
 }
@@ -212,9 +214,9 @@ export function maliyet(p, fiyat = {}) {
     for (const s of kesimListesi(g.proje).satirlar) {
       const kapakTur = s.malzeme === 'Kapak' ? s.tur || U.kapak : ''; // satırın kendi kapak türü (modüle özel olabilir)
       if (s.malzeme === 'Kapak' && HAZIR.has(kapakTur)) { hazir.set(kapakTur, (hazir.get(kapakTur) || 0) + s.boy * s.en * s.adet / 1e6); if (s.islem) islemeli += s.adet; agirlik += s.boy * s.en * s.adet / 1e6 * s.kalinlik / 1000 * LEVHA_YOGUNLUK; continue; }
-      if (s.bant && (s.serbest || !(s.malzeme === 'Kapak' && BANTSIZ_KAPAK.has(kapakTur)))) bant.set(s.malzeme, (bant.get(s.malzeme) || 0) + s.bant / 1000);
+      if (s.bant && (s.serbest || s.kapi || !(s.malzeme === 'Kapak' && BANTSIZ_KAPAK.has(kapakTur)))) bant.set(s.malzeme, (bant.get(s.malzeme) || 0) + s.bant / 1000);
       if (s.islem) islemeli += s.adet;
-      if (s.malzeme === 'Kapak') { const alan = s.boy * s.en * s.adet / 1e6; kapakAlan += alan; if (kapakTur === 'Lake' || (!s.bant && !s.serbest && !BANTSIZ_KAPAK.has(kapakTur))) boyaliAlan += alan; /* boyalı: lake türü ya da boyalı (lake) kapak modeli; membran ve masif boyanmaz */ if (kapakTur === 'Laminat') laminatAlan += alan; }
+      if (s.malzeme === 'Kapak') { const alan = s.boy * s.en * s.adet / 1e6; kapakAlan += alan; if (kapakTur === 'Lake' || (!s.bant && !s.serbest && !s.kapi && !BANTSIZ_KAPAK.has(kapakTur))) boyaliAlan += alan; /* boyalı: lake türü ya da boyalı (lake) kapak modeli; membran ve masif boyanmaz */ if (kapakTur === 'Laminat') laminatAlan += alan; }
       if (s.malzeme === 'Tezgah') diger[s.ad === 'Tezgah süpürgeliği' ? 'tezgahSup' : 'tezgah'] += s.boy * s.adet / 1000;
       if (s.malzeme === 'Cam') diger[s.ad === 'Cam raf' ? 'camRaf' : 'cam'] += s.boy * s.en * s.adet / 1e6;
       if (s.malzeme !== 'Tezgah') agirlik += s.boy * s.en * s.adet / 1e6 * s.kalinlik / 1000 * (s.malzeme === 'Cam' ? CAM_YOGUNLUK : LEVHA_YOGUNLUK);

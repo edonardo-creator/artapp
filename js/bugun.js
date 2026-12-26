@@ -18,7 +18,7 @@ export function bugunRaporu(kayitlar, olaylar, bugun) {
   const ara = [];
   for (const k of kayitlar) {
     const o = k.ozet;
-    if (o.durum === 'verildi' && o.tarih.verildi && fark(bugun, o.tarih.verildi) >= 3) ara.push({ ...sira(k), tur: 'teklif', oncelik: 1, gun: fark(bugun, o.tarih.verildi), yazi: `Teklif ${fark(bugun, o.tarih.verildi)} gündür yanıt bekliyor`, tutar: o.anlasilan });
+    if (o.durum === 'verildi' && o.tarih.verildi && fark(bugun, o.tarih.verildi) >= 3) ara.push({ ...sira(k), tur: 'teklif', oncelik: 1, gun: fark(bugun, o.tarih.verildi), yazi: `Teklif ${fark(bugun, o.tarih.verildi)} gündür yanıt bekliyor${o.eskime ? ' · ' + o.eskime.satirlar.map(s => s.yazi).join(' · ') : ''}`, tutar: o.anlasilan });
     const tk = (o.plan || []).filter(x => ['gecikti', 'bugun'].includes(x.durum)), bekler = (o.plan || []).some(x => x.kalan > 0 && x.gun >= bugun);
     if (o.durum !== 'iptal' && tk.length) { const ilk = tk.map(x => x.gun).sort()[0]; ara.push({ ...sira(k), tur: 'taksit', oncelik: 0, gun: fark(bugun, ilk), yazi: ilk === bugun ? 'Bugün ödeme günü' : `Ödeme ${fark(bugun, ilk)} gün gecikti`, tutar: Math.round(tk.reduce((t, x) => t + x.kalan, 0) * 100) / 100 }); }
     else if (o.durum === 'teslim' && o.kalan > 0.009 && !bekler) ara.push({ ...sira(k), tur: 'odeme', oncelik: 0, gun: o.tarih.teslim ? fark(bugun, o.tarih.teslim) : 0, yazi: 'Kalan ödeme', tutar: o.kalan });

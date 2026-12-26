@@ -7,6 +7,7 @@ import { taclar, tacCizgileri } from './tac.js';
 import { kertmeOlculeri } from './kertme.js';
 import { odaGorunumleri } from './odalar.js';
 import { olc, birimMetin } from './birim.js';
+import { kapiYapMi, kapiOlcu, kapiListesi, pervazTasma } from './ickapi.js';
 
 const kac = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dolapMi = m => ['alt', 'ust', 'boy'].includes(TANIM[m.tip].sinif);
@@ -277,6 +278,10 @@ function gorunus(p, duvar, no) {
       continue;
     }
     s += `<rect x="${x}" y="${y}" width="${m.w}" height="${m.h}" class="${sinif}"/>`;
+    if (kapiYapMi(m)) { // atölyede yapılan iç kapı: pervaz ve kapı numarası
+      const O = kapiOlcu(m), tp = pervazTasma(m), a = x - tp, b = x + m.w + tp, u = Y(O.pust + O.en), y1 = Y(0), i = Y(O.pust);
+      s += `<path d="M ${a} ${y1} L ${a} ${u} L ${b} ${u} L ${b} ${y1} L ${b - O.en} ${y1} L ${b - O.en} ${i} L ${a + O.en} ${i} L ${a + O.en} ${y1} Z" class="yapi kapi"/>` + numara(x + m.w / 2, y + m.h / 2, kapiListesi(p).find(k => k.m === m || k.m.id === m.id)?.no || '');
+    }
     if (m.tip === 'nis') s += `<text x="${x + m.w / 2}" y="${y + m.h / 2 + 24}" class="tesisatYazi">Niş · derinlik ${olc(Math.max(50, m.derin || 150))}</text>`;
     yK.push(m.y, m.y + m.h);
     if (!dolapMi(m)) continue;

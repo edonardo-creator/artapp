@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '26.12.2026 23:32';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '27.12.2026 00:09';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
@@ -86,6 +86,7 @@
       <button data-vt="aksam" class="vt-genis" aria-pressed="false" title="Gün ışığı kısılır, lambalar yanar"><svg class="ik" aria-hidden="true"><use href="#i-ay"/></svg><span>Akşam</span></button>
       <button data-vt="foto" class="vt-genis" aria-pressed="false" title="Ekrandaki bakış fotoğraf gibi çizilir; kamerayı oynatınca yeniden çekilir"><svg class="ik" aria-hidden="true"><use href="#i-kamera"/></svg><span>Fotoğraf</span></button>
       <button data-vt="ar" class="vt-genis vtAr" title="Dolapları odanızda gerçek boyunda gösterir"><svg class="ik" aria-hidden="true"><use href="#i-kamera"/></svg><span>Odada gör</span></button>
+      <button data-vt="usta" id="ustaKart" class="ana" hidden title="Dolap listesi, adres ve kontrol listesi">Montaj kartı</button>
       <button data-vt="cik" class="ana" title="Çizime döner (Esc)">Gösterimden çık</button>
     </div>
     <!-- Masaüstü düzeni: çizim alanının yerleşimi (masaustu.js) -->
@@ -162,8 +163,10 @@
           <button id="ayirmaAc" role="menuitem" title="Levhadan çıkan parçaların hangi dolaba ayrılacağı ve dolap dolap parça denetimi"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Ayırma listesi</button>
           <button id="uretimAc" role="menuitem" title="Parçaları aşama aşama işaretleyin: kesildi, bantlandı, delindi, paketlendi. Telefonla etiketteki karekodu okutun ya da numarasını yazın"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Üretim takibi</button>
           <button id="islemeAc" role="menuitem" title="Her parçanın delikleri, menteşe yuvaları, kulp delikleri ve gola kertmeleri: çizim ve koordinatlarıyla"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>İşleme föyü</button>
+          <button id="kapiListeAc" role="menuitem" title="İç kapılar: kasa, pervaz ve kanat ölçüleri, menteşe ve kol yeri, alınacak hırdavat"><svg class="ik" aria-hidden="true"><use href="#i-cizim"/></svg>Kapı listesi</button>
           <button id="montajAc" role="menuitem" title="Her dolap için tek sayfa: patlatılmış görünüş, iç düzen, bitmiş hali, parça ve hırdavat listesi"><svg class="ik" aria-hidden="true"><use href="#i-cizim"/></svg>Montaj şablonu</button>
           <button id="montajKartAc" role="menuitem" title="Montaj ekibi için telefonda tek sayfa: müşteri, adres ve telefon, dolap dolap takıldı işareti, kontrol listesi, eksik notu ve fotoğraflar"><svg class="ik" aria-hidden="true"><use href="#i-cizim"/></svg>Montaj günü kartı</button>
+          <button id="ustaLinkAc" role="menuitem" title="Montaj ekibi linki telefonunda açar: adres, dolap listesi, çizimler ve 3B görünüm. Fiyat görünmez; işaretler size WhatsApp mesajıyla döner"><svg class="ik" aria-hidden="true"><use href="#i-paylas"/></svg>Montajcıya link</button>
           <button id="hesapAc" role="menuitem" title="Raf ve çıta aralığı, kapak ölçüsü, köşegen, eğim, kemer, levhadan kaç parça, ağırlık, KDV"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Usta hesap makinesi</button>
           <button id="denemeAc" role="menuitem" title="Yeni bir modülü ilk kez kesmeden önce: kesim, delik ve toplama için madde madde kontrol sayfası"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Atölye deneme sayfası</button>
           <button id="denemeKur" role="menuitem" title="Yeni modüllerin küçültülmüş birer örneğinden hazır proje: az levhayla her birleşim denenir"><svg class="ik" aria-hidden="true"><use href="#i-ornek"/></svg>Atölye deneme projesi</button>
@@ -723,6 +726,20 @@
       <div class="bgDugmeler"><button type="button" id="bgKopya" class="ana">Bağlantıyı kopyala</button><button type="button" id="bgPaylas">Paylaş…</button><a id="bgWhatsapp" class="dugme" target="_blank" rel="noopener">WhatsApp ile gönder</a><a id="bgOnizle" class="dugme" target="_blank" rel="noopener">Önizle</a></div>
       <p class="ipucu kisa">Çizim bağlantının içindedir; bir sunucuya yüklenmez. Müşteri adı, adres, fiyat, maliyet, iş takibi ve modül notları bağlantıya <b>girmez</b>. Firma adınız, iletişim bilginiz ve yazdıysanız cevap numaranız girer.</p>
       <div class="dugmeler"><button type="button" id="bgCevapOku">Müşterinin cevabını işle</button><button value="kapat">Kapat</button></div>
+    </form>
+  </dialog>
+
+  <!-- Montajcıya link (montajlink.js) -->
+  <dialog id="ustaPen">
+    <form method="dialog">
+      <h2>Montajcıya link</h2>
+      <p class="ipucu kisa">Montajcı linki telefonunda açar: adres ve yol tarifi, dolap listesi, kontrol listesi, teknik çizim, montaj şablonu, asma planı ve 3B görünüm gelir. Hiçbir şey kurması gerekmez, çizimi değiştiremez.</p>
+      <div class="kagitAyar"><label class="onay duz"><input type="checkbox" id="ulMusteri" checked> Müşterinin adı, adresi ve telefonu görünsün</label><label class="onay duz"><input type="checkbox" id="ulNot"> İş notu da görünsün</label><label class="alan"><span>Bilginin geleceği WhatsApp numaranız</span><input id="ulTel" type="tel" maxlength="24" placeholder="0532 000 00 00"></label></div>
+      <textarea id="ulAdres" rows="3" readonly aria-label="Link"></textarea>
+      <p id="ulBilgi" class="ipucu kisa"></p>
+      <div class="bgDugmeler"><a id="ulWhatsapp" class="dugme ana" target="_blank" rel="noopener">WhatsApp ile gönder</a><button type="button" id="ulKopya">Linki kopyala</button><button type="button" id="ulPaylas">Paylaş…</button><a id="ulOnizle" class="dugme" target="_blank" rel="noopener">Önizle</a></div>
+      <p class="ipucu kisa">Fiyat, maliyet, ödemeler ve iş takibi linke <b>girmez</b>. Bilgiler linkin içindedir, bir sunucuya yüklenmez; ama linki eline geçiren herkes açabilir ve gönderdikten sonra geri alınamaz. Yalnızca ekibinize gönderin. Çizimi değiştirirseniz yeni link gönderin.</p>
+      <div class="dugmeler"><button value="kapat">Kapat</button></div>
     </form>
   </dialog>
 

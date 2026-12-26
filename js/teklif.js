@@ -17,6 +17,8 @@ import { projeHirdavati, maliyet, maliyetAyari, tl } from './maliyet.js';
 import { taclar } from './tac.js';
 import { planSvg, gorunusSvg } from './teknik.js';
 import { DUVARLAR, DUVAR_LISTE } from './yerlesim.js';
+import { kapiYapMi, kapiAnahtari, kapiAdi } from './ickapi.js';
+import { SABIT } from './ortak.js';
 import { aksesuarListesi, aksesuarGrubu } from './aksesuarlar.js';
 import { modulAksesuarlari, aksAdi as takiliAdi, aksSira } from './dolapaksesuar.js';
 import { tezgahAdi } from './tezgahkatalog.js';
@@ -30,7 +32,7 @@ const SIRA = { alt: 'Alt dolap', ust: 'Üst dolap', boy: 'Boy dolap' };
 // Metre hesabına giren modüller: gövdeli dolaplar (cihaz yuvaları dahil); solo cihazlar, davlumbaz ve bitiş parçaları girmez
 const metreyeGirer = m => { const t = TANIM[m.tip]; return !!t && ['alt', 'ust', 'boy'].includes(t.sinif) && !['Cihazlar', 'Bitiş parçaları'].includes(t.grup) && !['buzdolabi', 'davlumbaz', 'davlumbaz_ada'].includes(m.tip); };
 // Gardırop, vestiyer ve banyo kendi fiyat kalemleriyle yazılır; mutfak dolapları sıraya göre
-const URUN = { gardirop: 'Gardırop', vestiyer: 'Vestiyer', banyo: 'Banyo', tv: 'TV ünitesi', genc: 'Çalışma ve yatak odası', dukkan: 'Dükkan ve ofis', salon: 'Salon ve balkon', camasir: 'Çamaşır ve ütü odası', pet: 'Kedi ve köpek' }, DOLAP_GRUPLARI = new Set(['Dolaplar', ...Object.values(URUN), KAPAK_ISI, PARCA_ISI]);
+const URUN = { gardirop: 'Gardırop', vestiyer: 'Vestiyer', banyo: 'Banyo', tv: 'TV ünitesi', genc: 'Çalışma ve yatak odası', dukkan: 'Dükkan ve ofis', salon: 'Salon ve balkon', camasir: 'Çamaşır ve ütü odası', pet: 'Kedi ve köpek', kapi: 'İç kapı' }, DOLAP_GRUPLARI = new Set(['Dolaplar', ...Object.values(URUN), KAPAK_ISI, PARCA_ISI]);
 const urunu = m => /^gar_|^boy_gardirop$/.test(m.tip) ? 'gardirop' : /^ves_|^boy_vestiyer$/.test(m.tip) ? 'vestiyer' : /^ban_|^(alt_banyo|ust_ayna)$/.test(m.tip) ? 'banyo' : /^tv_|^alt_tv$/.test(m.tip) ? 'tv' : /^gen_/.test(m.tip) ? 'genc' : /^duk_/.test(m.tip) ? 'dukkan' : /^sal_/.test(m.tip) ? 'salon' : /^cam_/.test(m.tip) ? 'camasir' : /^pet_/.test(m.tip) ? 'pet' : '';
 const ADETLE = new Set(['ban_ayna', 'ves_ayna', 'tv_raf', 'gen_masa', 'gen_lkose', 'gen_makyaj', 'gen_sifayna', 'gen_yatak', 'gen_cift', 'gen_ranza', 'gen_yuksek', 'gen_yeryatak', 'gen_besik', 'gen_altdeg', 'gen_duvaryatak', 'duk_resepsiyon', 'duk_yonetici', 'duk_masa', 'duk_toplanti', 'duk_gondol', 'pet_kum', 'pet_mama', 'pet_yatak', 'pet_yol', 'gar_ada', 'gar_puf', 'sal_lkose', 'sal_bank', 'sal_sedir', 'sal_masa', 'sal_petek']); // dolap olmayan ayna ve duvar rafı: ölçüsüyle, adetle
 const URUN_ADI = { pet: { alt: 'Evcil hayvan mobilyası', ust: 'Kedi yolu' }, camasir: { alt: 'Makine ve çamaşır sepeti dolabı', ust: 'Çamaşır odası üst dolabı', boy: 'Ütü ve temizlik dolabı' }, salon: { alt: 'Çekmeceli bank ve balkon alt dolabı', boy: 'Balkon ve temizlik dolabı' }, gardirop: { boy: 'Gardırop', ust: 'Yüklük (gardırop üstü)' }, vestiyer: { boy: 'Vestiyer', alt: 'Ayakkabılık ve oturak', ust: 'Askılık paneli' }, banyo: { alt: 'Lavabo dolabı', ust: 'Banyo üst dolabı', boy: 'Banyo boy dolabı' }, tv: { alt: 'TV alt dolabı', ust: 'TV üst dolabı ve kutu raf', boy: 'TV yan dolabı, vitrin ve kitaplık' }, genc: { alt: 'Komodin, şifonyer ve yazıcı dolabı', ust: 'Masa üstü kitaplık', boy: 'Kitaplık' }, dukkan: { alt: 'Satış bankosu', ust: 'Duvar dolabı', boy: 'Raf reyonu, teşhir ve dosya dolabı' } };
@@ -68,6 +70,7 @@ export function teklifVerisi(p, fiyat = {}, { metreyle = false } = {}) {
     projeAyarla(g.proje.ayar);
     for (const m of g.proje.moduller) {
       moduller.set(m.id, m); hepsi.push(m);
+      if (kapiYapMi(m)) { const an = kapiAnahtari(m); (urun.get(an) || urun.set(an, { grup: URUN.kapi, m: 0, birim: 'adet', yedek: '', ad: kapiAdi(m) + ' (kasa, pervaz ve kol dahil)' }).get(an)).m++; }
       if (!metreyeGirer(m)) continue;
       const u = urunu(m);
       if (u) {
@@ -165,6 +168,7 @@ function olcuSatirlari(p) {
     projeAyarla(g.proje.ayar);
     for (const d of [...DUVAR_LISTE, 'ada']) for (const m of g.proje.moduller.filter(o => o.duvar === d).sort((x, y) => x.y - y.y || x.x - y.x)) {
       const t = TANIM[m.tip];
+      if (kapiYapMi(m)) out.push({ yer: (g.ad ? g.ad + ' · ' : '') + String(DUVARLAR[d] || '').replace(' (serbest)', ''), ad: 'İç kapı', olcu: `${sayi(m.w / 10, 1)} × ${sayi(m.h / 10, 1)} (boşluk)`, kapak: kapiAdi(m).replace('İç kapı, ', ''), renk: m.kanatRenk || SABIT.ahsap });
       if (!t || !['alt', 'ust', 'boy'].includes(t.sinif) || t.grup === 'Bitiş parçaları') continue;
       const stil = metreyeGirer(m) ? modulKapakStili(m) : '';
       const renk = stil ? (m.kapakRenk || (t.sinif === 'ust' ? g.proje.renk.ustKapak : g.proje.renk.kapak)) : '';

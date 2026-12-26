@@ -4,6 +4,7 @@ import { basamakOlcu, kapCapi, cepliMi, cepOlcu, besikOlcu, camMakineOlcu, utuOl
 import { kapakStili, aluminyumMu, boyaliMi, camTuru, camAyari } from './kapaklar.js';
 import { kapakListesi, listeParcalari } from './kapaklistesi.js';
 import { serbestKesim, kenarYazi } from './serbest.js';
+import { kapiListesi, kapiKesimi } from './ickapi.js';
 import { DUVAR_LISTE, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
 import { parcaRengi, tezgahlar, adaEkleri, tezgahSupurgelikleri, yatayBoyEkseni, YATAY_PARCA, bazaKosuda, bazaKosulari } from './ortak.js';
 import { kertmeOlculeri } from './kertme.js';
@@ -327,6 +328,7 @@ export function kesimListesi(p) {
     }
   }
   if (p.serbest?.satir?.length) ham.push(...serbestKesim(p)); // serbest parçalar (serbest.js): dolaba bağlı değildir
+  for (const { m, no: kn } of kapiListesi(p, [...DUVAR_LISTE, 'ada'])) if (kn) for (const s of kapiKesimi(m)) ham.push({ malzeme: 'Kapak', tur: s.tur, renk: parcaRengi({ mat: s.mat }, m, p.renk || {}), kalinlik: s.kalinlik, ad: `${kn} ${s.ad}`, boy: s.boy, en: s.en, adet: s.adet, bant: s.bant, kapi: kn, ...(s.bant ? { kn: s.kn } : {}) }); // iç kapı (ickapi.js): atölyede yapılanlar
   const r = p.renk || {}, kapakBantsiz = BANTSIZ_KAPAK.has(uretimAyari(p).kapak); // projenin kapak türü bantsızsa taç ve ada panelleri de bantsızdır
   for (const b of bazaKosulari(p)) { // tek parça baza: bitişik dolaplar boyunca, levha boyundan uzunu bölünür; üst kenarı bantlı
     let kalan = b.boy;

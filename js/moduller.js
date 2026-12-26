@@ -5,6 +5,7 @@
 
 import { kapakDeseni } from './ozelkapak.js';
 import { oymaKoy } from './oyma.js';
+import { kapiYapMi, kapiOlcu, pervazTasma, KASA_K, PAY_GOR, KANAT_ARA, ALT_ARA } from './ickapi.js';
 import { KAPAK_MODELLERI, ozelKapaklariKur, kapakParcalari, kapakStili, camliMi, aluminyumMu, kulpsuzMu, camAyari, camTuru, camOpak } from './kapaklar.js';
 import { kulpParcaliMi, kulpParcalari, kulpBilgisi } from './kulplar.js';
 import { yerBul, kulpKonumu, noktasalMi } from './kulpyer.js';
@@ -424,7 +425,7 @@ export const KATALOG = [
 
   // Yapı öğeleri: dolap değildir, ama aynı şekilde yerleşir ve dolapların çakışmasını engeller
   { tip: 'pencere',     ad: 'Pencere',              grup: 'Oda öğeleri', sinif: 'yapi', w: 1200, h: 1200, d: 40, y: 1000 },
-  { tip: 'kapi',        ad: 'Kapı',                 grup: 'Oda öğeleri', sinif: 'yapi', w: 900, h: 2100, d: 40, y: 0 },
+  { tip: 'kapi',        ad: 'Kapı',                 grup: 'Oda öğeleri', sinif: 'yapi', w: 900, h: 2100, d: 40, y: 0, ara: 'ic kapi oda kapisi kasa pervaz surgulu' },
   { tip: 'kolon',       ad: 'Kolon / çıkıntı',      grup: 'Oda öğeleri', sinif: 'yapi', w: 400, h: 2700, d: 400, y: 0 },
   { tip: 'kiris',       ad: 'Kiriş',                grup: 'Oda öğeleri', sinif: 'yapi', w: 2000, h: 400, d: 300, y: 2300 },
   // Duvarın içine gömülü raf boşluğu. d odaya taşan pay (yok denecek kadar), derin duvarın içindeki derinliktir.
@@ -2380,17 +2381,25 @@ function parcalarHam(m, kayit = null) {
       break;
     }
     case 'kapi': {
-      const c = 70;
-      k('Kasa', 0, 0, 0, c, h, d, 'dograma', 'yapi');
-      k('Kasa', w - c, 0, 0, c, h, d, 'dograma', 'yapi');
-      k('Kasa', c, h - c, 0, w - 2 * c, c, d, 'dograma', 'yapi');
+      const O = kapiYapMi(m) ? kapiOlcu(m) : null, c = O ? O.pay + KASA_K : 70, on = O ? 0 : d; // on: kanadın ön yüzü
+      if (O) { // atölyede yapılan kapı gerçek ölçüsüyle: kasa duvarın içinde, pervaz duvar yüzünde
+        const D_ = O.duvarK, t = pervazTasma(m), g = O.pay + KASA_K - PAY_GOR, pk = KASA_K, da = O.dayama;
+        k('Kasa', O.pay, 0, -D_, KASA_K, h - O.pay, D_, 'dograma', 'yapi'); k('Kasa', w - c, 0, -D_, KASA_K, h - O.pay, D_, 'dograma', 'yapi');
+        k('Kasa', c, h - c, -D_, w - 2 * c, KASA_K, D_, 'dograma', 'yapi');
+        if (da >= 20) { k('Dayama çıtası', c, 0, -D_, KASA_K, O.icBoy, da, 'dograma', 'yapi'); k('Dayama çıtası', w - c - KASA_K, 0, -D_, KASA_K, O.icBoy, da, 'dograma', 'yapi'); k('Dayama çıtası', c + KASA_K, O.icBoy - KASA_K, -D_, O.ic - 2 * KASA_K, KASA_K, da, 'dograma', 'yapi'); }
+        for (const z of O.yuz === 2 ? [0, -D_ - pk] : [0]) { k('Pervaz', -t, 0, z, O.en, O.pust, pk, 'dograma', 'yapi'); k('Pervaz', w - g, 0, z, O.en, O.pust, pk, 'dograma', 'yapi'); k('Pervaz', -t, O.pust, z, w + 2 * t, O.en, pk, 'dograma', 'yapi'); }
+      } else {
+        k('Kasa', 0, 0, 0, c, h, d, 'dograma', 'yapi');
+        k('Kasa', w - c, 0, 0, c, h, d, 'dograma', 'yapi');
+        k('Kasa', c, h - c, 0, w - 2 * c, c, d, 'dograma', 'yapi');
+      }
       // Kanat kapalı çizilir. "Kapakları aç" seçilince içe açılan kanatlar menteşesinden odaya doğru döner;
       // açılma alanı ayrıca uyarılarda ve çakışma gidermede boş tutulur.
       // kapiTip: ic (içe açılan, varsayılan) | cift (çift kanat, içe) | dis (dışa açılan) | surgu (sürgülü)
-      const kanat = w - 2 * c, solM = m.mentese !== 'sag', kal = 36, kz = d - kal;
+      const kanat = w - 2 * c, solM = m.mentese !== 'sag', kal = O ? 40 : 36, kz = on - kal, y0 = O ? ALT_ARA : 0;
       // x0'dan başlayan gen genişliğinde kanat; mSol: menteşesi solda mı; acilir: içe döner mi
       const kanatEkle = (x0, gen, mSol, acilir) => {
-        const ilk = P.length, kh = h - c, model = m.kapiTip === 'balkon' ? 'balkon' : m.kapiModel || 'duz';
+        const ilk = P.length, kh = O ? O.kanatBoy : h - c, model = m.kapiTip === 'balkon' ? 'balkon' : m.kapiModel || 'duz';
         if (model === 'balkon' || model === 'camli') {
           // çerçeveli kanat: balkon kapısında doğrama rengi ve boydan cam; camlı iç kapıda altı dolu, üstü cam
           const cer = model === 'balkon' ? 85 : 110, mat = model === 'balkon' ? 'dograma' : 'ahsap', altDolu = model === 'balkon' ? 0 : Math.round(kh * 0.38);
@@ -2401,14 +2410,21 @@ function parcalarHam(m, kayit = null) {
           k('Kapı kanadı', x0, 0, kz, gen, kh, kal, 'ahsap', 'yapi');
           if (model === 'panelli' && gen > 360) { // iki kabartma tabla: altta kısa, üstte uzun
             const pay = 110, pg = gen - 2 * pay, altH = Math.round(kh * 0.3);
-            k('Kapı tablası', x0 + pay, pay, d, pg, altH, 7, 'ahsap', 'yapi');
-            k('Kapı tablası', x0 + pay, pay + altH + 110, d, pg, kh - 2 * pay - altH - 110, 7, 'ahsap', 'yapi');
+            k('Kapı tablası', x0 + pay, pay, on, pg, altH, 7, 'ahsap', 'yapi');
+            k('Kapı tablası', x0 + pay, pay + altH + 110, on, pg, kh - 2 * pay - altH - 110, 7, 'ahsap', 'yapi');
           }
         }
-        k('Kapı kolu', mSol ? x0 + gen - 130 : x0 + 40, 1000, d, 90, 18, 45, 'kulp', 'kulp');
-        if (acilir) { const ac = { x: mSol ? x0 : x0 + gen, z: d, yon: mSol ? 'sol' : 'sag' }; for (let j = ilk; j < P.length; j++) P[j].ac = ac; }
+        for (let j = ilk; j < P.length; j++) P[j].y += y0;
+        k('Kapı kolu', mSol ? x0 + gen - 130 : x0 + 40, 1000, on, 90, 18, 45, 'kulp', 'kulp');
+        if (acilir) { const ac = { x: mSol ? x0 : x0 + gen, z: on, yon: mSol ? 'sol' : 'sag' }; for (let j = ilk; j < P.length; j++) P[j].ac = ac; }
       };
-      if (m.kapiTip === 'cift') { kanatEkle(c, kanat / 2 - 1, true, true); kanatEkle(c + kanat / 2 + 1, kanat / 2 - 1, false, true); }
+      if (O && m.kapiTip === 'surgu') {
+        const x = c - 30, kay = solM ? -O.kanatEn : 0;
+        k('Sürgü rayı', x + kay, O.pust + O.en + 10, KASA_K, O.kanatEn * 2, 40, 30, 'inox', 'yapi');
+        k('Kapı kanadı', x, ALT_ARA, KASA_K + 4, O.kanatEn, O.kanatBoy, 40, 'ahsap', 'yapi');
+        k('Kapı kolu', solM ? x + O.kanatEn - 80 : x + 60, 950, KASA_K + 44, 20, 220, 30, 'kulp', 'kulp');
+      } else if (O) { for (let i = 0; i < O.adet; i++) kanatEkle(c + KANAT_ARA + i * (O.kanatEn + KANAT_ARA), O.kanatEn, O.cift ? i === 0 : solM, m.kapiTip !== 'dis'); }
+      else if (m.kapiTip === 'cift') { kanatEkle(c, kanat / 2 - 1, true, true); kanatEkle(c + kanat / 2 + 1, kanat / 2 - 1, false, true); }
       else if (m.kapiTip === 'dis') { k('Eşik', c, 0, 0, kanat, 12, d, 'dograma', 'yapi'); kanatEkle(c, kanat, solM, false); } // dışa açılır: içeriden kapalı görünür
       else if (m.kapiTip === 'surgu') { // kanat açıklığı kapatır; ray kayacağı yana doğru uzanır
         k('Sürgü rayı', solM ? -kanat : c, h - c + 10, d, kanat * 2 + c, 40, 30, 'inox', 'yapi');

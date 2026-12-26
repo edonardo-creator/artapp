@@ -755,3 +755,8 @@ dialog.utKamera button { min-height: 42px; padding: 0 20px; }
 @media screen and (max-width: 640px) { .sayfa small, .sayfa th { font-size: max(11px, .85em); } .sayfa { border-radius: 10px; }
   .sayfa > header { flex-wrap: wrap; row-gap: 2px; } .sayfa > header > h1 { flex: 1 1 100%; } }
 .ktGir .alan { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 6px; align-items: center; margin: 0; } .ktGir .alan > span { grid-column: 1 / -1; }
+/* Kapı listesi (ickapi.js) */
+.kapiListe .kpKart { break-inside: avoid; margin-top: 14px; }
+.kapiListe .kpIki { display: grid; grid-template-columns: minmax(150px, 210px) 1fr; gap: 16px; align-items: start; }
+.kapiListe .kpCizim { width: 100%; height: auto; font-family: inherit; }
+@media (max-width: 640px) { .kapiListe .kpIki { grid-template-columns: 1fr; } .kapiListe .kpCizim { max-width: 220px; margin: 0 auto; } }

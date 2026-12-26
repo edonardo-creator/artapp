@@ -2,6 +2,7 @@
 // proje ile birlikte ortak depoya ve öteki cihazlara gider). Bu dosya 3B kütüphaneye ve ekrana bağlı değildir.
 import { kesilenTemiz } from './takim.js';
 import { cevapListesi } from './cevap.js';
+import { teklifEskime, teklifKaydiTemiz } from './teklifeskime.js';
 
 // Sıra önemlidir: iş bu adımlarla ilerler. 'iptal' sıranın dışındadır.
 export const DURUMLAR = [
@@ -42,7 +43,7 @@ const eksikListesi = l => { let f = 0; return (Array.isArray(l) ? l : []).filter
 const montajBilgisi = m => {
   const o = m && typeof m === 'object' ? m : {}, bayrak = (x, izin) => Object.fromEntries(Object.entries(x && typeof x === 'object' ? x : {}).filter(([k, v]) => v === true && (!izin || izin.has(k))).slice(0, 500).map(([k]) => [String(k).slice(0, 40), true]));
   const foto = (Array.isArray(o.foto) ? o.foto : []).filter(f => typeof f?.v === 'string' && /^data:image\/(jpeg|webp|png);base64,/.test(f.v) && f.v.length < 600000).slice(0, MONTAJ_FOTO_SINIR).map(f => ({ v: f.v, gun: gun(f.gun) }));
-  return { modul: bayrak(o.modul), kontrol: bayrak(o.kontrol, new Set(MONTAJ_KONTROL.map(k => k[0]))), foto, eksik: String(o.eksik || '').slice(0, 1000), eksikler: eksikListesi(o.eksikler) };
+  return { modul: bayrak(o.modul), kontrol: bayrak(o.kontrol, new Set(MONTAJ_KONTROL.map(k => k[0]))), foto, eksik: String(o.eksik || '').slice(0, 1000), eksikler: eksikListesi(o.eksikler), ...(o.usta && typeof o.usta === 'object' ? { usta: { ad: String(o.usta.ad || '').slice(0, 60), gun: gun(o.usta.gun), bitti: o.usta.bitti === true } } : {}) }; // usta: montajcıdan gelen son bilgi (montajlink.js)
 };
 // İşin gerçek giderleri (fatura, işçilik, nakliye): teslimden sonra teklifteki tahmini maliyetle karşılaştırılır
 export const GIDER_TURLERI = [['malzeme', 'Levha ve bant'], ['hirdavat', 'Hırdavat ve aksesuar'], ['kapak', 'Hazır kapak ve cam'], ['tezgah', 'Tezgah'], ['iscilik', 'İşçilik'], ['nakliye', 'Nakliye ve yol'], ['diger', 'Diğer']];
@@ -122,6 +123,7 @@ export function isBilgisi(p) {
     montaj: montajBilgisi(i.montaj),
     ekip: String(i.ekip || '').slice(0, 24),                                       // montaj ekibi (atölye ayarındaki ekiplerden)
     montajGun: Math.min(30, Math.max(0, Math.round(Number(i.montajGun) || 0))),    // montaj kaç gün sürer (0: tahmin)
+    ...(t => t ? { teklif: t } : {})(teklifKaydiTemiz(i.teklif)),                  // müşteriye verilen teklifin günü, özü ve tutarı (teklifeskime.js)
     siparis: gun(i.siparis),                                                       // malzemesinin sipariş edildiği gün
     // teslimden sonraki servis istekleri: gun = gidilecek gün, bitti = yapıldığı gün
     servis: (Array.isArray(i.servis) ? i.servis : []).slice(-SERVIS_SINIR).map(s => ({ tarih: gun(s?.tarih), sorun: String(s?.sorun || '').trim().slice(0, 400), gun: gun(s?.gun), bitti: gun(s?.bitti), yapilan: String(s?.yapilan || '').slice(0, 400) })).filter(s => s.sorun),
@@ -178,10 +180,12 @@ export function isOzeti(p, teklifToplam = 0, bugun = bugunu()) {
     const f = gunFarki(is.tarih.olcu, bugun);
     if (f >= 0 && f <= 3) uyarilar.push({ tur: 'yakin', yazi: f === 0 ? 'Ölçü bugün' : f === 1 ? 'Ölçü yarın' : `Ölçüye ${f} gün var` });
   }
-  if (is.durum === 'verildi' && is.tarih.verildi) {
+  const eskime = teklifEskime(p, is, teklifToplam, bugun);
+  if (is.durum === 'verildi' && is.tarih.verildi && !eskime?.doldu) { // süresi dolan teklifte o söylenir
     const f = gunFarki(bugun, is.tarih.verildi);
     if (f >= 7) uyarilar.push({ tur: 'bekliyor', yazi: `Teklif ${f} gündür yanıt bekliyor` });
   }
+  if (eskime) uyarilar.push(...eskime.satirlar);
   if (is.durum !== 'iptal' && geciken.length) uyarilar.push({ tur: 'gecikti', yazi: `Ödeme gecikti: ${geciken.map(x => x.ad || 'taksit').join(', ')}` });
   else if (is.durum !== 'iptal' && plan.some(x => x.durum === 'bugun')) uyarilar.push({ tur: 'yakin', yazi: 'Bugün ödeme günü' });
   // planı olan işte günü gelmemiş taksit eksik ödeme sayılmaz
@@ -191,7 +195,7 @@ export function isOzeti(p, teklifToplam = 0, bugun = bugunu()) {
   const servis = is.servis.filter(servisAcik);
   if (servis.length && is.durum !== 'iptal') { const s = servis.map(x => x.gun).filter(Boolean).sort()[0]; uyarilar.push({ tur: s && s < bugun ? 'gecikti' : 'servis', yazi: `${servis.length} açık servis kaydı${s ? (s < bugun ? ', günü geçti' : s === bugun ? ', bugün gidilecek' : '') : ', günü yazılmadı'}` }); }
   if (kalan < -0.009) uyarilar.push({ tur: 'fazla', yazi: 'Alınan para anlaşılan fiyattan fazla' });
-  return { ...is, plan, durumAdi: DURUM_ADI[is.durum], anlasilan, teklifToplam: para(teklifToplam), alinan, kalan, gider, uyarilar, acik };
+  return { ...is, plan, durumAdi: DURUM_ADI[is.durum], anlasilan, teklifToplam: para(teklifToplam), alinan, kalan, gider, uyarilar, eskime, acik };
 }
 
 // Takvim: işlerin tarihleri ve ödemeleri gün gün. kayitlar: [{ id, ad, musteri, proje }]
