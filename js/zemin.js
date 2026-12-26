@@ -1,7 +1,7 @@
 // Zemin eğimi: odanın köşelerinde ve duvar ortalarında lazer çizgisinden yere ölçülen uzunluklardan yerin en yüksek noktası, her dolabın ayak boyu ve
 // bazanın yere alıştırma payı. Çizimdeki zemin düz kalır; bu sayfa farkı yazar. 3B kütüphaneye bağlı değildir.
 // Kayıt odanın kendindedir: p.oda.kot = { nokta: { 'arka-sol': mm, … }, kaplama: mm, ayakCok: mm }
-import { TANIM, BAZA } from './moduller.js';
+import { TANIM, TABANSIZ, BAZA } from './moduller.js';
 import { kutu } from './yerlesim.js';
 import { bazaKosulari } from './ortak.js';
 import { modulNumaralari } from './kesim.js';
@@ -38,7 +38,7 @@ export function kotFonksiyonu(p) {
   };
 }
 const KENDI_AYAKLI = new Set(['buzdolabi', 'alt_solo', 'alt_camasir', 'alt_bulasik']); // kendi ayağıyla ayarlanan cihazlar
-const yerde = m => ['alt', 'boy'].includes(TANIM[m.tip]?.sinif) && (m.y || 0) < 30 && !KENDI_AYAKLI.has(m.tip);
+const yerde = m => ['alt', 'boy'].includes(TANIM[m.tip]?.sinif) && (m.y || 0) < 30 && !KENDI_AYAKLI.has(m.tip) && !TABANSIZ.has(m.tip);
 
 // { enYuksek, enAlcak (dolapların altında), fark, baza, dolaplar: [{ m, no, az, cok (ayak boyu), fark }], bazalar: [{ duvar, boy, bas, orta, son, kes, h }], ayakCok, kisa: [no] }
 export function kotSonuclari(p) {

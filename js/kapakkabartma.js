@@ -198,18 +198,30 @@ export function ozelKabartma(kod, dolgu, der, gozler) {
   } }];
 }
 
+// V oluk: genişlik derinliğin iki katı (90° bıçak), ince çizgi ekranda da okunsun diye en az 4 mm. Kesişen çizgiler derinleşmez
+function oymaCiz(A, { hatlar, der }) {
+  const r = Math.max(2, der), en = new Float32Array(A.W * A.H);
+  for (const { acik, hat } of hatlar) for (let k = 0; k < hat.length - (acik ? 1 : 0); k++) {
+    const [ax, ay] = hat[k], [bx, by] = hat[(k + 1) % hat.length], u = dogru(ax, ay, bx, by);
+    A.her((x, y, i) => { const q = u(x, y); if (q < r) en[i] = Math.max(en[i], 1 - q / r); }, Math.min(ax, bx) - r, Math.min(ay, by) - r, Math.max(ax, bx) + r, Math.max(ay, by) + r);
+  }
+  for (let i = 0; i < en.length; i++) if (en[i]) { A.h[i] -= der * en[i]; A.t[i] *= 1 - 0.55 * Math.min(1, en[i] * 1.6); }
+}
+
 // Kapağın kabartma haritaları. pw, ph: ön yüzün ölçüsü (mm). alt: kulp kanalı alt kenarda (üst dolap); ayna: kulp kenarı solda.
 // Dönen: { W, H, nrm (RGBA, 3B çizimin yüzey yönü haritası; satır 0 kapağın altı), egim (Int8, piksel başına iki eğim: sağa ve
 // yukarı; değer × 1 / 90), ton (Uint8: 255 açık, küçüldükçe koyu), yuk (Float32 mm) }. Model kabartmasızsa null.
 const onbellek = new Map();
-export function kabartmaHaritasi(kod, pw, ph, { alt = false, ayna = false } = {}) {
-  const t = TARIF[kod];
+// oyma (oyma.js): { hatlar: [{ acik, hat }], der } kapağın üstüne V bıçağıyla açılan yazı ve şekiller; model olmasa da çizilir
+export function kabartmaHaritasi(kod, pw, ph, { alt = false, ayna = false, oyma = null } = {}) {
+  const t = TARIF[kod] || (oyma ? [() => {}] : null);
   if (!t || !(pw > 30 && ph > 30)) return null;
-  const yon = !!t[1], cy = yon && alt, cx = yon && ayna, anahtar = kod + '|' + Math.round(pw) + '|' + Math.round(ph) + '|' + (cy ? 1 : 0) + (cx ? 1 : 0);
+  const yon = !!t[1], cy = yon && alt, cx = yon && ayna, anahtar = kod + '|' + Math.round(pw) + '|' + Math.round(ph) + '|' + (cy ? 1 : 0) + (cx ? 1 : 0) + (oyma ? '|' + oyma.der + JSON.stringify(oyma.hatlar) : '');
   let s = onbellek.get(anahtar);
   if (s) return s;
   const A = new Alan(pw, ph, cx, cy), { W, H, h, t: tn } = A;
   t[0](A, pw, ph);
+  if (oyma) { A.cx = A.cy = false; oymaCiz(A, oyma); } // yazı kulp yönüne göre çevrilmez
   // Oyuk gölgesi: çevresinden alçakta kalan yer koyulaşır (derz ve pano kenarları önden bakışta da okunur)
   const r = Math.max(1, Math.round(5 * A.s)), bul = new Float32Array(W * H), gec = new Float32Array(W * H);
   for (let j = 0; j < H; j++) { let top = 0; for (let i = -r; i < W; i++) { if (i + r < W) top += h[j * W + i + r]; if (i - r - 1 >= 0) top -= h[j * W + i - r - 1]; if (i >= 0) gec[j * W + i] = top / (Math.min(W - 1, i + r) - Math.max(0, i - r) + 1); } }

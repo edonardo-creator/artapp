@@ -32,6 +32,7 @@ import { yatayBoyEkseni, YATAY_PARCA, dikKayit } from './ortak.js';
 import { kulpAraligi } from './kulplar.js';
 import { golaAyari, kendinAlani, kendindenMi } from './kulpsuz.js';
 import { desenIslemleri } from './ozelkapak.js';
+import { oymaIslemleri } from './oyma.js';
 import { tezgahIsikli } from './led.js'; // karşılıklı içe aktarma: yalnız işlev içinde kullanılır
 
 export const ISLEME_KURAL = { vidaCap: 3, vidaKenar: 60, vidaOrta: 6000, kavela: 0, kavelaCap: 8, kavelaDerin: 14, kavelaAlin: 18, kavelaKenar: 92, kucukParca: 200, kucukVidaKenar: 15, islemsiz: 79,
@@ -92,9 +93,11 @@ const yuv = n => Math.round(n * 10) / 10;
 //   arka: { yuz, kose, islem } (yalnızca iki yüzü de işlenen dikmede: öbür yüzün işlemleri, o yüze karşıdan bakarak ölçülmüş),
 //   islem: [{ t: 'delik', x, y, cap, der (0: boydan boya), ac } | { t: 'kertme', x0, y0, x1, y1, ac } | { t: 'kanal', x0, y0, x1, y1, der, ac } | { t: 'cizgi', x, ac }
 //     | { t: 'kenar', x0, y0, x1, y1, der, ac }] }]   kenar: J kulp oluğu ya da 45° pah (özel bıçak ister)
+const DIKME = /^(Dikme|Cep dikmesi)$/;
 export function modulIslemleri(m, kural) {
   const t = TANIM[m.tip];
   if (!t || !['alt', 'ust', 'boy'].includes(t.sinif)) return [];
+  if (m.tip === 'gar_puf') { const kapak = new Set(parcalar(m).filter(q => q.mat === 'kapak').map(q => q.ad)); return modulIslemleri({ ...m, tip: 'sal_bank' }, kural).map(P => kapak.has(P.ad) ? { ...P, malzeme: 'Kapak' } : P); } // sandıklı bankın delikleri, dışı kapak malzemesi
   const R = kural || { ...ISLEME_KURAL, ...golaKural(GOLA), ...cihazVarsayilani }, hepsi = parcalar(m), ps = hepsi.filter(q => !q.sus && (!q.sekil || q.sekil === 'egik') && Number.isFinite(q.sx));
   if (ps.some(q => q.cephe)) { // yana bakan bölümü olan mobilya (çekmeceli baza, L masa): her bölüm kendi önünden okunur
     const oku = (c, mm) => govdeIslemleri(mm, R, ps.filter(q => q.cephe === c).map(q => c ? yerelCephe(q, m) : q), false).map(sade);
@@ -275,7 +278,7 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
   }
   const yerel = (P, n) => { const x = n[P.u] - P.q[P.u]; let y = n[P.v] - P.q[P.v]; if (P.ters) y = P.q['s' + P.v] - y; return [yuv(x), yuv(y)]; };
   // taraf: deliğin açıldığı yüz (1: parçanın sağa, -1: sola bakan yüzü). Dikmede esas yüzün karşısındaysa öbür yüzün listesine (karsi) yazılır
-  const liste = (P, taraf) => taraf && taraf !== P.icYon && P.ad === 'Dikme' && !lk ? (P.karsi || (P.karsi = [])) : P.islem;
+  const liste = (P, taraf) => taraf && taraf !== P.icYon && DIKME.test(P.ad) && !lk ? (P.karsi || (P.karsi = [])) : P.islem;
   const delik = (P, n, cap, der, ac, taraf = 0) => { const [x, y] = yerel(P, n); if (x < -0.5 || y < -0.5 || x > P.boy + 0.5 || y > P.en + 0.5) return; liste(P, taraf).push({ t: 'delik', x, y, cap, der, ac }); (P.ham || (P.ham = [])).push({ n: { ...n }, cap, der, ac }); }; // ham: modül koordinatı (L rafın iki kolu birleşirken)
   const dokunur = (a, b) => Math.abs(a - b) < 1.6;
   for (const [P, a, b, der] of kanallar) {
@@ -373,7 +376,7 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
     if (yon !== 'sol' && yon !== 'sag' || K.q.onBagli) continue;
     const kenarX = yon === 'sol' ? K.q.x : K.q.x + K.q.sx;
     const adaylar = yanlar.map(S => [S, Math.abs(S.q.x + S.q.sx / 2 - kenarX)]).filter(e => e[1] < 60).sort((a, b) => a[1] - b[1]), sigar = (S, pay) => S.q.y <= K.q.y + pay && S.q.y + S.q.sy >= K.q.y + K.q.sy - pay;
-    const yan = (adaylar.find(e => sigar(e[0], 5 + (K.q.sarkma || 0))) || adaylar.find(e => e[0].ad === 'Dikme' && sigar(e[0], T + 5)))?.[0]; // dikme kapaktan kısadır: tablaların arasında durur
+    const yan = (adaylar.find(e => sigar(e[0], 5 + (K.q.sarkma || 0))) || adaylar.find(e => DIKME.test(e[0].ad) && sigar(e[0], T + 5)))?.[0]; // dikme kapaktan kısadır: tablaların arasında durur
     for (const y of menteseKaydir(menteseHizalari(K.q.sy, R, K.q.sx, K.q.sz).map(h => K.q.y + h), K.q, yan, yon === 'sol' ? 1 : -1)) {
       delik(K, { x: kenarX + (yon === 'sol' ? R.yuvaKenar : -R.yuvaKenar), y, z: 0 }, R.yuvaCap, R.yuvaDerin, 'menteşe yuvası');
       if (R.yuvaVida) for (const dy of [-R.yuvaVidaAralik / 2, R.yuvaVidaAralik / 2]) delik(K, { x: kenarX + (yon === 'sol' ? 1 : -1) * (R.yuvaKenar + R.yuvaVida), y: y + dy, z: 0 }, R.isaretCap, R.isaretDerin, 'menteşe vidası (işaret)');
@@ -385,9 +388,12 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
     for (const o of K.q.ekDelik || []) delik(K, o, o.cap === 'vida' ? R.vidaCap : o.cap, o.der, o.ac);
     if (K.q.ekAlin) K.alin = (K.alin || 0) + K.q.ekAlin;
   }
+  for (const K of paneller) for (const b of K.q.bosluk || []) { // geçit ve mama kabı deliği: içinden boydan boya kesilir
+    const { q } = K; K.islem.push({ t: 'bosluk', der: 0, ac: b.ac, hat: b.hat.map(([a, c]) => yerel(K, K.eks === 'z' ? { x: q.x + a, y: q.y + c, z: q.z } : K.eks === 'x' ? { x: q.x, y: q.y + c, z: q.z + a } : { x: q.x + a, y: q.y, z: q.z + c }).map(yuv)) });
+  }
   // Kapak atölyesi modeli: arkadan cam yuvası ve boydan boya boşluklar, önden göbek ya da çizgi (ön yüz: parçanın öbür yüzü)
-  for (const K of paneller) if (K.q.ozel && K.malzeme === 'Kapak' && (!lk || K.eks === 'z')) {
-    const w = K.q.sx, I = desenIslemleri(K.q.ozel, w, K.q.sy, K.q.sekil === 'egik' ? K.q.e : null);
+  for (const K of paneller) if ((K.q.ozel && K.malzeme === 'Kapak' && (!lk || K.eks === 'z')) || (K.q.oyma && K.eks === 'z')) {
+    const w = K.q.sx, I = K.q.ozel ? desenIslemleri(K.q.ozel, w, K.q.sy, K.q.sekil === 'egik' ? K.q.e : null) : { arka: [], on: [] }; I.on = [...I.on, ...oymaIslemleri(K.q)];
     K.islem.push(...I.arka.map(i => cizgili(i, ([x, y]) => yerel(K, { x: K.q.x + x, y: K.q.y + y, z: 0 }))));
     if (I.on.length) K.arka = { yuz: 'ön yüz', kose: 'alt – sağ köşe (önden bakışta)', islem: I.on.map(i => cizgili(i, ([x, y]) => { const [a, b] = yerel(K, { x: K.q.x + x, y: K.q.y + y, z: 0 }); return [a, yuv(K.en - b)]; })), ...(K.dis ? { dis: K.dis.map(([a, b]) => [a, yuv(K.en - b)]).reverse() } : null) };
   }
@@ -431,9 +437,9 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
   }
   // 4) Gola kertmeleri: yan panelin ön kenarında
   if (kulpKod === 'gola') for (const g of ps.filter(q => q.ad === 'Gola kanalı' && q.gola !== 'D')) {
-    const kaplar = S => S.u === 'y' && S.q.y <= g.y && S.q.y + S.q.sy >= g.y + g.sy - 1, yan = yanlar.find(S => S.ad !== 'Dikme' && kaplar(S));
+    const kaplar = S => S.u === 'y' && S.q.y <= g.y && S.q.y + S.q.sy >= g.y + g.sy - 1, yan = yanlar.find(S => !DIKME.test(S.ad) && kaplar(S));
     for (const S of yanlar) {
-      const dikme = S.ad === 'Dikme' && !lk;
+      const dikme = DIKME.test(S.ad) && !lk;
       if (!lk && (S.q.x > g.x + g.sx + 5 || S.q.x + S.q.sx < g.x - 5)) continue; // yalnızca profilin geçtiği paneller
       if (dikme ? !yan || S.u !== 'y' : !kaplar(S)) continue;
       // dikme tablaların arasında durur, yan panelden kısadır: kertme yan paneldeki yükseklikten alınır, dikmenin boyunda kalan kadarı açılır
@@ -458,7 +464,7 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
   }
   // 6) Takılı aksesuarların vida yerleri
   for (const [P, n, ac, yz] of aksNokta) delik(P, n, R.aksCap, R.aksDerin, ac, yz);
-  for (const S of yanlar) if (S.ad === 'Dikme' && !lk) { S.yuz = S.icYon > 0 ? 'sağ yüz' : 'sol yüz'; if (S.karsi) ikiYuzAyir(S); } // dikmede yüz adı dolaba önden bakarak söylenir
+  for (const S of yanlar) if (DIKME.test(S.ad) && !lk) { S.yuz = S.icYon > 0 ? 'sağ yüz' : 'sol yüz'; if (S.karsi) ikiYuzAyir(S); } // dikmede yüz adı dolaba önden bakarak söylenir
   return paneller;
 }
 
@@ -522,8 +528,8 @@ export const kenarKatmani = i => i.der === PAH_ACI ? 'ARKA_PAH_45' : `ON_J_KULP_
 export function parcaDxf(P) {
   const katmanlar = new Map([['KONTUR', 7]]), e = [], say = n => Math.round(n * 1000) / 1000;
   const katman = (ad, renk) => { if (!katmanlar.has(ad)) katmanlar.set(ad, renk); return ad; };
-  const kapali = (k, der, noktalar) => {
-    e.push('0', 'POLYLINE', '8', k, '66', 1, '10', 0, '20', 0, '30', 0, '39', say(der), '70', 1);
+  const kapali = (k, der, noktalar, acik) => {
+    e.push('0', 'POLYLINE', '8', k, '66', 1, '10', 0, '20', 0, '30', 0, '39', say(der), '70', acik ? 0 : 1);
     for (const [x, y] of noktalar) e.push('0', 'VERTEX', '8', k, '10', say(x), '20', say(y), '30', 0);
     e.push('0', 'SEQEND', '8', k);
   };
@@ -531,7 +537,7 @@ export function parcaDxf(P) {
   for (const i of P.islem) {
     if (i.t === 'delik') e.push('0', 'CIRCLE', '8', katman(delikKatmani(i), i.cap >= 20 ? 5 : i.der ? 3 : 2), '39', say(i.der || P.kalinlik), '10', say(i.x), '20', say(i.y), '30', 0, '40', say(i.cap / 2));
     else if (i.t === 'kertme') kapali(katman('KERTME', 1), P.kalinlik, [[i.x0, i.y0], [i.x1, i.y0], [i.x1, i.y1], [i.x0, i.y1]]);
-    else if (i.hat) kapali(katman(hatKatmani(i), i.t === 'bosluk' ? 1 : i.t === 'oluk' ? 6 : 4), i.der || P.kalinlik, i.hat);
+    else if (i.hat) kapali(katman(hatKatmani(i), i.t === 'bosluk' ? 1 : i.t === 'oluk' ? 6 : 4), i.der || P.kalinlik, i.hat, i.acik);
     else if (i.t === 'kanal') kapali(katman(kanalKatmani(i), 4), i.der, [[i.x0, i.y0], [i.x1, i.y0], [i.x1, i.y1], [i.x0, i.y1]]);
     else if (i.t === 'kenar') kapali(katman(kenarKatmani(i), 6), i.der === PAH_ACI ? P.kalinlik : i.der, [[i.x0, i.y0], [i.x1, i.y0], [i.x1, i.y1], [i.x0, i.y1]]);
     else e.push('0', 'LINE', '8', katman('ISARET', 8), '10', say(i.x), '20', 0, '30', 0, '11', say(i.x), '21', P.en, '31', 0);

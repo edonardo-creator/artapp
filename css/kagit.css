@@ -94,6 +94,8 @@
 .sayfa svg .kapiYay { fill: none; stroke: #1b2530; stroke-width: 6; }
 .sayfa svg .kiris { fill: none; stroke-dasharray: 60 30; }
 .sayfa svg .g-dolap { fill: #fff; stroke: #1b2530; stroke-width: 9; }
+.g-dolap.pet_yol { fill-opacity: 0; stroke-dasharray: 5 5; }
+.sayfa svg .g-dolap.pet_yol { stroke-width: 3; stroke-dasharray: 30 24; }
 .sayfa svg .buzdolabi, .sayfa svg .davlumbaz { fill: #dfe3e7; }
 .sayfa svg .egim { stroke: #c0392b; stroke-width: 7; stroke-dasharray: 60 36; fill: none; }
 .sayfa svg .egimAlan { fill: #c0392b; fill-opacity: 0.1; stroke: none; }

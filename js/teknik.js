@@ -1,5 +1,5 @@
 // Teknik çizim: 3B modelden ölçülü plan, duvar görünüşleri ve modül listesi üretir (SVG, yazdırılabilir).
-import { kavisTezgahi, TANIM, TEZGAH_K, BAZA, KAPAK_K, projeAyarla, donanimAdi, ozelYerlesim, ozelOnCizgileri, kurulumCizgileri, ISARETLER, KALKAR_OLUR, AGACLI } from './moduller.js';
+import { parcalar, kavisTezgahi, TANIM, TABANSIZ, TEZGAH_K, BAZA, KAPAK_K, projeAyarla, donanimAdi, ozelYerlesim, ozelOnCizgileri, kurulumCizgileri, ISARETLER, KALKAR_OLUR, AGACLI } from './moduller.js';
 import { kulpSecimAdi } from './kulpsuz.js';
 import { kutu, yerelKutu, yerelNokta, duvarBoyu, DUVARLAR, DUVAR_LISTE, xEksenli, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
 import { tezgahlar, adaEkleri, egimCizgisi, egimGorunus, BAR_KOTU } from './ortak.js';
@@ -124,12 +124,17 @@ function lKollar(m, oda) {
 
 // Modülün ön yüzündeki bölünmeler: baza, dikmeler, kapak ve çekmece çizgileri, açık bölmede raflar.
 // x: modülün kağıttaki sol kenarı, Y: oda yüksekliğini kağıt y'sine çeviren işlev.
-function icDuzen(m, x, Y) {
+function icDuzen(m, x, Y) { return icDuzenHam(m, x, Y) + oymaCizgileri(m, x, Y) + boslukCizgileri(m, x, Y); }
+// Ön yüzdeki hayvan geçişi
+const boslukCizgileri = (m, x, Y) => !/^(pet|ozel)_/.test(m.tip) ? '' : parcalar(m).filter(q => q.bosluk && q.sz < 30 && q.z >= m.d - 1).flatMap(q => q.bosluk.map(b => `<polygon points="${b.hat.map(([a, c]) => `${Math.round(x + q.x + a)},${Math.round(Y(m.y + q.y + c))}`).join(' ')}" fill="none" stroke="#33404d" stroke-width="5"/>`)).join('');
+// Kapağa oyulan yazı ve şekiller
+const oymaCizgileri = (m, x, Y) => !m.oyma ? '' : parcalar(m).filter(q => q.oyma).flatMap(q => q.oyma.hatlar.map(h => `<${h.acik ? 'polyline' : 'polygon'} points="${h.hat.map(([a, b]) => `${Math.round(x + q.x + a)},${Math.round(Y(m.y + q.y + b))}`).join(' ')}" class="ince" style="fill:none"/>`)).join('');
+function icDuzenHam(m, x, Y) {
   const t = TANIM[m.tip];
   const cz = (x1, y1, x2, y2, sinif = 'ince') => `<line x1="${x1}" y1="${Y(y1)}" x2="${x2}" y2="${Y(y2)}" class="${sinif}"/>`;
   const kc = kurulumCizgileri(m);
   if (kc) return kc.map(c => cz(x + c[0], m.y + c[1], x + c[2], m.y + c[3])).join('');
-  const baza = t.sinif !== 'ust' && m.tip !== 'buzdolabi' && m.y === 0 ? BAZA : 0;
+  const baza = t.sinif !== 'ust' && m.tip !== 'buzdolabi' && m.y === 0 && !TABANSIZ.has(m.tip) ? BAZA : 0;
   const y0 = m.y + baza, y1 = m.y + m.h;
   let s = baza ? cz(x, m.y + baza, x + m.w, m.y + baza) : '';
   const yatay = (xa, xb, n) => { let o = ''; for (let i = 1; i < n; i++) { const yy = y0 + (y1 - y0) * i / n; o += cz(xa, yy, xb, yy); } return o; };

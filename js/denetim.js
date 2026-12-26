@@ -1,6 +1,6 @@
 // Ergonomi denetimi: çizimi yaygın mutfak tasarım ölçülerine göre kontrol eder.
 // Sonuçlar öneridir; çizimi engellemez. Eşikler genel kabul gören değerlerdir, atölye tercihine göre değişebilir.
-import { lambriMi, lambriPrizleri, lambriDerin, duvarYatakMi, duvarYatakOlcu, duvarYatakDerin, yatakOlcusu, sandikliMi, oturmaKotu, TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene, tezgahUstuMu, masaKesonlari, yatakMi, yuksekYatakMi, yuksekOlcu, besikOlcu, ALTDEG_KENAR, camMakineOlcu, utuOlcu, masaMi, bankoMasaMi, metalMasaMi, calismaKotu, bazaYanlari, YATAK_KOT } from './moduller.js';
+import { basamakOlcu, gecitOlcu, cepliMi, cepOlcu, kosOturma, lambriMi, lambriPrizleri, lambriDerin, duvarYatakMi, duvarYatakOlcu, duvarYatakDerin, yatakOlcusu, sandikliMi, oturmaKotu, TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene, tezgahUstuMu, masaKesonlari, yatakMi, yuksekYatakMi, yuksekOlcu, besikOlcu, ALTDEG_KENAR, camMakineOlcu, utuOlcu, masaMi, bankoMasaMi, metalMasaMi, calismaKotu, bazaYanlari, YATAK_KOT } from './moduller.js';
 import { aksSira, aksAdi, aksSecenek } from './dolapaksesuar.js';
 import { tvMaddeleri } from './tvunite.js';
 import { aksesuarMenteseCakismasi, islemeKurali } from './isleme.js';
@@ -70,9 +70,13 @@ function yanBoslugu(m, p, taraf) {
   return Math.round(b);
 }
 export function mobilyaMaddeleri(p) {
-  const l = p.moduller.filter(mobilyaMi), E = MOBILYA_ESIK, M = tvMaddeleri(p);
+  const l = p.moduller.filter(m => mobilyaMi(m) || cepliMi(m)), E = MOBILYA_ESIK, M = tvMaddeleri(p);
   for (const m of l) {
     const ad = TANIM[m.tip].ad, uyar = s => { const mesaj = `${ad}: ${s}`; if (!M.some(o => o.mesaj === mesaj && o.id === m.id)) M.push({ tur: 'uyari', mesaj, id: m.id }); };
+    if (cepliMi(m)) {
+      const C = cepOlcu(m); if (C.lw > C.sigar) uyar(`kapak ${Math.round(C.lw)} mm, cebin derinliği ${Math.round(C.sigar)} mm; açık kapak ${Math.round(C.lw - C.sigar)} mm dışarıda kalır. Derinliği en az ${Math.ceil((C.lw + m.d - C.sigar) / 10) * 10} mm yapın ya da dolabı daraltın.`);
+      if (C.net < KAPAK_K + 30) uyar(`kapak cebi net ${C.net} mm; ${KAPAK_K} mm kapak ve ray takımı için genelde en az ${KAPAK_K + 30} mm gerekir.`);
+    }
     if (AGACLI.has(m.tip)) {
       const D = m.d - (surguluMu(m) ? SURGU_OLCU.derin : 0), ac = surguluMu(m) ? surguAcikliklari(m) : null;
       for (const o of ozelYerlesim(m).hucreler) {
@@ -155,7 +159,9 @@ export function mobilyaMaddeleri(p) {
       if (m.tip === 'duk_resepsiyon' && (m.h < 1000 || m.h > 1200)) uyar(`müşteri tarafının yüksekliği ${m.h} mm; 1000–1200 mm önerilir.`);
       if (bankoMasaMi(m) && bos < 600) uyar(`diz boşluğu ${Math.round(bos)} mm; en az 600 mm gerekir.`);
     }
-    if (sandikliMi(m) || m.tip === 'sal_bankcek') { const ust = (m.tip === 'sal_bankcek' ? m.h + KAPAK_K : oturmaKotu(m)) + 45; if (ust < 420 || ust > 500) uyar(`minderle oturma yüksekliği yaklaşık ${ust} mm; 420–500 mm önerilir.`); if (m.d < 400) uyar(`oturma derinliği ${m.d} mm; en az 400 mm önerilir.`); }
+    if (sandikliMi(m) || m.tip === 'sal_bankcek') { const ust = (m.tip === 'sal_bankcek' ? m.h + KAPAK_K : oturmaKotu(m)) + 45; if (ust < 420 || ust > 500) uyar(`minderle oturma yüksekliği yaklaşık ${ust} mm; 420–500 mm önerilir.`); const od = m.tip === 'sal_lkose' ? kosOturma(m).kol : m.d; if (od < 400) uyar(`oturma derinliği ${od} mm; en az 400 mm önerilir.`); }
+    if (m.tip === 'pet_yol') { const O = basamakOlcu(m); if (O.dy > 350) uyar(`basamakların arası ${Math.round(O.dy)} mm; kedinin rahat çıkması için en çok 350 mm önerilir. Basamak ekleyin.`); if (O.dx - O.en > 300) uyar(`iki basamağın arasında ${Math.round(O.dx - O.en)} mm boşluk var; en çok 300 mm önerilir.`); if (m.d < 220) uyar(`basamak derinliği ${m.d} mm; en az 220 mm önerilir.`); }
+    if (m.tip === 'pet_kum') { const k = parcalar(m), g = gecitOlcu(m), b = k.find(q => q.ad === 'Geçit paneli'); if (!b?.bosluk) uyar('hayvan geçişi panele sığmıyor; dolabı ya da giriş bölmesini büyütün.'); else if (k.filter(q => q.bosluk).some(q => { const xs = q.bosluk[0].hat.map(p => p[0]), ys = q.bosluk[0].hat.map(p => p[1]); return Math.max(...xs) - Math.min(...xs) < g.en - 1 || Math.max(...ys) - Math.min(...ys) < g.boy - 1; })) uyar(`${g.en} × ${g.boy} mm geçiş bu dolaba sığmıyor, küçültüldü.`); const c = k.find(q => q.ad === 'Kum kabı'); if (c && (c.sx < 400 || c.sz < 300)) uyar(`kum kabına ${Math.round(c.sx)} × ${Math.round(c.sz)} mm yer kalıyor; en az 400 × 300 mm önerilir.`); }
     if (m.tip === 'sal_masa') { if (m.h < 730 || m.h > 780) uyar(`yemek masası yüksekliği ${m.h} mm; 730–780 mm önerilir.`); if (m.d < 700) uyar(`masa eni ${m.d} mm; karşılıklı oturmak için en az 700 mm önerilir.`); }
     if (m.tip === 'sal_petek') { const en = Math.max(20, m.citaEn || 40), ara = Math.max(8, m.citaAra || 20), o = Math.round(100 * ara / (en + ara)); if (o < 30) uyar(`çıtaların arası ön yüzün yalnız %${o}’i; petek odayı zor ısıtır, en az %30 önerilir.`); if (m.d < 180) uyar(`derinlik ${m.d} mm; içeride ${m.d - KAPAK_K - 18} mm kalır, peteğe ve vanaya yetmeyebilir.`); }
     if (masaMi(m)) {
@@ -199,7 +205,7 @@ export function denetle(p) {
   const ocakMi = m => (m.tip === 'alt_ocak' || m.tip === 'alt_firin' || m.tip === 'alt_solo') && m.ocakTip !== 'yok';
   const ocak = moduller.find(ocakMi);
   const buz = moduller.find(m => m.tip === 'buzdolabi');
-  if (!moduller.some(m => dolap(m) || lambriMi(m))) return tek('Denetlenecek dolap yok.');
+  if (!moduller.some(m => dolap(m) || lambriMi(m) || m.tip === 'pet_yol')) return tek('Denetlenecek dolap yok.');
   M.push(...govdeMaddeleri(p), ...acilisMaddeleri(p), ...sehimMaddeleri(p), ...gonyeMaddeleri(p), ...kotMaddeleri(p), ...cihazMaddeleri(p), ...tasimaMaddeleri(p), ...agirlikMaddeleri(p));
 
   // Mutfak öğesi hiç yoksa (gardırop, banyo, TV ünitesi) mutfak denetimleri uygulanmaz

@@ -202,7 +202,8 @@ export function akilliPlanla(p) {
   // Çekilen dolapların alt sırada bıraktığı iç boşluklar dolar; dolan yer pencerenin altındaysa evye oraya alınabilir
   const tum = [...notlar, ...s.notlar];
   let dolan = 0;
-  for (const d of new Set(p.moduller.filter(m => (m.tip === 'pencere' || m.tip === 'kapi') && m.duvar !== 'ada').map(m => m.duvar))) {
+  const mutfak = p.moduller.some(m => /^(alt|ust)_/.test(m.tip) && !/^(alt_banyo|alt_tv|ust_ayna)$/.test(m.tip)); // giyinme odası, gardırop, banyo: araya mutfak dolabı konmaz
+  if (mutfak) for (const d of new Set(p.moduller.filter(m => (m.tip === 'pencere' || m.tip === 'kapi') && m.duvar !== 'ada').map(m => m.duvar))) {
     const yeni = altBosluklariDoldur(p, d);
     if (yeni.length) { dolan += yeni.length; cakismalariGider(p, new Set(yeni.map(m => m.id))); }
   }

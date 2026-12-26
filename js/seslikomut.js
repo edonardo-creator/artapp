@@ -40,7 +40,7 @@ const DUVAR = [[/\barka\w*( duvar\w*)?/, 'arka'], [/\bsol duvar\w*/, 'sol'], [/\
 // Sıra önemlidir: özel olan önce
 const MODUL = [
   [/ada davlumbaz/, 'davlumbaz_ada'], [/davlumbaz|aspirator/, 'davlumbaz'],
-  [/(l|el) kose.*ust|ust.*(l|el) kose/, 'ust_lkose'], [/kor kose.*ust|ust.*(kor )?kose/, 'ust_kose'], [/boy.*kose|kose.*boy/, 'boy_lkose'], [/kose gardirop/, 'gar_lkose'], [/kose.*masa/, 'gen_lkose'], [/kor kose/, 'alt_kose'], [/kose/, 'alt_lkose'],
+  [/kum kab|kedi tuvalet/, 'pet_kum'], [/mama/, 'pet_mama'], [/kopek yata|kopek kulube|kedi yata/, 'pet_yatak'], [/kedi (yolu|merdiven|basamak)/, 'pet_yol'], [/gizli mutfak/, 'boy_cepmutfak'], [/kahve kose/, 'boy_cepkahve'], [/calisma dolab|gizli masa/, 'gen_cepcalis'], [/taki ada|giyinme ada/, 'gar_ada'], [/\bpuf/, 'gar_puf'], [/kose (oturma|bank|sedir|koltuk)|mutfak banki/, 'sal_lkose'], [/(l|el) kose.*ust|ust.*(l|el) kose/, 'ust_lkose'], [/kor kose.*ust|ust.*(kor )?kose/, 'ust_kose'], [/boy.*kose|kose.*boy/, 'boy_lkose'], [/kose gardirop/, 'gar_lkose'], [/kose.*masa/, 'gen_lkose'], [/kor kose/, 'alt_kose'], [/kose/, 'alt_lkose'],
   [/(buzdolab\w*|buzdolap\w*|buz dolab\w*) ustu/, 'ust_buzustu'], [/ankastre buz/, 'boy_ankastre'], [/buz ?dola/, 'buzdolabi'],
   [/firin.*mikro|mikro.*firin/, 'boy_firin'], [/boy.*firin|firin (dolab|kule)/, 'boy_firtek'], [/solo firin/, 'alt_solo'], [/firin/, 'alt_firin'], [/mikro/, 'ust_mikro'],
   [/bulasik/, 'alt_bulasik'], [/camasir.*kurutma|kurutma.*camasir|camasir kule/, 'boy_camasir'], [/camasir/, 'alt_camasir'], [/sarap/, 'alt_sarap'], [/siselik/, 'alt_sise'],

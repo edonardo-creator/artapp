@@ -21,7 +21,7 @@ export function parcaSvg(P) {
     : `<rect x="0" y="0" width="${P.boy}" height="${P.en}" fill="#fff" stroke="#1b2530" stroke-width="${ince * 1.6}"/>`);
   for (const i of P.islem) {
     if (i.t === 'kertme') s += `<rect x="${i.x0}" y="${yy(i.y1)}" width="${i.x1 - i.x0}" height="${i.y1 - i.y0}" fill="#f3b9b9" stroke="#c0392b" stroke-width="${ince}" stroke-dasharray="${ince * 5} ${ince * 3}"/>`;
-    else if (i.hat) s += `<polygon points="${i.hat.map(([x, y]) => x + ',' + yy(y)).join(' ')}" fill="${i.t === 'bosluk' ? '#e8edf2' : i.t === 'oluk' ? 'none' : '#bcd6f5'}" stroke="${i.t === 'bosluk' ? '#c0392b' : '#1653a0'}" stroke-width="${ince * (i.t === 'oluk' ? 2 : 1)}"/>`;
+    else if (i.hat) s += `<${i.acik ? 'polyline' : 'polygon'} points="${i.hat.map(([x, y]) => x + ',' + yy(y)).join(' ')}" fill="${i.t === 'bosluk' ? '#e8edf2' : i.t === 'oluk' ? 'none' : '#bcd6f5'}" stroke="${i.t === 'bosluk' ? '#c0392b' : '#1653a0'}" stroke-width="${ince * (i.t === 'oluk' ? 2 : 1)}"/>`;
     else if (i.t === 'kanal') s += `<rect x="${i.x0}" y="${yy(i.y1)}" width="${i.x1 - i.x0}" height="${i.y1 - i.y0}" fill="#bcd6f5" stroke="#1653a0" stroke-width="${ince}"/>`;
     else if (i.t === 'kenar') s += `<rect x="${i.x0}" y="${yy(i.y1)}" width="${i.x1 - i.x0}" height="${i.y1 - i.y0}" fill="#e3d3f2" stroke="#7b3fa0" stroke-width="${ince}"/>`;
     else if (i.t === 'cizgi') s += `<line x1="${i.x}" y1="0" x2="${i.x}" y2="${P.en}" stroke="#66727f" stroke-width="${ince}" stroke-dasharray="${ince * 7} ${ince * 4}"/>`;

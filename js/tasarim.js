@@ -4,7 +4,7 @@
 //   Çizimler        tahtadaki ölçülü ön görünüş (bölmeye tıklanır, sınırlar sürüklenir) ve teknik resim: ön görünüş, iç düzen
 //                   (kapaksız), yan kesit, üst kesit. Hepsi 3B çizimle aynı parça üreticisinden (parcalar) gelir; ekran kartı gerekmez (SVG).
 //   Dönüştürme      hazır dolabı (alt, üst, boy dolap, kiler, gardırop, açık raf, şişelik) aynı düzende özel modüle çevirir.
-import { AGACLI, IC_DONANIM, RAF_MALZEME, SURGULER, LAVABOLAR, USTLER, alanlar, TANIM, parcalar, ozelYerlesim, OZEL_TURLER, OZEL_SINIR, BOLMELI, BAZA, T, projeAyarla, donanimAdi, kulpYerleri } from './moduller.js';
+import { AGACLI, IC_DONANIM, RAF_MALZEME, CEPLI, SURGULER, LAVABOLAR, USTLER, alanlar, TANIM, parcalar, ozelYerlesim, OZEL_TURLER, OZEL_SINIR, BOLMELI, BAZA, T, projeAyarla, donanimAdi, kulpYerleri } from './moduller.js';
 import { yerYaz, yerAyna } from './kulpyer.js';
 import { aksAdi } from './dolapaksesuar.js';
 import { modulKesimi } from './kesim.js';
@@ -16,7 +16,7 @@ const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const YAZI = 'font-family="system-ui,Segoe UI,sans-serif"';
 const YAPRAK = ['tur', 'raf', 'camRaf', 'aski', 'adet', 'mentese', 'kulpYer', 'don', 'donAdet', 'aks'];
 export const TEK_ON = { kapak1: 'Tek kapak', kapak2: 'Çift kapak', cam1: 'Camlı tek kapak', cam2: 'Camlı çift kapak', ayna1: 'Aynalı tek kapak', ayna2: 'Aynalı çift kapak' }; // bölmeleri örten ön yüzler
-export const TEK_ON_MODUL = { ...TEK_ON, ...Object.fromEntries(Object.entries(SURGULER).map(([k, v]) => [k, v[0]])) }; // sürgü yalnızca modülün bütününde
+export const TEK_ON_MODUL = { ...TEK_ON, ...Object.fromEntries(Object.entries(SURGULER).map(([k, v]) => [k, v[0]])), ...CEPLI }; // sürgü yalnızca modülün bütününde
 const listeAnahtari = derin => derin % 2 === 0 ? 'satirlar' : 'sutunlar'; // derin: listenin ağaçtaki derinliği (0: modülün satırları)
 const boyAnahtari = derin => derin % 2 === 0 ? 'h' : 'w';
 const kopya = o => JSON.parse(JSON.stringify(o));

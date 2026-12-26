@@ -175,7 +175,18 @@ function bicimEkle(grup, b, par, yon, x, y, z, malzeme, kenarMat) {
   return ag;
 }
 // Parçanın kutudan farklı biçimi: golalı yan panel ve dikme (oyuk), kendinden kulplu kapak (kendin). Kolon için kertilmiş ya da kabartmalı parçada yoktur.
+const boslukBicim = par => { // içinden boşluk kesilmiş levha (hayvan geçişi, mama kabı deliği)
+  const ince = Math.min(par.sx, par.sy, par.sz), [e, u, L, H] = par.sz === ince ? [['x', 'y'], 'z', par.sx, par.sy] : par.sx === ince ? [['z', 'y'], 'x', par.sz, par.sy] : [['x', 'z'], 'y', par.sx, par.sz];
+  const kutular = [], ekle = (a0, a1, b0, b1) => { if (a1 - a0 < 0.5 || b1 - b0 < 0.5) return; const s = { x: 0, y: 0, z: 0 }, g = { x: ince, y: ince, z: ince }; s[e[0]] = a0; s[e[1]] = b0; g[e[0]] = a1 - a0; g[e[1]] = b1 - b0; kutular.push([s.x, s.y, s.z, g.x, g.y, g.z]); };
+  const hatlar = par.bosluk.map(b => b.hat), bs = [0, H]; for (const h of hatlar) for (const p of h) bs.push(p[1]); const v = [...new Set(bs.map(x => Math.round(x)))].sort((a, b) => a - b);
+  for (let i = 0; i < v.length - 1; i++) { // fotoğraf ve döküm için şerit şerit kutular
+    const c = (v[i] + v[i + 1]) / 2, d = []; for (const h of hatlar) { const k = []; h.forEach((p, j) => { const q = h[(j + 1) % h.length]; if ((p[1] > c) !== (q[1] > c)) k.push(p[0] + (q[0] - p[0]) * (c - p[1]) / (q[1] - p[1])); }); if (k.length > 1) d.push([Math.min(...k), Math.max(...k)]); }
+    let a = 0; for (const [p, q] of d.sort((x, y) => x[0] - y[0])) { ekle(a, p, v[i], v[i + 1]); a = q; } ekle(a, L, v[i], v[i + 1]);
+  }
+  return { eksenler: e, uzat: u, boy: ince, nokta: [[0, 0], [L, 0], [L, H], [0, H]], delikler: hatlar, kutular, kenarAci: 20 };
+};
 const parcaBicimi = par => par.sekil || par.kert ? null
+  : par.bosluk ? { b: boslukBicim(par), yon: 'z' }
   : par.ozel?.dolgu === 'cam' ? { b: par.bakis ? ozelBicim(par.ozel, par.sz, par.sy, par.sx) : ozelBicim(par.ozel, par.sx, par.sy, par.sz), yon: par.bakis || 'z' }
   : par.oyuk ? { b: par.oyuk.yon === 'z' ? oyukluBicim(par.oyuk.l, par.sz, par.sy, par.sx) : oyukluBicim(par.oyuk.l, par.sx, par.sy, par.sz), yon: par.oyuk.yon }
   : par.kendin && !par.kabartma ? { b: par.bakis ? kendinBicimi(par.kendin, par.sz, par.sy, par.sx) : kendinBicimi(par.kendin, par.sx, par.sy, par.sz), yon: par.bakis || 'z' } : null;
@@ -877,7 +888,7 @@ function kabartmaDokusu(h) {
 // Ön yüz kutunun +z yüzüdür; yana bakan kapakta (bakis) +x ya da −x yüzü. Kutunun yüz sırası: +x, −x, +y, −y, +z, −z.
 function kabartmaUygula(ag, par) {
   const yuz = par.bakis || 'z', gen = yuz === 'z' ? par.sx : par.sz;
-  const h = kabartmaHaritasi(par.kabartma.kod, gen, par.sy, { alt: par.kabartma.alt, ayna: par.mentese === 'sag' });
+  const h = kabartmaHaritasi(par.kabartma.kod, gen, par.sy, { alt: par.kabartma.alt, ayna: par.mentese === 'sag', oyma: par.kabartma.oyma });
   if (!h) return;
   const d = kabartmaDokusu(h), taban = ag.material, a = taban.uuid + '|' + h.anahtar + '|' + yuz;
   let mk = kabMat.get(a);
@@ -2237,6 +2248,28 @@ export async function render({ genislik = 3840, ornek = 48, ilerleme } = {}) {
   return veri;
 }
 
+// Çabuk 360 derece gezi: noktadan altı yöne kare resimler (gezi.js YUZLER). Dönen: altı RGBA dizisi, her biri boy × boy
+export async function kureYuzleri(nokta, yuzler, { boy = 1100, kenar = 1.12, ornek = 12, ilerleme } = {}) {
+  if (yok || renderde || !proje) return null;
+  renderde = true;
+  const c = renderer.domElement, w = c.clientWidth, h = c.clientHeight, oran = renderer.getPixelRatio(), kam = aktifKam, yer = cam.position.clone(), don = cam.quaternion.clone(), aci = cam.fov, en = cam.aspect, l = [];
+  try {
+    controls.enabled = false; renderer.setPixelRatio(1); renderer.setSize(boy, boy, false);
+    aktifKam = cam; cam.position.set(nokta.x / 1000, nokta.y / 1000, nokta.z / 1000); cam.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(kenar)); cam.aspect = 1; cam.updateProjectionMatrix();
+    const t = document.createElement('canvas'), x = t.getContext('2d', { willReadFrequently: true }); t.width = t.height = boy;
+    for (const [i, [f, , u]] of yuzler.entries()) {
+      cam.up.set(...u); cam.lookAt(cam.position.x + f[0], cam.position.y + f[1], cam.position.z + f[2]); cam.updateMatrixWorld(); gorunurluk(); biriktirBasla();
+      for (let k = 0; k < ornek; k++) ornekCiz(k);
+      birikimGoster(ornek); x.drawImage(c, 0, 0); l.push(x.getImageData(0, 0, boy, boy).data);
+      ilerleme?.((i + 1) / yuzler.length); await new Promise(g => requestAnimationFrame(g));
+    }
+  } finally {
+    cam.up.set(0, 1, 0); cam.position.copy(yer); cam.quaternion.copy(don); cam.fov = aci; cam.aspect = en; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); aktifKam = kam;
+    renderer.setPixelRatio(oran); renderer.setSize(w, h, false); renderer.shadowMap.needsUpdate = true; controls.enabled = true; renderde = false; gorunurluk(); kirli = true;
+  }
+  return l;
+}
+
 // Bir karenin çizim süresi (ms, ekran kartı bitene kadar) ve çizim çağrısı sayısı; hız ölçümü için
 export function kareOlc(n = 10) { if (yok) return null;
   const gl = renderer.getContext(), t = performance.now();
@@ -2440,7 +2473,15 @@ function fotoDilimle(o) {
 
 // W: görüntü genişliği (px); yükseklik ekrandaki çizim alanının oranından gelir. aksam: akşam ışığı. spot: projede lamba yoksa
 // tavana kendiliğinden spot dizilir. Plan görünüşünde (perspektifsiz) null döner.
-export function fotoSahne({ W = 1200, H: Histenen = 0, aksam = false, spot = true } = {}) { if (yok) return null;
+// kure: { x, y, z } mm verilirse o noktadan 360 derece küresel görüntü dökümü alınır; ekrandaki bakış değişmez.
+export function fotoSahne({ kure = null, ...o } = {}) { if (yok) return null;
+  if (!kure) return sahneDokumu(o);
+  const kam = aktifKam, yer = cam.position.clone();
+  aktifKam = cam; cam.position.set(kure.x / 1000, kure.y / 1000, kure.z / 1000);
+  try { const sc = sahneDokumu({ ...o, H: o.W / 2 }); if (sc) sc.cam.kure = 1; return sc; }
+  finally { cam.position.copy(yer); cam.updateMatrixWorld(); aktifKam = kam; gorunurluk(); kirli = true; }
+}
+function sahneDokumu({ W = 1200, H: Histenen = 0, aksam = false, spot = true } = {}) {
   if (!proje || aktifKam !== cam) return null;
   kok.updateMatrixWorld(true); cam.updateMatrixWorld(); gorunurluk();
   // H verilmişse aynen kullanılır (canlı fotoğraf ekrandaki bakışla birebir örtüşmeli); verilmezse ekran oranından, en çok 1,5 kat boy

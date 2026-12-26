@@ -23,7 +23,8 @@ export function fotoBaslat(sc, { ornek = 48, tuval, durum, bitti, isci = true } 
   for (let y = 0; y < H; y += KARE) for (let x = 0; x < W; x += KARE) kareler.push([x, y, Math.min(KARE, W - x), Math.min(KARE, H - y)]);
   const PER = 2, gecis = Math.max(1, Math.ceil(ornek / PER)), isler = [];
   kareler.forEach((t, k) => isler.push(['g', k, 0]));                                  // önce yüzey bilgisi (gürültü giderme için)
-  for (let p = 0; p < gecis; p++) kareler.forEach((t, k) => isler.push(['t', k, p]));  // sonra geçiş geçiş örnekler
+  for (let p = 0; p < gecis; p++) kareler.forEach((t, k) => { if (!sc.cam.kure || p < Math.max(1, Math.ceil(gecis * Math.max(0.3, Math.cos(((t[1] + t[3] / 2) / H - 0.5) * Math.PI))))) isler.push(['t', k, p]); }); // küresel resimde tavana ve zemine yakın satırlar sıkışıktır, az örnek yeter
+   // sonra geçiş geçiş örnekler
   const R = { dur: false, isciler: [], t0: performance.now(), biten: 0, toplam: isler.length, g: 0, kare: 0, poz: 0, bitti: false, yedek: false };
 
   // ekranda ilerlerken gösterilen hızlı ton eşleme (bitince asıl son işlem uygulanır)

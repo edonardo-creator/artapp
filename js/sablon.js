@@ -2,15 +2,17 @@
 // Kullanıcı sonucu başlangıç olarak alır, sonra istediği gibi değiştirir.
 import { KAPAK_K, yeniModul, surguUyarla, UST_HAT, ALT_DERIN } from './moduller.js';
 import { TV_INC, IZLEME, tvKotu, ustKotu, panelOtur } from './tvunite.js';
+import { acikDuzen } from './gardirop.js';
 import { yukseklikHizala, hizalamayiUygula } from './yerlesim.js';
 
 export const YERLESIMLER = {
   duz: 'Düz (tek duvar)', l: 'L mutfak', u: 'U mutfak', paralel: 'Paralel (karşılıklı)',
-  gardirop: 'Gardırop', vestiyer: 'Vestiyer', banyo: 'Banyo', tvunite: 'TV ünitesi', calisma: 'Çalışma odası', genc: 'Genç odası', yatakodasi: 'Yatak odası', camasir: 'Çamaşır odası', dukkan: 'Dükkan ve ofis', bos: 'Boş oda',
+  gardirop: 'Gardırop', giyinme: 'Giyinme odası', vestiyer: 'Vestiyer', banyo: 'Banyo', tvunite: 'TV ünitesi', calisma: 'Çalışma odası', genc: 'Genç odası', yatakodasi: 'Yatak odası', camasir: 'Çamaşır odası', dukkan: 'Dükkan ve ofis', bos: 'Boş oda',
 };
 // Mutfak dışındaki yerleşimlerin düzen seçenekleri (ilki varsayılan)
 export const DUZENLER = {
   gardirop: { kapakli: 'Kapaklı', surgu: 'Sürgülü', kose: 'Köşeli (L)' },
+  giyinme: { u: 'U (üç duvar)', l: 'L (iki duvar)', karsi: 'Karşılıklı (iki yan duvar)' },
   vestiyer: { dolapli: 'Portmanto (dolap, askılık, oturak)', oturak: 'Oturak ve askılık paneli' },
   banyo: { etajer: 'Etajerli lavabo', canak: 'Tezgah üstü çanak lavabo', cift: 'Çift lavabo', makine: 'Lavabo ve çamaşır makinesi dolabı' },
   calisma: { masa: 'Masa, kitaplık ve yazıcı dolabı', duvar: 'Boydan masa, iki yanda kitaplık' },
@@ -193,6 +195,39 @@ export function mutfakOlustur(sec, p) {
       }
       if (sec.duzen === 'kose') notlar.push('Oda köşeli gardırop için dar; düz gardırop kuruldu.');
       sira('arka', 0, W, ['gar_cekmece', 'gar_aski', 'gar_ayna', 'gar_cift']);
+      break;
+    }
+    case 'giyinme': { // açık üniteler duvarlarda, köşede kapaksız L ünite; ortada takı adası, puf ve boy aynası
+      const h = Math.min(2400, p.oda.h), G = 550, L = 1060, K = 800; // K: ünite ile ada arasındaki geçiş
+      const SIRA = ['cekmece', 'uzun', 'ayak', 'cift', 'cekraf', 'uzun']; let s = 0;
+      const sira = (duvar, a, b) => {
+        const n = Math.max(1, Math.ceil((b - a) / 1000), Math.floor((b - a) / 900)); let x = a;
+        for (let i = 0; i < n; i++) { const w = i === n - 1 ? b - x : Math.round((b - a) / n / 10) * 10; const k = w < 500 ? 'raf' : SIRA[s++ % SIRA.length]; e('gar_acik', duvar, x, { w, h, d: G, satirlar: acikDuzen(!i && duzen === 'karsi' && k.startsWith('cek') ? 'ayak' : k, h) }); x += w; }
+      };
+      let duzen = sec.duzen || 'u';
+      if (duzen === 'u' && (W < 2 * L || D < L + 300)) { duzen = 'l'; notlar.push('Üç duvar için oda dar (en az 2120 × 1360 mm); L düzen kuruldu.'); }
+      if (duzen === 'karsi' && W < 2 * G + 800) { duzen = 'l'; notlar.push('Karşılıklı düzen için oda dar (iki yan arasında 800 mm geçiş gerekir); L düzen kuruldu.'); }
+      const Dz = Math.min(D, 4500), aynaVar = D >= 2600, son = aynaVar ? Dz - 600 : Dz;
+      const kose = (x, sag) => { const bos = duzen === 'u' ? W - 2 * L : W - L, w = bos > 0 && bos < 400 ? Math.floor(duzen === 'u' ? (W - 400) / 2 : W - 400) : L; e('gar_lkose', 'arka', sag ? W - w : x, { w, d: L, h, kol: G, acik: 1, ...(sag ? { korYon: 'sag' } : null) }); return w; };
+      let x0 = G, x1 = W; // ortadaki boş alan
+      if (duzen === 'karsi') {
+        sira('sol', 0, Dz); sira('sag', 0, Dz); x1 = W - G; if (W - 2 * G >= 700) e('ves_ayna', 'arka', W / 2 - 250);
+      } else {
+        const a = kose(0), b = duzen === 'u' ? kose(0, true) : 0;
+        if (W - a - b >= 350) sira('arka', a, W - b);
+        if (Dz - L >= 350) sira('sol', L, Dz);
+        if (duzen === 'u') { x1 = W - G; if (son - L >= 350) sira('sag', L, son); if (aynaVar) e('ves_ayna', 'sag', Dz - 550); }
+        else if (D - G >= 1200) e('ves_ayna', 'sag', Math.min(D - 550, G + 900));
+      }
+      const z0 = duzen === 'karsi' ? 0 : G, bw = x1 - x0, bd = D - z0, A = G + 2 * KAPAK_K; // adanın iki paneliyle derinliği
+      const boyuna = bw >= A + 2 * K, enine = duzen === 'l' && bw >= 900 + 2 * K && bd >= A + 2 * K, uz = Math.min(1400, (enine ? bw : bd) - 2 * K);
+      let zs = z0 + K;
+      if ((boyuna || enine) && uz >= 800) {
+        const ada = { w: Math.round(uz / 10) * 10, rot: enine ? 0 : 1 };
+        e('gar_ada', 'ada', x0 + (bw - (enine ? ada.w : G)) / 2, { ...ada, z: z0 + K }); zs += enine ? A + 900 : ada.w + 500;
+      } else notlar.push('Takı adası için yer kalmadı: çevresinde 800 mm geçiş gerekir.');
+      const pw = enine ? 900 : 450, pd = enine ? 450 : 900;
+      if (bw >= pw + 2 * K && zs + pd <= D - 700) e('gar_puf', 'ada', x0 + (bw - pw) / 2, { z: zs, rot: enine ? 0 : 1 }); else notlar.push('Oturma pufu için yer kalmadı.');
       break;
     }
     case 'vestiyer': { // giriş duvarı: portmanto ve mont dolabı ya da oturak, askılık paneli ve boy aynası

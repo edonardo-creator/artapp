@@ -1,7 +1,7 @@
 // Hırdavat listesi, maliyet hesabı ve müşteri teklifi.
 // Miktarlar çizimden gelir: levha sayısı kesim planından, kenar bandı ve tezgah kesim listesinden, donanım modüllerin parçalarından.
 // Birim fiyatları kullanıcı girer (fiyat listesi bütün projelerde ortaktır); işçilik, kâr ve KDV projeye yazılır.
-import { lambriMi, duvarYatakMi, duvarYatakOlcu, duvarYatakAgirlik, sandikliMi, BAGLANTI_KURAL, DOLAP_KURAL, KAPAK_K as KK, kavisOlcu, TANIM, parcalar, projeAyarla, donanimAdi, AGACLI, ozelYerlesim, IC_DONANIM, IC_CIHAZ, LAVABOLAR, SURGULER, surguluMu, donKat, MOBILYA, panelBolumleri, tezgahUstuMu, CAM_RAF_K, yatakMi, masaMi, bankoMasaMi, metalMasaMi, bazaYanlari, masaKesonlari } from './moduller.js';
+import { TABANSIZ, basamakOlcu, kapCapi, cepliMi, lambriMi, duvarYatakMi, duvarYatakOlcu, duvarYatakAgirlik, sandikliMi, BAGLANTI_KURAL, DOLAP_KURAL, KAPAK_K as KK, kavisOlcu, TANIM, parcalar, projeAyarla, donanimAdi, AGACLI, ozelYerlesim, IC_DONANIM, IC_CIHAZ, LAVABOLAR, SURGULER, surguluMu, donKat, MOBILYA, panelBolumleri, tezgahUstuMu, CAM_RAF_K, yatakMi, masaMi, bankoMasaMi, metalMasaMi, bazaYanlari, masaKesonlari } from './moduller.js';
 import { kulpAdi } from './kulplar.js';
 import { dikKayit } from './ortak.js';
 import { modulAksesuarlari, aksAdi } from './dolapaksesuar.js';
@@ -83,6 +83,7 @@ export function hirdavatListesi(p) {
       else if (q.ad === 'Lavabo tezgahı' && q.x === 0 && q.z === 0) ekle('lavaboTezgah', 'Lavabo tezgahı', 'm', q.sx / 1000);
     }
     if (siseKat) ekle('siselik', `Çekmeli şişelik (${Math.round(o.w / 10)} cm dolap)`, 'takım', 1);
+    if (cepliMi(o)) ekle('cep|2', 'Kapağı içeri giren dolap takımı (iki yan: ray, taşıyıcı, menteşe)', 'takım', 1);
     if (surguluMu(o)) {
       const n = SURGULER[o.onYuz][1], kp = ps.find(q => q.ad === 'Sürgü kapak');
       ekle('surgu|' + n, `Sürgülü kapak takımı (${n} kapak, tekerlek ve stoper)`, 'takım', 1);
@@ -96,13 +97,17 @@ export function hirdavatListesi(p) {
     if (govdeli && o.y > 60 && o.duvar !== 'ada' && sinif !== 'ust') o.ayakli ? ekle('metalayak', 'Metal mobilya ayağı', 'adet', 4) : ekle('aski|agir', 'Duvara asma demiri (ağır yük)', 'adet', /^tv_/.test(o.tip) ? Math.max(2, 1 + Math.ceil(o.w / 600)) : 2);
     if (ps.some(q => q.ad === 'Raf ışığı' || q.ad === 'Panel ışığı')) ekle('ledtrafo', 'LED trafosu', 'adet', 1);
     if (o.tip === 'tv_panel') ekle('aski|panel', 'Panel askı takımı (geçmeli)', 'takım', 2 * panelBolumleri(o).parca.length);
+    if (o.tip === 'pet_yol') { const O = basamakOlcu(o); ekle('aski|raf', 'Gizli raf taşıyıcısı', 'adet', O.n * Math.max(2, 1 + Math.ceil(O.en / 600))); ekle('kaymazortu', 'Kaymaz basamak örtüsü (halı ya da keçe)', 'm²', O.n * (O.en - 30) * (o.d - 30) / 1e6); }
+    if (o.tip === 'pet_mama') ekle('mamakabi', `Paslanmaz mama kabı (delik Ø${Math.round(kapCapi(o))})`, 'adet', 2);
+    if (o.tip === 'pet_yatak') ekle('hayvanminderi', 'Hayvan minderi (yıkanır kılıflı)', 'adet', 1);
+    if (TABANSIZ.has(o.tip)) ekle('pabuc', 'Plastik ayak pabucu', 'adet', 4);
     if (o.tip === 'tv_raf') ekle('aski|raf', 'Gizli raf taşıyıcısı', 'adet', Math.max(2, 1 + Math.ceil(o.w / 600)));
     if (masaMi(o) || o.tip === 'gen_makyaj') ekle('pabuc', 'Plastik ayak pabucu', 'adet', 4 + 2 * masaKesonlari(o).length + (o.tip === 'gen_lkose' ? 2 : 0));
     if (bankoMasaMi(o)) ekle('pabuc', 'Plastik ayak pabucu', 'adet', 4 + 2 * masaKesonlari(o).length);
     if (BAGLANTI_KURAL && o.tip === 'alt_tv') ekle('kosebent|tv', 'Köşebent (TV ünitesinin üst tablası için)', 'adet', 2 * ps.filter(q => /yan$/.test(q.ad) || q.ad === 'Dikme').length);
-    if (ps.some(q => q.ad === 'Müşteri paneli')) ekle('kosebent|panel', 'Köşebent (müşteri panelini bağlamak için)', 'adet', 4 + 2 * Math.ceil(o.w / 600));
+    if (ps.some(q => q.ad === 'Müşteri paneli' || q.ad === 'Ada arka paneli')) ekle('kosebent|panel', 'Köşebent (müşteri panelini bağlamak için)', 'adet', 4 + 2 * Math.ceil(o.w / 600));
     if (metalMasaMi(o)) { ekle(`iskelet|${o.w}x${o.d}`, `Metal masa iskeleti (${o.w} × ${o.d} mm masa için)`, 'takım', 1); if (o.perde) ekle('kosebent|perde', 'Köşebent (masa perdesi için)', 'adet', 4); }
-    if (sandikliMi(o)) { const kp = ps.filter(q => q.ad === 'Oturma kapağı'), n = kp.length; ekle('sandikmentese', 'Sandık menteşesi (yaprak)', 'adet', kp.reduce((t, q) => t + (q.sx > 900 ? 3 : 2), 0)); ekle('sandikamort', 'Sandık kapağı amortisörü', 'adet', 2 * n); ekle('kosebent|bank', 'Köşebent (oturma bankı ve sedir için)', 'adet', 8 + 2 * Math.ceil(o.w / 600)); ekle('pabuc', 'Plastik ayak pabucu', 'adet', 4); }
+    if (sandikliMi(o)) { const kp = ps.filter(q => q.ad === 'Oturma kapağı'), n = kp.length; ekle('sandikmentese', 'Sandık menteşesi (yaprak)', 'adet', kp.reduce((t, q) => t + (q.sx > 900 ? 3 : 2), 0)); ekle('sandikamort', 'Sandık kapağı amortisörü', 'adet', 2 * n); ekle('kosebent|bank', 'Köşebent (oturma bankı ve sedir için)', 'adet', 8 + 2 * Math.ceil((o.tip === 'sal_lkose' ? o.w + o.d : o.w) / 600)); ekle('pabuc', 'Plastik ayak pabucu', 'adet', o.tip === 'sal_lkose' ? 8 : 4); }
     if (o.tip === 'sal_masa' && !metalMasaMi(o)) { ekle('kosebent|tabla', 'Köşebent (yemek masasının tablası için)', 'adet', 4 * Math.max(2, Math.ceil(o.w / 500))); ekle('pabuc', 'Plastik ayak pabucu', 'adet', 4); }
     if (o.tip === 'sal_petek') { ekle('kosebent|petek', 'Köşebent (petek kapatma için)', 'adet', 4 + 2 * Math.ceil(o.w / 600)); ekle('aski|petek', 'Sökülür panel bağlantısı (mıknatıs ya da geçmeli)', 'takım', 4); ekle('pabuc', 'Plastik ayak pabucu', 'adet', 4); }
     if (lambriMi(o)) { const say = re => ps.filter(q => re.test(q.ad)); ekle('dubel|lambri', 'Duvar dübeli ve vidası (lambri altlığı için)', 'adet', say(/^Lambri altlığı$/).filter(q => q.z < 1).reduce((t, q) => t + Math.ceil(q.sy / 500) + 1, 0)); ekle('yapistirici', 'Montaj yapıştırıcısı (tüp, yaklaşık)', 'adet', Math.max(1, Math.ceil(o.w * o.h / 1e6 / 3))); }
@@ -135,7 +140,7 @@ export function hirdavatListesi(p) {
     }
     if (o.kulp === 'gola' && !golaAyari(p.ayar).yeni && ps.some(q => q.mat === 'kapak')) ekle('gola', 'Gola profili', 'm', o.w / 1000 * (ps.filter(q => q.ad === 'Çekmece önü').length > 1 ? 2 : 1));
     const baza = ps.filter(q => q.ad === 'Baza').length;
-    if (baza && govdeli) { ekle('ayak', 'Dolap ayağı', 'adet', baza > 1 || o.w > 900 ? (/^(gar|ves|tv|gen|sal|cam)_/.test(o.tip) ? Math.max(6, 2 * Math.ceil(o.w / 600)) : 6) : 4); ekle('bazaklips', 'Baza klipsi', 'adet', 2); }
+    if (baza && govdeli) { ekle('ayak', 'Dolap ayağı', 'adet', baza > 1 || o.w > 900 ? (/^(gar|ves|tv|gen|sal|cam|pet)_/.test(o.tip) ? Math.max(6, 2 * Math.ceil(o.w / 600)) : 6) : 4); ekle('bazaklips', 'Baza klipsi', 'adet', 2); }
     if (tezgahUstuMu(o)) ekle('aski|sabit', 'Duvara sabitleme köşebendi (tezgah üstü dolap)', 'adet', 2); // dolap tezgaha oturur, askıya asılmaz
     else if (sinif === 'ust' && govdeli) ekle('aski', 'Üst dolap askısı', 'adet', o.tip === 'tv_ust' && o.w > 1200 ? 4 : 2);
     if (donanimAdi(o)) ekle('donanim|' + o.donanim, donanimAdi(o), 'adet', 1);
@@ -146,7 +151,7 @@ export function hirdavatListesi(p) {
     for (const k of ['led', 'led|mobilya', 'ledtrafo']) m.delete(k);
     for (const [k, ad, birim, n] of ledHirdavati(p)) ekle(k, ad, birim, n);
   }
-  const sira = ['mentese', 'kalkar', 'duser', 'ray', 'kulp', 'gola', 'ayak', 'bazaklips', 'metalayak', 'pabuc', 'masaayak', 'tezgahbirles', 'kosebent', 'ranzacivata', 'sandikmentese', 'sandikamort', 'yatakmek', 'tutamak', 'konsolkat', 'yaprakmentese', 'utudestek', 'utukilit', 'duvaryatak', 'yatakayakkat', 'yatakkayis', 'yatakkose', 'yatakayak', 'aski', 'dubel', 'yapistirici', 'rafpimi', 'vida', 'led', 'ledprofil', 'ledtrafo', 'ledkumanda', 'kablokapak', 'surgu', 'surguRay', 'surguProfil', 'devrik', 'askiboru', 'askiflans', 'kanca', 'icdon', 'lavabo', 'lavaboTezgah', 'batarya', 'sifon', 'aynaled', 'donanim'];
+  const sira = ['mentese', 'kalkar', 'duser', 'ray', 'kulp', 'gola', 'ayak', 'bazaklips', 'metalayak', 'pabuc', 'masaayak', 'tezgahbirles', 'kosebent', 'ranzacivata', 'sandikmentese', 'sandikamort', 'yatakmek', 'tutamak', 'konsolkat', 'yaprakmentese', 'utudestek', 'utukilit', 'duvaryatak', 'yatakayakkat', 'yatakkayis', 'yatakkose', 'yatakayak', 'aski', 'dubel', 'yapistirici', 'rafpimi', 'vida', 'led', 'ledprofil', 'ledtrafo', 'ledkumanda', 'kablokapak', 'surgu', 'surguRay', 'surguProfil', 'devrik', 'askiboru', 'askiflans', 'kanca', 'icdon', 'cep', 'mamakabi', 'hayvanminderi', 'kaymazortu', 'lavabo', 'lavaboTezgah', 'batarya', 'sifon', 'aynaled', 'donanim'];
   return [...m.values()].map(k => ({ ...k, miktar: Math.round(k.miktar * 10) / 10 }))
     .sort((a, b) => sira.indexOf(a.anahtar.split('|')[0]) - sira.indexOf(b.anahtar.split('|')[0]) || a.ad.localeCompare(b.ad, 'tr', { numeric: true }));
 }

@@ -28,7 +28,7 @@ export const MENULER = [
   ['Müşteri', ['musteriAc', 'formAc', 'hizliAc', 'teslimGunAc', '-', 'teklifAc', 'secenekAc', 'ergoAc', 'dosyaAc', 'sozlesmeAc', 'tutanakAc', 'bakimAc', '-', 'vitrinAc', 'odasindaAc', 'arAcDugme', 'baglantiAc', 'cevapAc', 'sunumAc']],
   ['Üretim', ['teknikAc', 'tesisatAc', 'ledAc', 'tezgahPlanAc', 'gonyeAc', 'zeminAc', 'cihazYeriAc', 'asmaAc', 'fayansAc', '-', 'kesimAc', 'planAc', 'hazirAc', 'etiketAc', 'bantAc', 'profilAc', 'ayirmaAc', 'uretimAc', 'yenidenAc', 'topluAc', 'islemeAc', 'programAc', 'takimAc', 'kapakAtolyeAc', 'kapakListeAc', 'serbestAc', 'montajAc', 'montajKartAc', '-', 'hesapAc', 'denemeAc', 'denemeKur', '-', 'maliyetAc', 'bagMalzemeAc', 'receteAc', 'fiyatListeAc', 'dovizAc', 'siparisAc', 'kapakSipAc', 'camAc', 'aktarAc']],
   ['Katalog', [{ ad: 'Renk ve malzeme', ikon: 'renk', katalog: 'renk' }, 'tezgahAc', { ad: 'Kapak modelleri', ikon: 'modul', katalog: 'kapak' }, { ad: 'Kulplar', ikon: 'ayar', katalog: 'kulp' }, 'aksAc', { ad: 'Taç modelleri', ikon: 'katman', katalog: 'tac' }, '-', 'dekorAc']],
-  ['Görüntü', ['gorsel', 'fotoAc', 'renderAc', '-', 'videoAc', '-', 'sesAc']],
+  ['Görüntü', ['gorsel', 'fotoAc', 'renderAc', '-', 'geziAc', 'videoAc', '-', 'sesAc']],
   ['Düzen', [{ ad: 'Yalnız 3B çizim', alan: 'tek' }, { ad: 'Çizimler altta', alan: 'alt' }, { ad: 'Çizimler yanda', alan: 'yan' }, { ad: 'Dört görünüş', alan: 'dort' }, '-',
     { ad: 'Geniş çizim (G)', pano: 'odak' }, { ad: 'Köşede küçük 3B', pano: 'mini' }, { ad: 'Tam ekran', pano: 'tam' }, '-', { ad: 'Modül listesi', pano: 'liste' }, { ad: 'Sol panel', pano: 'sol' }, { ad: 'Sağ panel', pano: 'sag' }, '-', { ad: 'Başlangıç düzenine dön', ikon: 'geri', sifirla: 1 }]],
 ];

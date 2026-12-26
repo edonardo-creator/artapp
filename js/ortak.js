@@ -15,7 +15,7 @@ export const dikKayit = q => /^(Ön|Arka) kayıt$/.test(q.ad) && q.sz < q.sy;
 export const YATAY_PARCA = /^(Masa perdesi|Keson bazası|Baza (kayıtı|yanı|ayak ucu|ön paneli)|Yatak yanı|Yatak ayak ucu|Yatak arka levhası|Beşik kuşağı|Çekmece bölmesi|Çekmece ara bölmesi|Bıçaklık çıtası|Şifonyer tablası|Alt değiştirme kenarı|Korkuluk|Bank önü|Sandık arkası|Masa kuşağı|Duvar kuşağı|Alt kuşak|Lambri süpürgeliği|Lambri kaydı)$/;
 export function yatayBoyEkseni(q, m) {
   const uzunX = q.sx >= q.sz;
-  if (String(m?.tip || '').endsWith('_lkose') && m.tip !== 'gen_lkose') return uzunX ? 'x' : 'z';
+  if (String(m?.tip || '').endsWith('_lkose') && !/^(gen|sal)_/.test(m.tip)) return uzunX ? 'x' : 'z';
   if (!uzunX && Math.min(q.sx, q.sz) < 120 && q.sx < (m?.w || 0) - 2 * T - 6) return 'z';
   return 'x';
 }

@@ -1,11 +1,11 @@
 // Dolap yerine girer mi: boy dolap yatık getirilip dikilirken köşegeni tavana takılır mı, dolap odanın kapısından geçer mi.
 // Baza ayakları yerinde takılır sayılır (gövde boyuna girmez). Koridor dönüşü, merdiven ve asansör hesaba katılmaz. 3B kütüphaneye bağlı değildir.
-import { TANIM, BAZA } from './moduller.js';
+import { TANIM, TABANSIZ, BAZA } from './moduller.js';
 import { tavanSiniri } from './duzelt.js';
 
 export const KASA_PAYI = 100, DIKME_PAYI = 10; // kapı ölçüsünden kasa ve kanat için düşülen; dikerken tavanda bırakılan pay (mm)
 const PARCALI = /^(gen_|duk_|sal_(bank$|sedir|masa|petek|lambri)|panel|kapama|dolgu|davlumbaz|cam_makine|tv_panel|ves_panel)|^(buzdolabi|alt_solo|alt_bulasik|alt_camasir|boy_camasir)$/; // yerinde toplanan mobilya, düz panel ve hazır cihaz
-const govde = m => ({ w: m.w, d: m.d, h: m.h - (m.y === 0 && TANIM[m.tip].sinif !== 'ust' ? BAZA : 0) });
+const govde = m => ({ w: m.w, d: m.d, h: m.h - (m.y === 0 && TANIM[m.tip].sinif !== 'ust' && !TABANSIZ.has(m.tip) ? BAZA : 0) });
 
 export function tasimaSorunlari(p) {
   const out = [], kapilar = p.moduller.filter(m => m.tip === 'kapi').map(k => ({ w: k.w - KASA_PAYI, h: k.h - KASA_PAYI / 2 })), kapi = kapilar.sort((a, b) => b.w - a.w)[0];

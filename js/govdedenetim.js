@@ -13,6 +13,7 @@ export function parcaCakismalari(m) {
   L.forEach((a, i) => {
     for (const b of L.slice(i + 1)) {
       if (a.mat !== 'govde' && b.mat !== 'govde') continue;
+      if ((a.icBolme && b.ad === 'Çekmece kasası') || (b.icBolme && a.ad === 'Çekmece kasası')) continue; // kasa dolu kutu olarak çizilir; bölmeler onun içindedir
       const mm = Math.min(...['x', 'y', 'z'].map(k => Math.min(a[k] + a['s' + k], b[k] + b['s' + k]) - Math.max(a[k], b[k])));
       if (mm <= EN_AZ || ((a.ad === 'Arkalık' || b.ad === 'Arkalık') && mm <= KANAL)) continue;
       const k = [a.ad, b.ad].sort().join('|'); if (!(out.get(k)?.mm >= mm)) out.set(k, { a: a.ad, b: b.ad, mm: Math.round(mm) });

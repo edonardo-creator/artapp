@@ -73,6 +73,7 @@ export const SUTUNLAR = {
 };
 const TIP = { uzun: 'gar_aski', cift: 'gar_cift', cekmece: 'gar_cekmece', cekraf: 'gar_cekmece', raf: 'gar_raf', ayak: 'gar_raf' }, SIRA = ['uzun', 'cift', 'cekmece', 'cekraf', 'ayak', 'raf'];
 const kopya = o => JSON.parse(JSON.stringify(o));
+export const acikDuzen = (k, h) => acikMi(SUTUNLAR[k](h - BAZA)); // giyinme odası sihirbazı da bunu kullanır
 const acikMi = l => l.map(s => s.don === 'cekmece' ? { tur: 'cekmece', adet: s.donAdet, h: s.h } : s); // açık ünitede çekmecenin kendi önü vardır
 
 export const GARDIROP = {

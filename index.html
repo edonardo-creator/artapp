@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '26.12.2026 20:00';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '26.12.2026 23:32';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
@@ -208,6 +208,7 @@
           <button id="fotoAc" role="menuitem" title="Ekrandaki bakışı ışın izlemeyle fotoğraf gibi çizer: dolaylı ışık, yansıma, yumuşak gölge (yarım dakika ile birkaç dakika sürer)"><svg class="ik" aria-hidden="true"><use href="#i-parla"/></svg>Fotoğrafik görüntü</button>
           <button id="renderAc" role="menuitem" title="Ekrandaki bakışı yumuşak gölgeli, pürüzsüz kenarlı yüksek kalite resim olarak kaydeder (birkaç saniye sürer)"><svg class="ik" aria-hidden="true"><use href="#i-parla"/></svg>Yüksek kalite görüntü</button>
           <button id="videoAc" role="menuitem" title="Çizimi gezdiren bir video hazırlar: genel bakış, dolap duvarları, açılan aksesuarlar, akşam ışığı ve firma yazısı"><svg class="ik" aria-hidden="true"><use href="#i-oynat"/></svg>Sunum videosu</button>
+          <button id="geziAc" role="menuitem" title="Odanın her yanına bakılan 360 derece fotoğraflar: tek dosya olur, müşteri telefonunda parmağıyla çevirir"><svg class="ik" aria-hidden="true"><use href="#i-goz"/></svg>360° oda gezisi</button>
           <button id="aktarAc" role="menuitem" title="CNC makine dosyası, CAM programı, AutoCAD (DXF) ve SketchUp'a aktar"><svg class="ik" aria-hidden="true"><use href="#i-aktar"/></svg>Dışa aktar (CNC, DXF, SketchUp)</button>
           <hr>
           <button id="ac" role="menuitem"><svg class="ik" aria-hidden="true"><use href="#i-yukle"/></svg>Dosyadan aç</button>
@@ -500,6 +501,8 @@
       <h2>Renk ve malzeme kataloğu</h2>
       <p class="ipucu">Önce bölümü ve uygulanacak yeri, sonra ürünü seçin. Dekorlar, plakalar ve malzemeler gerçek desenleriyle gelir; çizimde ve fotoğrafta aynı desen görünür. Bir dolabı seçip açarsanız yalnızca o dolaba da uygulayabilirsiniz.</p>
       <div class="kkCip" id="rkHedef"></div>
+      <div id="rkFoto"><button type="button" id="rkFotoAc" title="Müşterinin fotoğrafındaki bir renge dokunun, katalogdaki en yakın renkler sıralansın">Fotoğraftan renk bul</button><input type="file" id="rkFotoDosya" accept="image/*" hidden>
+        <div id="rkFotoAlan" hidden><div class="rkTuval"><canvas id="rkFotoTuval"></canvas><i id="rkFotoIm" hidden></i></div><div><p id="rkFotoYazi" role="status"></p><div class="dugmeler"><button type="button" id="rkFotoBeyaz" aria-pressed="false">Işığı düzelt</button><button type="button" id="rkFotoYeni">Başka fotoğraf</button><button type="button" id="rkFotoKapat">Kataloğa dön</button></div></div></div></div>
       <div class="secici sar" id="rkGrup"></div>
       <select id="rkMarka" aria-label="Marka" hidden></select>
       <input type="search" id="rkAra" placeholder="Renk, dekor adı ya da numarası ara (ör. 7016, ceviz, sonoma)" aria-label="Renk ara" autocomplete="off">
@@ -551,6 +554,31 @@
         <button type="button" id="thKaydet" title="Bu modülü kütüphanenize ekler; başka projelerde de kullanabilirsiniz">Kütüphaneme kaydet</button>
         <button type="button" id="thKapat">Kapat</button>
         <button type="button" id="thUygula" class="ana">Çizime uygula</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="gezi">
+    <form method="dialog">
+      <h2>360° oda gezisi</h2>
+      <p class="ipucu">Planda durulacak yerlere dokunun. Her noktadan odanın dört yanı fotoğraf gibi çekilir ve hepsi tek dosyada toplanır. Çizim penceresi açık kaldığı sürece hesap sürer.</p>
+      <div class="geziIki">
+        <div><div id="geziPlan" title="Boş yere dokunun: nokta eklenir. Noktaya dokunun: seçilir"></div>
+          <div class="geziNokta"><label class="alan"><span>Noktanın adı</span><input id="geziAd" maxlength="30"></label><button type="button" id="geziSil">Noktayı sil</button></div></div>
+        <div><div class="fotoAyar">
+          <label class="alan"><span>Kalite</span><select id="geziKalite"></select></label>
+          <label class="alan"><span>Işık</span><select id="geziIsik"><option value="gunduz">Gündüz</option><option value="aksam">Akşam</option></select></label>
+          <label class="onay duz" title="Projede spot ya da tavan lambası yoksa tavana eşit aralıklı spotlar eklenir; çizime eklenmez"><input type="checkbox" id="geziSpot" checked> Tavana spot ekle (projede yoksa)</label>
+        </div>
+        <div class="fotoKutu geziKutu"><canvas id="geziTuval" width="1024" height="512"></canvas></div></div>
+      </div>
+      <p class="ipucu" id="geziDurum" role="status"></p>
+      <div class="dugmeler">
+        <button type="button" id="geziBaslat" class="ana">Geziyi hazırla</button>
+        <button type="button" id="geziDurdur" disabled>Durdur</button>
+        <button type="button" id="geziKaydet" disabled title="Tek dosya: internetsiz açılır">Gezi dosyasını kaydet</button>
+        <button type="button" id="geziResim" disabled title="Facebook ve Google Fotoğraflar bu resimleri çevrilebilir gösterir">360° resimleri kaydet</button>
+        <button value="kapat">Kapat</button>
       </div>
     </form>
   </dialog>
@@ -713,6 +741,22 @@
   </dialog>
 
   <!-- Telefonla odada gerçek boy (arekran.js) -->
+  <dialog id="oyma"><form method="dialog"><h2>Yazı ve şekil oyma</h2>
+    <div id="oyTur" class="oyTur" role="group" aria-label="Ne oyulacak"><button type="button" data-oyt="yazi">Yazı</button><button type="button" data-oyt="sekil">Hazır şekil</button><button type="button" data-oyt="resim">Resimden</button><button type="button" data-oyt="elle">Elle çiz</button></div>
+    <div class="oyIki"><div><div id="oyOn"></div><p class="ipucu kisa">Oymayı parmağınızla sürükleyerek yerini değiştirin.</p></div>
+      <div>
+        <div data-oyb="yazi"><label class="alan"><span>Yazı</span><input id="oyYazi" maxlength="60" placeholder="Örneğin: Elif"></label><label class="alan"><span>Yazı tipi</span><select id="oyFont"></select></label></div>
+        <div data-oyb="sekil" id="oySekil" hidden></div>
+        <div data-oyb="resim" hidden><label class="alan"><span>Resim ya da logo</span><input type="file" id="oyResim" accept="image/*"></label><label class="alan"><span>Koyuluk sınırı</span><input type="range" id="oyEsik" min="20" max="235" value="128"></label><label class="onay duz"><input type="checkbox" id="oyTers"> Açık renkli yerler oyulsun</label></div>
+        <div data-oyb="elle" hidden><canvas id="oyTuval" width="600" height="300"></canvas><div class="dugmeler"><button type="button" id="oyGeri">Son çizgiyi sil</button><button type="button" id="oyTemizle">Temizle</button></div></div>
+        <label class="alan"><span>Hangi kapağa</span><select id="oyHedef"></select></label>
+        <label class="alan"><span>Yüksekliği</span><input type="number" id="oyBoy" min="10" max="2500" step="5"><em>mm</em></label>
+        <label class="alan"><span>Yönü</span><select id="oyDon"><option value="0">Yatay</option><option value="90">Dikey</option></select></label>
+        <label class="alan"><span>Derinliği</span><input type="number" id="oyDer" step="0.5"><em>mm</em></label>
+        <p class="ipucu" id="oyBilgi" role="status"></p>
+      </div></div>
+    <div class="dugmeler"><button type="button" class="ana" id="oyUygula">Kapağa işle</button><button type="button" id="oyOrtala">Ortala</button><button type="button" id="oySil" hidden>Oymayı kaldır</button><button value="kapat">Kapat</button></div></form></dialog>
+
   <dialog id="arPen"><form method="dialog"><h2>Odada gerçek boy</h2>
     <label class="alan" id="arSecim"><span>Ne gösterilsin</span><select id="arNe"></select></label>
     <p id="arDurum" role="status"></p>
@@ -765,6 +809,7 @@
         <label><input type="radio" name="tip" value="u"><span><i class="yer y-u"></i>U</span></label>
         <label><input type="radio" name="tip" value="paralel"><span><i class="yer y-paralel"></i>Paralel</span></label>
         <label><input type="radio" name="tip" value="gardirop"><span><i class="yer y-dolu"></i>Gardırop</span></label>
+        <label><input type="radio" name="tip" value="giyinme"><span><i class="yer y-giyinme"></i>Giyinme odası</span></label>
         <label><input type="radio" name="tip" value="vestiyer"><span><i class="yer y-vestiyer"></i>Vestiyer</span></label>
         <label><input type="radio" name="tip" value="banyo"><span><i class="yer y-banyo"></i>Banyo</span></label>
         <label><input type="radio" name="tip" value="tvunite"><span><i class="yer y-tv"></i>TV ünitesi</span></label>

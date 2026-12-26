@@ -6,7 +6,7 @@ import { vGenisligi } from './takim.js';
 
 const icinde = (v, x, y) => { let ic = false; for (let i = 0, j = v.length - 1; i < v.length; j = i++) { const [xi, yi] = v[i], [xj, yj] = v[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ic = !ic; } return ic; };
 const alan2 = v => v.reduce((t, a, i) => { const b = v[(i + 1) % v.length]; return t + a[0] * b[1] - b[0] * a[1]; }, 0) / 2;
-const uzak = (v, x, y) => { let d = Infinity; for (let i = 0; i < v.length; i++) { const a = v[i], b = v[(i + 1) % v.length], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); d = Math.min(d, Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy)); } return d; };
+const uzak = (v, x, y, acik) => { let d = Infinity; for (let i = 0; i < v.length - (acik ? 1 : 0); i++) { const a = v[i], b = v[(i + 1) % v.length], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); d = Math.min(d, Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy)); } return d; };
 
 export const onYuzTakimi = i => i.t === 'oluk' ? 'v' : /kabarık/.test(i.ac) ? 'profil' : 'freze';
 // Gözün kenarından r içerideki kapalı yol. Kemerin kısa kenarları içeride yok olabilir: o kenar atılır, komşuları uzatılır; içeri bakan köşede bıçak köşenin çevresinden döner.
@@ -56,7 +56,7 @@ export function onYuzProgrami(P, T, o = {}) {
   const yaz = s => { N += 10; satir.push(`N${N} ${s}`); }, g1 = (p, f, zi) => { const X = s3(p[0]), Y = s3(p[1]); let s = 'G1'; if (X !== yer[0]) s += ' X' + X; if (Y !== yer[1]) s += ' Y' + Y; if (zi != null) s += ' ZI' + s3(zi); if (s !== 'G1') yaz(`${s} F${f}`); yer = [X, Y]; };
   yaz('XO0 YO0 G0'); yaz(`PAN=1 ST1="${K.kod}" L=PATC`);
   for (const i of l) {
-    const der = Math.min(i.der, P.kalinlik - 3), yollar = tur === 'v' ? [[...i.hat, i.hat[0]]] : tur === 'profil' ? [icYol(i.hat, r)] : oymaYolu(i.hat, r);
+    const der = Math.min(i.der, P.kalinlik - 3), yollar = tur === 'v' ? [i.acik ? i.hat : [...i.hat, i.hat[0]]] : tur === 'profil' ? [icYol(i.hat, r)] : oymaYolu(i.hat, r);
     if (!yollar || yollar.some(y => !y)) { hata.push(`Göz bu bıçak için dar (${String(K.cap).replace('.', ',')} mm): ölçüyü büyütün ya da daha ince bıçak yazın`); continue; }
     const pas = tur === 'freze' ? Math.max(1, Math.ceil(der / 8)) : 1; // frezeyle bir geçişte en çok 8 mm
     for (let k = 1; k <= pas; k++) for (const y of yollar) {
@@ -78,16 +78,16 @@ export function onYuzDenetle(metin, P, T) {
   const gor = l.map(() => []);
   for (const y of oku.yollar) {
     if (y.ad !== K.kod) ekle(`Yol yanlış takımla açılıyor: ${y.ad}`);
-    const kes = y.nokta.filter(p => p[2] > 0.01), g = l.findIndex(i => kes.length && (icinde(i.hat, kes[0][0], kes[0][1]) || uzak(i.hat, kes[0][0], kes[0][1]) < 0.1));
+    const kes = y.nokta.filter(p => p[2] > 0.01), g = l.findIndex(i => kes.length && (tur === 'v' ? kes.every(p => uzak(i.hat, p[0], p[1], i.acik) < 0.1) : icinde(i.hat, kes[0][0], kes[0][1]) || uzak(i.hat, kes[0][0], kes[0][1]) < 0.1));
     if (g < 0) { ekle('Bir yol hiçbir çizginin ya da göbeğin yerinde değil'); continue; }
     const i = l[g], der = Math.min(i.der, P.kalinlik - 3); if (y.enDerin > der + 0.05) ekle(`Oyma fazla derin: ${y.enDerin} mm (çizimde ${der} mm)`);
     if (y.enDerin > der - 0.05) gor[g].push(kes);
-    for (let j = 1; j < kes.length; j++) { const a = kes[j - 1], b = kes[j], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5)); for (let q = 0; q <= n; q++) { const x = a[0] + (b[0] - a[0]) * q / n, yy = a[1] + (b[1] - a[1]) * q / n, d = uzak(i.hat, x, yy); if (tur === 'v' ? d > 0.1 : (!icinde(i.hat, x, yy) || d < r - 0.15)) { ekle(tur === 'v' ? 'Bıçak çizginin dışına çıkıyor' : 'Bıçak göbeğin kenarını aşıyor'); break; } } }
+    for (let j = 1; j < kes.length; j++) { const a = kes[j - 1], b = kes[j], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5)); for (let q = 0; q <= n; q++) { const x = a[0] + (b[0] - a[0]) * q / n, yy = a[1] + (b[1] - a[1]) * q / n, d = uzak(i.hat, x, yy, i.acik); if (tur === 'v' ? d > 0.1 : (!icinde(i.hat, x, yy) || d < r - 0.15)) { ekle(tur === 'v' ? 'Bıçak çizginin dışına çıkıyor' : 'Bıçak göbeğin kenarını aşıyor'); break; } } }
     if (tur === 'v') y.cap = Math.max(0.6, vGenisligi(K, der));
   }
   l.forEach((i, g) => {
     const y = gor[g], yakin = (x, yy) => y.some(k => { for (let j = 1; j < k.length; j++) { const a = k[j - 1], b = k[j], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (yy - a[1]) * dy) / (dx * dx + dy * dy || 1))); if (Math.hypot(x - a[0] - t * dx, yy - a[1] - t * dy) <= (tur === 'v' ? 0.1 : r + 0.05)) return true; } return false; });
-    if (tur === 'v') { if (!i.hat.every(([x, yy], j) => { const b = i.hat[(j + 1) % i.hat.length]; return yakin(x, yy) && yakin((x + b[0]) / 2, (yy + b[1]) / 2); })) ekle('Çizginin bir bölümü açılmıyor'); return; }
+    if (tur === 'v') { if (!i.hat.every(([x, yy], j) => { const b = i.hat[i.acik ? Math.min(j + 1, i.hat.length - 1) : (j + 1) % i.hat.length]; return yakin(x, yy) && yakin((x + b[0]) / 2, (yy + b[1]) / 2); })) ekle('Çizginin bir bölümü açılmıyor'); return; }
     const xs = i.hat.map(p => p[0]), ys = i.hat.map(p => p[1]), ad = 9; let eksik = 0; // iç köşede bıçağın yarıçapı kalır: kenara r'den yakın nokta aranmaz
     if (tur === 'freze') { for (let x = Math.min(...xs) + ad / 2; x < Math.max(...xs); x += ad) for (let yy = Math.min(...ys) + ad / 2; yy < Math.max(...ys); yy += ad) if (icinde(i.hat, x, yy) && uzak(i.hat, x, yy) > r && !yakin(x, yy)) eksik++; }
     else if (!y.length) eksik = 1;

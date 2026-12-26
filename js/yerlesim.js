@@ -2,7 +2,7 @@
 // Oda ekseni: x = arka duvar boyunca (0..oda.w), z = arka duvardan odaya doğru (0..oda.d), y = yukarı.
 // Duvar modüllerinde m.x = duvar boyunca arka-sol köşeden (yan duvarlarda arka köşeden) uzaklık.
 // Ada modüllerinde (m.x, m.z) = gövdenin plandaki sol-arka (en küçük) köşesi, m.rot = 0..3 (x90°).
-import { lambriMi, egikOlcu, KAPAK_K, TANIM, MOBILYA, tezgahUstuMu } from './moduller.js';
+import { kosOturma, lambriMi, egikOlcu, KAPAK_K, TANIM, MOBILYA, tezgahUstuMu } from './moduller.js';
 
 // Ön duvarda da m.x odanın solundan (x ekseninde) ölçülür; modülün önü arka duvara bakar.
 export const DUVARLAR = { arka: 'Arka duvar', sol: 'Sol duvar', sag: 'Sağ duvar', on: 'Ön duvar', ada: 'Ada (serbest)' };
@@ -110,7 +110,21 @@ export const tesisatMi = m => TESISAT.has(m.tip);
 export function cakisanlar(m, moduller, oda, kati = false) {
   if (tesisatMi(m)) return [];
   const a = kutu(m, oda, KAPAK_K);
-  return moduller.filter(o => o.id !== m.id && !tesisatMi(o) && !panelCifti(m, o) && (kati || !kertmeCifti(m, o)) && kesisir(a, kutu(o, oda, KAPAK_K)));
+  return moduller.filter(o => o.id !== m.id && !tesisatMi(o) && !panelCifti(m, o) && (kati || !kertmeCifti(m, o)) && kesisir(a, kutu(o, oda, KAPAK_K))
+    && ((m.tip !== 'sal_lkose' && o.tip !== 'sal_lkose') || kollar(m, oda).some(x => kollar(o, oda).some(y => kesisir(x, y)))));
+}
+
+// Köşe oturmanın kapladığı yer iki koldur: masası kolların arasında durabilir
+const kollar = (m, oda) => {
+  if (m.tip !== 'sal_lkose') return [kutu(m, oda, KAPAK_K)];
+  const { kol } = kosOturma(m), sag = m.korYon === 'sag', y = { y0: m.y, y1: m.y + m.h };
+  return [{ ...yerelKutu(m, oda, 0, m.w, 0, kol), ...y }, { ...yerelKutu(m, oda, sag ? m.w - kol : 0, sag ? m.w : kol, kol, m.d), ...y }];
+};
+// Köşe oturmanın önüne sığan masa: iki koldan 40 mm uzakta. Dönen: yerleşmiş ölçüler { w, d, x, z, rot } ya da yer darsa null
+export function koseMasasi(m, oda) {
+  const { kol } = kosOturma(m), G = 40, lw = Math.min(1800, m.w - kol - G), ld = Math.min(900, m.d - kol - G), a = lw < ld; if (Math.min(lw, ld) < 600) return null;
+  const sag = m.korYon === 'sag', x0 = sag ? m.w - kol - G - lw : kol + G, b = yerelKutu(m, oda, x0, x0 + lw, kol + G, kol + G + ld), bw = b.x1 - b.x0, bd = b.z1 - b.z0;
+  return { w: Math.round(Math.max(bw, bd)), d: Math.round(Math.min(bw, bd)), x: Math.round(b.x0), z: Math.round(b.z0), rot: bw >= bd ? 0 : 1 };
 }
 
 export function serbestMi(m, moduller, oda, kati = false) {

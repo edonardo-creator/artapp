@@ -1,6 +1,6 @@
 // Dışa aktarım: AutoCAD için DXF (plan + duvar görünüşleri) ve SketchUp için Ruby betiği (3B model).
 // Bu dosya 3B kütüphaneye bağlı değildir; Node ile de çalıştırılıp sınanabilir.
-import { kavisTezgahi, TANIM, TEZGAH_K, BAZA, projeAyarla, ozelOnCizgileri, kurulumCizgileri, ISARETLER, KALKAR_OLUR, AGACLI } from './moduller.js';
+import { kavisTezgahi, TANIM, TABANSIZ, TEZGAH_K, BAZA, projeAyarla, ozelOnCizgileri, kurulumCizgileri, ISARETLER, KALKAR_OLUR, AGACLI } from './moduller.js';
 import { kutu, yerelKutu, yerelNokta, duvarBoyu, DUVARLAR, DUVAR_LISTE, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
 import { kertilmisParcalar } from './kertme.js';
 import { tezgahlar, parcaRengi, SABIT, adaEkleri, egimCizgisi, egimGorunus, delikliDikler, BAR_KOTU } from './ortak.js';
@@ -150,7 +150,7 @@ export function dxf(proje) {
       dik(x, y, x + m.w, y + m.h, katman);
       if (m.tip === 'not_yazi') yazi(x + m.w / 2, y + m.h + 40, 60, String(m.not || 'Not').slice(0, 60), 'YAZI');
       if (!dolapMi(m)) continue;
-      const baza = t.sinif !== 'ust' && m.tip !== 'buzdolabi' && m.y === 0 ? BAZA : 0, kc = kurulumCizgileri(m);
+      const baza = t.sinif !== 'ust' && m.tip !== 'buzdolabi' && m.y === 0 && !TABANSIZ.has(m.tip) ? BAZA : 0, kc = kurulumCizgileri(m);
       if (kc) for (const c of kc) cizgi(x + c[0], y + c[1], x + c[2], y + c[3], katman);
       if (baza && !kc) cizgi(x, y + baza, x + m.w, y + baza, katman);
       if (kc) ; else if (AGACLI.has(m.tip)) {

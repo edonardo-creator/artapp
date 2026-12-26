@@ -229,7 +229,7 @@ export function makeTracer(SC){
    dx=vx*a+wx*b+nx*cc;dy=vy*a+wy*b+ny*cc;dz=vz*a+wz*b+nz*cc;ox=o2x;oy=o2y;oz=o2z;spec=false;
    if(depth>=2){const p=Math.max(tr,tg,tb);if(rnd()>p)break;tr/=p;tg/=p;tb/=p}}
   res[0]=lr;res[1]=lg;res[2]=lb;return res};
- const ray=(x,y)=>{const W=cam.W,H=cam.H,F=cam.F,fw=cam.fw,rt=cam.rt,up=cam.up,sx=(x-W/2)/F,sy=(H/2-y)/F;let dx=fw[0]+rt[0]*sx+up[0]*sy,dy=fw[1]+rt[1]*sx+up[1]*sy,dz=fw[2]+rt[2]*sx+up[2]*sy;const l=Math.hypot(dx,dy,dz);return[dx/l,dy/l,dz/l]};
+ const ray=(x,y)=>{if(cam.kure){/* ARTAPP eki: 360 derece küresel görüntü; ortası +z yönüdür */const a=(.5-x/cam.W)*2*Math.PI,e=(.5-y/cam.H)*Math.PI,c=Math.cos(e);return[Math.sin(a)*c,Math.sin(e),Math.cos(a)*c]}const W=cam.W,H=cam.H,F=cam.F,fw=cam.fw,rt=cam.rt,up=cam.up,sx=(x-W/2)/F,sy=(H/2-y)/F;let dx=fw[0]+rt[0]*sx+up[0]*sy,dy=fw[1]+rt[1]*sx+up[1]*sy,dz=fw[2]+rt[2]*sx+up[2]*sy;const l=Math.hypot(dx,dy,dz);return[dx/l,dy/l,dz/l]};
  const tile=(x0,y0,w,h,spp,sd)=>{seed=(sd*2654435761)>>>0||7;const out=new Float32Array(w*h*4),P=cam.p;
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){let r=0,g=0,b=0,l2=0;
    for(let s=0;s<spp;s++){const d=ray(x0+i+rnd(),y0+j+rnd());const c=radiance(P[0],P[1],P[2],d[0],d[1],d[2]);const cr=Math.min(c[0],6),cg=Math.min(c[1],6),cb=Math.min(c[2],6);r+=cr;g+=cg;b+=cb;const L=.2126*cr+.7152*cg+.0722*cb;l2+=L*L}
