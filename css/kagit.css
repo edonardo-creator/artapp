@@ -644,7 +644,8 @@ dialog.utKamera button { min-height: 42px; padding: 0 20px; }
 .gaDurum td:first-child { text-align: left; color: inherit; white-space: normal; } .gaDurum td:nth-child(2) { color: #3c4650; } .gaDurum small { color: #5b6672; } .gaDurum .gaEksik td:last-child { color: #a8480b; font-weight: 700; } .gaElle { margin: 4px 0; } .gaElle summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
 @media print { .gaKart.onKart figure { display: block; } .gaKart.onKart svg { max-height: 60mm; } }
 /* Otomatik mutfak önerisi */
-.onKart figure { margin: 6px 0; } .onKart figcaption { font-size: 11px; color: #5b6672; } .onKart svg { width: 100%; height: auto; max-height: 260px; } .onKart .skFiyat { margin-top: auto; }
+.onKart figure { margin: 6px 0; } .onKart figcaption { font-size: 11px; color: #5b6672; } .onKart .onNot { margin: 0; font-size: 13px; color: #5b6672; } .ooKart svg { max-height: 420px !important; }
+.onKart svg { width: 100%; height: auto; max-height: 260px; } .onKart .skFiyat { margin-top: auto; }
 .onUyari { margin: 0 0 8px; padding-left: 16px; font-size: 12px; color: #8a4b08; } .skKart .onIyi { color: #1e7a45; } .onKart .skDugme { display: flex; flex-wrap: wrap; gap: 6px; } .onKart .skDugme button { min-height: 40px; }
 .onYerler { flex-direction: column; align-items: stretch; } .onYer { display: flex; flex-wrap: wrap; gap: 8px; } .onSabit { margin: 4px 0; }
 .sayfa table.maliyetTablo.fyTablo td:nth-child(2), .sayfa table.maliyetTablo.fyTablo th:nth-child(2) { text-align: left; } .sayfa table.maliyetTablo.fyTablo td:nth-child(n+3), .sayfa table.maliyetTablo.fyTablo th:nth-child(n+3) { text-align: right; }

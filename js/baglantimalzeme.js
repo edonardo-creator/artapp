@@ -47,7 +47,7 @@ export function dolapBaglantisi(m, p) {
     else if (h.anahtar === 'aski') ekle('kucuk', 3 * n);
     else if (h.anahtar === 'rafpimi') ekle('pim', n);
     else if (h.anahtar === 'rafpimi|cam') ekle('pimcam', n);
-    if (/^(aski\|(sabit|agir)|kosebent\|(ranza|duvaryatak)|dubel\|lambri)$/.test(h.anahtar) || (h.anahtar === 'kosebent' && /duvara/.test(h.ad))) ekle('dubel', n);
+    if (/^(aski\|(sabit|agir)|kosebent\|(ranza|duvaryatak|cocuk|makine)|dubel\|lambri)$/.test(h.anahtar) || (h.anahtar === 'kosebent' && /duvara/.test(h.ad))) ekle('dubel', n);
   }
   projeAyarla(p.ayar);
   const cevre = (a, b) => 2 * Math.ceil(a / 200) + 2 * Math.ceil(b / 200);

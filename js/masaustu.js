@@ -24,7 +24,7 @@ export const genisMi = () => typeof document !== 'undefined' && document.documen
 // ---- Menü çubuğu ----
 // Öğe: düğme kimliği (adı ve simgesi o düğmeden alınır), '-' (çizgi) ya da { ad, ikon, tikla: seçici } / { ad, pano } (aç–kapa işaretli)
 export const MENULER = [
-  ['Proje', ['yeni', 'oneriAc', 'gardiropAc', 'yerOneriAc', 'yerindeAc', 'planUstuAc', 'merdivenAc', 'projelerAc', 'bugunAc', 'panoAc', 'takvimAc', 'iscilikAc', 'gelirAc', 'yedekAc', '-', 'indir', 'ac', 'paylas', 'ornek', '-', 'standartKisayol', 'temaDegis', '-', 'baslangicAc', 'kilavuzAc', 'yardimAc']],
+  ['Proje', ['yeni', 'oneriAc', 'gardiropAc', 'yerOneriAc', 'odaOneriAc', 'yerindeAc', 'planUstuAc', 'merdivenAc', 'projelerAc', 'bugunAc', 'panoAc', 'takvimAc', 'iscilikAc', 'gelirAc', 'yedekAc', '-', 'indir', 'ac', 'paylas', 'ornek', '-', 'standartKisayol', 'temaDegis', '-', 'baslangicAc', 'kilavuzAc', 'yardimAc']],
   ['Müşteri', ['musteriAc', 'formAc', 'hizliAc', 'teslimGunAc', '-', 'teklifAc', 'secenekAc', 'ergoAc', 'dosyaAc', 'sozlesmeAc', 'tutanakAc', 'bakimAc', '-', 'vitrinAc', 'odasindaAc', 'arAcDugme', 'baglantiAc', 'cevapAc', 'sunumAc']],
   ['Üretim', ['teknikAc', 'tesisatAc', 'ledAc', 'tezgahPlanAc', 'gonyeAc', 'zeminAc', 'cihazYeriAc', 'asmaAc', 'fayansAc', '-', 'kesimAc', 'planAc', 'hazirAc', 'etiketAc', 'bantAc', 'profilAc', 'ayirmaAc', 'uretimAc', 'yenidenAc', 'topluAc', 'islemeAc', 'programAc', 'takimAc', 'kapakAtolyeAc', 'kapakListeAc', 'serbestAc', 'montajAc', 'montajKartAc', '-', 'hesapAc', 'denemeAc', 'denemeKur', '-', 'maliyetAc', 'bagMalzemeAc', 'receteAc', 'fiyatListeAc', 'dovizAc', 'siparisAc', 'kapakSipAc', 'camAc', 'aktarAc']],
   ['Katalog', [{ ad: 'Renk ve malzeme', ikon: 'renk', katalog: 'renk' }, 'tezgahAc', { ad: 'Kapak modelleri', ikon: 'modul', katalog: 'kapak' }, { ad: 'Kulplar', ikon: 'ayar', katalog: 'kulp' }, 'aksAc', { ad: 'Taç modelleri', ikon: 'katman', katalog: 'tac' }, '-', 'dekorAc']],
@@ -318,12 +318,13 @@ function panoCiz(i) {
   alan.innerHTML = `<svg viewBox="${[x, y, en, boy].map(v => Math.round(v * 10) / 10).join(' ')}" style="--yz:${Math.round(78 * c.yazi)}px" role="img" aria-label="${kac(adlar.find(a => a[0] === o.ad)[1])} çizimi">${c.ic}
     <g>${c.alanlar.map(a => `<rect data-id="${kac(a.id)}" x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" class="cz-mod${secililer.has(a.id) ? ' secili' : ''}${uyari.has(a.id) ? ' uyari' : ''}"><title>${kac(TANIM[ad.get(a.id)?.tip]?.ad)} · ${ad.get(a.id)?.w} × ${ad.get(a.id)?.h} × ${ad.get(a.id)?.d} mm</title></rect>`).join('')}</g></svg>`;
   kap.classList.toggle('yakin', o.yakin !== 1 || !!o.kx || !!o.ky);
+  if (sonHiza && o.ad === 'plan') hizaCiz(...sonHiza);
 }
 // Bekleyen modülün oturacağı yer iki çizimde de kesikli kutuyla gösterilir
 export function hayaletCiz(y) {
   if (!genisMi()) return;
   pano.forEach((o, i) => {
-    const svg = document.querySelector(`#iki [data-cz="${i}"] svg`);
+    const svg = document.querySelector(`#iki [data-cz="${i}"] .cz-alan svg`);
     svg?.querySelector('.cz-hayalet')?.remove();
     if (!svg || !y) return;
     const p = b.proje(), k = y.kutu;
@@ -338,6 +339,22 @@ export function hayaletCiz(y) {
     ['x', 'y', 'width', 'height'].forEach((ad, j) => e.setAttribute(ad, Math.max(j > 1 ? 1 : -1e5, r[j])));
     e.setAttribute('class', 'cz-hayalet' + (y.degisir ? ' degisir' : ''));
     svg.append(e);
+  });
+}
+// Sürüklerken plan üstünde hizalama hatları ve boşluklar: h = { cizgiler: [{ x | z, a, b }], bosluk: [{ p, q, mm }] }; null ile silinir
+let sonHiza = null; // çizim yenilenince hatlar da yeniden konur
+export function hizaCiz(h, yaz = String) {
+  sonHiza = h ? [h, yaz] : null;
+  if (!genisMi()) return;
+  pano.forEach((o, i) => {
+    const svg = document.querySelector(`#iki [data-cz="${i}"] .cz-alan svg`);
+    svg?.querySelector('.cz-hiza')?.remove();
+    if (!svg || !h || o.ad !== 'plan') return;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'), b1 = 12 * (o.ol || 5);
+    g.setAttribute('class', 'cz-hiza');
+    g.innerHTML = h.cizgiler.map(c => c.x != null ? `<path class="hat" d="M${c.x} ${c.a}V${c.b}"/>` : `<path class="hat" d="M${c.a} ${c.z}H${c.b}"/>`).join('')
+      + h.bosluk.map(b => `<path d="M${b.p}L${b.q}"/><text x="${(b.p[0] + b.q[0]) / 2}" y="${(b.p[1] + b.q[1]) / 2}" font-size="${b1}" stroke-width="${b1 / 3}" text-anchor="middle" dominant-baseline="central">${yaz(b.mm)}</text>`).join('');
+    svg.append(g);
   });
 }
 // Ekran noktası → çizimdeki mm

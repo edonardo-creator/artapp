@@ -257,3 +257,8 @@
 @media screen and (max-width: 1720px) {
   html.genis body > header > .arac > :is(#yeni, #projelerAc, #dosyaAc, .ayrac) { display: none; }
 }
+/* Sürüklerken plan üstündeki hizalama hatları ve boşluk ölçüleri */
+.cz svg .cz-hiza { pointer-events: none; }
+.cz svg .cz-hiza path { stroke: #1f7ae0; stroke-width: 1.4; vector-effect: non-scaling-stroke; fill: none; }
+.cz svg .cz-hiza path.hat { stroke: #d6336c; stroke-dasharray: 6 3; }
+.cz svg .cz-hiza text { fill: #1460b8; stroke: #fff; paint-order: stroke; font-weight: 600; }

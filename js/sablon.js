@@ -6,7 +6,7 @@ import { yukseklikHizala, hizalamayiUygula } from './yerlesim.js';
 
 export const YERLESIMLER = {
   duz: 'Düz (tek duvar)', l: 'L mutfak', u: 'U mutfak', paralel: 'Paralel (karşılıklı)',
-  gardirop: 'Gardırop', vestiyer: 'Vestiyer', banyo: 'Banyo', tvunite: 'TV ünitesi', calisma: 'Çalışma odası', genc: 'Genç odası', yatakodasi: 'Yatak odası', dukkan: 'Dükkan ve ofis', bos: 'Boş oda',
+  gardirop: 'Gardırop', vestiyer: 'Vestiyer', banyo: 'Banyo', tvunite: 'TV ünitesi', calisma: 'Çalışma odası', genc: 'Genç odası', yatakodasi: 'Yatak odası', camasir: 'Çamaşır odası', dukkan: 'Dükkan ve ofis', bos: 'Boş oda',
 };
 // Mutfak dışındaki yerleşimlerin düzen seçenekleri (ilki varsayılan)
 export const DUZENLER = {
@@ -16,6 +16,7 @@ export const DUZENLER = {
   calisma: { masa: 'Masa, kitaplık ve yazıcı dolabı', duvar: 'Boydan masa, iki yanda kitaplık' },
   genc: { tek: 'Yatak, masa ve gardırop', iki: 'İki yataklı (kardeş odası)' },
   yatakodasi: { sifonyer: 'Baza, komodinler, aynalı şifonyer ve gardırop', makyaj: 'Baza, komodinler, makyaj masası ve gardırop' },
+  camasir: { iki: 'Çamaşır ve kurutma makinesi yan yana', tek: 'Tek makine' },
   dukkan: { magaza: 'Mağaza: raf reyonları, orta reyon ve banko', giyim: 'Giyim mağazası: askılı reyonlar, teşhir ve banko', resepsiyon: 'Resepsiyon bankosu ve dosya dolapları', ofis: 'Yönetici odası: masa ve dosya dolapları', toplanti: 'Toplantı odası' },
   tvunite: { asma: 'Asma dolap ve çıtalı panel', yerde: 'Yere oturan dolap ve raflar', duvar: 'Duvar ünitesi (boy dolaplar ve üst dolap)', somine: 'Şömineli, düz panelli' },
 };
@@ -345,6 +346,23 @@ export function mutfakOlustur(sec, p) {
         if (parcaArka) e(parca, 'arka', grup + 100); else yok();
       }
       if (masa) { const m = p.moduller[p.moduller.length - 1]; if (m.tip === 'gen_makyaj' && m.duvar === 'arka') e('sandalye', 'ada', m.x + pw / 2 - 225, { z: 520, rot: 2 }); }
+      break;
+    }
+    case 'camasir': { // makineler, yanında açılır tezgahın yeri, sepet dolabı; ütü ve temizlik dolabı duvarın öbür ucunda ya da karşıda
+      const h = Math.min(2200, p.oda.h), ac = 520, iki = sec.duzen !== 'tek' && W >= 1340 + ac, mw = iki ? 1340 : 710;
+      if (W < mw + ac) { notlar.push('Makine dolabı ve yanında açılan tezgah için duvar dar (en az 1230 mm); yalnız temizlik dolabı kondu.'); e('cam_boy', 'arka', 0, { h }); break; }
+      if (sec.duzen !== 'tek' && !iki) notlar.push('İki makine için duvar dar (en az 1860 mm); tek makineli dolap kuruldu.');
+      let bos = W - mw - ac; const sw = bos >= 1000 ? 1000 : 0; bos -= sw;
+      const karsi = D >= 660 + 1350 + 400, us = [];
+      if (sw) e('cam_sepet', 'arka', 0); else notlar.push('Çamaşır sepeti dolabı için yer kalmadı.');
+      e('cam_makine', 'arka', sw, { w: mw, korYon: 'sag' });
+      let sag = W, on = 0;
+      for (const [tip, w, ad] of [['cam_boy', 600, 'Temizlik dolabı'], ['cam_utu', 500, 'Ütü dolabı']]) {
+        if (bos >= w && (tip !== 'cam_utu' || D >= 1750)) { sag -= w; bos -= w; e(tip, 'arka', sag, { h }); }
+        else if (karsi && W >= on + w) { e(tip, 'on', on, { h }); on += w; }
+        else notlar.push(ad + ' için yer kalmadı.');
+      }
+      if (h >= 2150) for (const [x, w] of [[0, sw], [sw, mw]]) { const n = Math.ceil(w / 900); for (let i = 0; i < n; i++) e('cam_ust', 'arka', x + i * w / n, { w: w / n, h: h - 1500, ...(w / n < 600 ? { kapak: 1, mentese: 'sag' } : {}) }); }
       break;
     }
     case 'banyo': { // lavabolu dolap, üstünde aynalı dolap, yanında dar boy dolap

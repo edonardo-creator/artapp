@@ -4,7 +4,7 @@
 import { TANIM, KAPAK_K, ORTAYA } from './moduller.js';
 import { acikliklar, duvarBoyu, kesisir, kutu, serbestMi, tavanYuksekligi, tesisatMi, yerelKutu, yon } from './yerlesim.js';
 
-const DONER = /^(gen_(masa|lkose|makyaj|yazici|boy|sifonyer|sifayna|komodin|yatak|cift|ranza)|duk_\w+|sal_(bank|bankcek|sedir|masa|balkon|balkonalt|temizlik)|ves_(oturak|ayakkabi|devrik)|tv_(alt|cekmece|boy|vitrin|kitap)|alt_tv|masa|sandalye|tabure)$/;
+const DONER = /^(gen_(masa|lkose|makyaj|yazici|boy|sifonyer|sifayna|komodin|yatak|cift|ranza|yuksek|yeryatak|besik|altdeg|oyuncak)|duk_\w+|sal_(bank|bankcek|sedir|masa|balkon|balkonalt|temizlik)|cam_(makine|sepet)|ves_(oturak|ayakkabi|devrik)|tv_(alt|cekmece|boy|vitrin|kitap)|alt_tv|masa|sandalye|tabure)$/;
 const SABIT = new Set(['sarkit', 'spot', 'plafonyer', 'davlumbaz_ada', 'tv']);
 export const mobilyaMi = m => DONER.test(m.tip);
 // Duvara dayalı mutfak dolabı döndürülmez; adadaki dolap döner

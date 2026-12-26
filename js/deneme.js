@@ -19,6 +19,8 @@ export const DENEME_MODULLERI = [
   ['gen_sifayna', { w: 500, h: 1150, cekmece: 2 }],
   ['gen_yatak', { w: 620, h: 600, d: 900, bazaTip: 'sag' }],
   ['gen_ranza', { w: 680, d: 960, h: 1600 }],
+  ['gen_yeryatak', { w: 640, d: 1240, h: 620 }], ['gen_besik', { w: 740, d: 560, h: 950 }], ['gen_altdeg', { w: 600, d: 560, h: 1000 }],
+  ['gen_yuksek', { w: 1890, d: 740, h: 1700 }],
 ];
 // Boş projeyi (oda, renk, ayar) alıp deneme modülleriyle doldurur
 export function denemeKur(p) {
@@ -54,7 +56,11 @@ export function toplamaMaddeleri(m, foy) {
   if (m.tip === 'gen_lkose') l.push('İki tabla köşede aynı seviyede; birleşim yerinde basamak yok', 'Metal ayak tam köşede ve yük taşıyor');
   if (var_('Ayna levhası')) l.push('Ayna levhası dik duruyor; üst tablanın altından gelen vidalar levhanın ortasında', 'Aynayı yapıştırmadan önce ölçüsünü levhanın üstünde deneyin');
   if (cekmeceliBazaMi(m)) l.push('Alt dolap başlığa ve ayak ucuna yaslanıyor; çekmece açılınca baza yana yatmıyor', 'Yatak tablası alt dolabın üstüne tam oturuyor, yürüyünce ses yapmıyor');
-  else if (yatakMi(m) && m.tip !== 'gen_ranza') l.push('Kaldırma mekanizması iki yanda birlikte kalkıyor; tabla başlığa sürtmüyor');
+  else if (yatakMi(m) && m.tip !== 'gen_ranza' && m.tip !== 'gen_yuksek' && m.tip !== 'gen_yeryatak') l.push('Kaldırma mekanizması iki yanda birlikte kalkıyor; tabla başlığa sürtmüyor');
+  if (m.tip === 'gen_besik') l.push('Çubukların arası her yerde 45–65 mm; aralıktan 65 mm’lik takoz geçmiyor', 'İçeride basılabilecek yatay çıkıntı, sivri köşe ve açıkta vida yok', 'Cıvatalar sıkılınca beşik sallanmıyor; tabla iki kotta da aynı oturuyor');
+  if (m.tip === 'gen_yeryatak') l.push('Korkuluk araları 60 mm’yi geçmiyor; köşeler yuvarlatılmış', 'M6 cıvata levhadan geçip silindir somunu ilk denemede buluyor');
+  if (m.tip === 'gen_altdeg') l.push('Üst çekmece dolu ve açıkken dolap öne gelmiyor; duvar köşebendi takılı', 'Kenarlar elle zorlanınca esnemiyor');
+  if (m.tip === 'gen_yuksek') l.push('Basamak kutuları üst üste oturunca basamakların yüksekliği eşit; her basamak yük altında esnemiyor', 'Her basamağın çekmecesi üstündeki basamağa sürtmeden açılıyor', 'M6 cıvata levhadan geçip silindir somunu ilk denemede buluyor', 'Masa ve dolap yatağın altına kasılmadan giriyor; dolabın kapağı yatak kuşağının altından geçiyor');
   if (m.tip === 'gen_ranza') l.push('M6 cıvata levhadan geçip silindir somunu ilk denemede buluyor (iki deliğin ekseni aynı yükseklikte)', 'Cıvatalar sıkılınca kuşak baş levhasına boşluksuz dayanıyor; ranza yana sallanmıyor', 'Korkuluklar arasındaki boşluklar eşit; merdiven basamağı yük altında dönmüyor', 'Duvara bağlamadan üst yatağa çıkmayın');
   if (masaMi(m) || m.tip === 'gen_makyaj') l.push(`Masanın üstü yerden ${tr(m.kot || m.h)} mm`);
   l.push(`Bitmiş dış ölçü: genişlik ${w}, yükseklik ${h}, derinlik ${d} mm (ayak ve kulp hariç)`);

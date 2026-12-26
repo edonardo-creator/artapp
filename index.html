@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '26.12.2026 18:51';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '26.12.2026 20:00';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
@@ -186,6 +186,7 @@
           <button id="formAc" role="menuitem" title="Müşteri telefonunda ölçüsünü ve isteklerini yazar; cevabı WhatsApp’tan gelir, iş ve çizim ondan başlar"><svg class="ik" aria-hidden="true"><use href="#i-paylas"/></svg>Müşteri bilgi formu</button>
           <button id="teslimGunAc" role="menuitem" title="Ne zaman biter: eldeki işlere, malzemenin gelişine, ekibe ve tatillere göre müşteriye söylenecek montaj günü"><svg class="ik" aria-hidden="true"><use href="#i-klasor"/></svg>Teslim günü</button>
           <button id="yerOneriAc" role="menuitem" title="Boş duvara sığan hazır banyo, vestiyer ve TV ünitesi düzenleri, fiyatlarıyla yan yana"><svg class="ik" aria-hidden="true"><use href="#i-parla"/></svg>Banyo, vestiyer ve TV önerisi</button>
+          <button id="odaOneriAc" role="menuitem" title="Kapıya, pencereye ve geçişe göre üç yatak, genç ya da çocuk odası düzeni, planı ve fiyatıyla yan yana"><svg class="ik" aria-hidden="true"><use href="#i-parla"/></svg>Yatak ve genç odası önerisi</button>
           <button id="ergoAc" role="menuitem" title="Boya göre tezgah yüksekliği, dolapların kaç litre aldığı ve nereye ne konacağı"><svg class="ik" aria-hidden="true"><use href="#i-odak"/></svg>Ergonomi ve depolama</button>
           <button id="hazirAc" role="menuitem" title="Levhayı kesmeden önce son kontrol: çizim, delikler, kesim planı, CNC programı, takım, hırdavat, onay"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Kesime hazır mı</button>
           <button id="asmaAc" role="menuitem" title="Üst dolapların askı rayı, dübel yerleri, yerden yüksekliği ve duvara binen yük"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>Asma planı</button>
@@ -299,6 +300,7 @@
           <div id="kamSec" class="secici">
             <button data-kam="3b" title="Genel görünüm (1)">3B</button>
             <button data-kam="ic" title="Odanın içinden göz hizasında bakış (2)">İç</button>
+            <button id="yuruAc" type="button" title="Odanın içinde göz hizasında yürüyün; kapağa dokununca açılır (Y)">Gez</button>
             <button data-kam="on" title="Önden (3)">Ön</button>
             <button data-kam="sol" title="Yandan (4)">Yan</button>
             <button data-kam="ust" title="Üstten plan (5)">Plan</button>
@@ -308,6 +310,12 @@
       <!-- Plan ya da görünüş büyütülmüşken köşede duran küçük 3B çizimin düğmeleri -->
       <div id="miniArac"><button type="button" class="ikon" data-buyut="uc" aria-label="3B çizimi büyüt" title="3B çizimi büyüt"><svg class="ik" aria-hidden="true"><use href="#i-buyut"/></svg></button><button type="button" class="ikon" data-mini-kapat="1" aria-label="Küçük 3B çizimi kapat" title="Küçük 3B çizimi kapat (Düzen menüsünden geri gelir)"><svg class="ik" aria-hidden="true"><use href="#i-kapat"/></svg></button></div>
       <button id="sunumCik">Sunumdan çık</button>
+      <div id="yuruPad" role="group" aria-label="Odada yürü">
+        <button type="button" data-yr="ileri" aria-label="İleri"><svg class="ik" aria-hidden="true" style="transform:rotate(-90deg)"><use href="#i-sag"/></svg></button>
+        <button type="button" data-yr="sola" aria-label="Sola dön"><svg class="ik" aria-hidden="true"><use href="#i-donsol"/></svg></button>
+        <button type="button" data-yr="geri" aria-label="Geri"><svg class="ik" aria-hidden="true" style="transform:rotate(90deg)"><use href="#i-sag"/></svg></button>
+        <button type="button" data-yr="saga" aria-label="Sağa dön"><svg class="ik" aria-hidden="true"><use href="#i-donsag"/></svg></button>
+      </div>
       <div id="olcuIpucu" hidden></div>
       <div id="sagMenu" hidden role="menu"></div>
       <div id="gorunurluk" role="region" aria-label="Görünürlük" hidden></div>
@@ -636,6 +644,7 @@
         <tr><th>Geri al / yinele</th><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> · <kbd>Ctrl</kbd> + <kbd>Y</kbd></td></tr>
         <tr><th>Seçimi bırak</th><td><kbd>Esc</kbd> ya da boş yere tıklama</td></tr>
         <tr><th>Kopyala / yapıştır</th><td><kbd>Ctrl</kbd> + <kbd>C</kbd> · <kbd>Ctrl</kbd> + <kbd>V</kbd> · sağ tık menüsü</td></tr>
+        <tr><th>Odada gez</th><td><kbd>Y</kbd> başlatır · ok tuşları ya da <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yürütür · kapağa tıklayınca açılır · <kbd>Esc</kbd> bitirir</td></tr>
         <tr><th>Bakış</th><td><kbd>1</kbd> 3B · <kbd>2</kbd> iç · <kbd>3</kbd> ön · <kbd>4</kbd> yan · <kbd>5</kbd> plan</td></tr>
         <tr><th>Çizim alanı (geniş ekran)</th><td><kbd>F</kbd> farenin altındaki çizimi büyütür, yeniden basınca eski haline döner · <kbd>G</kbd> geniş çizim: yan paneller kenara çekilir</td></tr>
         <tr><th>Görüşü çevir</th><td>Boş yerde sürükleyin · tekerlek yakınlaştırır · sağ tuş kaydırır</td></tr>
@@ -749,7 +758,7 @@
       <p class="ipucu">Yerleşimi ve ölçüyü seçin ya da cümleyle anlatın. Mevcut çizimin yerine geçer (geri alınabilir).</p>
       <div class="sihCumle"><label class="alan"><input type="text" id="cumleYaz" aria-label="Cümleyle anlatın" maxlength="400" autocomplete="off" placeholder="Cümleyle anlatın: Düz mutfak, duvar 3 metre. Evye solda, yanında bulaşık, fırın ocağın altında"></label><button type="button" id="cumleKur">Cümleden kur</button></div>
       <p class="ipucu kisa" id="cumleDurum" role="status" hidden></p>
-      <p class="ipucu kisa" id="sihYerinde"><button type="button" class="baglanti" data-tikla="oneriAc">Odama göre üç mutfak önerisi çıkar ›</button><br><button type="button" class="baglanti" data-tikla="gardiropAc">Eşyaya göre üç gardırop önerisi çıkar ›</button><br><button type="button" class="baglanti" data-tikla="yerOneriAc">Boş duvara banyo, vestiyer ya da TV ünitesi öner ›</button><br><button type="button" class="baglanti" data-tikla="yerindeAc">Müşterinin evindeyim: odayı duvar duvar ölçerek gir ›</button><br><button type="button" class="baglanti" data-tikla="planUstuAc">Elimde mimarın planı ya da kroki var: üstünden çiz ›</button></p>
+      <p class="ipucu kisa" id="sihYerinde"><button type="button" class="baglanti" data-tikla="oneriAc">Odama göre üç mutfak önerisi çıkar ›</button><br><button type="button" class="baglanti" data-tikla="gardiropAc">Eşyaya göre üç gardırop önerisi çıkar ›</button><br><button type="button" class="baglanti" data-tikla="yerOneriAc">Boş duvara banyo, vestiyer ya da TV ünitesi öner ›</button><br><button type="button" class="baglanti" data-tikla="odaOneriAc">Yatak, genç ya da çocuk odası için üç düzen öner ›</button><br><button type="button" class="baglanti" data-tikla="yerindeAc">Müşterinin evindeyim: odayı duvar duvar ölçerek gir ›</button><br><button type="button" class="baglanti" data-tikla="planUstuAc">Elimde mimarın planı ya da kroki var: üstünden çiz ›</button></p>
       <div class="secenekler">
         <label><input type="radio" name="tip" value="duz"><span><i class="yer y-duz"></i>Düz</span></label>
         <label><input type="radio" name="tip" value="l" checked><span><i class="yer y-l"></i>L</span></label>
@@ -762,6 +771,7 @@
         <label><input type="radio" name="tip" value="calisma"><span><i class="yer y-calisma"></i>Çalışma odası</span></label>
         <label><input type="radio" name="tip" value="genc"><span><i class="yer y-genc"></i>Genç odası</span></label>
         <label><input type="radio" name="tip" value="yatakodasi"><span><i class="yer y-yatak"></i>Yatak odası</span></label>
+        <label><input type="radio" name="tip" value="camasir"><span><i class="yer y-camasir"></i>Çamaşır odası</span></label>
         <label><input type="radio" name="tip" value="dukkan"><span><i class="yer y-dukkan"></i>Dükkan ve ofis</span></label>
         <label><input type="radio" name="tip" value="bos"><span><i class="yer"></i>Boş oda</span></label>
       </div>

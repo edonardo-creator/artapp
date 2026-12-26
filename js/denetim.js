@@ -1,6 +1,6 @@
 // Ergonomi denetimi: çizimi yaygın mutfak tasarım ölçülerine göre kontrol eder.
 // Sonuçlar öneridir; çizimi engellemez. Eşikler genel kabul gören değerlerdir, atölye tercihine göre değişebilir.
-import { lambriMi, lambriPrizleri, lambriDerin, duvarYatakMi, duvarYatakOlcu, duvarYatakDerin, yatakOlcusu, sandikliMi, oturmaKotu, TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene, tezgahUstuMu, masaKesonlari, yatakMi, masaMi, bankoMasaMi, metalMasaMi, calismaKotu, bazaYanlari, YATAK_KOT } from './moduller.js';
+import { lambriMi, lambriPrizleri, lambriDerin, duvarYatakMi, duvarYatakOlcu, duvarYatakDerin, yatakOlcusu, sandikliMi, oturmaKotu, TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene, tezgahUstuMu, masaKesonlari, yatakMi, yuksekYatakMi, yuksekOlcu, besikOlcu, ALTDEG_KENAR, camMakineOlcu, utuOlcu, masaMi, bankoMasaMi, metalMasaMi, calismaKotu, bazaYanlari, YATAK_KOT } from './moduller.js';
 import { aksSira, aksAdi, aksSecenek } from './dolapaksesuar.js';
 import { tvMaddeleri } from './tvunite.js';
 import { aksesuarMenteseCakismasi, islemeKurali } from './isleme.js';
@@ -109,6 +109,33 @@ export function mobilyaMaddeleri(p) {
       if (m.d < lambriDerin(m)) uyar(`kalınlık ${m.d} mm; arkasındaki altlık çıtasıyla en az ${lambriDerin(m)} mm olur, altlık çizilemedi.`);
       const pr = lambriPrizleri(m, p.moduller);
       if (pr.length) M.push({ tur: 'bilgi', id: m.id, mesaj: `${TANIM[m.tip].ad}: ${pr.length} priz ya da anahtar lambrinin yüzüne taşınacak (${pr.map(o => `soldan ${o.x}, alttan ${o.y} mm`).join('; ')}). Kasayı öne almak elektrikçi işidir.` });
+    }
+    if (m.tip === 'cam_makine') {
+      const O = camMakineOlcu(m), b = yanBoslugu(m, p, m.korYon === 'sol' ? 'sol' : 'sag');
+      if (O.goz < 610) uyar(`makine gözü net ${Math.round(O.goz)} mm; 60 cm makine için en az 610 mm gerekir.`);
+      if (m.h - KAPAK_K < 860) uyar(`tezgahın altı ${m.h - KAPAK_K} mm; 85 cm makine için en az 860 mm gerekir.`);
+      if (b < O.L) uyar(`${m.korYon === 'sol' ? 'sol' : 'sağ'} yanında ${Math.max(0, Math.round(b))} mm boşluk var; katlanan tezgahın açılması için ${O.L} mm gerekir. Katlanan ucu öbür yana alabilirsiniz.`);
+    }
+    if (m.tip === 'cam_utu') { const U = utuOlcu(m), b = onBosluk(m, p); if (b < U.L + 100) uyar(`önünde ${Math.round(b)} mm boşluk var; ütü tablası açılınca ${U.L} mm öne uzanır.`); if (U.L < 900) uyar(`ütü tablası ${U.L} mm kalıyor; rahat ütü için dolabı en az 1850 mm yüksek yapın.`); }
+    if (m.tip === 'gen_besik') {
+      const B = besikOlcu(m), en = m.besikKat === 'ust' ? 300 : 600;
+      if (B.kenar < en) uyar(`yatağın altından üst kenara ${Math.round(B.kenar)} mm kalıyor; bebeğin düşmemesi için en az ${en} mm gerekir. Beşiği yükseltin.`);
+      if (B.ara < 45 || B.ara > 65) uyar(`çubukların arası ${Math.round(B.ara)} mm; 45–65 mm olmalı. Beşiğin boyunu biraz değiştirin.`);
+      if (B.ic < 560) uyar(`yatak yeri ${Math.round(B.ic)} mm genişlikte; hazır beşik yatağı en az 600 mm.`);
+      if (m.duvar !== 'ada' && p.moduller.some(o => o.tip === 'pencere' && o.duvar === m.duvar && o.x < m.x + m.w && o.x + o.w > m.x)) uyar('pencerenin önünde duruyor; çocuk ayağa kalkınca uzanabilir. Başka bir yere alın.');
+    }
+    if (m.tip === 'gen_yeryatak' && m.h < 480) uyar(`başlık ${m.h} mm; iki sıra korkuluk için en az 520 mm yapın.`);
+    if (m.tip === 'gen_altdeg') {
+      if (m.d < 520 || m.w < 740) uyar(`değiştirme yeri ${Math.round(m.w - 2 * KAPAK_K)} × ${Math.round(m.d)} mm; 50 × 70 cm minder için en az 740 × 520 mm dolap gerekir.`);
+      const yer = m.y + m.h - ALTDEG_KENAR; if (yer < 820 || yer > 980) uyar(`değiştirme yeri yerden ${Math.round(yer)} mm; ayakta rahat kullanmak için 820–980 mm önerilir.`);
+    }
+    if (yuksekYatakMi(m)) {
+      const Y = yuksekOlcu(m), ust = p.oda.h - m.y - Y.yu;
+      if (m.duvar === 'ada') uyar('duvara sabitlenmeden kullanılmamalı; uzun kenarını bir duvara dayayın.');
+      if (ust < 1000) uyar(`yatakla tavan arasında ${ust} mm kalıyor; en az 1000 mm önerilir.`);
+      if (Y.alt < 1250) uyar(`yatağın altında ${Math.round(Y.alt)} mm yükseklik kalıyor; masada oturmak için en az 1250 mm önerilir. Yüksekliği artırın.`);
+      if (Y.basma < 170) uyar(`merdivenin basma derinliği ${Y.basma} mm; en az 170 mm önerilir. Yatağı genişletin ya da alçaltın.`);
+      if (Y.bw - 2 * KAPAK_K - Y.cw - T2 < 600) uyar(`masanın diz boşluğu ${Math.round(Y.bw - 2 * KAPAK_K - Y.cw - T2)} mm; en az 600 mm gerekir.`);
     }
     if (m.tip === 'gen_ranza') {
       if (m.h < 1600) uyar(`ranza yüksekliği ${m.h} mm; iki yatağın arasında oturacak yer için en az 1600 mm önerilir.`);

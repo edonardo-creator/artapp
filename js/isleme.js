@@ -205,12 +205,12 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
     if (q.sekil === 'egik') { if (q.mat === 'kapak') { P.dis = egikHat(q); P.egik = 'üst kenarı eğik'; } else if (Math.abs(q.e.u1 - q.e.u0) > 0.05) P.egik = `üst ucu testere yatırılarak kesilir: bir yüzü ${Math.round(Math.max(q.e.u0, q.e.u1) * 10) / 10}, öbür yüzü ${Math.round(Math.min(q.e.u0, q.e.u1) * 10) / 10} mm`.replace(/(\d)\.(\d)/g, '$1,$2'); }
     paneller.push(P);
   }
-  const yanlar = paneller.filter(P => P.eks === 'x' && P.malzeme === 'Gövde'), yataylar = paneller.filter(P => P.eks === 'y' && P.malzeme === 'Gövde');
+  const yanlar = paneller.filter(P => P.eks === 'x' && P.malzeme === 'Gövde' && !P.q.icBolme), yataylar = paneller.filter(P => P.eks === 'y' && P.malzeme === 'Gövde' && !P.q.icBolme);
   const merkezX = m.w / 2;
   // Yan panel: iç yüz işlenir. Sol yanda Y arkadan, sağ yanda önden ölçülür (yüze karşıdan bakınca X sağa, Y yukarı)
   for (const S of yanlar) {
     const solda = S.q.x + S.q.sx / 2 < merkezX;
-    S.icYon = solda ? 1 : -1; // iç yüzün x yönü
+    S.icYon = S.q.icYon || (solda ? 1 : -1); // iç yüzün x yönü; mobilyanın içindeki bölüm kendi yönünü taşır
     S.yuz = 'iç yüz'; Object.assign(S, yuzDuzeni(S.u, S.icYon));
   }
   for (const H of yataylar) { H.yuz = 'alt yüz'; H.ters = H.u !== 'x'; H.kose = H.u === 'x' ? 'sol – arka köşe' : 'arka – sağ köşe'; }
@@ -220,6 +220,7 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
   for (const K of paneller) if (K.eks !== 'y' && (YATAY_PARCA.test(K.ad) || dikKayit(K.q))) { // kuşak, perde, korkuluk: boyu yatay
     if (K.eks === 'z') { K.yuz = 'ön yüz'; K.kose = 'sol – alt köşe'; K.ters = false; } else { const yon = K.q.x + K.q.sx / 2 < merkezX ? 1 : -1; K.yuz = 'iç yüz'; Object.assign(K, yuzDuzeni(K.u, yon)); }
   }
+  for (const K of paneller) if (K.eks === 'x' && /^(Yatak yan levhası|Çekmece bölmesi)$/.test(K.ad)) { K.yuz = 'iç yüz'; Object.assign(K, yuzDuzeni(K.u, K.q.x + K.q.sx / 2 < merkezX ? 1 : -1)); }
   for (const K of paneller) if (K.eks === 'z' && K.q.ekDelik && !K.yuz) { K.yuz = 'arka yüz'; K.kose = 'alt – sağ köşe (arkadan bakışta)'; } // sırt paneli
   // Arkalık kanalı: kanallı arkalığın (gövdenin arkasından içeride duran) girdiği yan panellere ve tablalara açılır.
   // Tablada kanal iç yüzdedir: alt tablada üst yüz, üst tablada alt yüz; işlenen yüz ve başlangıç köşesi buna göre seçilir.

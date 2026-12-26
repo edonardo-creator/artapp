@@ -625,6 +625,7 @@ dialog .form { margin-top: 4px; }
 .y-dukkan { border-top: 5px solid var(--soluk); background: linear-gradient(var(--soluk), var(--soluk)) center 5px / 16px 4px no-repeat, linear-gradient(var(--soluk), var(--soluk)) right bottom / 14px 4px no-repeat; }
 .y-genc { background: linear-gradient(var(--soluk), var(--soluk)) 2px 0 / 10px 19px no-repeat, linear-gradient(var(--soluk), var(--soluk)) right top / 14px 6px no-repeat; }
 .y-vestiyer { background: linear-gradient(var(--soluk), var(--soluk)) left / 10px 100% no-repeat, radial-gradient(circle, var(--soluk) 1.6px, transparent 2px) 14px 4px / 6px 6px repeat-x, linear-gradient(var(--soluk), var(--soluk)) right bottom / 18px 5px no-repeat; }
+.y-camasir { background: radial-gradient(circle at 5px 6px, var(--panel) 2px, var(--soluk) 2.5px 5px, transparent 5.5px) 2px 1px no-repeat, radial-gradient(circle at 5px 6px, var(--panel) 2px, var(--soluk) 2.5px 5px, transparent 5.5px) 13px 1px no-repeat; }
 .y-banyo { background: linear-gradient(var(--soluk), var(--soluk)) center 3px / 16px 8px no-repeat; }
 details.acilir { margin: 8px 0; border: 1px solid var(--cizgi); border-radius: var(--r); padding: 8px 12px; background: var(--panel-2); }
 details.acilir summary { cursor: pointer; font-weight: 600; font-size: 12.5px; }
@@ -805,6 +806,14 @@ body.sunum header, body.sunum aside, body.sunum .ust-arac, body.sunum #gorunurlu
 body.sunum main { grid-template-columns: 1fr; }
 body.sunum #sunumCik { display: inline-flex; }
 body.sunum #tuval { cursor: default; }
+/* Odada yürüyerek gezme */
+#yuruPad { display: none; position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; grid-template-columns: repeat(3, 52px); grid-template-areas: ". i ." "s g d"; gap: 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
+body.yuru #yuruPad { display: grid; }
+#yuruPad button { width: 52px; height: 46px; border: 0; border-radius: 12px; background: var(--koyu-cam); color: #fff; touch-action: none; }
+#yuruPad button:active { background: var(--vurgu); }
+#yuruPad [data-yr=ileri] { grid-area: i; } #yuruPad [data-yr=sola] { grid-area: s; } #yuruPad [data-yr=geri] { grid-area: g; } #yuruPad [data-yr=saga] { grid-area: d; }
+body.yuru #tuval { cursor: grab; }
+body.yuru #vitrinCubuk { display: none !important; }
 
 /* Yalnızca telefon ve dar ekranda görünen parçalar: seçili modül çubuğu, alt gezinme, panel tutamağı, "Gösterim" düğmesi */
 #secimCubugu:not(.doner) [data-sc=cevirSag] { display: none; }
@@ -1137,3 +1146,5 @@ body:not(.arVar) .vtAr { display: none !important; }
 #sesPaletAc { margin: 0 12px 8px; align-self: flex-start; }
 @media (max-width: 900px) { #sesPano:not([hidden]) { bottom: auto; top: calc(64px + env(safe-area-inset-top)); } }
 @media print { #sesPano { display: none !important; } }
+body.yuru #bildirim { bottom: auto; top: calc(14px + env(safe-area-inset-top)); }
+@media (max-width: 900px) { body.yuru #bildirim { top: calc(58px + env(safe-area-inset-top)); } }

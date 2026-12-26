@@ -1,5 +1,6 @@
 // 3B sahne: çizim, seçim ve sürükleme. Sahne kökü milimetre ölçeğindedir (0.001).
 import { altiDolu } from './led.js';
+import { adimAt, baslangic, engeller, gozYuksekligi, HIZ } from './yuruyus.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { parcalar, TANIM, TEZGAH_K, TEZGAH_TASMA, KAPAK_K, aksesuarBagla, MOBILYA, tezgahUstuMu } from './moduller.js';
@@ -213,6 +214,61 @@ function hareketIlerle() {
   }
 }
 // Oynatmayı başlatır ya da durdurur; ana.js ardından çizimi yeniler (gruplar çizimde kurulur)
+// ---- Odada yürüyerek gezme (yuruyus.js): kamera göz hizasında; dokunulan kapak ve çekmece açılıp kapanır, zemine dokununca oraya yürünür ----
+let yuru = null; // { x, z, goz, yon, egim, tus, hedef, engel, once }
+const acikParca = new Map(); // parça anahtarı → açıklık 0..1; hedefi yuru.acik kümesi söyler
+const parcaAd = h => h.m + '|' + (h.hg.oge ?? '') + '|' + (h.hg.ad ?? '');
+export const yuruyor = () => !!yuru;
+export function yuruBasla() { if (yok || !proje) return false;
+  const once = bakisAl(), goz = gozYuksekligi(proje);
+  yuru = { ...baslangic(proje, goz), goz, egim: -0.12, tus: new Set(), hedef: null, engel: engeller(proje, goz), once, acik: new Set(), son: 0 };
+  acikParca.clear(); aktifKam = cam; controls.enabled = false; cam.up.set(0, 1, 0); cam.fov = cam.aspect < 1 ? 74 : 62; cam.updateProjectionMatrix(); kirli = true;
+  return true;
+}
+export function yuruBitir() { if (!yuru) return;
+  const { once } = yuru; yuru = null; acikParca.clear(); controls.enabled = true;
+  if (!once || !bakisKoy(once)) kamera('3b');
+}
+export function yuruTus(ad, basili) { if (!yuru) return; if (basili) { yuru.tus.add(ad); yuru.hedef = null; } else yuru.tus.delete(ad); }
+export const yuruYeri = () => yuru && { x: Math.round(yuru.x), z: Math.round(yuru.z), yon: yuru.yon, goz: yuru.goz, acik: yuru.acik.size };
+function yuruIlerle(simdi) {
+  const y = yuru, dt = Math.min(0.06, (simdi - (y.son || simdi)) / 1000), t = y.tus; y.son = simdi;
+  let oynadi = y.dondu; y.dondu = false;
+  const don = (t.has('sola') ? 1 : 0) - (t.has('saga') ? 1 : 0), ileri = (t.has('ileri') ? 1 : 0) - (t.has('geri') ? 1 : 0), yan = (t.has('yansag') ? 1 : 0) - (t.has('yansol') ? 1 : 0), hiz = HIZ * (t.has('hizli') ? 2 : 1) * dt;
+  if (don) { y.yon += don * 1.6 * dt; oynadi = true; }
+  if (y.hedef) {
+    const dx = y.hedef[0] - y.x, dz = y.hedef[1] - y.z, u = Math.hypot(dx, dz), a = Math.min(u, HIZ * 1.3 * dt);
+    if (u < 20) y.hedef = null; else if (a > 0) { const n = adimAt(y.x, y.z, dx / u * a, dz / u * a, proje.oda, y.engel); if (Math.hypot(n[0] - y.x, n[1] - y.z) < a * 0.2) y.hedef = null; [y.x, y.z] = n; oynadi = true; }
+  }
+  if (ileri || yan) {
+    const s = Math.sin(y.yon), c = Math.cos(y.yon), b = Math.hypot(ileri, yan);
+    [y.x, y.z] = adimAt(y.x, y.z, (s * ileri - c * yan) / b * hiz, (c * ileri + s * yan) / b * hiz, proje.oda, y.engel); oynadi = true;
+  }
+  for (const h of hareketler) {
+    const ad = parcaAd(h), hedef = y.acik.has(ad) ? 1 : 0, v = acikParca.get(ad) || 0;
+    if (Math.abs(v - hedef) < 1e-4) continue;
+    h.yeni = hedef > v ? Math.min(1, v + dt / 0.7) : Math.max(0, v - dt / 0.7); hareketYaz(h, h.yeni); oynadi = true; renderer.shadowMap.needsUpdate = true;
+  }
+  for (const h of hareketler) if (h.yeni != null) { acikParca.set(parcaAd(h), h.yeni); delete h.yeni; }
+  cam.position.set(y.x / 1000, y.goz / 1000, y.z / 1000);
+  const c = Math.cos(y.egim); cam.lookAt(y.x / 1000 + Math.sin(y.yon) * c, y.goz / 1000 + Math.sin(y.egim), y.z / 1000 + Math.cos(y.yon) * c);
+  controls.target.copy(cam.position).add(new THREE.Vector3(Math.sin(y.yon) * c, Math.sin(y.egim), Math.cos(y.yon) * c));
+  return oynadi;
+}
+// Dokunulan parça: açılan kapak ya da çekmeceyse açılır, kapanır; zeminse oraya yürünür
+function yuruDokun(e) {
+  isin(e);
+  for (const k of ray.intersectObjects(kok.children, true)) {
+    if (k.object.isSprite || k.object.isLine) continue;
+    if (k.object.userData.zemin) { yuru.hedef = [k.point.x * 1000, k.point.z * 1000]; return; }
+    for (let o = k.object; o; o = o.parent) {
+      const h = hareketler.find(q => q.gr === o);
+      if (h) { const ad = parcaAd(h); if (yuru.acik.has(ad)) yuru.acik.delete(ad); else yuru.acik.add(ad); kirli = true; return; }
+      if (o.userData.id) return;
+    }
+    return;
+  }
+}
 export function aksesuarOynat(on) { oynuyor = !!on; oynatSure = 0; }
 export const hareketSayisi = () => hareketler.length;
 // Hareketli parçası olan dolaplar: [{ id, n (sırayla açılan parça), ogeler }]; sunum videosu için
@@ -355,7 +411,7 @@ export function kur(canvas, geriCagri) {
   const oranKoy = o => { renderer.setPixelRatio(o); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); };
   const dongu = () => {
     if (renderde) { requestAnimationFrame(dongu); return; } // yüksek kalite görüntü alınırken ekran çizimi bekler
-    const oynadi = controls.update(), simdi = performance.now();
+    const simdi = performance.now(), oynadi = yuru ? yuruIlerle(simdi) : controls.update();
     if (oynuyor && hareketler.length) { // sekme arkadayken geçen süre atlanır
       oynatSure += Math.min(0.25, (simdi - (sonOynat || simdi)) / 1000); sonOynat = simdi;
       hareketIlerle();
@@ -1156,7 +1212,7 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
       hareketGr.set(hg, ic);
       const h = { gr: dis, hg, m: m.id, kapak: kapak || (hg.kapak && !durum.kapakGizle), kapakli: !durum.kapakGizle };
       hareketler.push(h);
-      hareketYaz(h, !oynuyor && ops.kapakAcik ? 1 : 0);
+      hareketYaz(h, yuru ? acikParca.get(parcaAd(h)) || 0 : !oynuyor && ops.kapakAcik ? 1 : 0);
       return ic;
     };
     // Oynatırken eski hareket bilgileri de (çekme, yana kayma, kapak ekseni) aynı düzene çevrilir
@@ -1168,7 +1224,7 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
     };
     for (const hamPar of modulParcalari) {
       if (durum.kapakGizle && (hamPar.tur === 'kapak' || hamPar.tur === 'kulp')) continue;
-      const cevir = oynuyor && !hamPar.hg && (hamPar.ac || hamPar.cek || hamPar.kay), par = cevir ? { ...hamPar, ac: undefined, cek: 0, kay: 0 } : hamPar;
+      const cevir = (oynuyor || yuru) && !hamPar.hg && (hamPar.ac || hamPar.cek || hamPar.kay), par = cevir ? { ...hamPar, ac: undefined, cek: 0, kay: 0 } : hamPar;
       const g = cevir ? hareketGrubu(hareketeCevir(hamPar), !!hamPar.ac && hamPar.ac.yon !== 'don') : par.hg ? hareketGrubu(par.hg) : gM;
       if (ops.acilis && par.mentese && !ops.kapakAcik) {
         // Açılış üçgeni: tepe noktası menteşe tarafında
@@ -1240,6 +1296,14 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
         const l = golaKutulari(par).flatMap(q => [q.x, q.y, q.z, q.sx, q.sy, q.sz]), geo = kutulardanGeo(l), ag = new THREE.Mesh(geo, malzeme);
         gecici.push(geo); ag.castShadow = ag.receiveShadow = doluMod(); ag.userData.kutular = l; ag.userData.gola = true; g.add(ag);
         if (km) { const kg = new THREE.EdgesGeometry(geo), c = new THREE.LineSegments(kg, km); gecici.push(kg); c.raycast = () => {}; g.add(c); }
+        continue;
+      }
+      if (par.ad === 'Çekmece kasası' && !par.sekil) { // çekmecenin kasası içi boş kutudur: dört yan ve taban, tek ağ
+        const cek = ops.kapakAcik && par.cek ? par.cek : 0, X = par.sx / 2, Y = par.sy / 2, Z = par.sz / 2, t = 16;
+        const l = [-X, -Y, -Z, t, par.sy, par.sz, X - t, -Y, -Z, t, par.sy, par.sz, -X + t, -Y, -Z, par.sx - 2 * t, par.sy - 8, t, -X + t, -Y, Z - t, par.sx - 2 * t, par.sy - 8, t, -X + t, -Y, -Z + t, par.sx - 2 * t, 8, par.sz - 2 * t];
+        const geo = kutulardanGeo(l), ag = new THREE.Mesh(geo, malzeme); gecici.push(geo);
+        ag.position.set(par.x + X, par.y + Y, par.z + Z + cek); ag.castShadow = ag.receiveShadow = doluMod(); ag.userData.kutular = l; g.add(ag);
+        if (km) { const kg = new THREE.EdgesGeometry(geo), c = new THREE.LineSegments(kg, km); gecici.push(kg); c.position.copy(ag.position); c.raycast = () => {}; g.add(c); }
         continue;
       }
       if (par.yuvarlak) { // ekseni öne bakan silindir: cihaz düğmesi, makine kapağı
@@ -1462,7 +1526,7 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
     yapiVurgu('arasi', yapiBas);
   }
   if (fy && (fy.arasi.acik || fy.duvar.acik || fy.zemin.acik)) { yapiBas = kok.children.length; fayansCiz(p, fy, renk, tk); if (fy.arasi.acik) yapiVurgu('arasi', yapiBas); }
-  if (ops.olculer) olcuCiz(p);
+  if (ops.olculer && !yuru) olcuCiz(p);
   // Çalışma üçgeni: evye, ocak ve buzdolabı arasında tezgah üstü hizasında çizgi ve mesafeler
   if (ops.ucgen) {
     const y = 960, n = ops.ucgen.noktalar, pts = [];
@@ -1729,6 +1793,7 @@ export function serbestImlec(o) { if (yok) return null;
     const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2]; m[1] += uzak(m) * 30;
     yazi(m, metin);
   };
+  for (const c of o.cizgiler || []) cubuk(c.p, c.q, 0xd6336c, 0.9, 0.8); // hizalama hatları (hiza.js)
   for (const k of o.olcumler || []) olcu(k.p, k.q, k.yazi, 0x1f7ae0);
   if (o.ilk && o.nokta) olcu(o.ilk.p, o.nokta.p, o.yazi || '', 0xe0442f);
   else if (o.ilk) isaret(o.ilk.p, 'kose');
@@ -1820,6 +1885,7 @@ let isaretci = null; // kilitli çizimde (müşteri bağlantısı) dokunulan dol
 export function isaretAl(fn) { isaretci = fn; }
 const parmak = new Set(); // ekrana değen parmaklar (pointerId)
 function bas(e) {
+  if (yuru) { yuru.fare = { x: e.clientX, y: e.clientY, bx: e.clientX, by: e.clientY, id: e.pointerId, oynadi: false, esik: e.pointerType === 'touch' ? 10 : 5 }; try { renderer.domElement.setPointerCapture(e.pointerId); } catch { /* yakalama olmadan da çalışır */ } return; }
   if (renderde) return;
   if (e.button !== 0) return;
   if (saltOkunur) { surukle = isaretci && parmak.size < 2 ? { x: e.clientX, y: e.clientY, esik: e.pointerType === 'touch' ? 10 : 5, isaret: modulBul(e)?.id || '' } : null; return; }
@@ -1857,6 +1923,12 @@ const ZEMIN = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const duvarNormali = d => xEksenli(d) ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
 
 function oynat(e) {
+  if (yuru) { // çizim parmakla tutulup çekilir gibi döner
+    const f = yuru.fare; if (!f || f.id !== e.pointerId) return;
+    if (!f.oynadi && Math.hypot(e.clientX - f.bx, e.clientY - f.by) < f.esik) return;
+    const k = THREE.MathUtils.degToRad(cam.fov) / Math.max(200, renderer.domElement.clientHeight);
+    f.oynadi = true; yuru.yon += (e.clientX - f.x) * k; yuru.egim = Math.max(-1.2, Math.min(1.1, yuru.egim + (e.clientY - f.y) * k)); f.x = e.clientX; f.y = e.clientY; yuru.dondu = true; return;
+  }
   if (noktaGez && !surukle && e.pointerType !== 'touch') {
     cancelAnimationFrame(onizleKare);
     onizleKare = requestAnimationFrame(() => { if (noktaGez) noktaGez(olcuNoktasiBul(e)); });
@@ -1901,6 +1973,7 @@ function oynat(e) {
 }
 
 function birak(e) {
+  if (yuru) { const f = yuru.fare; if (!f || f.id !== e.pointerId) return; yuru.fare = null; if (!f.oynadi && e.type === 'pointerup') yuruDokun(e); return; }
   if (!surukle) return;
   const s = surukle; surukle = null;
   controls.enabled = true;
