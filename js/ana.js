@@ -36,6 +36,7 @@ import { rehberBaslat, rehberGerekirse } from './rehber.js';
 import { odaListesi, odaSec, odaEkle, odaSil, odaAdlandir, odaGorunumleri, odaKopyala, modulleriTasi } from './odalar.js';
 import { sunumDosyasi } from './sunumdosya.js';
 import { cakismalariGider, giderOzeti } from './duzelt.js';
+import { dondur, donerMi, KAYMA, ON_PAY, YAN_PAY } from './donme.js';
 import { akilliPlanla, tezgahUstuKur } from './planla.js';
 import { kesimSayfa, kesimCsv, modulNumaralari } from './kesim.js';
 import { kesimPlaniSayfa, kesimPlani, projeArtiklari, ARTIK_SINIR } from './kesimplan.js';
@@ -1716,7 +1717,8 @@ function siraSec(hepsi = false) {
   if (l.length < 2) { bildir('Bu duvarda seçilecek başka dolap yok.', 4000); return; }
   secililer = new Set(l.map(o => o.id)); secililer.add(m.id); $('#ozellik').dataset.id = ''; guncelle();
 }
-const kaydirHtml = liste => { // kaydırma düğmeleri: tek modülde ve toplu seçimde aynı
+const kaydirHtml = liste => cevirHtml(liste) + kaydirSatirHtml(liste);
+const kaydirSatirHtml = liste => { // kaydırma düğmeleri: tek modülde ve toplu seçimde aynı
   const duvarda = liste.every(o => o.duvar !== 'ada' && o.duvar === liste[0].duvar);
   return `<div class="kaydirSatir"><button type="button" data-is="kaySol" title="Yazılan ölçü kadar sola kaydırır">◀</button><input type="number" id="kayAdim" aria-label="Kaydırma adımı" value="${kutuDeger(kayAdim)}" step="${kutuAdim(10)}" min="0"><em>${birim()}</em><button type="button" data-is="kaySag" title="Yazılan ölçü kadar sağa kaydırır">▶</button></div>`
     + (duvarda ? `<div class="dugmeler iki"><button type="button" data-is="yaslaSol" title="Soldaki komşuya ya da duvara dayanana kadar kaydırır">⇤ Sola yasla</button><button type="button" data-is="yaslaSag" title="Sağdaki komşuya ya da duvara dayanana kadar kaydırır">Sağa yasla ⇥</button></div>` : '');
@@ -1924,6 +1926,7 @@ function sagMenuAc(e, kimlik, yukari = false) {
   menu.innerHTML = (id ? `<button data-sm="cogalt">Çoğalt<kbd>Ctrl D</kbd></button><button data-sm="ayna" title="Menteşe ve köşe yönü ters çevrilmiş eşini ekler">Ayna kopya</button>
     <button data-sm="kopyaTasi" title="Kopyayı tıkladığınız duvara ya da zemine koyar">Başka yere kopyala…${n > 1 ? ` (${n})` : ''}<kbd>K</kbd></button>
     <button data-sm="kopyala">Kopyala${n > 1 ? ` (${n})` : ''}<kbd>Ctrl C</kbd></button><button data-sm="sira" title="Bu duvardaki aynı sırada duran dolapların hepsini seçer">Sıranın hepsini seç</button>
+    ${seciliModuller().every(donerMi) ? '<button data-sm="cevirSag" title="Olduğu yerde sağa çeyrek tur">Sağa çevir<kbd>R</kbd></button><button data-sm="cevirSol" title="Olduğu yerde sola çeyrek tur">Sola çevir<kbd>Shift R</kbd></button>' : ''}
     <button data-sm="kilit">${P.moduller.find(o => o.id === id)?.kilit ? 'Yerinin kilidini aç' : 'Yerini kilitle'}</button>` : '')
     + (!id && !pano.length ? '' : `<button data-sm="yapistir"${pano.length ? '' : ' disabled'}>${menuNokta && pano.length ? 'Buraya yapıştır' : 'Yapıştır'}${pano.length > 1 ? ` (${pano.length})` : ''}<kbd>Ctrl V</kbd></button>`)
     + (gozSatir ? (id || pano.length ? '<hr>' : '') + gozSatir : '')
@@ -1940,6 +1943,35 @@ function kilitCevir() {
   degistir(() => { for (const m of l) m.kilit = v; }); panelTazele();
   bildir(v ? 'Yeri kilitlendi: çizimde sürüklenmez. Ölçü kutularından yine değişir.' : 'Kilit açıldı.', 4000);
 }
+// ---- Olduğu yerde çevirme (donme.js): masa, ranza, makyaj masası, banko, oturma bankı ve adadaki dolap ----
+let donusMil = null; // art arda dönüşlerde ilk merkez korunur: yer açmak için yapılan kaymalar birikmez
+const donusImza = () => JSON.stringify([...secililer].sort().map(id => { const m = P.moduller.find(o => o.id === id) || {}; return [id, m.duvar, m.x, m.z, m.rot, m.w, m.d]; }));
+const YON_ADI = ['ön duvara', 'sağ duvara', 'arka duvara', 'sol duvara'];
+function cevir(adim) { // 1 sola, -1 sağa, 2 ters
+  const l = seciliModuller().filter(m => m.id !== secili), ana = seciliModul();
+  if (ana) l.push(ana);
+  if (!l.length || $('#teknik').hidden === false) return false;
+  const banko = ana.tip === 'duk_banko' && ana.duvar !== 'ada' && ana.musteri !== 0, duvarda = ana.duvar !== 'ada';
+  const r = dondur(P, l, adim, donusMil?.imza === donusImza() ? donusMil.mil : null);
+  if (!r.yeni) {
+    bildir(r.neden === 'kilit' ? 'Yeri kilitli; kilidi Konum bölümünden ya da sağ tık menüsünden açın.'
+      : r.neden === 'donmez' ? 'Bu öğe duvara bağlıdır, olduğu yerde çevrilmez. Tek başına duran mobilyalar (masa, ranza, banko, oturma bankı) ve adadaki dolaplar çevrilir.'
+      : r.neden === 'oda' ? 'Çevrilmedi: bu yönde odaya sığmıyor.' : `Çevrilmedi: ${birimMetin(`${KAYMA} mm`)} yakınında çevrilmiş haline yetecek boş yer yok. Çevresini açın ya da önce başka yere sürükleyin.`, 7000);
+    return false;
+  }
+  degistir(() => { for (const y of r.yeni) { const m = P.moduller.find(o => o.id === y.id); if (!('one' in y)) delete m.one; Object.assign(m, y); } });
+  donusMil = { imza: donusImza(), mil: r.mil };
+  panelTazele();
+  const m = seciliModul(), ek = r.yeni.length - l.length, ranza = m.tip === 'gen_ranza';
+  bildir([m.duvar === 'ada' ? `Önü ${YON_ADI[m.rot || 0]} bakıyor.` : `Sırtı ${DUVARLAR[m.duvar].toLocaleLowerCase('tr')}a yaslandı.`,
+    r.kayma >= 20 ? `Sığması ve ${ranza ? 'merdiven yanının' : 'önünün'} açık kalması için ${birimMetin(`${r.kayma} mm`)} kaydırıldı.` : '',
+    ek ? `Yanındaki ${ek} parça da birlikte döndü.` : '',
+    r.dar ? `Dikkat: ${ranza ? 'merdiven yanında' : 'önünde'} ${birimMetin(`${ranza ? YAN_PAY : ON_PAY} mm`)} boşluk kalmıyor.` : '',
+    banko ? 'Duvardan ayrılan bankoya müşteri paneli eklendi; kesim listesine de girer.' : duvarda && m.duvar === 'ada' ? 'Artık serbest duruyor; tutup istediğiniz yere sürükleyebilirsiniz.' : ''].filter(Boolean).join(' '), 6000);
+  return true;
+}
+const cevirHtml = l => l.length && l.every(donerMi) ? `<div class="dugmeler uc cevirSatir" role="group" aria-label="Olduğu yerde çevir"><button type="button" data-is="cevirSol" title="Olduğu yerde sola çeyrek tur (Shift R)"><svg class="ik" aria-hidden="true"><use href="#i-donsol"/></svg>Sola çevir</button><button type="button" data-is="cevirSag" title="Olduğu yerde sağa çeyrek tur (R)"><svg class="ik" aria-hidden="true"><use href="#i-donsag"/></svg>Sağa çevir</button><button type="button" data-is="cevirTers" title="Önünü arkasına çevirir">Ters çevir</button></div>` : '';
+const cevirIs = is => { const a = { cevirSol: 1, cevirSag: -1, cevirTers: 2 }[is]; if (a) cevir(a); };
 function kaydir(dx, dz) {
   const liste = seciliModuller();
   if (!liste.length) return;
@@ -4038,12 +4070,14 @@ function sesBul(k) { // numarası ya da adı söylenen dolabı seçer; olmuyorsa
 // Dönen: hata yazısı ya da ''
 function sesYap(k, komutlar) {
   if (k.is === 'yok') return k.yazi;
-  if (['sil', 'olcu', 'kaydir', 'cogalt', 'sec'].includes(k.is)) {
+  if (['sil', 'olcu', 'kaydir', 'cogalt', 'sec', 'cevir'].includes(k.is)) {
+    if (k.is === 'cevir' && k.tip === 'masa' && !P.moduller.some(m => m.tip === 'masa')) k.tip = P.moduller.find(m => m.id === secili && /masa|makyaj|yonetici|toplanti|gen_lkose/.test(m.tip))?.tip || P.moduller.find(m => /masa|yonetici|toplanti|gen_lkose/.test(m.tip))?.tip || k.tip; // "masayı çevir": çizimdeki imalat masası
     const h = sesBul(k); if (h) return h;
     const m = seciliModul(); if (k.is !== 'sec' && k.is !== 'cogalt' && m?.kilit) return 'Bu dolabın yeri kilitli.';
     if (k.is === 'sec') guncelle();
     else if (k.is === 'sil') modulSil();
     else if (k.is === 'cogalt') modulCogalt();
+    else if (k.is === 'cevir') return cevir(k.adim) ? '' : 'Bu öğe olduğu yerde çevrilemedi.';
     else if (k.is === 'kaydir') { const y = k.yon * k.mm * (m.duvar === 'sol' || m.duvar === 'on' ? -1 : 1); kaydir(y, 0); } // sola/sağa: duvara içeriden bakana göre
     else { if (k.mm < 50 || k.mm > 6000) return 'Ölçü 5 cm ile 6 metre arasında olmalı.'; degistir(() => { m[k.alan] = k.mm; if (k.alan === 'w') surguUyarla(m); }); $('#ozellik').dataset.id = ''; guncelle(); }
     return '';
@@ -4073,7 +4107,7 @@ function sesIsle(metinler) {
   let k = null, soz = metinler[0] || ''; for (const m of metinler) { k = komutCoz(m, b); if (k) { soz = m; break; } }
   $('#sesSoz').textContent = soz ? `“${soz}”` : '';
   if (!k) { sesDurum('Anlayamadım. Örneğin “arka duvara altmışlık çekmeceli koy” deyin.', 'hata'); return; }
-  const h = sesYap(k, komutlar); sesDurum(h || k.yazi + (['ekle', 'sil', 'olcu', 'kaydir', 'cogalt'].includes(k.is) ? '. Yanlışsa “geri al” deyin.' : '.'), h ? 'hata' : 'tamam');
+  const h = sesYap(k, komutlar); sesDurum(h || k.yazi + (['ekle', 'sil', 'olcu', 'kaydir', 'cogalt', 'cevir'].includes(k.is) ? '. Yanlışsa “geri al” deyin.' : '.'), h ? 'hata' : 'tamam');
 }
 function sesCiz() {
   const d = $('#sesDinle'); d.hidden = !SesTanima; d.setAttribute('aria-pressed', String(sesAcik)); d.textContent = sesAcik ? 'Dinlemeyi durdur' : 'Dinle';
@@ -4403,6 +4437,7 @@ function ozellikCiz(uy) {
   const m = seciliModul();
   document.body.classList.toggle('secili-var', !!m);
   $('#secimCubugu').hidden = !m && !yapiSecili;
+  $('#secimCubugu').classList.toggle('doner', !!m && seciliModuller().every(donerMi)); // çevirme düğmesi yalnızca dönebilen mobilyada
   $('#secimCubugu').classList.toggle('yapi', !m && !!yapiSecili); // duvarda ve tavanda yalnızca göz ve bırakma düğmesi
   if (m) $('#secimAd').textContent = secililer.size > 1 ? `${secililer.size} öğe` : `${TANIM[m.tip].ad} · ${olc(m.w)}`;
   if (!m && yapiSecili) {
@@ -4842,6 +4877,7 @@ function alanDegisti(el) {
     $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P));
     return;
   }
+  if (a === 'rot' && donerMi(m)) { if (!cevir((v - (m.rot || 0) + 4) % 4 || 4)) panelTazele(); return; } // yön listesi de olduğu yerde çevirir
   degistir(() => {
     if (a === 'duvar') {
       m.duvar = v;
@@ -4958,6 +4994,7 @@ function olaylar() {
     if (od) { cizimIs.sec(od.dataset.sec, false); return; } // proje özetindeki denetim satırı
     if (is === 'sil') modulSil();
     if (is === 'cogalt') modulCogalt();
+    cevirIs(is);
     if (is === 'goz') gozDugmesi();
     if (is === 'gozListe') gorunurlukAc(true);
     if (is === 'lambriDuvar') { const m = seciliModul(), [x0, x1] = lambriAralik(m, P); if (x1 - x0 < 100) return bildir('Bu aralıkta lambriye yer yok.'); degistir(() => { m.x = Math.round(x0); m.w = Math.round(x1 - x0); }); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return bildir(`Lambri ${Math.round(x1 - x0)} mm oldu.`); }
@@ -5046,6 +5083,7 @@ function olaylar() {
   // Dar ekran: seçili modül çubuğu ve açık panelleri çizime dokununca kapatma
   $('#secimCubugu').addEventListener('click', e => {
     const is = e.target.closest('[data-sc]')?.dataset.sc;
+    cevirIs(is);
     if (is === 'sol') kaydir(-10, 0);
     if (is === 'sag') kaydir(10, 0);
     if (is === 'ozellik' && genisMi()) cekmeceAc('sag');
@@ -5734,6 +5772,7 @@ function olaylar() {
     const is = e.target.closest('[data-sm]')?.dataset.sm;
     if (!is) return;
     $('#sagMenu').hidden = true;
+    cevirIs(is);
     if (is === 'cogalt') modulCogalt();
     if (is === 'ayna') aynaKopya();
     if (is === 'kopyala') modulKopyala();
@@ -5774,6 +5813,7 @@ function olaylar() {
     if (pencereVar() || document.activeElement?.closest?.('.yanda')) return; // pencere açıkken ya da odak katalogdayken çizim kısayolları çalışmasın
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); modulCogalt(); return; }
     if (e.key.toLowerCase() === 'k' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && secili && $('#teknik').hidden) { e.preventDefault(); kopyaTasi(); return; } // K: başka yere kopyala
+    if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey && secili && $('#teknik').hidden) { e.preventDefault(); if (!e.repeat) cevir(e.shiftKey ? 1 : -1); return; } // R: olduğu yerde sağa, Shift+R: sola çevir
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
       e.preventDefault();
       const dolaplar = P.moduller.filter(m => ['alt', 'ust', 'boy'].includes(TANIM[m.tip].sinif) && !gizliler().has(m.id)); // gizli dolap toplu seçime girmez (görmeden silinmesin)

@@ -807,6 +807,8 @@ body.sunum #sunumCik { display: inline-flex; }
 body.sunum #tuval { cursor: default; }
 
 /* Yalnızca telefon ve dar ekranda görünen parçalar: seçili modül çubuğu, alt gezinme, panel tutamağı, "Gösterim" düğmesi */
+#secimCubugu:not(.doner) [data-sc=cevirSag] { display: none; }
+.cevirSatir button { padding-inline: 4px; white-space: nowrap; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
 #secimCubugu, #altGezinme, .sayfa-bas, .ust-arac .g-ac, .yalniz-telefon, .kisayol.dokunmatik { display: none; }
 
 /* ---- Orta genişlik: başlık tek satıra sığsın ---- */
@@ -925,6 +927,7 @@ body.sunum #tuval { cursor: default; }
   #secimCubugu button.kapali { background: var(--vurgu-acik); }
   #secimCubugu.yapi button:not([data-sc=goz]):not([data-sc=birak]) { display: none; }
   #secimCubugu.yapi button { width: 48px; }
+  #secimCubugu.doner [data-sc=cogalt] { display: none; } /* dar çubukta yerini çevirme düğmesi alır; çoğaltma üç noktada */
   #gorunurluk.alttan { left: 8px; right: 8px; bottom: 8px; width: auto; max-width: none; max-height: max(190px, 46%); }
   .gz-satir button { min-height: 42px; }
   .gz-satir .gozDugme { width: 48px; }

@@ -1,5 +1,5 @@
 // Sesle komut: Türkçe cümleyi çizim işine çevirir ("arka duvara altmışlık çekmeceli koy"). Yalnızca metinle çalışır; dinlemeyi tarayıcı yapar.
-// Dönen: { is, …, yazi } ya da null. is: ekle | olcu | kaydir | sil | cogalt | geri | ileri | sec | bakis | kapak | gorunum | ac
+// Dönen: { is, …, yazi } ya da null. is: ekle | olcu | kaydir | sil | cogalt | cevir | geri | ileri | sec | bakis | kapak | gorunum | ac
 
 export const sade = s => String(s ?? '').toLocaleLowerCase('tr').replace(/[çğıöşüâî]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i' }[c])).replace(/[’'`´]/g, ' ').replace(/[.,;:!?]+(\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -46,7 +46,7 @@ const MODUL = [
   [/bulasik/, 'alt_bulasik'], [/camasir.*kurutma|kurutma.*camasir|camasir kule/, 'boy_camasir'], [/camasir/, 'alt_camasir'], [/sarap/, 'alt_sarap'], [/siselik/, 'alt_sise'],
   [/evye|lavabolu alt/, 'alt_evye'], [/\bocak/, 'alt_ocak'],
   [/duvar yata|katlan\w* yata|gizli yata|dolap yata/, 'gen_duvaryatak'], [/yarim boy lambri|lambri.*yarim|cerceveli lambri/, 'sal_lambriyarim'], [/lambri|duvar kaplama/, 'sal_lambri'], [/petek|kalorifer|radyator/, 'sal_petek'], [/sedir|divan/, 'sal_sedir'], [/cekmeceli bank(?!o)/, 'sal_bankcek'], [/oturma bank|\bbank(i|lar)?\b|sandikli otur/, 'sal_bank'], [/balkon.*alt|alcak balkon/, 'sal_balkonalt'], [/balkon dola/, 'sal_balkon'], [/temizlik dola|supurge/, 'sal_temizlik'], [/yemek masa/, 'sal_masa'],
-  [/resepsiyon|karsilama/, 'duk_resepsiyon'], [/banko/, 'duk_banko'], [/gondol|orta reyon/, 'duk_gondol'], [/giyim|askili reyon/, 'duk_giyim'], [/reyon/, 'duk_raf'], [/teshir/, 'duk_teshir'], [/yonetici/, 'duk_yonetici'], [/toplanti/, 'duk_toplanti'], [/ofis masa|buro masa/, 'duk_masa'], [/dosya dola|klasor dola/, 'duk_dosya'],
+  [/\branza/, 'gen_ranza'], [/cift kisilik/, 'gen_cift'], [/\bbaza(yi|nin)?\b|tek kisilik/, 'gen_yatak'], [/resepsiyon|karsilama/, 'duk_resepsiyon'], [/banko/, 'duk_banko'], [/gondol|orta reyon/, 'duk_gondol'], [/giyim|askili reyon/, 'duk_giyim'], [/reyon/, 'duk_raf'], [/teshir/, 'duk_teshir'], [/yonetici/, 'duk_yonetici'], [/toplanti/, 'duk_toplanti'], [/ofis masa|buro masa/, 'duk_masa'], [/dosya dola|klasor dola/, 'duk_dosya'],
   [/portmanto/, 'ves_port'], [/vestiyer/, 'boy_vestiyer'], [/ayakkabi/, 'ves_ayakkabi'], [/surgulu gardirop|gardirop.*surgu/, 'gar_surgu'], [/ayna\w* gardirop|gardirop.*ayna/, 'gar_ayna'], [/gardirop.*(rafli)|rafli gardirop/, 'gar_raf'], [/gardirop.*cekmece|cekmece\w* gardirop/, 'gar_cekmece'], [/gardirop|gardrop/, 'gar_aski'],
   [/kitaplik/, 'tv_kitap'], [/vitrin/, 'tv_vitrin'], [/(tv|televizyon) unite/, 'alt_tv'], [/(tv|televizyon) panel/, 'tv_panel'], [/televizyon|\btv\b/, 'tv'], [/sifonyer/, 'gen_sifonyer'], [/komodin/, 'gen_komodin'], [/calisma masa/, 'gen_masa'], [/makyaj/, 'gen_makyaj'],
   [/cift lavabo/, 'ban_cift'], [/banyo.*boy/, 'ban_boy'], [/banyo.*ust/, 'ban_ust'], [/banyo|lavabo dola/, 'alt_banyo'], [/aynali dolap/, 'ust_ayna'],
@@ -81,6 +81,11 @@ export function komutCoz(metin, { modul = {}, duvar = {}, komutlar = [] } = {}) 
     const t = hedefNo ? '' : modulBul(m); return ile({ is: 'sil', tip: t, yazi: t ? `${modul[t] || 'Dolap'} silindi` : 'Silindi' });
   }
   if (/\b(cogalt|kopyala|aynisindan|bir tane daha)/.test(m)) return ile({ is: 'cogalt', yazi: 'Çoğaltıldı' });
+  // "masayı sağa çevir", "ranzayı ters çevir": olduğu yerde dönme (menteşe, kapak ve damar yönü bu işe girmez)
+  if (/\b(cevir|dondur)\b/.test(m) && !/mentese|kapa[kg]|kulp|damar|desen|gorus|kamera/.test(m)) {
+    const t = hedefNo ? '' : modulBul(m), a = /\bters\b|\barkasini\b/.test(m) ? 2 : /\bsola\b/.test(m) ? 1 : -1;
+    return ile({ is: 'cevir', tip: t, adim: a, yazi: a === 2 ? 'Ters çevrildi' : a > 0 ? 'Sola çevrildi' : 'Sağa çevrildi' });
+  }
   const yon = /\b(sola|saga)\b/.exec(m);
   if (yon && /\b(kaydir|cek|it|tasi|gotur|al)\b/.test(m) && !/duvar/.test(m)) { const v = u[0]?.mm || 100; return ile({ is: 'kaydir', yon: yon[1] === 'sola' ? -1 : 1, mm: v, yazi: `${mmYazi(v)} ${yon[1] === 'sola' ? 'sola' : 'sağa'} kaydırıldı` }); }
   const alan = /yuksek|boyu(nu)?\b/.test(m) ? ['h', 'Yükseklik'] : /derin/.test(m) ? ['d', 'Derinlik'] : /genis|\ben(i|ini)\b/.test(m) ? ['w', 'Genişlik'] : null;
