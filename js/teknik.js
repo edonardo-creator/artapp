@@ -246,7 +246,7 @@ function gorunus(p, duvar, no) {
   }
 
   // dolaplar önce, kolon/kiriş/kapı/pencere sonra çizilir: kertme yapılan yerde engel üstte görünür
-  const sira = m => kitapMerMi(m) ? 0.5 : kaplamaMi(m) ? -1 : ({ yapi: 1, tesisat: 2 }[TANIM[m.tip].sinif] || 0); // tesisat en üstte görünsün
+  const sira = m => m.tip === 'sal_gizli' ? 1.5 : kitapMerMi(m) ? 0.5 : kaplamaMi(m) ? -1 : ({ yapi: 1, tesisat: 2 }[TANIM[m.tip].sinif] || 0); // tesisat en üstte görünsün
   const liste = p.moduller.filter(m => m.duvar === duvar).sort((a, b) => sira(a) - sira(b) || a.x - b.x);
   for (const m of liste) {
     const t = TANIM[m.tip], x = X(m.x, m.w), y = Y(m.y + m.h);

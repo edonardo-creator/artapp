@@ -5,7 +5,7 @@
 // Köşe modülleri (L köşe, kör köşe) odanın köşesine, kavisli bitiş dolap sırasının açık ucuna oturur. "Boş yere koy" ve sürükleyip bırakma
 // aynı kuralları kullanır (bosaOturt, tasimaOnerileri). 3B kütüphaneye bağlı değildir.
 import { TANIM, KAPAK_K, tezgahUstuMu, tezgahaOturt } from './moduller.js';
-import { kutu, kesisir, duvarBoyu, xEksenli, DUVARLAR, serbestMi, tesisatMi, engelMi, kertilirMi, acikliklar, tasimaCoz, tavanYuksekligi, egikDuzlem, EGIK_OLUR, uyarilar } from './yerlesim.js';
+import { kutu, kesisir, duvarBoyu, xEksenli, DUVARLAR, serbestMi, tesisatMi, engelMi, kertilirMi, acikliklar, engelAcik, panelCifti, tasimaCoz, tavanYuksekligi, egikDuzlem, EGIK_OLUR, uyarilar } from './yerlesim.js';
 import { tavanSiniri, DARALIR, enAzYukseklik } from './duzelt.js';
 import { kertmeOlculeri } from './kertme.js';
 
@@ -58,12 +58,12 @@ export function seritEngelleri(proje, aday) {
     if (b - a > 0.5) out.push({ a, b, tur, ad, kertme, alt: k.y0 });
   };
   for (const o of proje.moduller) {
-    if (o.id === aday.id || tesisatMi(o)) continue;
+    if (o.id === aday.id || tesisatMi(o) || (aday.tip === 'sal_gizli' && panelCifti(aday, o))) continue;
     const tur = o.tip === 'kolon' ? 'kolon' : o.tip === 'kiris' ? 'kiris' : o.tip === 'pencere' ? 'pencere' : o.tip === 'kapi' ? 'kapi' : 'modul';
     const ad = tur === 'modul' ? TANIM[o.tip].ad + (o.duvar !== aday.duvar && o.duvar !== 'ada' ? ` (${duvarAdi(o.duvar).toLocaleLowerCase('tr')})` : '') : { kolon: 'kolon', kiris: 'kiriş', pencere: 'pencere', kapi: 'kapı' }[tur];
     ekle(kutu(o, oda, KAPAK_K), tur, ad, engelMi(o) && kertilirMi(aday));
   }
-  for (const e of acikliklar(proje)) ekle(e.k, e.pencere ? 'pencere' : 'kapi', e.pencere ? 'pencere' : /açılma|kayma/.test(e.neden) ? 'kapının açılma alanı' : 'kapı');
+  for (const e of engelAcik(aday, proje)) ekle(e.k, e.pencere ? 'pencere' : 'kapi', e.pencere ? 'pencere' : /açılma|kayma/.test(e.neden) ? 'kapının açılma alanı' : 'kapı');
   return out;
 }
 
@@ -106,7 +106,7 @@ function tavanaGore(proje, aday) {
 function duvaraOturt(proje, m, duvar, a, ic = false) {
   const { oda, moduller } = proje, boy = duvarBoyu(duvar, oda), temel = { ...m, duvar, x: 0 };
   const engel = seritEngelleri(proje, temel), tum = bosluklar(engel, boy), kertmeli = bosluklar(engel.filter(e => !e.kertme), boy);
-  const alanlar = acikliklar(proje), secenekler = [], daralir = DARALIR.has(m.tip), yakala = kavisTipi(m) ? KAVIS_YAKALA : YAKALA;
+  const alanlar = engelAcik(m, proje), secenekler = [], daralir = DARALIR.has(m.tip), yakala = kavisTipi(m) ? KAVIS_YAKALA : YAKALA;
   // Köşe ve kavis yönü: kavis sıranın açık ucuna bakar (bir yanı dolu, öbür yanı boşsa); L köşede köşe duvarın başında sayılır
   const yonBul = aday => {
     if (m.tip.endsWith('_lkose')) return ters(sonYan(duvar));

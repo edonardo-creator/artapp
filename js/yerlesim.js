@@ -98,7 +98,10 @@ export const kertilirMi = m => /^(alt|ust(?!_tz)|boy)_|^panel_yatay$/.test(m.tip
 // Kütüphane merdiveni önündeki dolapla aynı duvarda durur
 const merdivenCifti = (a, b) => a.duvar === b.duvar && a.duvar !== 'ada' && (a.tip === 'sal_kitapmer') !== (b.tip === 'sal_kitapmer') && [a, b].every(m => ['alt', 'ust', 'boy'].includes(TANIM[m.tip].sinif)) && (a.one || b.one) > 0;
 export const kaplamaMi = m => m.tip === 'tv_panel' || lambriMi(m);
-export const panelCifti = (a, b) => merdivenCifti(a, b) ||  a.duvar === b.duvar && a.duvar !== 'ada' && kaplamaMi(a) !== kaplamaMi(b) && [a, b].every(m => ['alt', 'ust', 'boy', 'dekor'].includes(TANIM[m.tip].sinif));
+// Gizli kapı duvardaki kapının önünde durur: kapıyla çakışma sayılmaz
+const gizliCifti = (a, b) => a.duvar === b.duvar && ((a.tip === 'sal_gizli' && b.tip === 'kapi') || (b.tip === 'sal_gizli' && a.tip === 'kapi'));
+export const engelAcik = (m, proje) => m.tip === 'sal_gizli' ? acikliklar(proje).filter(e => !e.kapi) : acikliklar(proje);
+export const panelCifti = (a, b) => merdivenCifti(a, b) || gizliCifti(a, b) ||  a.duvar === b.duvar && a.duvar !== 'ada' && kaplamaMi(a) !== kaplamaMi(b) && [a, b].every(m => ['alt', 'ust', 'boy', 'dekor'].includes(TANIM[m.tip].sinif));
 const kertmeCifti = (a, b) => (engelMi(a) && kertilirMi(b)) || (engelMi(b) && kertilirMi(a));
 
 // Lambrinin duvarda uzanabileceği aralık: kendi yüksekliğindeki kapı, pencere, niş, kolon ve öbür kaplamaların arası [a, b]
@@ -396,7 +399,7 @@ export function uyarilar(proje) {
     if (m.tip === 'kapi' && m.kapiTip !== 'dis' && m.kapiTip !== 'surgu') {
       const alan = { ...yerelKutu(m, oda, 0, m.w, 0, m.kapiTip === 'cift' ? m.w / 2 : m.w), y0: m.y, y1: m.y + m.h };
       for (const o of moduller) {
-        if (o.id === m.id || tesisatMi(o) || ['pencere', 'kiris', 'sarkit', 'spot', 'plafonyer'].includes(o.tip)) continue;
+        if (o.id === m.id || o.tip === 'sal_gizli' || tesisatMi(o) || ['pencere', 'kiris', 'sarkit', 'spot', 'plafonyer'].includes(o.tip)) continue;
         if (kesisir(alan, kutu(o, oda))) out.push({ id: o.id, mesaj: 'kapının açılma alanında' });
       }
     }
@@ -405,7 +408,7 @@ export function uyarilar(proje) {
       const kanat = m.w - 140, sol = m.mentese !== 'sag';
       const alan = { ...yerelKutu(m, oda, sol ? -kanat : m.w, sol ? 0 : m.w + kanat, 0, 90), y0: m.y, y1: m.y + m.h };
       for (const o of moduller) {
-        if (o.id === m.id || tesisatMi(o) || o.tip === 'kiris') continue;
+        if (o.id === m.id || o.tip === 'sal_gizli' || tesisatMi(o) || o.tip === 'kiris') continue;
         if (kesisir(alan, kutu(o, oda))) out.push({ id: o.id, mesaj: 'sürgülü kapının kayma alanında' });
       }
     }

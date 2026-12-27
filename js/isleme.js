@@ -195,6 +195,7 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
     const k = Math.min(q.sx, q.sy, q.sz);
     if (q.sekil === 'egik' && q.ad === 'Eğik üst tabla') { const E = egikOlcu(m); paneller.push({ q, eks: 'e', u: 'x', v: 'z', ad: q.ad, malzeme: 'Gövde', boy: Math.round(E.tabla), en: Math.round(q.sz), kalinlik: T, islem: [], yuz: '', kose: '', ters: false, egik: `iki ucu ${String(Math.round(E.aci * 10) / 10).replace('.', ',')}° eğik, birbirine paralel kesilir` }); continue; }
     if (q.sekil === 'egik' && q.ad === 'Arkalık') { paneller.push({ q, eks: 'a', u: 'y', v: 'x', ad: q.ad, malzeme: ARK < T ? 'Arkalık' : 'Gövde', boy: Math.round(q.sy), en: Math.round(q.sx), kalinlik: Math.round(q.sz), islem: [], yuz: 'arka yüz', kose: 'alt – sağ köşe (arkadan bakışta)', ters: false, dis: egikHat(q), egik: 'üst kenarı eğik' }); continue; }
+    if (q.capraz) { paneller.push({ q, eks: 'c', u: 'x', v: 'z', ad: q.ad, malzeme: 'Gövde', boy: Math.round(q.kes[0]), en: Math.round(q.kes[1]), kalinlik: T, islem: [], yuz: '', kose: '', ters: false, dis: q.capraz }); continue; } // çapraz şişelik: ortasında geçme yuvası
     if (k > 25 || q.ad === 'Çekmece kasası') continue;
     const eks = q.sx === k ? 'x' : q.sy === k ? 'y' : 'z';
     if (q.mat === 'govde' && k <= ARK + 0.5 && ARK < T) continue; // arkalığın kendisi işlenmez
@@ -206,9 +207,10 @@ function govdeIslemleri(m, R, ps, lk, baglar = []) {
     if (YATAY_PARCA.test(q.ad) || dikKayit(q)) [u, v] = [eks === 'x' ? 'z' : 'x', 'y'];
     const P = { q, eks, u, v, ad: q.ad, malzeme: q.mat === 'kapak' ? 'Kapak' : 'Gövde', boy: Math.round(q['s' + u]), en: Math.round(q['s' + v]), kalinlik: Math.round(q.kk || k), islem: [], yuz: '', kose: '', ters: false };
     if (q.sekil === 'egik') { if (q.mat === 'kapak') { P.dis = egikHat(q); P.egik = 'üst kenarı eğik'; } else if (Math.abs(q.e.u1 - q.e.u0) > 0.05) P.egik = `üst ucu testere yatırılarak kesilir: bir yüzü ${Math.round(Math.max(q.e.u0, q.e.u1) * 10) / 10}, öbür yüzü ${Math.round(Math.min(q.e.u0, q.e.u1) * 10) / 10} mm`.replace(/(\d)\.(\d)/g, '$1,$2'); }
+    if (q.disHat) P.dis = q.disHat.map(n => [yuv(n[P.u] || 0), yuv(n[P.v] || 0)]);
     paneller.push(P);
   }
-  const yanlar = paneller.filter(P => P.eks === 'x' && P.malzeme === 'Gövde' && !P.q.icBolme), yataylar = paneller.filter(P => P.eks === 'y' && P.malzeme === 'Gövde' && !P.q.icBolme);
+  const yanlar = paneller.filter(P => P.eks === 'x' && P.malzeme === 'Gövde' && !P.q.icBolme && !P.q.kafes), yataylar = paneller.filter(P => P.eks === 'y' && P.malzeme === 'Gövde' && !P.q.icBolme && !P.q.kafes);
   const merkezX = m.w / 2;
   // Yan panel: iç yüz işlenir. Sol yanda Y arkadan, sağ yanda önden ölçülür (yüze karşıdan bakınca X sağa, Y yukarı)
   for (const S of yanlar) {

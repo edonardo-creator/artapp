@@ -4,6 +4,7 @@ import { adimAt, baslangic, engeller, gozYuksekligi, HIZ } from './yuruyus.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { parcalar, TANIM, TEZGAH_K, TEZGAH_TASMA, KAPAK_K, aksesuarBagla, MOBILYA, tezgahUstuMu } from './moduller.js';
+import { gizliMi, arkaKapi } from './gizlikapi.js';
 import { donusum, yerelKutu, yon, kutu, engelMi, xEksenli, DUVAR_LISTE } from './yerlesim.js';
 import { kertilmisParcalar, cikar, kertmePayi } from './kertme.js';
 import { TEZGAH_RESIMLI, tezgahSecimi } from './tezgahkatalog.js';
@@ -1195,6 +1196,7 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
     const g = new THREE.Group();
     const t = donusum(m, oda);
     g.position.set(...t.p); g.rotation.y = t.r;
+    if (m.tip === 'kapi' && p.moduller.some(o => gizliMi(o) && arkaKapi(o, [m]))) g.scale.z = 0.015; // gizli kapının arkasındaki kapı duvarın içinde kalır: kitaplığın içine taşmasın
     g.userData.id = m.id;
     if (m.duvar !== 'ada') g.userData.duvar = m.duvar;
     const sec = m.id === secili || !!ops.secililer?.has(m.id), uy = uyariSet.has(m.id);
@@ -1329,6 +1331,12 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
         if (k.mal) { const s = new THREE.Mesh(KUTU, k.mal); s.scale.set(par.sx, par.sy, par.sz); s.position.set(par.x + par.sx / 2, par.y + par.sy / 2, par.z + par.sz / 2); s.userData.fotoYuz = par.yuz; s.receiveShadow = true; g.add(s); continue; }
       }
       const bicimli = parcaBicimi(par);
+      const yuvarlakEkle = (grup, x, y, z) => { // yatık silindir: raftaki şişe, bas-kilit düğmesi (z), ayak borusu (x)
+        const s = new THREE.Mesh(SIL, malzeme), yan = par.yuvarlak === 'x';
+        if (yan) { s.rotation.z = Math.PI / 2; s.scale.set(par.sy, par.sx, par.sz); } else { s.rotation.x = Math.PI / 2; s.scale.set(par.sx, par.sz, par.sy); }
+        s.position.set(x + par.sx / 2, y + par.sy / 2, z + par.sz / 2); s.castShadow = s.receiveShadow = doluMod(); grup.add(s);
+      };
+      if (par.yuvarlak && !(ops.kapakAcik && par.ac)) { yuvarlakEkle(g, par.x, par.y, par.z + (ops.kapakAcik && par.cek ? par.cek : 0)); continue; }
       if (par.sekil === 'sil') {
         const s = new THREE.Mesh(SIL, malzeme);
         s.scale.set(par.r * 2, par.h, par.r * 2);
@@ -1391,6 +1399,7 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
           eksenler.set(anahtar, eksen);
           g.add(eksen);
         }
+        if (par.yuvarlak) { yuvarlakEkle(eksen, ust ? par.x : par.x - a.x, ust ? par.y - a.y : par.y, par.z - a.z); continue; }
         if (bicimli) { bicimEkle(eksen, bicimli.b, par, bicimli.yon, ust ? par.x : par.x - a.x, ust ? par.y - a.y : par.y, par.z - a.z, malzeme, km || (par.tur === 'kapak' ? kapakCizgi : null)); continue; }
         const kag = kutuEkle(eksen, ust ? par.x : par.x - a.x, ust ? par.y - a.y : par.y, par.z - a.z, par.sx, par.sy, par.sz, malzeme, par.tur === 'kulp' ? null : km || (par.tur === 'kapak' ? kapakCizgi : null), true, yr(par));
         if (par.kabartma && doluMod()) kabartmaUygula(kag, par);

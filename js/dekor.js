@@ -514,7 +514,7 @@ export function dekorUret(p) {
 
   // --- Raf ve vitrin içi; vitrin ışığı ---
   if (A.raf || A.vitrin) for (const m of p.moduller) {
-    if (!['ust_acik', 'ust_cam', 'ust_kavis_acik', 'tv_kutu', 'tv_kitap', 'tv_vitrin', 'ust_tz_cam', 'ust_tz_camraf', 'ust_tz_camcek', 'boy_kahve', 'gen_boy', 'gen_ust', 'duk_raf', 'duk_dosya'].includes(m.tip)) continue;
+    if (!['ust_acik', 'ust_cam', 'ust_kavis_acik', 'tv_kutu', 'tv_kitap', 'tv_vitrin', 'ust_tz_cam', 'ust_tz_camraf', 'ust_tz_camcek', 'boy_kahve', 'gen_boy', 'gen_ust', 'duk_raf', 'duk_dosya', 'kua_malzeme'].includes(m.tip)) continue;
     const acikGoz = /^(boy_kahve|gen_|duk_)/.test(m.tip) ? ozelYerlesim(m).hucreler.filter(o => !o.ortulu && o.tur === 'acik') : null; // altı kapaklı ya da çekmeceli dolapta yalnızca açık gözler dolar
     const ps = parcalar(m).filter(q => !q.sekil && (q.mat === 'govde' || q.ad === 'Cam raf') && Number.isFinite(q.sy) && q.sy <= 30 && q.sx > 150 && q.sz > 120).sort((x, y) => x.y - y.y);
     if (ps.length < 2) continue;

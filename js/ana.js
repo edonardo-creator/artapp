@@ -26,6 +26,8 @@ import * as sahne from './sahne.js';
 import { disYap } from './bahce.js';
 import { baslikYeri, basucuPrizleri } from './yatakbasi.js';
 import { merdivenYeri } from './kitaplik.js';
+import { gizliOlcu, gizliAgirlik, gizliOturt } from './gizlikapi.js';
+import { karavanMi, karavanAgirlik, mobilyaKg } from './karavan.js';
 import { YERLESIMLER, DUZENLER, DONATILIR, mutfakOlustur } from './sablon.js';
 import { TV_INC, tvInci, tvOlcuVer, tvYeri, panelOtur } from './tvunite.js';
 import { teknikSayfa } from './teknik.js';
@@ -100,6 +102,7 @@ import { tezgahYukseltAlcalt, BOY_SINIR } from './ergonomi.js';
 import { hazirlikListesi, hazirlikSayfa } from './hazirlik.js';
 import { camSayfa, camSiparisi, camMetni, camAyarlari } from './cam.js';
 import { komutCoz } from './seslikomut.js';
+import { olcuCoz, bekleyenIsle, bekleyenYazi, siradakiYazi } from './sesolcu.js';
 import { cizimOzu, iletisimTel, secimler, secimFarki, secimUygula, secimYazisi, cevapMetni, cevapCoz } from './onay.js';
 import { topluAyari, daireKur, partiler, topluProje, topluSayfa, aynaliYeni, aynaModul, odaAynala } from './toplu.js';
 import { yenidenSayfa, yenidenCoz, yenidenPlani, yenidenMakine, kalemYap } from './yeniden.js';
@@ -557,7 +560,7 @@ function cvTik(e) {
 
 // ---- Yerinde ölçü: müşterinin evinde odayı duvar duvar girme ----
 const YO_ANAHTAR = 'kurgu.yerinde.v1';
-let yoTaslak = null, yoAdim = 0;
+let yoTaslak = null, yoAdim = 0, yoBekleyen = [];
 function yoOku() { try { return taslakTemizle(JSON.parse(localStorage.getItem(YO_ANAHTAR)) || {}); } catch { return taslakTemizle({}); } }
 function yoYaz() { try { localStorage.setItem(YO_ANAHTAR, JSON.stringify({ ...yoTaslak, adim: yoAdim })); } catch { /* depolama kapalı olabilir */ } }
 const yoSon = OLCU_DUVARLARI.length + 1; // son adım: özet
@@ -599,15 +602,46 @@ function yoCiz() {
   $('#yoIcerik').innerHTML = birimMetin(h) + '<div id="yoCizim"></div><div id="yoUyari"></div>' + fh;
   $('#yoGeri').disabled = yoAdim === 0;
   $('#yoIleri').textContent = yoAdim === yoSon ? 'Odayı oluştur' : yoAdim === yoSon - 1 ? 'Özete geç ›' : 'İleri ›';
-  yoCizimYenile();
+  yoCizimYenile(); yoSesCiz();
+}
+// Ölçüyü sesle yazma (sesolcu.js): okunan ölçü önce listede bekler, onaylanınca yazılır
+function yoSesCiz() {
+  $('#yoBekleyen').innerHTML = birimMetin(yoBekleyen.map((o, i) => `<li><span>${kacis(bekleyenYazi(o))}</span><button type="button" data-yo-bekleyen="${i}" aria-label="Bu ölçüyü sil">✕</button></li>`).join(''));
+  $('#yoSesOnay').hidden = !yoBekleyen.length; $('#yoSirada').textContent = siradakiYazi({ taslak: yoTaslak, adim: yoAdim, bekleyen: yoBekleyen });
+}
+function yoSesIsle(metinler) {
+  let r = null, soz = metinler[0] || ''; for (const m of metinler) { const s = olcuCoz(m, { taslak: yoTaslak, adim: yoAdim, bekleyen: yoBekleyen }); if (s && (!r || (r.is === 'uyar' && s.is !== 'uyar'))) { r = s; soz = m; } }
+  $('#yoSoz').textContent = soz ? `“${soz}”` : '';
+  if (!r) { sesDurum(yoAdim === 0 ? 'Anlayamadım. Örneğin “sol duvar üç yüz kırk iki” deyin.' : 'Anlayamadım. Örneğin “pencere köşeden yüz yirmi genişlik doksan” deyin.', 'hata'); return; }
+  yoBekleyen = r.bekleyen;
+  if (r.is === 'yaz') { yoSesYaz(); return; }
+  if (r.is === 'git') { yoAdim = r.adim; yoYaz(); yoCiz(); sesDurum(r.yazi + '.', 'tamam'); return; }
+  sesDurum(r.is === 'bekle' ? r.yazi || 'Doğruysa “tamam”, değilse “yanlış” deyin.' : r.yazi, r.is === 'uyar' || (r.is === 'bekle' && r.yazi && r.yazi !== 'Not okundu') ? 'hata' : 'tamam'); yoSesCiz();
+}
+function yoSesYaz() { const n = yoBekleyen.length; bekleyenIsle(yoTaslak, yoBekleyen); yoBekleyen = []; yoYaz(); yoCiz(); sesDurum(`${n} kayıt yazıldı.`, 'tamam'); if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(60); }
+function yoSesAc() {
+  sesKapat(); sesYer = 'yo'; $('#yoSesKutu').hidden = false; $('#yoSesAc').hidden = true; $('#yoSoz').textContent = '';
+  sesDurum(SesTanima ? '' : 'Bu tarayıcı ses tanımayı desteklemiyor. Ölçüyü aynı sözlerle yazabilirsiniz; ses için Chrome, Edge ya da Safari kullanın.');
+  yoSesCiz(); sesCiz(); if (SesTanima) sesBasla(); else $('#yoSesMetin').focus();
+}
+function yoSesKapat() { if (sesYer === 'yo') sesDur(); sesYer = 'komut'; $('#yoSesKutu').hidden = true; $('#yoSesAc').hidden = false; $('#yoSesIzin').hidden = true; }
+function yoSesBagla() {
+  $('#yoSesAc').onclick = yoSesAc; $('#yoSesBitir').onclick = () => { if (yoBekleyen.length && !confirm('Onaylanmamış ölçüler silinsin mi?')) return; yoBekleyen = []; yoSesKapat(); };
+  $('#yoSesDinle').onclick = () => { if (sesAcik) sesDur(); else sesBasla(); }; $('#yoSesKabul').onclick = sesKabul;
+  $('#yoSesTamam').onclick = yoSesYaz;
+  $('#yoBekleyen').addEventListener('click', e => { const b = e.target.closest('[data-yo-bekleyen]'); if (b) { yoBekleyen.splice(Number(b.dataset.yoBekleyen), 1); yoSesCiz(); } });
+  const yap = () => { const v = $('#yoSesMetin').value.trim(); if (v) { yoSesIsle([v]); $('#yoSesMetin').value = ''; } };
+  $('#yoSesYap').onclick = yap; $('#yoSesMetin').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); yap(); } };
+  $('#yerinde').addEventListener('close', yoSesKapat);
 }
 function yerindeAc() {
-  yoTaslak = yoOku(); yoAdim = Math.min(yoTaslak.adim, yoSon);
+  yoTaslak = yoOku(); yoAdim = Math.min(yoTaslak.adim, yoSon); yoBekleyen = []; sesKapat(); yoSesKapat();
   if ($('#sihirbaz').open) $('#sihirbaz').close();
   yoCiz();
   $('#yerinde').showModal();
 }
 function yerindeOlustur() {
+  if (yoBekleyen.length) { bildir('Önce sesle okunan ölçüleri onaylayın ya da silin.'); $('#yoSesTamam').focus(); return; }
   const t = yoTaslak, engel = olcuUyarilari(t).filter(x => x.duvar === 'oda' && x.tur !== 'kare');
   if (engel.length) { alert(engel.map(x => x.yazi).join('\n')); yoAdim = 0; yoCiz(); return; }
   const { oda, moduller } = olcudenOda(t), odaOlarak = $('#yoIcerik [data-yo-sec="oda"]')?.checked, dolap = $('#yoIcerik [data-yo-sec="dolap"]')?.checked;
@@ -1199,7 +1233,7 @@ function utOkundu(metin) {
   }
   const ad = ASAMALAR.find(a => a[0] === utAsama)[1];
   if (r.hata) utSon = { hata: r.hata };
-  else { uretimYaz(u => asamaIsaretle(u, r.no, utAsama)); utSon = { yazi: `No ${r.no} “${ad}” işaretlendi.` }; navigator.vibrate?.(60); }
+  else { uretimYaz(u => asamaIsaretle(u, r.no, utAsama)); utSon = { yazi: `No ${r.no} “${ad}” işaretlendi.` }; if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(60); }
   if (kagit === 'uretim') { kagitYenidenKur(); setTimeout(() => $('#teknikIcerik [data-ut-no]')?.focus({ preventScroll: true }), 50); }
   return utSon;
 }
@@ -1383,7 +1417,7 @@ function modulEkle(tip, ek = null) { // ek: yerleşmeden önce verilecek ölçü
       if (m.duvar === 'ada') m.duvar = 'arka';
       const ayni = P.moduller.filter(o => o.duvar === m.duvar && TANIM[o.tip].sinif === 'tesisat').length;
       m.x = Math.min(duvarBoyu(m.duvar, P.oda) - m.w, 300 + ayni * 250);
-    } else if ((tip === 'tv' || tip === 'tv_panel') && tvYeri(P, m) || tip === 'sal_kitapmer' && merdivenYeri(P, m, hedefDuvar) || tip === 'gen_baslik' && baslikYeri(P, m, hedefDuvar)) { // duvardaki TV dolabının üstüne ortalanır
+    } else if ((tip === 'tv' || tip === 'tv_panel') && tvYeri(P, m) || tip === 'sal_kitapmer' && merdivenYeri(P, m, hedefDuvar) || tip === 'sal_gizli' && gizliOturt(P, m, hedefDuvar) || tip === 'gen_baslik' && baslikYeri(P, m, hedefDuvar)) { // duvardaki TV dolabının üstüne ortalanır
     } else {
       // dolap: pencere önü, kapı önü ve açılma alanı, kolon ve tavan gözetilerek ilk uygun yere; uygun yer yoksa eski kuralla (uyarıyla) konur
       const yer = bosaOturt(P, m, m.duvar);
@@ -1674,6 +1708,7 @@ function sihirbazDuzen() { // gardırop, vestiyer ve banyoda düzen seçimi; ada
   d.querySelector('[name=ada]').closest('label').hidden = !['duz', 'l', 'u', 'paralel'].includes(tip);
   d.querySelector('[name=tezgahUstu]').closest('label').hidden = !['duz', 'l', 'u', 'paralel'].includes(tip);
   d.querySelector('[name=aksesuar]').closest('label').hidden = !DONATILIR.has(tip);
+  const tavan = d.querySelector('[name=h]'); tavan.min = kutuDeger(tip === 'karavan' ? 1800 : 2000); // karavanın iç yüksekliği evden azdır
 }
 let sihirbazAyni = false; // yerinde ölçüden sonra: dolaplar açık odaya, ölçülen öğeler korunarak yerleşir
 function sihirbazAc(odaOlarak = false, tip = '', ayni = false) {
@@ -1701,7 +1736,7 @@ function sihirbazAc(odaOlarak = false, tip = '', ayni = false) {
 function sihirbazUygula(f) {
   const v = formMm(f);
   const w = Number(v.w), dd = Number(v.d), h = Number(v.h);
-  if (!(w >= 1200 && dd >= 1200 && h >= 2000)) { alert('Oda ölçüleri en az 1200 × 1200 mm, tavan en az 2000 mm olmalı.'); return false; }
+  if (!(w >= 1200 && dd >= 1200 && h >= (v.tip === 'karavan' ? 1800 : 2000))) { alert(`Oda ölçüleri en az 1200 × 1200 mm, tavan en az ${v.tip === 'karavan' ? 1800 : 2000} mm olmalı.`); return false; }
   let notlar = [], takilan = 0;
   const donat = !!v.aksesuar && DONATILIR.has(v.tip);
   const yerlesimAdi = v.tip === 'bos' ? '' : YERLESIMLER[v.tip].replace(/ \(.*/, '');
@@ -4358,8 +4393,8 @@ function aksOynatAyarla(on) {
 
 // ---- Sesle komut (seslikomut.js): tarayıcı dinler, uygulama anladığını yapar; aynı kutuya yazarak da verilir ----
 const SES_IZIN = 'kurgu.ses.v1', SesTanima = window.SpeechRecognition || window.webkitSpeechRecognition;
-let sesT = null, sesAcik = false, sesBos = 0;
-const sesDurum = (yazi, tur = '') => { const d = $('#sesDurum'); d.textContent = yazi; d.className = tur; };
+let sesT = null, sesAcik = false, sesBos = 0, sesYer = 'komut'; // sesYer: komut (sesle komut kutusu) | yo (yerinde ölçü)
+const sesDurum = (yazi, tur = '') => { const d = $(sesYer === 'yo' ? '#yoSesDurum' : '#sesDurum'); d.textContent = yazi; d.className = tur; };
 function sesBul(k) { // numarası ya da adı söylenen dolabı seçer; olmuyorsa nedenini döndürür
   if (k.no) { const m = modulNumaralari(P).sirali[k.no - 1]; if (!m) return `No ${k.no} yok.`; secili = m.id; secililer = new Set([m.id]); return ''; }
   if (k.tip) {
@@ -4414,20 +4449,21 @@ function sesIsle(metinler) {
 function sesCiz() {
   const d = $('#sesDinle'); d.hidden = !SesTanima; d.setAttribute('aria-pressed', String(sesAcik)); d.textContent = sesAcik ? 'Dinlemeyi durdur' : 'Dinle';
   $('#sesPano').classList.toggle('dinliyor', sesAcik);
+  const y = $('#yoSesDinle'); y.hidden = !SesTanima; y.setAttribute('aria-pressed', String(sesAcik)); y.textContent = sesAcik ? 'Dinlemeyi durdur' : 'Dinle'; $('#yoSesKutu').classList.toggle('dinliyor', sesAcik);
 }
 function sesDur() { sesAcik = false; try { sesT?.abort(); } catch { /* zaten durmuş */ } sesT = null; sesCiz(); }
 function sesBasla() {
   let izin = ''; try { izin = localStorage.getItem(SES_IZIN); } catch { /* depolama kapalı olabilir */ }
-  if (!izin) { $('#sesOnay').hidden = false; return; }
-  $('#sesOnay').hidden = true; sesAcik = true; sesBos = 0; sesDinle(); sesCiz();
+  const onay = $(sesYer === 'yo' ? '#yoSesIzin' : '#sesOnay'); if (!izin) { onay.hidden = false; return; }
+  onay.hidden = true; sesAcik = true; sesBos = 0; sesDinle(); sesCiz();
 }
 function sesDinle() {
   const t = sesT = new SesTanima(); t.lang = 'tr-TR'; t.maxAlternatives = 4; t.interimResults = false; let hata = '', geldi = false;
-  t.onresult = e => { geldi = true; sesBos = 0; const r = e.results[e.results.length - 1]; sesIsle(Array.from(r, a => a.transcript)); };
+  t.onresult = e => { geldi = true; sesBos = 0; const r = e.results[e.results.length - 1]; (sesYer === 'yo' ? yoSesIsle : sesIsle)(Array.from(r, a => a.transcript)); };
   t.onerror = e => { hata = e.error; };
   t.onend = () => {
     if (sesT !== t || !sesAcik) return;
-    const son = { 'not-allowed': 'Mikrofon izni verilmedi. Adres çubuğundaki kilit simgesinden izin verin.', 'service-not-allowed': 'Bu tarayıcı ses tanımaya izin vermiyor. Komutu aşağıya yazabilirsiniz.', network: 'Ses tanıma için internet gerekir. Komutu aşağıya yazabilirsiniz.', 'audio-capture': 'Mikrofon bulunamadı.', 'language-not-supported': 'Bu tarayıcı Türkçe ses tanımıyor.' }[hata];
+    const son = { 'not-allowed': 'Mikrofon izni verilmedi. Adres çubuğundaki kilit simgesinden izin verin.', 'service-not-allowed': 'Bu tarayıcı ses tanımaya izin vermiyor. Aynı sözleri aşağıya yazabilirsiniz.', network: 'Ses tanıma için internet gerekir. Aynı sözleri aşağıya yazabilirsiniz.', 'audio-capture': 'Mikrofon bulunamadı.', 'language-not-supported': 'Bu tarayıcı Türkçe ses tanımıyor.' }[hata];
     if (son) { sesDurum(son, 'hata'); sesDur(); return; }
     if (!geldi && ++sesBos >= 4) { sesDurum('Ses gelmediği için dinleme durdu.'); sesDur(); return; }
     setTimeout(() => { if (sesAcik && sesT === t) sesDinle(); }, 250);
@@ -4436,15 +4472,16 @@ function sesDinle() {
 }
 function sesAc() {
   if (vitrinde()) return;
-  $('#sesPano').hidden = false; $('#sesSoz').textContent = '';
+  sesYer = 'komut'; $('#sesPano').hidden = false; $('#sesSoz').textContent = '';
   sesDurum(SesTanima ? '“Arka duvara altmışlık çekmeceli koy” · “3 numarayı 80 santim yap” · “üstten göster” · “geri al”' : 'Bu tarayıcı ses tanımayı desteklemiyor. Komutu yazabilirsiniz; ses için Chrome, Edge ya da Safari kullanın.');
   sesCiz(); if (SesTanima) sesBasla(); else $('#sesYaz').focus();
 }
+function sesKabul() { try { localStorage.setItem(SES_IZIN, '1'); } catch { /* depolama kapalı olabilir */ } sesBasla(); if (!sesAcik) { $('#sesOnay').hidden = $('#yoSesIzin').hidden = true; sesAcik = true; sesBos = 0; sesDinle(); sesCiz(); } }
 function sesKapat() { sesDur(); $('#sesPano').hidden = true; $('#sesOnay').hidden = true; }
 function sesBagla() {
   $('#sesAc').onclick = sesAc; $('#sesPaletAc').onclick = () => { $('#palet').close(); sesAc(); }; $('#sesKapat').onclick = sesKapat;
   $('#sesDinle').onclick = () => { if (sesAcik) sesDur(); else sesBasla(); };
-  $('#sesKabul').onclick = () => { try { localStorage.setItem(SES_IZIN, '1'); } catch { /* depolama kapalı olabilir */ } $('#sesOnay').hidden = true; sesAcik = true; sesBos = 0; sesDinle(); sesCiz(); };
+  $('#sesKabul').onclick = sesKabul; yoSesBagla();
   $('#sesForm').onsubmit = e => { e.preventDefault(); const v = $('#sesYaz').value.trim(); if (v) { sesIsle([v]); $('#sesYaz').value = ''; } };
   document.addEventListener('visibilitychange', () => { if (document.hidden && sesAcik) sesDur(); });
 }
@@ -4826,6 +4863,12 @@ function ozellikCiz(uy) {
     ic += secim('yatakYon', 'Kurulum', m.yatakYon || '', { '': 'Dikey (uzun kenarı ayakta)', yatay: 'Yatay (uzun kenarı yerde)' }) + sayi('yatakKal', 'Yatak kalınlığı', m.yatakKal || 200, { min: 80 })
       + `<p class="ipucu kisa">Yatak öne ${Math.round(O.erim - m.d)} mm iner. Açıkken yatağın üstü yerden yaklaşık ${Math.round(O.yuzu)} mm. Açık hâlini görmek için üstteki “Açık” kutusunu işaretleyin.</p>`;
   }
+  if (a.gizli) {
+    const O = gizliOlcu(m), A = gizliAgirlik(m);
+    ic += secim('gizliTip', 'Kanat', m.gizliTip || '', { '': 'Kitaplık (raflı)', panel: 'Düz panel' })
+      + `<p class="ipucu kisa">Açıkken geçiş ${O.gecis} mm. Kanat boş ${A.bos} kg, dolu yaklaşık ${A.dolu} kg. Kilit tarafında ${O.bos} mm boşluk çıtanın arkasında kalır. Açık hâlini görmek için üstteki “Açık” düğmesine basın.</p><button type="button" class="tam" data-is="gizliOturt" title="Gizli kapıyı duvardaki kapının önüne ortalar, onu örtecek kadar büyütür">Kapının önüne al</button>`;
+  }
+  if (karavanMi(m)) ic += `<p class="ipucu kisa">Bu mobilya boş yaklaşık ${Math.round(mobilyaKg(m, P))} kg, karavandaki bütün mobilya ${karavanAgirlik(P).toplam} kg. Kapak ve çekmeceler bas-kilitlidir.</p>`;
   if (a.mangal) ic += secim('mangalTip', 'Mangal', m.mangalTip || 'gaz', { gaz: 'Gazlı (düğmeli)', komur: 'Kömürlü (kül çekmeceli)' });
   if (DIS_OLUR.has(m.tip) && !['alt_mangal', 'alt_buzalti'].includes(m.tip)) ic += secim('disMekan', 'Kullanım yeri', m.disMekan ? 1 : 0, { 0: 'Ev içi', 1: 'Bahçe, teras (dış mekân)' });
   if (a.kitapMer) { const O = kitapMerOlcu(m); ic += sayi('merYer', 'Merdivenin raydaki yeri (soldan %)', m.merYer ?? 25, { min: 0 }) + `<p class="ipucu kisa">Yerle ${Math.round(O.aci)}° açı, ${O.n} basamak, arası ${Math.round(O.s)} mm. Ray yerden ${Math.round(m.y + O.ry)} mm. Derinliği artırınca merdiven yatar.</p><button type="button" class="tam" data-is="merdivenOturt" title="Rayı arkasındaki kitaplığın boyuna ve sabit rafına getirir">Kitaplığa oturt</button>`; }
@@ -4854,7 +4897,7 @@ function ozellikCiz(uy) {
   if (a.perde) ic += secim('perde', 'Ön perde', m.perde ? 1 : 0, { 0: 'Yok', 1: 'Var' });
   if (a.kot && sandikliMi(m)) ic += sayi('kot', 'Oturma tahtası yüksekliği', m.kot || 400, { min: 300 });
   if (a.kot && m.tip === 'duk_resepsiyon') ic += sayi('kot', 'Masa yüksekliği', m.kot || 750, { min: 600 });
-  else if (a.kot) ic += sayi('kot', m.tip === 'gen_makyaj' ? 'Masa yüksekliği' : 'Dolap yüksekliği', m.kot || (m.tip === 'gen_makyaj' ? 750 : 850), { min: 400 });
+  else if (a.kot) ic += sayi('kot', m.tip === 'gen_makyaj' ? 'Masa yüksekliği' : m.tip === 'kua_tezgah' ? 'Tezgah yüksekliği' : 'Dolap yüksekliği', m.kot || (m.tip === 'gen_makyaj' ? 750 : 850), { min: 400 });
   ic += cekBolHtml(m);
   if (oymaParcalari(parcalar(m)).length) ic += `<button type="button" class="tam" data-is="oyma" title="İsim, logo, hazır şekil ya da kendi çiziminiz kapağın ön yüzüne V bıçağıyla açılır">${m.oyma ? 'Oymayı değiştir' : 'Kapağa yazı ya da şekil oy'}</button>`;
   if (a.besikKat) ic += secim('besikKat', 'Yatak yüksekliği', m.besikKat || '', { '': 'Alçak (oturmaya başlayınca)', ust: 'Yüksek (yenidoğan)' });
@@ -5342,6 +5385,7 @@ function olaylar() {
     }
     if (is === 'baslikOturt') { const m = seciliModul(); let oldu = false; degistir(() => { oldu = baslikYeri(P, m, m.duvar); }); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return bildir(oldu ? 'Panel yatağın arkasına ortalandı.' : 'Duvarlarda yatak yok; önce yatağı koyun.'); }
     if (is === 'basucuPriz') { const l = basucuPrizleri(P, seciliModul()); if (!l.length) return bildir('Yeni priz konmadı: başucunda priz var, yatak yok ya da panel komodinin üstüne yetişmiyor.'); degistir(() => { P.moduller.push(...l); }); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return bildir(`${l.length} priz kondu; kesim listesinde yerleri yazar.`); }
+    if (is === 'gizliOturt') { const m = seciliModul(); let oldu = false; degistir(() => { oldu = gizliOturt(P, m); }); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return bildir(oldu ? 'Gizli kapı duvardaki kapının önüne alındı; kapı dışa açılır yapıldı.' : 'Çizimde kapı yok. Önce geçişin yerine kapı ekleyin.', 5000); }
     if (is === 'merdivenOturt') { const m = seciliModul(); let oldu = false; degistir(() => { const p = { ...P, moduller: P.moduller.filter(o => o.id !== m.id) }; oldu = merdivenYeri(p, m, m.duvar); }); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return bildir(oldu ? 'Ray kitaplığın sabit rafına oturdu.' : 'Duvarda en az 600 mm uzunluğunda kitaplık bulunamadı.'); }
     if (is === 'lambriDuvar') { const m = seciliModul(), [x0, x1] = lambriAralik(m, P); if (x1 - x0 < 100) return bildir('Bu aralıkta lambriye yer yok.'); degistir(() => { m.x = Math.round(x0); m.w = Math.round(x1 - x0); }); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return bildir(`Lambri ${Math.round(x1 - x0)} mm oldu.`); }
     if (is === 'kaydet') modulKaydet();
@@ -5615,7 +5659,7 @@ function olaylar() {
     if (s && duvar) { yoTaslak.ogeler[duvar].splice(Number(s.dataset.yoSil), 1); yoYaz(); yoCiz(); return; }
     const yf = e.target.closest('[data-yo-foto]');
     if (yf) { const f = yoTaslak.fotolar.find(x => x.id === yf.dataset.yoFoto); if (f) fotoNotAc(f, { kaydet: y => { yoTaslak.fotolar = yoTaslak.fotolar.map(x => x.id === y.id ? y : x); yoYaz(); yoCiz(); }, sil: () => { yoTaslak.fotolar = yoTaslak.fotolar.filter(x => x.id !== f.id); yoYaz(); yoCiz(); } }); return; }
-    if (e.target.closest('[data-yo-temizle]') && confirm('Bu ölçü silinsin mi? Girilen bütün duvar ölçüleri kaybolur.')) { yoTaslak = taslakTemizle({}); yoAdim = 0; yoYaz(); yoCiz(); }
+    if (e.target.closest('[data-yo-temizle]') && confirm('Bu ölçü silinsin mi? Girilen bütün duvar ölçüleri kaybolur.')) { yoTaslak = taslakTemizle({}); yoAdim = 0; yoBekleyen = []; yoYaz(); yoCiz(); }
   });
   $('#cumleKur').onclick = cumleKur; $('#cumleYaz').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cumleKur(); } };
   $('#sihirbaz').addEventListener('close', () => { sihirbazAyni = false; });

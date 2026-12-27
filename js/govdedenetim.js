@@ -12,6 +12,7 @@ export function parcaCakismalari(m) {
   const L = parcalar(m).filter(q => kutu(q) && (q.mat === 'govde' || q.mat === 'kapak' || q.ad === 'Lavabo teknesi')), out = new Map();
   L.forEach((a, i) => {
     for (const b of L.slice(i + 1)) {
+      if (a.disHat && b.disHat) continue; // birbirine geçen şişelik kafesi
       if (a.mat !== 'govde' && b.mat !== 'govde') continue;
       if ((a.icBolme && b.ad === 'Çekmece kasası') || (b.icBolme && a.ad === 'Çekmece kasası')) continue; // kasa dolu kutu olarak çizilir; bölmeler onun içindedir
       const mm = Math.min(...['x', 'y', 'z'].map(k => Math.min(a[k] + a['s' + k], b[k] + b['s' + k]) - Math.max(a[k], b[k])));

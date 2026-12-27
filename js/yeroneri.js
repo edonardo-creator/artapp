@@ -41,6 +41,7 @@ export function yerOnerileri(p) {
   if (A.en < B.az) return { ayar: A, liste, notlar: [`${DUVARLAR[A.duvar]} için yazılan yerde ${A.en} mm var; ${B.ad.toLocaleLowerCase('tr').replace('tv', 'TV')} en az ${B.az} mm ister. Başka duvar seçin ya da genişliği değiştirin.`] };
   const kalan = p.moduller.filter(m => sabitMi(m) || m.duvar !== A.duvar || (!B.kendi.test(m.tip) && !['alt', 'ust', 'boy'].includes(TANIM[m.tip].sinif)) || m.x >= A.bas + A.en - 1 || m.x + m.w <= A.bas + 1);
   for (const [duzen, ad] of Object.entries(DUZENLER[A.tur])) {
+    if (duzen === 'gizli') continue; // geçişin yeri belli değilken önerilmez
     const tek = { ...p, odalar: undefined, bakislar: [], ayar: { ...p.ayar, egim: null, asmaTavan: 0 }, oda: { ...p.oda, w: A.en, d: xEksenli(A.duvar) ? p.oda.d : p.oda.w, h: p.oda.h - (Number(p.ayar?.asmaTavan) || 0) }, moduller: [] };
     const n = mutfakOlustur({ tip: A.tur, duzen, aksesuar: A.aksesuar && DONATILIR.has(A.tur) }, tek), iz = tek.moduller.map(m => m.tip + m.x + '/' + m.w + (m.tip === 'sal_kitap' ? m.satirlar.map(s => s.tur) : '')).join();
     if (gorulen.has(iz)) { notlar.push(...n.map(x => x.replace(/;.*$/, '; bu düzen önerilmedi.'))); continue; } // dar yerde aynı düzene düşenler bir kez gösterilir

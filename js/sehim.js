@@ -6,7 +6,7 @@ import { modulMalzemesi } from './uretim.js';
 
 export const RAF_YUK = { hafif: 20, giysi: 30, mutfak: 40, kitap: 60 }; // kg/m²
 export const RAF_E = { sunta: 2600, mdf: 3000, kontrplak: 6500 }, UZUN_KAT = 2, SARKMA_ORAN = 150; // esneklik (N/mm²), uzun süre katsayısı, açıklık / 150'den çoğu gözle görülür
-const yukTuru = m => /^ban_|_ayna$|_banyo$/.test(m.tip) ? 'hafif' : /^(gar|ves)_|gardirop|vestiyer|^duk_giyim/.test(m.tip) ? 'giysi' : /^(duk_(?!banko)|gen_)|kitap/.test(m.tip) ? 'kitap' : 'mutfak';
+const yukTuru = m => /^ban_|_ayna$|_banyo$/.test(m.tip) ? 'hafif' : /^(gar|ves)_|gardirop|vestiyer|^duk_giyim/.test(m.tip) ? 'giysi' : /^(duk_(?!banko)|gen_)|kitap|gizli/.test(m.tip) ? 'kitap' : 'mutfak';
 const esneklik = tur => /mdf/i.test(tur || '') ? RAF_E.mdf : /kontr/i.test(tur || '') ? RAF_E.kontrplak : RAF_E.sunta;
 
 // L: açıklık, t: kalınlık (mm), yuk: kg/m². Dönen: zamanla oluşan sarkma (mm)

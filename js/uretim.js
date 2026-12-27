@@ -2,7 +2,7 @@
 // malzemesini seçebilir (m.govdeMalzeme, m.kapakMalzeme): bir projede birden çok malzeme türü kullanılabilir.
 // Hiçbir şeye bağlı değildir: kesim listesi, kesim planı, maliyet, CNC paketi ve CAM listesi buradan okur.
 export const URETIM_SECENEK = {
-  govde: ['Suntalam', 'MDFlam', 'Kontrplak', 'Su kontrplağı', 'PVC levha'], kapak: ['MDFlam', 'Suntalam', 'Akrilik', 'Highgloss', 'Lake', 'Membran', 'Laminat', 'Masif', 'Su kontrplağı', 'PVC levha'], // son ikisi suya dayanır (dış mekân)
+  govde: ['Suntalam', 'MDFlam', 'Kontrplak', 'Su kontrplağı', 'PVC levha', 'Hafif kontrplak'], kapak: ['MDFlam', 'Suntalam', 'Akrilik', 'Highgloss', 'Lake', 'Membran', 'Laminat', 'Masif', 'Su kontrplağı', 'PVC levha', 'Hafif kontrplak'], // su kontrplağı ve PVC suya dayanır (dış mekân), hafif kontrplak karavan içindir
   mentese: [['frenli', 'Frenli'], ['frensiz', 'Frensiz']], ray: [['teleskopik', 'Teleskopik'], ['tandem', 'Gizli ray (tandem)'], ['tandembox', 'Kutu çekmece (tandembox)']],
 };
 export const BANTSIZ_KAPAK = new Set(['Lake', 'Membran', 'Masif']); // bu kapaklarda kenar bandı kalemi kendiliğinden kapanır

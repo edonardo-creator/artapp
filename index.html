@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '27.12.2026 13:12';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '27.12.2026 22:01';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
@@ -752,6 +752,18 @@
     <form method="dialog">
       <h2>Yerinde ölçü</h2>
       <ol id="yoAdimlar" aria-label="Adımlar"></ol>
+      <div id="yoSes">
+        <button type="button" id="yoSesAc" class="dugme"><svg class="ik" aria-hidden="true"><use href="#i-ses"/></svg>Ölçüyü sesle yaz</button>
+        <div id="yoSesKutu" hidden>
+          <div class="sesUst"><svg class="ik" aria-hidden="true"><use href="#i-ses"/></svg><b id="yoSoz"></b><button type="button" id="yoSesDinle" aria-pressed="false">Dinle</button><button type="button" id="yoSesBitir" aria-label="Sesle yazmayı kapat">✕</button></div>
+          <div id="yoSesIzin" hidden><p>Dinlerken sesiniz, yazıya çevrilmek için tarayıcının üreticisine (Google, Microsoft ya da Apple) gider; ARTAPP sesinizi saklamaz. İnternet gerekir.</p><button type="button" class="ana" id="yoSesKabul">Anladım, dinle</button></div>
+          <ul id="yoBekleyen" aria-label="Onay bekleyen ölçüler"></ul>
+          <div id="yoSesOnay" hidden><button type="button" class="ana" id="yoSesTamam">Doğru, yaz</button></div>
+          <p id="yoSesDurum" role="status" aria-live="polite"></p>
+          <p id="yoSirada" class="ipucu kisa"></p>
+          <div class="yoSesYaz"><input id="yoSesMetin" type="text" placeholder="ya da aynı sözlerle yazın" autocomplete="off" aria-label="Ölçüyü yazın"><button type="button" id="yoSesYap">Oku</button></div>
+        </div>
+      </div>
       <div id="yoIcerik"></div>
       <div class="dugmeler"><button value="kapat" formnovalidate>Kapat</button><button type="button" id="yoGeri">‹ Geri</button><button type="button" id="yoIleri" class="ana">İleri ›</button></div>
       <p class="ipucu kisa">Yazdıklarınız bu cihazda saklanır: pencere kapansa ya da telefon kilitlense de kaldığınız yerden sürer.</p>
@@ -848,6 +860,10 @@
         <label><input type="radio" name="tip" value="yatakodasi"><span><i class="yer y-yatak"></i>Yatak odası</span></label>
         <label><input type="radio" name="tip" value="camasir"><span><i class="yer y-camasir"></i>Çamaşır odası</span></label>
         <label><input type="radio" name="tip" value="dukkan"><span><i class="yer y-dukkan"></i>Dükkan ve ofis</span></label>
+        <label><input type="radio" name="tip" value="bar"><span><i class="yer y-bar"></i>Ev barı</span></label>
+        <label><input type="radio" name="tip" value="kuafor"><span><i class="yer y-kuafor"></i>Kuaför</span></label>
+        <label><input type="radio" name="tip" value="klinik"><span><i class="yer y-klinik"></i>Klinik</span></label>
+        <label><input type="radio" name="tip" value="karavan"><span><i class="yer y-karavan"></i>Karavan</span></label>
         <label><input type="radio" name="tip" value="bos"><span><i class="yer"></i>Boş oda</span></label>
       </div>
       <label class="alan genis" hidden><span>Düzen</span><select name="duzen"></select></label>

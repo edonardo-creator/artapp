@@ -1,6 +1,8 @@
 // Kesim listesi: çizimdeki dolapların levha parçaları (ölçü, adet, malzeme, kenar bandı), tezgahlar ve özet.
 // Parçalar 3B çizimde kullanılan aynı parça üreticisinden (parcalar) gelir; çizim ile liste birbirini tutar.
 import { bahceNotlari } from './bahce.js';
+import { gizliNotlari } from './gizlikapi.js';
+import { karavanNotlari } from './karavan.js';
 import { basamakOlcu, kapCapi, cepliMi, kitapMerMi, kitapMerOlcu, cepOlcu, besikOlcu, camMakineOlcu, utuOlcu, lambriMi, lambriPrizleri, LAMBRI_AD, duvarYatakMi, duvarYatakOlcu, duvarYatakAgirlik, sandikliMi, BAGLANTI_KURAL, kavisLevha, gommeLavabo, DOLAP_KURAL, CIHAZ_KURAL, KAYIT_KURAL, EGIK_VIDA, egikOlcu, kavisOlcu, kavisKaburga, TANIM, parcalar, projeAyarla, donanimAdi, modulKapakStili, T, ARK, TEZGAH_K, KAPAK_K, GOLA, AYNA_K, CAM_RAF_K, LAVABOLAR, AGACLI, ozelYerlesim, surguluMu, masaKesonlari, yatakMi, masaMi, bankoMasaMi, metalMasaMi, cekmeceliBazaMi, bazaYanlari, yerelCephe, yerelModul, geriCephe, YENI_KURAL, RAY, RAY_OLCU, KOSE_KURAL, LKOSE_KURAL, ARK_KANAL, KANAL_ARKA, KANAL_DERIN } from './moduller.js';
 import { kapakStili, aluminyumMu, boyaliMi, camTuru, camAyari } from './kapaklar.js';
 import { kapakListesi, listeParcalari } from './kapaklistesi.js';
@@ -61,7 +63,7 @@ export function modulKesimi(m, p) {
     }
     if (!['govde', 'kapak', 'baza', 'cam'].includes(q.mat)) continue;
     if (q.ad === 'Eğik üst tabla') { const E = egikOlcu(m); ekle('Gövde', parcaRengi(q, m, r), T, q.ad, E.tabla, q.sz, yuv(E.tabla)); continue; }
-    if (q.kes) { ekle('Gövde', parcaRengi(q, m, r), q.kes[2], q.ad, q.kes[0], q.kes[1]); continue; } // yatık duran tahta: gerçek boyu ve eni
+    if (q.kes) { ekle('Gövde', parcaRengi(q, m, r), q.kes[2], q.ad, q.kes[0], q.kes[1], q.kesBant || 0); continue; } // yatık duran tahta: gerçek boyu ve eni
     if (q.sekil && q.sekil !== 'egik') { kavisli.push(q.ad.toLocaleLowerCase('tr')); continue; }
     const renk = q.mat === 'cam' ? '' : parcaRengi(q, m, r);
     if (q.ad === 'Çekmece kasası') { // çizimde tek kutu; listede gövde levhasından kasa parçalarına açılır
@@ -173,7 +175,7 @@ export function modulKesimi(m, p) {
   if (m.tip === 'tv_panel' && m.panelTip === 'cita') ozel.push('Panel çıtaları dar parçadır: kenar bandı makinesinin alabildiği en dar ölçüye bakın; hazır kaplı çıta da kullanılabilir. Çıtalar panele arkadan vidalanır ya da yapıştırılır');
   if (/^tv_(alt|asma|cekmece|somine)$/.test(m.tip)) ozel.push('Arkalıkta ve dikmelerin arka kenarında kablo geçişi yerinde açılır (fiş geçecek kadar, yaklaşık Ø60); cihaz konan gözün arkasında hava açıklığı bırakın');
   if (m.tip === 'alt_uc' || m.tip === 'ust_uc') ozel.push('Açık uç rafı: tablalar yan panele ve arkadan sırt paneline vidalanır; delikleri işleme föyünde');
-  if (masaMi(m) || m.tip === 'gen_makyaj') ozel.push('Masa: perde yanlara ve üstündeki arka kayıta, tabla en son kayıtların altından vidalanır; delikleri işleme föyünde. Tablaya giren vida 30 mm’yi geçmesin');
+  if (masaMi(m) || m.tip === 'gen_makyaj' || m.tip === 'kua_tezgah') ozel.push('Masa: perde yanlara ve üstündeki arka kayıta, tabla en son kayıtların altından vidalanır; delikleri işleme föyünde. Tablaya giren vida 30 mm’yi geçmesin');
   if (masaMi(m) && ps.some(q => q.ad === 'Kablo geçişi')) ozel.push('Tabladaki Ø60 kablo deliğinin yeri işleme föyünde; kapağı hırdavat listesinde');
   if (ps.some(q => q.ad === 'Ada arka paneli')) ozel.push('Ada arka paneli gövdeye içeriden köşebentle bağlanır; delikleri föyde yoktur, yerinde işaretlenir');
   if (ps.some(q => q.ad === 'Cam üst')) ozel.push('Cam üst: 8 mm temperli, dört kenarı rodajlı. Gövdenin üstüne saydam vantuz ve silikon noktalarıyla oturur; ölçüyü ada kurulduktan sonra teyit edin');
@@ -190,7 +192,13 @@ export function modulKesimi(m, p) {
     ozel.push(`Dönme noktası çizimde yerden ${yuv(O.py)} mm, dolabın önünden ${yuv(m.d - O.pz)} mm içeridedir. Takımın kendi ölçüsü farklıysa kesmeden önce ona uyun; takımın delikleri föyde yoktur, kendi şablonuyla açılır`);
     ozel.push('Ön panel yatak kuşaklarına içeriden köşebentle bağlanır, çıtalar kuşakların üstüne vidalanır; delikleri föyde yoktur. Dolabı yatağı takmadan önce duvar kuşağından taşıyıcı duvara bağlayın: bağlanmayan dolap yatak inerken devrilir. Alçıpan duvarda profile ya da arkaya konan takviyeye vidalayın');
   }
-  ozel.push(...bahceNotlari(m));
+  ozel.push(...bahceNotlari(m), ...gizliNotlari(m), ...karavanNotlari(m));
+  if (ps.some(q => q.capraz)) ozel.push('Çapraz şişelik: iki tahta ortalarındaki yarıktan birbirine geçer; biri önden, öbürü arkadan yarıktır, dış hatları CNC dosyasındadır. Uçları düz kesilir ve gözün köşelerine dayanır, vida istemez. Önce tek parça kesip gözde deneyin');
+  if (ps.some(q => q.kafes && q.disHat)) ozel.push('Yatay gözlü şişelik: dikmeler önden, raflar arkadan derinliğin yarısına kadar yarıktır; kafes tezgahta geçirilip gövdeye arkalık takılmadan sürülür. Bir göz yaklaşık 10 × 10 cm’dir, şişe çapınızı ölçüp karşılaştırın');
+  if (ps.some(q => q.ad === 'Kadeh rayı')) ozel.push('Kadeh askısı: raylar üstteki levhaya alttan vidalanır (vida 16 mm’yi geçmesin); aralığı elinizdeki kadehin ayağına göre verin, delikleri föyde yoktur');
+  if (m.tip === 'bar_banko') ozel.push('Bar bankosu: tabla gövdenin üst tablasından alttan vidalanır (delikleri föyde), konuk tarafına taşan kısmı konsollar taşır. Konsol ve ayak borusunun yerini müşteri panelinde dikmelere denk getirin; delikleri föyde yoktur');
+  if (m.tip === 'kua_tezgah') ozel.push('Kuaför tezgahı: tablanın arkasında en az iki priz ve kablo geçişi bırakın; fön makinesi ve tıraş makinesi için ayrı hat isteyin');
+  if (m.tip === 'kli_ilac') ozel.push('İlaç dolabı: kilit yuvası alınan kilidin şablonuyla açılır, föyde yoktur. Çift kapakta soldaki kapağa içeriden sürgü takın, yoksa kilit tek başına kapatmaz');
   if (kitapMerMi(m)) {
     const O = kitapMerOlcu(m), z = v => String(Math.round(v * 10) / 10).replace('.', ',');
     ozel.push(`Merdiven: yanlar ve basamaklar ikişer kat yapıştırılıp ${2 * T} mm yapılır; en az 18 mm kontrplak ya da masif kullanın, suntalam ve MDF insan yükünü taşımaz. Kenarları yapıştırdıktan sonra bantlayın ya da yuvarlatıp cilalayın`);

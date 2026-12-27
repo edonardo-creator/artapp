@@ -670,6 +670,10 @@ dialog.yanda #rkFotoAlan { grid-template-columns: 1fr; }
 .y-vestiyer { background: linear-gradient(var(--soluk), var(--soluk)) left / 10px 100% no-repeat, radial-gradient(circle, var(--soluk) 1.6px, transparent 2px) 14px 4px / 6px 6px repeat-x, linear-gradient(var(--soluk), var(--soluk)) right bottom / 18px 5px no-repeat; }
 .y-bahce { border-top: 7px solid var(--soluk); background: linear-gradient(var(--vurgu, var(--yazi)), var(--vurgu, var(--yazi))) right 3px top / 9px 3px no-repeat; }
 .y-kitap { border-top: 5px solid var(--soluk); background: repeating-linear-gradient(90deg, var(--soluk) 0 1px, transparent 1px 5px) top / 100% 5px no-repeat, linear-gradient(var(--yazi), var(--yazi)) 6px 5px / 5px 8px no-repeat; }
+.y-bar { border-top: 5px solid var(--soluk); background: linear-gradient(var(--yazi), var(--yazi)) center 6px / 16px 4px no-repeat, radial-gradient(circle, var(--soluk) 1.6px, transparent 2px) 4px 11px / 6px 6px repeat-x; }
+.y-kuafor { border-top: 4px solid var(--soluk); background: radial-gradient(circle, var(--yazi) 2px, transparent 2.4px) 1px 5px / 9px 9px repeat-x; }
+.y-klinik { border-top: 5px solid var(--soluk); background: linear-gradient(var(--yazi), var(--yazi)) center 9px / 3px 9px no-repeat, linear-gradient(var(--yazi), var(--yazi)) center 12px / 9px 3px no-repeat; }
+.y-karavan { border-radius: 6px 6px 2px 2px; border-top: 5px solid var(--soluk); background: linear-gradient(var(--soluk), var(--soluk)) left bottom / 100% 5px no-repeat; }
 .y-camasir { background: radial-gradient(circle at 5px 6px, var(--panel) 2px, var(--soluk) 2.5px 5px, transparent 5.5px) 2px 1px no-repeat, radial-gradient(circle at 5px 6px, var(--panel) 2px, var(--soluk) 2.5px 5px, transparent 5.5px) 13px 1px no-repeat; }
 .y-banyo { background: linear-gradient(var(--soluk), var(--soluk)) center 3px / 16px 8px no-repeat; }
 details.acilir { margin: 8px 0; border: 1px solid var(--cizgi); border-radius: var(--r); padding: 8px 12px; background: var(--panel-2); }
@@ -1215,3 +1219,11 @@ body.yuru #bildirim { bottom: auto; top: calc(14px + env(safe-area-inset-top)); 
 @media (max-width: 600px) { #fnAlan svg { max-height: 46vh; } #fnAraclar button { padding: 0 10px; } }
 #fotoNot .alan { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 8px; } #fotoNot .alan > :nth-child(2):last-child { grid-column: 2 / -1; } #fotoNot .alan input, #fotoNot .alan select { width: 100%; min-width: 0; }
 @media (max-width: 600px) { #fotoNot .dugmeler { display: grid; grid-template-columns: 1fr 1fr; } #fotoNot .fnBilgi { grid-template-columns: 1fr; } }
+/* Ölçüyü sesle yazma (yerinde ölçü ekranı) */
+#yoSes { margin: 8px 0; } #yoSesAc { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; } #yoSesAc[hidden] { display: none; }
+#yoSesKutu:not([hidden]) { border: 1px solid var(--cizgi); border-radius: 12px; padding: 10px 12px; background: var(--panel-2); } #yoSesKutu.dinliyor { border-color: var(--vurgu); }
+#yoSesKutu .sesUst { display: flex; align-items: center; gap: 8px; } #yoSesKutu .sesUst b { flex: 1; min-width: 0; font-size: 14px; } #yoSesKutu p { margin: 8px 0 0; font-size: 14px; } #yoSesKutu p:empty { display: none; }
+#yoSesDurum.hata { color: #b3261e; } #yoSesDurum.tamam { color: #1b7a3d; }
+#yoBekleyen { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; } #yoBekleyen li { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: 8px; background: var(--panel); border: 1px dashed var(--vurgu); font-size: 16px; } #yoBekleyen span { flex: 1; min-width: 0; } #yoBekleyen button { min-width: 38px; min-height: 38px; }
+#yoSesOnay:not([hidden]) { margin-top: 8px; } #yoSesTamam { min-height: 44px; width: 100%; font-size: 16px; } .yoSesYaz { display: flex; gap: 6px; margin-top: 8px; } .yoSesYaz input { flex: 1; min-width: 0; height: 38px; font-size: 16px; }
+#yoSesIzin .ana { margin-top: 8px; }

@@ -1,6 +1,8 @@
 // Ergonomi denetimi: çizimi yaygın mutfak tasarım ölçülerine göre kontrol eder.
 // Sonuçlar öneridir; çizimi engellemez. Eşikler genel kabul gören değerlerdir, atölye tercihine göre değişebilir.
 import { bahceDenetimi } from './bahce.js';
+import { gizliMi, gizliDenetimi } from './gizlikapi.js';
+import { karavanMi, karavanDenetimi } from './karavan.js';
 import { baslikDenetimi } from './yatakbasi.js';
 import { merdivenDenetimi } from './kitaplik.js';
 import { kitapMerMi, basamakOlcu, gecitOlcu, cepliMi, cepOlcu, kosOturma, lambriMi, lambriPrizleri, lambriDerin, duvarYatakMi, duvarYatakOlcu, duvarYatakDerin, yatakOlcusu, sandikliMi, oturmaKotu, TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene, tezgahUstuMu, masaKesonlari, yatakMi, yuksekYatakMi, yuksekOlcu, besikOlcu, ALTDEG_KENAR, camMakineOlcu, utuOlcu, masaMi, bankoMasaMi, metalMasaMi, calismaKotu, bazaYanlari, YATAK_KOT } from './moduller.js';
@@ -98,7 +100,7 @@ export function mobilyaMaddeleri(p) {
       }
       for (const x of aksesuarMenteseCakismasi(m, islemeKurali(p))) uyar(`${x}: rayı menteşeyle aynı yüksekliğe geliyor ve menteşeye kayacak yer yok. Ürünü biraz yukarı ya da aşağı alın.`);
     } else if (m.tip === 'boy_gardirop' && m.d < E.askiDerin) uyar(`derinlik ${m.d} mm; yan duran askı için en az ${E.askiDerin} mm gerekir.`);
-    if (TANIM[m.tip].sinif !== 'ust' && !m.tip.endsWith('_lkose') && !duvarYatakMi(m)) { const b = onBosluk(m, p); if (yatakMi(m)) { if (b < 600) uyar(`ayak ucunda ${b} mm boşluk var; geçiş için en az 600 mm önerilir.`); } else if (b < E.onGecis) uyar(`önünde ${b} mm boşluk var; kapak ve çekmeceyi rahat kullanmak için en az ${E.onGecis} mm önerilir.`); }
+    if (TANIM[m.tip].sinif !== 'ust' && !m.tip.endsWith('_lkose') && !duvarYatakMi(m)) { const b = onBosluk(m, p); if (yatakMi(m)) { if (b < 600) uyar(`ayak ucunda ${b} mm boşluk var; geçiş için en az 600 mm önerilir.`); } else if (b < (karavanMi(m) ? 550 : E.onGecis)) uyar(`önünde ${b} mm boşluk var; kapak ve çekmeceyi rahat kullanmak için en az ${karavanMi(m) ? 550 : E.onGecis} mm önerilir.`); }
     for (const taraf of bazaYanlari(m)) { // çekmeceli baza: çekmece açılan yanda boşluk
       const b = yanBoslugu(m, p, taraf), ad = taraf === 'sag' ? 'sağ' : 'sol';
       if (b < 550) uyar(`bazanın ${ad} yanında ${Math.max(0, b)} mm boşluk var; çekmecenin açılması için en az 550 mm gerekir.${Number(m.cekmece) === 1 ? '' : ' Başucunda komodin varsa çekmeceyi “Yalnız ayak tarafı” yapın.'}`);
@@ -112,6 +114,12 @@ export function mobilyaMaddeleri(p) {
       if (Y[0] < 700 || Y[1] < 700) uyar(`yatak yeri ${Math.round(Y[0])} × ${Math.round(Y[1])} mm kalıyor; dolabın ölçüsünü yatağın ölçüsünden seçin.`);
       else if (!yatakOlcusu(m)) M.push({ tur: 'bilgi', id: m.id, mesaj: `${TANIM[m.tip].ad}: yatak yeri ${Math.round(Y[0])} × ${Math.round(Y[1])} mm, hazır yatak ölçülerinden biri değil.` });
     }
+    if (gizliMi(m)) for (const [mesaj, tur] of gizliDenetimi(p, m, o => TANIM[o.tip].ad.toLocaleLowerCase('tr') + ' ile')) M.push({ tur, id: m.id, mesaj: `${TANIM[m.tip].ad}: ${mesaj}` });
+    if (karavanMi(m)) for (const [mesaj, tur] of karavanDenetimi(p, m)) M.push({ tur, id: m.id, mesaj });
+    if (m.tip === 'bar_banko' && (m.h < 1050 || m.h > 1150)) uyar(`bankonun üstü ${m.h} mm; bar taburesiyle oturmak için 1050–1150 mm önerilir.`);
+    if (m.tip === 'kua_tezgah' && (m.kot < 720 || m.kot > 900)) uyar(`tezgah yüksekliği ${m.kot} mm; 720–900 mm önerilir.`);
+    if (AGACLI.has(m.tip) && m.d < 330 && ozelYerlesim(m).hucreler.some(o => o.don === 'sisecapraz' || o.don === 'sisekare')) uyar(`derinlik ${m.d} mm; şarap şişesi yaklaşık 300–320 mm’dir, dışarı taşar. En az 330 mm yapın.`);
+    if (AGACLI.has(m.tip)) for (const o of ozelYerlesim(m).hucreler) if (o.don === 'kadeh' && o.ic.y1 - o.ic.y0 < 210) uyar(`kadeh askısının altında ${Math.round(o.ic.y1 - o.ic.y0)} mm var; uzun ayaklı kadeh için en az 210 mm gerekir.`);
     for (const [mesaj, tur] of bahceDenetimi(p, m)) M.push({ tur, id: m.id, mesaj: `${TANIM[m.tip].ad}: ${mesaj}` });
     if (kitapMerMi(m)) for (const [mesaj, tur] of merdivenDenetimi(p, m, onBosluk(m, p))) M.push({ tur, id: m.id, mesaj: `${TANIM[m.tip].ad}: ${mesaj}` });
     if (m.tip === 'gen_baslik' && m.duvar !== 'ada') for (const [mesaj, tur] of baslikDenetimi(p, m)) M.push({ tur, id: m.id, mesaj: `${TANIM[m.tip].ad}: ${mesaj}` });
