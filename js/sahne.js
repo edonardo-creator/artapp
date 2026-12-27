@@ -1297,7 +1297,7 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
         kova.kutular.push(ox, oy, oz, par.sx, par.sy, par.sz);
         continue;
       }
-      const duz = !par.sekil || par.sekil === 'egik', rk = renkBul(par, m), gm = duz ? parcaDokusu(par, m) : par.sekil === 'ceyrek' ? ceyrekDokusu(par, m) : null;
+      const duz = !par.sekil || par.sekil === 'egik' || par.sekil === 'yatik', rk = renkBul(par, m), gm = duz ? parcaDokusu(par, m) : par.sekil === 'ceyrek' ? ceyrekDokusu(par, m) : null;
       const malzeme = gm ? mat('', par.mat, '', 1, 1, gm) : duz && par.mat === 'kapak'
         ? mat(rk, 'kapak', TANIM[m.tip].sinif === 'ust' ? ds.ustKapak : ds.kapak, tekrar(Math.max(par.sx, par.sz) / 500), tekrar(par.sy / 1000))
         : duz && par.mat === 'tezgah'
@@ -1344,10 +1344,11 @@ export function ciz(p, ops = {}) { if (yok) { proje = p; return; }
         const a = ops.kapakAcik && par.ac; let yer = g;
         if (a) { yer = new THREE.Group(); yer.position.set(a.x, 0, a.z); yer.rotation.y = a.yon === 'sol' ? -1.75 : 1.75; g.add(yer); }
         bicimEkle(yer, ozelBicim(par.ozel, par.sx, par.sy, par.sz, { u0: par.e.u0, u1: par.e.u1 }), par, 'z', par.x - (a ? a.x : 0), par.y, par.z - (a ? a.z : 0), malzeme, km || kapakCizgi);
-      } else if (par.sekil === 'egik') { // üstü (ve eğimli tablada altı) eğik kutu: köşeleri tek tek yerleştirilir
+      } else if (par.sekil === 'egik' || par.sekil === 'yatik') { // yatik: arkaya yatan tahta (merdiven yanı), alt ve üst ucu yere paralel; egik: üstü (ve eğimli tablada altı) eğik kutu: köşeleri tek tek yerleştirilir
         const geo = KUTU.clone(), pos = geo.attributes.position, e = par.e;
         for (let i = 0; i < pos.count; i++) {
-          const px = pos.getX(i) + 0.5, py = pos.getY(i), pz = pos.getZ(i) + 0.5, t = e.eksen === 'x' ? px : pz;
+          const px = pos.getX(i) + 0.5, py = pos.getY(i), pz = pos.getZ(i) + 0.5, t = e?.eksen === 'x' ? px : pz;
+          if (par.yt) { pos.setXYZ(i, px * par.sx, py < 0 ? 0 : par.sy, (py < 0 ? par.yt.alt : par.yt.ust) + pz * par.yt.en); continue; }
           pos.setXYZ(i, px * par.sx, py < 0 ? e.a0 + (e.a1 - e.a0) * t : e.u0 + (e.u1 - e.u0) * t, pz * par.sz);
         }
         geo.computeVertexNormals(); geo.computeBoundingBox(); geo.computeBoundingSphere();

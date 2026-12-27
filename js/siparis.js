@@ -8,6 +8,7 @@ import { baglantiAyari } from './baglantimalzeme.js';
 import { maliyet, projeHirdavati } from './maliyet.js';
 import { kesimListesi, modulNumaralari } from './kesim.js';
 import { kesimPlani, planAyari } from './kesimplan.js';
+import { levhaListesi } from './levhakarsi.js';
 import { odaGorunumleri } from './odalar.js';
 import { profilNotlari } from './profil.js';
 import { projeAyarla, modulKapakStili, KAPAK_MODELLERI } from './moduller.js';
@@ -59,8 +60,8 @@ export function tedarikAyari(a) {
   const bagla = baglantiAyari(a?.baglanti); // vida ve kavelanın yedek payı, kutu adetleri (baglantimalzeme.js)
   const doviz = dovizAyari(a?.doviz); // dövizle alınan kalemler ve kur (doviz.js)
   const teslim = teslimAyari(a?.teslim); // teslim günü hesabının atölye bilgileri (teslimgun.js)
-  const takim = takimAyari(a?.takim), sayac = sayacAyari(a?.sayac); // takım tablosu, takım ömrü ve bakım (takim.js)
-  return { ...(bagla.pay !== 10 || Object.keys(bagla.kutu).length ? { baglanti: bagla } : null), ...(doviz.tarih || Object.keys(doviz.liste).length ? { doviz } : null), ...(JSON.stringify(takim) !== TAKIM_BOS ? { takim } : null), ...(sayac.dk || sayac.bakim.length || Object.keys(sayac.takim).length ? { sayac } : null), ...(kapakModel.length ? { kapakModel } : null), ...(Object.keys(recete).length ? { recete } : null), ...(etiketBoy ? { etiketBoy } : null), liste, grup: sec(a?.grup), kalem: sec(a?.kalem), disKapak, stok, stokKullan: a?.stokKullan !== false, mesaj, garanti, ustalar, sozlesme, esle, ekipler, ...(JSON.stringify(teslim) !== TESLIM_BOS ? { teslim } : null), sure: { uretim: kat(a?.sure?.uretim), montaj: kat(a?.sure?.montaj) } };
+  const levhalar = Array.isArray(a?.levhalar) && a.levhalar.length ? levhaListesi(a.levhalar) : null, takim = takimAyari(a?.takim), sayac = sayacAyari(a?.sayac); // takım tablosu, takım ömrü ve bakım (takim.js)
+  return { ...(levhalar ? { levhalar } : null), ...(bagla.pay !== 10 || Object.keys(bagla.kutu).length ? { baglanti: bagla } : null), ...(doviz.tarih || Object.keys(doviz.liste).length ? { doviz } : null), ...(JSON.stringify(takim) !== TAKIM_BOS ? { takim } : null), ...(sayac.dk || sayac.bakim.length || Object.keys(sayac.takim).length ? { sayac } : null), ...(kapakModel.length ? { kapakModel } : null), ...(Object.keys(recete).length ? { recete } : null), ...(etiketBoy ? { etiketBoy } : null), liste, grup: sec(a?.grup), kalem: sec(a?.kalem), disKapak, stok, stokKullan: a?.stokKullan !== false, mesaj, garanti, ustalar, sozlesme, esle, ekipler, ...(JSON.stringify(teslim) !== TESLIM_BOS ? { teslim } : null), sure: { uretim: kat(a?.sure?.uretim), montaj: kat(a?.sure?.montaj) } };
 }
 
 // Birkaç işin tek siparişi: aynı malzeme (renk ve ölçüsüyle) toplanır, stok toplamdan bir kez düşülür. Hırdavatı daha önce
@@ -128,11 +129,11 @@ function hamKalemler(p, fiyat = {}, ham = null) {
   const out = [], U = uretimAyari(p), A = tedarikAyari(ham || {}), dis = new Set(A.disKapak), rc = A.recete || {};
   const ekle = (grup, anahtar, ad, miktar, birim, renk = '', olcu = '', alan = 0) => { if (miktar > 0) out.push({ grup, anahtar, ad, renk, olcu, miktar, birim, ...(alan ? { alan } : {}), ...(rc[anahtar] ? { urun: receteYazi(rc[anahtar]) } : {}) }); };
   // Levha: kesim planındaki levha sayısı (renk ve kalınlığa göre)
-  const plan = kesimPlani(p), pa = planAyari(p);
+  const plan = kesimPlani(p);
   for (const g of plan.gruplar) {
     const tur = g.tur || (g.malzeme === 'Kapak' ? U.kapak : g.malzeme === 'Gövde' ? U.govde : '');
     if (g.malzeme === 'Kapak' && dis.has(tur)) continue; // hazır kapak: levha alınmaz, kapak atölyesine ölçüyle sipariş edilir
-    ekle('Levha', `levha|${g.malzeme}|${tur}|${g.kalinlik}|${g.renk}`, `${g.malzeme} levhası ${sayi(g.kalinlik, 1)} mm${tur ? ' · ' + tur : ''}`, g.levhalar.length, 'levha', renkYazi(g.renk), `${pa.boy} × ${pa.en} mm`);
+    ekle('Levha', `levha|${g.malzeme}|${tur}|${g.kalinlik}|${g.renk}`, `${g.malzeme} levhası ${sayi(g.kalinlik, 1)} mm${tur ? ' · ' + tur : ''}`, g.levhalar.length, 'levha', renkYazi(g.renk), `${g.olcu.boy} × ${g.olcu.en} mm`);
   }
   // Hazır kapak: lake, membran… kapaklar adet ve m² olarak (kapak kapak liste “Kapak siparişi” formundadır)
   const hazir = new Map(), KS = kapakSiparisi(p, { dis });
@@ -314,7 +315,7 @@ export function siparisSayfa(p, fiyat = {}, firma = {}, ham = {}, tarih = new Da
     ${ayar.liste.length && gruplar.length ? `<h2 class="araBaslik">Hangi malzeme kimden alınacak?</h2><div class="kagitAyar tedGrup">${gruplar.map(g => `<label class="alan"><span>${g}</span>${secim(`data-ted-grup="${kac(g)}"`, ayar.grup[g], 'Seçilmedi')}</label>`).join('')}</div>
     <details class="acilir"><summary>Tek tek kalem seç (bir kalem başka tedarikçiden gelecekse)</summary>
     <table class="maliyetTablo"><thead><tr><th>Kalem</th><th>Miktar</th><th>Tedarikçi</th></tr></thead><tbody>${kalemler.map(k => `<tr><td>${kac(k.ad)}${k.urun ? ` <b>${kac(k.urun)}</b>` : ''}${k.renk ? ` <small>${kac(k.renk)}</small>` : ''}</td><td>${sayi(k.miktar)} ${k.birim}</td><td>${secim(`data-ted-kalem="${kac(k.anahtar)}"`, ayar.kalem[k.anahtar], `Grubundaki (${kac(ayar.liste.find(t => t.id === ayar.grup[k.grup])?.ad || 'seçilmedi')})`)}</td></tr>`).join('')}</tbody></table></details>` : ''}
-    <p class="aciklama">Levha sayısı kesim planından (${planAyari(p).boy} × ${planAyari(p).en} mm levha), kenar bandı kesim listesinden %${Math.round(BANT_PAYI * 100)} payla yukarı yuvarlanarak, hırdavat ve boya maliyet hesabından gelir. Elinizde artık levha ya da stok varsa siparişten önce miktarı kontrol edin.</p></section>`;
+    <p class="aciklama">Levha sayısı kesim planından (${planAyari(p).boy} × ${planAyari(p).en} mm levha${planAyari(p).olculer ? '; malzemeye özel ölçüler satırında yazar' : ''}), kenar bandı kesim listesinden %${Math.round(BANT_PAYI * 100)} payla yukarı yuvarlanarak, hırdavat ve boya maliyet hesabından gelir. Elinizde artık levha ya da stok varsa siparişten önce miktarı kontrol edin.</p></section>`;
   const sayfalar = S.map((s, i) => {
     const ted = s.ted, baslik = ted ? kac(ted.ad || 'Adsız tedarikçi') : 'Tedarikçi seçilmedi';
     let satirlar = '', grup = '', n = 0;

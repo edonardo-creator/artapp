@@ -42,6 +42,13 @@ export function izometrik(kutular) {
   for (const k of sirali) {
     const { x, y, z, sx, sy, sz } = k, X = x + sx, Y = y + sy, Z = z + sz, op = k.saydam ? ' fill-opacity="0.35"' : '';
     const yuz = (n, renk) => `<polygon points="${n.join(' ')}" fill="${renk}"${op}/>`;
+    if (k.yt) { // arkaya yatan tahta: önü ve sağ yanı
+      const { alt, ust, en } = k.yt;
+      s += yuz([nokta(x, Y, z + ust), nokta(X, Y, z + ust), nokta(X, Y, z + ust + en), nokta(x, Y, z + ust + en)], koyult(k.renk, 1.06))
+        + yuz([nokta(x, y, z + alt + en), nokta(X, y, z + alt + en), nokta(X, Y, z + ust + en), nokta(x, Y, z + ust + en)], k.renk)
+        + yuz([nokta(X, y, z + alt), nokta(X, y, z + alt + en), nokta(X, Y, z + ust + en), nokta(X, Y, z + ust)], koyult(k.renk, 0.86));
+      continue;
+    }
     if (k.e) { // üstü yana doğru eğik parça (eğik dolap): dört köşe kotu; 45°'den dik yükselen üst yüz bu bakışta görünmez
       const { a0, a1, u0: b0, u1: b1 } = k.e;
       if (b1 - b0 < sx) s += yuz([nokta(x, y + b0, z), nokta(X, y + b1, z), nokta(X, y + b1, Z), nokta(x, y + b0, Z)], koyult(k.renk, 1.06));
@@ -60,7 +67,7 @@ function modulKutulari(m, p, kip) {
   const ps = parcalar(m), r = p.renk || {};
   const cx = m.w / 2, cy = m.h / 2, cz = m.d / 2, out = [];
   for (const q of ps) {
-    if (q.sekil && q.sekil !== 'egik') continue;                     // silindir ve kavisli parça kutu olarak çizilmez
+    if (q.sekil && q.sekil !== 'egik' && q.sekil !== 'yatik') continue;                     // silindir ve kavisli parça kutu olarak çizilmez
     if (!Number.isFinite(q.sx) || q.mat === 'tezgah') continue;
     const on = q.tur === 'kapak' || q.tur === 'kulp';
     if (kip !== 'bitmis' && (on || q.sus)) { if (kip === 'ic' || q.sus || q.tur === 'kulp') continue; }
@@ -71,7 +78,7 @@ function modulKutulari(m, p, kip) {
       x += px * K; y += py * K; z += pz * K + (on ? Math.max(160, m.d * 0.45) : 0);
     }
     const renk = q.renk || (q.mat === 'cam' ? '#bcd3dc' : q.mat === 'inox' ? '#b9bec4' : q.mat === 'siyah' || q.mat === 'koyu' ? '#3a3d42' : q.mat === 'kulp' ? (r.kulp || '#8a8f96') : parcaRengi(q, m, r));
-    out.push({ x, y, z, sx: q.sx, sy: q.sy, sz: q.sz, renk: q.ton ? koyult(renk, q.ton) : renk, saydam: q.mat === 'cam', ...(q.sekil === 'egik' && q.e.eksen === 'x' ? { e: q.e } : null) });
+    out.push({ x, y, z, sx: q.sx, sy: q.sy, sz: q.sz, renk: q.ton ? koyult(renk, q.ton) : renk, saydam: q.mat === 'cam', ...(q.sekil === 'egik' && q.e.eksen === 'x' ? { e: q.e } : null), ...(q.yt ? { yt: q.yt } : null) });
   }
   return out;
 }

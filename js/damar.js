@@ -29,7 +29,7 @@ const duzlem = m => [m.duvar, m.duvar === 'ada' ? (m.rot || 0) + ':' + [m.z + m.
 // Dönen: { bloklar: [{ grup, boy, en, uyeler: [{ m, s, kim, x, y, u, v, dx, dy }] }], tekler: [{ grup, m, s, kim }] } ; u, v: bloğun sol altından gerçek uzaklık (3B), dx, dy: levhadaki yeri
 export function damarGruplari(p, ayar, oda = '') {
   const { no, sirali } = modulNumaralari(p), kim = kimlikci(), hepsi = [], tekler = [], bloklar = [];
-  const W = ayar.boy - 2 * ayar.kenar, H = ayar.en - 2 * ayar.kenar, k = ayar.testere;
+  const k = ayar.testere, ol = g => ayar.olculer?.[g] || ayar, Wg = g => ol(g).boy - 2 * ayar.kenar, Hg = g => ol(g).en - 2 * ayar.kenar; // malzemeye özel levha ölçüsü olabilir
   for (const m of sirali) {
     const K = modulKesimi(m, p);
     K.parcalar.forEach((s, i) => {
@@ -37,7 +37,7 @@ export function damarGruplari(p, ayar, oda = '') {
         const id = kim(oda, no[m.id], s), q = K.kaynak[i], b = K.yer[i]?.[j]?.[0];
         if (s.malzeme !== 'Kapak' || !damarliMi(s.renk, p) || ayar.duz.includes([s.malzeme, s.tur || '', s.renk, s.kalinlik].join('|'))) continue;
         const e = { grup: [s.malzeme, s.tur || '', s.renk, s.kalinlik].join('|'), m, s, kim: id };
-        const on = q && b && q.tur === 'kapak' && !q.cephe && !q.sekil && b[5] <= 40 && b[2] + b[5] >= m.d && s.boy === Math.round(b[4]) && s.en === Math.round(b[3]) && !m.tip.endsWith('_lkose') && s.boy <= W && s.en <= H;
+        const on = q && b && q.tur === 'kapak' && !q.cephe && !q.sekil && b[5] <= 40 && b[2] + b[5] >= m.d && s.boy === Math.round(b[4]) && s.en === Math.round(b[3]) && !m.tip.endsWith('_lkose') && s.boy <= Wg(e.grup) && s.en <= Hg(e.grup);
         if (on) hepsi.push({ ...e, x: b[0], y: b[1], X: sol(m) + b[0], Y: m.y + b[1], d: duzlem(m) }); else tekler.push(e);
       }
     });
@@ -47,12 +47,12 @@ export function damarGruplari(p, ayar, oda = '') {
   hepsi.sort((a, b) => a.X - b.X || a.Y - b.Y);
   const sutunlar = [];
   for (const e of hepsi) {
-    const c = dikey && sutunlar.find(c => { const z = c.l[c.l.length - 1]; return z.d === e.d && z.grup === e.grup && yakin(z.X, e.X) && z.s.en === e.s.en && bitisik(e.Y - z.Y - z.s.boy) && c.boy + k + e.s.boy <= W; });
+    const c = dikey && sutunlar.find(c => { const z = c.l[c.l.length - 1]; return z.d === e.d && z.grup === e.grup && yakin(z.X, e.X) && z.s.en === e.s.en && bitisik(e.Y - z.Y - z.s.boy) && c.boy + k + e.s.boy <= Wg(z.grup); });
     if (c) { c.l.push(e); c.boy += k + e.s.boy; } else sutunlar.push({ l: [e], boy: e.s.boy });
   }
   const alt = c => c.l[0].Y, ust = c => { const z = c.l[c.l.length - 1]; return z.Y + z.s.boy; }, siralar = [];
   for (const c of sutunlar) {
-    const r = yatay && siralar.find(r => { const z = r.c[r.c.length - 1], a = z.l[0], b = c.l[0]; return a.d === b.d && a.grup === b.grup && yakin(alt(z), alt(c), 3) && yakin(ust(z), ust(c), 3) && bitisik(b.X - a.X - a.s.en) && r.en + k + b.s.en <= H; });
+    const r = yatay && siralar.find(r => { const z = r.c[r.c.length - 1], a = z.l[0], b = c.l[0]; return a.d === b.d && a.grup === b.grup && yakin(alt(z), alt(c), 3) && yakin(ust(z), ust(c), 3) && bitisik(b.X - a.X - a.s.en) && r.en + k + b.s.en <= Hg(a.grup); });
     if (r) { r.c.push(c); r.en += k + c.l[0].s.en; } else siralar.push({ c: [c], en: c.l[0].s.en });
   }
   for (const r of siralar) {

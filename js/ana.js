@@ -3,7 +3,7 @@ import { gecitOlcu, kapCapi, basamakOlcu, cepOlcu, sandikliMi, oturmaKotu, ORTAY
 import { SABIT, tezgahlar, supurgelikler } from './ortak.js';
 import { YAPI, yapiMi, yuzeyMi, gozCevir, gorunurlukListesi, gizliSay, yuzeyKoseleri } from './gorunurluk.js';
 import { MODUL_RESIM } from './modulresim.js';
-import { cakisanlar, koseMasasi, lambriAralik, lambriDuvari, DUVARLAR, DUVAR_LISTE, xEksenli, duvarBoyu, bosYerBul, tasimaCoz, uyarilar, kutu, boslukDoldur, serbestMi, bitisParcalari, bosAraliklar, yukseklikHizala, hizalamayiUygula, EGIK_OLUR } from './yerlesim.js';
+import { siradaMi, cakisanlar, koseMasasi, lambriAralik, lambriDuvari, DUVARLAR, DUVAR_LISTE, xEksenli, duvarBoyu, bosYerBul, tasimaCoz, uyarilar, kutu, boslukDoldur, serbestMi, bitisParcalari, bosAraliklar, yukseklikHizala, hizalamayiUygula, EGIK_OLUR } from './yerlesim.js';
 
 const DESEN_KAPAK = { duz: 'Düz', ahsap: 'Ahşap' };
 const DESEN_TEZGAH = { duz: 'Düz', mermer: 'Mermer', ahsap: 'Ahşap' };
@@ -23,6 +23,9 @@ const EVYELER = { tek: 'Tek gözlü', genis: 'Tek geniş göz', bucuk: 'Bir buç
 const OCAKLAR = { gaz4: 'Gazlı, 4 gözlü', gaz5: 'Gazlı, 5 gözlü (geniş)', cam4: 'Cam / indüksiyon, 4 gözlü', gaz2: 'Domino gazlı, 2 gözlü', cam2: 'Domino cam, 2 gözlü', yok: 'Ocak yok' };
 import { KULP_GENEL, KULP_KATALOG, KULP_GRUPLARI, KULP_BICIMLERI, KULP_RENKLERI, kulpAdi, kulpOnizleme } from './kulplar.js';
 import * as sahne from './sahne.js';
+import { disYap } from './bahce.js';
+import { baslikYeri, basucuPrizleri } from './yatakbasi.js';
+import { merdivenYeri } from './kitaplik.js';
 import { YERLESIMLER, DUZENLER, DONATILIR, mutfakOlustur } from './sablon.js';
 import { TV_INC, tvInci, tvOlcuVer, tvYeri, panelOtur } from './tvunite.js';
 import { teknikSayfa } from './teknik.js';
@@ -40,7 +43,7 @@ import { hizala as yapistirAda, hizaCizgileri, cevreBosluk } from './hiza.js';
 import { dondur, donerMi, KAYMA, ON_PAY, YAN_PAY } from './donme.js';
 import { akilliPlanla, tezgahUstuKur } from './planla.js';
 import { kesimSayfa, kesimCsv, modulNumaralari } from './kesim.js';
-import { kesimPlaniSayfa, kesimPlani, projeArtiklari, ARTIK_SINIR } from './kesimplan.js';
+import { kesimPlaniSayfa, kesimPlani, planAyari, projeArtiklari, ARTIK_SINIR } from './kesimplan.js';
 import { oturt, secenekUygula, bosaOturt, tasimaOnerileri } from './oturt.js';
 import { etiketSayfa, parcaEtiketleri } from './etiket.js';
 import { gelirRaporu, gelirSayfa } from './gelir.js';
@@ -87,6 +90,9 @@ import { gonyeSayfa, gonyeAyari } from './gonye.js';
 import { cihazSayfa } from './cihazyeri.js';
 import { kotSayfa, kotAyari } from './zemin.js';
 import { bakimSayfa, bakimAyari } from './bakim.js';
+import { fotoSayfa, fotoSvg, fotolarTemiz, hafiflet, geriKoy, FOTO_SINIR, FOTO_UZUNLUK } from './fotonot.js';
+import { fotoNotBagla, fotoNotAc } from './fotonotekran.js';
+import { levhaAra, levhaBolumu, levhaListesi, olcuGecerli, olcuYazi as levhaOlcuYazi } from './levhakarsi.js';
 import { tasarrufAra, tasarrufBolumu } from './tasarruf.js';
 import { duzeltmeler } from './denetimduzelt.js';
 import { ergonomiSayfa } from './depo.js';
@@ -120,7 +126,7 @@ import { isSuresi, montajGunu } from './sure.js';
 import { DURUMLAR, DURUM_ADI, TARIHLER, ODEME_TURLERI, isBilgisi, isOzeti, isPanosu, durumDegis, sonrakiDurum, bugunu } from './istakip.js';
 import { AKSESUAR_GENEL, AKSESUAR_GRUPLARI, aksesuarAra, aksesuarKaydi, aksesuarListesi, aksesuarGrubu } from './aksesuarlar.js';
 import { CIHAZ_ADI, CIHAZ_STIL, CIHAZ_RENK, OCAK_RENK, BATARYA_RENK, modulCihazlari, fotoGecerli } from './cihazlar.js';
-import { CEKMECE_BOLME, cekmeceKasalari, RAY, RAY_OLCU, lambriMi, lambriDerin, duvarYatakMi, duvarYatakDerin, duvarYatakOlcu, egikOlcu, EGIK_EN_AZ, donanimSecenekleri, yatakOlcusu, yatakOlcuVer, yatakSecenekleri } from './moduller.js';
+import { CEKMECE_BOLME, cekmeceKasalari, RAY, RAY_OLCU, kitapMerOlcu, DIS_OLUR, DOSEME_RENK, lambriMi, lambriDerin, duvarYatakMi, duvarYatakDerin, duvarYatakOlcu, egikOlcu, EGIK_EN_AZ, donanimSecenekleri, yatakOlcusu, yatakOlcuVer, yatakSecenekleri } from './moduller.js';
 import { tl } from './maliyet.js';
 import { URETIM_SECENEK, uretimAyari } from './uretim.js';
 import { TEZGAH_TEMEL, TEZGAH_MARKALARI, TEZGAH_GRUPLARI, TEZGAH_YUZEYLERI, tezgahListesi, tezgahBilgisi, tezgahSecimi, tezgahAdi } from './tezgahkatalog.js';
@@ -260,9 +266,13 @@ function simdiKaydet() {
   if (i >= 0 && JSON.stringify(k[i].proje) === yeni) return;
   const kayit = { id: P.id, ad: P.ad, tarih: sonrakiTarih(k[i]?.es), proje: P, ...(i >= 0 && k[i].es ? { es: k[i].es } : {}) };
   if (i >= 0) k[i] = kayit; else k.unshift(kayit);
-  kitaplikYaz(k);
+  if (!kitaplikYaz(k) && !depoUyari) { depoUyari = true; bildir('Tarayıcının deposu doldu: son değişiklik bu cihaza kaydedilemedi. Bir yedek alın, sonra eski projelerden ya da fotoğraflardan silin.', 12000); }
   esitPlanla();
 }
+let depoUyari = false;
+// Tarayıcı deposunda yer var mı: fotoğraf hem açık projede hem proje listesinde durduğu için iki kez sayılır (sınır yaklaşık 5 milyon karakter)
+const depoYeri = ek => { try { let n = 0; for (let i = 0; i < localStorage.length; i++) { const a = localStorage.key(i); n += a.length + localStorage.getItem(a).length; } return n + 2 * ek < 4900000; } catch { return false; } };
+const DEPO_DOLU = 'Tarayıcının deposunda yer kalmadı: fotoğraf eklenmedi. Eski projeleri ya da fotoğrafları silin.';
 let kayitZamani = null;
 let ilkBekle = false;
 try { ilkBekle = !localStorage.getItem(ANAHTAR) && !kitaplikOku().length; } catch { /* depolama kapalı olabilir */ }
@@ -584,7 +594,9 @@ function yoCiz() {
       <h3 class="araBaslik">Ölçü notu</h3><textarea data-yo="not" rows="3" maxlength="1000" placeholder="Duvar eğrilikleri, sıva, zemin kotu, müşterinin istekleri…">${kacis(t.not)}</textarea>
       <p><button type="button" class="baglanti" data-yo-temizle="1">Ölçüyü sil ve baştan başla</button></p>`;
   }
-  $('#yoIcerik').innerHTML = birimMetin(h) + '<div id="yoCizim"></div><div id="yoUyari"></div>';
+  const yoYer = OLCU_DUVARLARI[yoAdim - 1]?.[0] || 'genel', yoF = t.fotolar.filter(f => yoAdim === yoSon || f.yer === yoYer || (yoAdim === 0 && !OLCU_DUVARLARI.some(d => d[0] === f.yer)));
+  const fh = `<div class="yoFoto"><h3 class="araBaslik">Fotoğraf</h3>${yoF.length ? `<div class="yoFotolar">${yoF.map(f => `<button type="button" data-yo-foto="${kacis(f.id)}" aria-label="Fotoğrafı aç ve üstüne yaz">${fotoSvg(f)}</button>`).join('')}</div>` : ''}${t.fotolar.length < FOTO_SINIR ? `<label class="dugme">Fotoğraf çek, üstüne yaz<input type="file" accept="image/*" capture="environment" data-yo-fotoek="${yoYer}" hidden></label>` : ''}</div>`;
+  $('#yoIcerik').innerHTML = birimMetin(h) + '<div id="yoCizim"></div><div id="yoUyari"></div>' + fh;
   $('#yoGeri').disabled = yoAdim === 0;
   $('#yoIleri').textContent = yoAdim === yoSon ? 'Odayı oluştur' : yoAdim === yoSon - 1 ? 'Özete geç ›' : 'İleri ›';
   yoCizimYenile();
@@ -602,14 +614,14 @@ function yerindeOlustur() {
   const gun = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
   const not = [`Ölçü alındı: ${gun}.`, t.tel ? 'Telefon: ' + t.tel : '', t.not].filter(Boolean).join('\n');
   degistir(() => {
-    if (odaOlarak) { odaEkle(P, t.musteri ? t.musteri + ' (ölçü)' : 'Ölçülen oda', oda); P.moduller.push(...moduller); }
+    if (odaOlarak) { if (t.fotolar.length) P.fotolar = [...fotolarTemiz(P.fotolar), ...t.fotolar].slice(0, FOTO_SINIR); odaEkle(P, t.musteri ? t.musteri + ' (ölçü)' : 'Ölçülen oda', oda); P.moduller.push(...moduller); }
     else {
       const yeni = bosProje();
       projeAyarla(yeni.ayar);
       yeni.oda = oda; yeni.moduller = moduller;
       yeni.ad = (t.musteri ? t.musteri + ' — ' : '') + 'ölçü ' + new Date().toLocaleDateString('tr-TR');
       yeni.bilgi = { ...(t.musteri ? { musteri: t.musteri } : {}), ...(t.adres ? { adres: t.adres } : {}), ...(t.tel ? { tel: t.tel } : {}) };
-      yeni.is = { durum: 'teklif', tarih: { olcu: bugunu() }, not };
+      yeni.is = { durum: 'teklif', tarih: { olcu: bugunu() }, not }; if (t.fotolar.length) yeni.fotolar = t.fotolar;
       P = yeni;
     }
     secili = null; $('#oda').dataset.yenile = '1';
@@ -1240,6 +1252,26 @@ function fotoKucult(dosya, en = 1280, kalite = 0.7) {
     r.readAsDataURL(dosya);
   });
 }
+// Ölçü fotoğrafı (fotonot.js): küçültülür, ölçüsüyle okunur
+async function fotoOku(dosya) {
+  let v = await fotoKucult(dosya, 1200, 0.62);
+  for (const [en, k] of [[1000, 0.58], [840, 0.55], [640, 0.5]]) if (v.length > FOTO_UZUNLUK) v = await fotoKucult(dosya, en, k);
+  if (!depoYeri(v.length)) throw new Error(DEPO_DOLU);
+  const i = new Image(); await new Promise((ok, hata) => { i.onload = ok; i.onerror = hata; i.src = v; });
+  return { id: 'f' + Date.now().toString(36), v, w: i.width, h: i.height, yer: 'genel', ad: '', gun: bugunu(), ciz: [] };
+}
+function fotoDuzenle(id) {
+  const f = fotolarTemiz(P.fotolar).find(x => x.id === id); if (!f) return;
+  const yaz = fn => { degistir(() => { P.fotolar = fn(fotolarTemiz(P.fotolar)); if (!P.fotolar.length) delete P.fotolar; }); kagitYenidenKur(); };
+  fotoNotAc(f, { kaydet: y => yaz(l => l.map(x => x.id === id ? y : x)), sil: () => yaz(l => l.filter(x => x.id !== id)) });
+}
+function fotoIndir(id) { // işaretleriyle tek resim
+  const f = fotolarTemiz(P.fotolar).find(x => x.id === id); if (!f) return;
+  const i = new Image(), H = Math.round(1600 * f.h / f.w);
+  i.onload = () => { const c = document.createElement('canvas'); c.width = 1600; c.height = H; c.getContext('2d').drawImage(i, 0, 0, 1600, H); const a = document.createElement('a'); a.href = c.toDataURL('image/jpeg', 0.88); a.download = dosyaAdi('jpg').replace(/\.jpg$/, '-olcu-fotografi.jpg'); a.click(); };
+  i.onerror = () => bildir('Resim hazırlanamadı.');
+  i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fotoSvg(f).replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="${H}" `));
+}
 function gelirAc() { gelirAy = ''; kagitAc('gelir'); }
 function takvimCiz() {
   const bugun = bugunu(), T = tedarikOku(), ekipAd = new Map(T.ekipler.map(x => [x.id, x.ad || 'Adsız ekip']));
@@ -1293,22 +1325,22 @@ function isAc(id) {
 }
 
 function gecmiseAt() {
-  gecmis.push(JSON.stringify(P));
+  gecmis.push(JSON.stringify(P, hafiflet));
   if (gecmis.length > 100) gecmis.shift();
   ileri.length = 0;
 }
 function geriAl() {
   if (!gecmis.length) return;
-  ileri.push(JSON.stringify(P));
+  ileri.push(JSON.stringify(P, hafiflet));
   const oda = P.aktifOda;
-  P = JSON.parse(gecmis.pop());
+  P = JSON.parse(gecmis.pop(), geriKoy);
   odaDegistiyse(oda);
 }
 function yinele() {
   if (!ileri.length) return;
-  gecmis.push(JSON.stringify(P));
+  gecmis.push(JSON.stringify(P, hafiflet));
   const oda = P.aktifOda;
-  P = JSON.parse(ileri.pop());
+  P = JSON.parse(ileri.pop(), geriKoy);
   odaDegistiyse(oda);
 }
 // Geri al / yinele başka bir odaya döndürdüyse oda alanları ve kamera da o odaya uyar
@@ -1351,7 +1383,7 @@ function modulEkle(tip, ek = null) { // ek: yerleşmeden önce verilecek ölçü
       if (m.duvar === 'ada') m.duvar = 'arka';
       const ayni = P.moduller.filter(o => o.duvar === m.duvar && TANIM[o.tip].sinif === 'tesisat').length;
       m.x = Math.min(duvarBoyu(m.duvar, P.oda) - m.w, 300 + ayni * 250);
-    } else if ((tip === 'tv' || tip === 'tv_panel') && tvYeri(P, m)) { // duvardaki TV dolabının üstüne ortalanır
+    } else if ((tip === 'tv' || tip === 'tv_panel') && tvYeri(P, m) || tip === 'sal_kitapmer' && merdivenYeri(P, m, hedefDuvar) || tip === 'gen_baslik' && baslikYeri(P, m, hedefDuvar)) { // duvardaki TV dolabının üstüne ortalanır
     } else {
       // dolap: pencere önü, kapı önü ve açılma alanı, kolon ve tavan gözetilerek ilk uygun yere; uygun yer yoksa eski kuralla (uyarıyla) konur
       const yer = bosaOturt(P, m, m.duvar);
@@ -2470,6 +2502,33 @@ function tasarrufTik(ne) {
   degistir(() => { for (const m of P.moduller) if (a.degis.has(m.id)) Object.assign(m, a.degis.get(m.id)); });
   tsDurum = { imza: tsImza(), uygulandi: a.yazi }; kagitYenidenKur();
 }
+// Levha ölçüsü karşılaştırma (levhakarsi.js)
+let lkDurum = null, lkNo = 0;
+const lkListeYaz = fn => { tedarikYaz(a => { const l = levhaListesi(a.levhalar); fn(l); a.levhalar = l; }); kagitYenidenKur(); };
+const lkUygula = (kesim, yazi) => { degistir(() => { P.ayar = P.ayar || {}; const k = { ...(P.ayar.kesim || {}), ...kesim }; if (!k.olculer || !Object.keys(k.olculer).length) delete k.olculer; P.ayar.kesim = k; }); lkDurum = yazi ? { imza: tsImza(), uygulandi: yazi } : null; kagitYenidenKur(); };
+function levhaTik(d) {
+  if (d.lkSil != null) { lkListeYaz(l => l.splice(Number(d.lkSil), 1)); return; }
+  if (d.lk === 'ekle') {
+    const o = ['boy', 'en'].map(k => Math.round(Number($(`#teknikIcerik [data-lk-yeni="${k}"]`).value))).sort((x, y) => y - x);
+    if (!olcuGecerli(o)) { bildir('Levha ölçüsünü milimetreyle yazın: boy 1000–4200, en 600–2200.'); return; }
+    if (levhaListesi(tedarikOku().levhalar).some(x => x.o.join() === o.join())) { bildir('Bu ölçü listede var.'); return; }
+    lkListeYaz(l => l.push({ o, acik: true })); return;
+  }
+  if (d.lk === 'ara') {
+    const a = planAyari(P), l = [[a.boy, a.en], ...levhaListesi(tedarikOku().levhalar).filter(x => x.acik).map(x => x.o)];
+    const no = ++lkNo, imza = tsImza(), ara = levhaAra(P, kitaplikOku().filter(e => e?.id !== P.id && e?.proje?.oda && planEk.has(e.id)).map(e => e.proje), l, fiyatOku());
+    const adim = () => {
+      if (no !== lkNo || kagit !== 'plan' || imza !== tsImza()) return;
+      const r = ara.next(); projeAyarla(P.ayar);
+      lkDurum = r.done ? { imza, sonuc: r.value } : { imza, ...r.value };
+      if (r.done) kagitYenidenKur(); else { const s = $('#teknikIcerik .lkBolum [role=status]'), y = `Planlanıyor: ${r.value.sira} / ${r.value.toplam}`; if (s) s.textContent = y; else { const b = $('#teknikIcerik .lkBolum [data-lk=ara]'); if (b) b.outerHTML = `<p class="aciklama" role="status">${y}</p>`; } setTimeout(adim, 0); }
+    };
+    adim(); return;
+  }
+  const R = lkDurum?.imza === tsImza() ? lkDurum.sonuc : null; if (!R) return;
+  if (d.lk === 'karma') lkUygula({ olculer: Object.fromEntries(R.karma.gruplar.map(g => [g.anahtar, { boy: g.olcu[0], en: g.olcu[1] }])) }, 'her malzeme kendi levha ölçüsünden');
+  else { const s = R.satirlar[Number(d.lk)]; if (s) lkUygula({ boy: s.olcu[0], en: s.olcu[1], olculer: null }, `levha ${levhaOlcuYazi(s.olcu)} mm`); }
+}
 // Kesime hazır mı (hazirlik.js): ağır veriler sayfa açılırken bir kez toplanır, elle işaret konunca yeniden hesaplanmaz
 let hzVeri = null, hzKoru = false;
 function hazirlikHtml() {
@@ -2481,7 +2540,7 @@ function hazirlikHtml() {
   hzKoru = false;
   const h = hazirlikSayfa(P, hazirlikListesi(P, hzVeri), firmaOku()); projeAyarla(P.ayar); return h;
 }
-const KAGIT = { bagmalzeme: 'Bağlantı malzemesi', hesap: 'Usta hesap makinesi', serbest: 'Serbest parça', doviz: 'Dövizle alınan malzeme', baslangic: 'Başlangıç listesi', teslimgun: 'Teslim günü', yeroneri: 'Banyo, vestiyer ve TV önerisi', odaoneri: 'Yatak ve genç odası önerisi', hizli: 'Hızlı fiyat', form: 'Müşteri bilgi formu', cihazyeri: 'Cihaz yerleri', zemin: 'Zemin eğimi', bakim: 'Bakım kılavuzu', asma: 'Asma planı', profil: 'Profil ve boru kesimi', gardirop: 'Gardırop önerisi', bant: 'Bantlama listesi', ergo: 'Ergonomi ve depolama', hazir: 'Kesime hazır mı', gonye: 'Duvar gönyesi', takim: 'Takım ve bakım', pano: 'Atölye panosu', ayirma: 'Ayırma listesi', recete: 'Donanım reçetesi', kapakatolye: 'Kapak atölyesi', kapakliste: 'Ölçüden kapak', program: 'CNC programları', kabul: 'Kabul levhası', oneri: 'Mutfak önerisi', fayans: 'Fayans ve zemin hesabı', cam: 'Cam ve ayna siparişi', led: 'LED ışık planı', toplu: 'Toplu konut', yeniden: 'Yeniden kesilecek parçalar', tezgahplan: 'Tezgah planı', tahta: 'Modül teknik resmi', teknik: 'Teknik çizim', kesim: 'Kesim listesi', plan: 'Kesim planı', etiket: 'Parça etiketleri', maliyet: 'Hırdavat ve maliyet', teklif: 'Teklif dosyası', montaj: 'Montaj şablonu', deneme: 'Atölye deneme sayfası', isleme: 'İşleme föyü', siparis: 'Tedarikçi siparişi', kapak: 'Kapak siparişi', gelir: 'Aylık gelir raporu', montajkart: 'Montaj günü kartı', kapilar: 'Kapı listesi', uretim: 'Üretim takibi', yedek: 'Yedekler', fiyatliste: 'Fiyat listesini dosyadan al', musteri: 'Müşteri rehberi', secenek: 'Teklif seçenekleri', tutanak: 'Teslim ve garanti belgesi', bugun: 'Bugün', sozlesme: 'Sipariş sözleşmesi', iscilik: 'İşçilik takibi', tesisat: 'Tesisat planı' };
+const KAGIT = { fotolar: 'Ölçü fotoğrafları', bagmalzeme: 'Bağlantı malzemesi', hesap: 'Usta hesap makinesi', serbest: 'Serbest parça', doviz: 'Dövizle alınan malzeme', baslangic: 'Başlangıç listesi', teslimgun: 'Teslim günü', yeroneri: 'Banyo, vestiyer ve TV önerisi', odaoneri: 'Yatak ve genç odası önerisi', hizli: 'Hızlı fiyat', form: 'Müşteri bilgi formu', cihazyeri: 'Cihaz yerleri', zemin: 'Zemin eğimi', bakim: 'Bakım kılavuzu', asma: 'Asma planı', profil: 'Profil ve boru kesimi', gardirop: 'Gardırop önerisi', bant: 'Bantlama listesi', ergo: 'Ergonomi ve depolama', hazir: 'Kesime hazır mı', gonye: 'Duvar gönyesi', takim: 'Takım ve bakım', pano: 'Atölye panosu', ayirma: 'Ayırma listesi', recete: 'Donanım reçetesi', kapakatolye: 'Kapak atölyesi', kapakliste: 'Ölçüden kapak', program: 'CNC programları', kabul: 'Kabul levhası', oneri: 'Mutfak önerisi', fayans: 'Fayans ve zemin hesabı', cam: 'Cam ve ayna siparişi', led: 'LED ışık planı', toplu: 'Toplu konut', yeniden: 'Yeniden kesilecek parçalar', tezgahplan: 'Tezgah planı', tahta: 'Modül teknik resmi', teknik: 'Teknik çizim', kesim: 'Kesim listesi', plan: 'Kesim planı', etiket: 'Parça etiketleri', maliyet: 'Hırdavat ve maliyet', teklif: 'Teklif dosyası', montaj: 'Montaj şablonu', deneme: 'Atölye deneme sayfası', isleme: 'İşleme föyü', siparis: 'Tedarikçi siparişi', kapak: 'Kapak siparişi', gelir: 'Aylık gelir raporu', montajkart: 'Montaj günü kartı', kapilar: 'Kapı listesi', uretim: 'Üretim takibi', yedek: 'Yedekler', fiyatliste: 'Fiyat listesini dosyadan al', musteri: 'Müşteri rehberi', secenek: 'Teklif seçenekleri', tutanak: 'Teslim ve garanti belgesi', bugun: 'Bugün', sozlesme: 'Sipariş sözleşmesi', iscilik: 'İşçilik takibi', tesisat: 'Tesisat planı' };
 // Tedarikçi siparişinde birlikte sipariş edilecek öbür işler (yalnızca bu oturumda)
 const spEk = new Set();
 function spToplu() {
@@ -2595,6 +2654,7 @@ function kagitIcerik() {
   if (kagit === 'fiyatliste') return fiyatListeSayfa({ ...fl, kalemSayisi: flKalemler().length });
   if (kagit === 'yedek') return yedekSayfa(ydDurum || { cihaz: { proje: kitaplikOku().length }, ic: [], klasor: null, klasorDestek: false, son: {}, sunucu: false });
   if (kagit === 'uretim') { const h = uretimSayfa(P, firmaOku(), { asama: utAsama, son: utSon, kamera: 'BarcodeDetector' in window }); projeAyarla(P.ayar); return h; }
+  if (kagit === 'fotolar') return fotoSayfa(P);
   if (kagit === 'kapilar') { const h = kapiSayfa(P, odaGorunumleri(P)); projeAyarla(P.ayar); return h; }
   if (kagit === 'montajkart') { const h = montajKartSayfa(P, usta ? { ad: $('#misafirFirma').textContent } : firmaOku(), usta); projeAyarla(P.ayar); return h; }
   if (kagit === 'gelir') {
@@ -2609,7 +2669,7 @@ function kagitIcerik() {
   const kitap = kagit === 'plan' ? kitaplikOku().filter(e => e?.id !== P.id && e?.proje?.oda && Array.isArray(e.proje.moduller)) : [];
   for (const id of planEk) if (!kitap.some(e => e.id === id)) planEk.delete(id);
   const h = kagit === 'etiket' ? etiketSayfa(P, firmaOku(), { boy: tedarikOku().etiketBoy, bas: etkBas }) : kagit === 'isleme' ? islemeSayfa(P) : kagit === 'montaj' ? montajSayfa(P, tedarikOku().recete) : kagit === 'deneme' ? denemeSayfa(P) : kagit === 'teknik' ? teknikSayfa(P) : kagit === 'kesim' ? kesimSayfa(P)
-    : kagit === 'plan' ? kesimPlaniSayfa(P, kitap.filter(e => planEk.has(e.id)).map(e => e.proje), kitap.map(e => ({ id: e.id, ad: e.ad || e.proje.ad || 'Adsız', secili: planEk.has(e.id) })), artikOku(), tasarrufBolumu(tsDurum?.imza === tsImza() ? tsDurum : null)) : maliyetSayfa(P, fiyatOku(), firmaOku());
+    : kagit === 'plan' ? kesimPlaniSayfa(P, kitap.filter(e => planEk.has(e.id)).map(e => e.proje), kitap.map(e => ({ id: e.id, ad: e.ad || e.proje.ad || 'Adsız', secili: planEk.has(e.id) })), artikOku(), pl => levhaBolumu(lkDurum?.imza === tsImza() ? lkDurum : null, levhaListesi(tedarikOku().levhalar), pl) + tasarrufBolumu(tsDurum?.imza === tsImza() ? tsDurum : null)) : maliyetSayfa(P, fiyatOku(), firmaOku());
   projeAyarla(P.ayar);
   return h;
 }
@@ -2989,13 +3049,14 @@ function kagitDegisti(e) {
   if (el.dataset.mkUsta) { if (el.dataset.mkUsta === 'ad') usta.ad = el.value.trim(); else usta.bitti = el.checked; ustaYaz(); return; }
   if (el.dataset.mkeFoto) {
     const f = el.files?.[0], id = el.dataset.mkeFoto; if (!f) return;
-    fotoKucult(f, 900, 0.6).then(v => v.length < 300000 ? v : fotoKucult(f, 640, 0.5)).then(v => { montajYaz(m => { const e = m.eksikler.find(x => x.id === id); if (e) e.foto = v; }); kagitYenidenKur(); bildir('Fotoğraf eklendi.'); }, () => bildir('Fotoğraf okunamadı.'));
+    fotoKucult(f, 900, 0.6).then(v => v.length < 300000 ? v : fotoKucult(f, 640, 0.5)).then(v => { if (!depoYeri(v.length)) { bildir(DEPO_DOLU, 9000); return; } montajYaz(m => { const e = m.eksikler.find(x => x.id === id); if (e) e.foto = v; }); kagitYenidenKur(); bildir('Fotoğraf eklendi.'); }, () => bildir('Fotoğraf okunamadı.'));
     return;
   }
+  if (el.dataset.fnEkle) { const f = el.files?.[0]; el.value = ''; if (f) fotoOku(f).then(x => { x.yer = 'genel'; fotoNotAc(x, { kaydet: y => { degistir(() => { P.fotolar = [...fotolarTemiz(P.fotolar), y].slice(0, FOTO_SINIR); }); kagitYenidenKur(); }, sil: () => {} }); }, h => bildir(h.message || 'Fotoğraf okunamadı.', 8000)); return; }
   if (el.dataset.mkEksik) { montajYaz(m => { m.eksik = el.value; }); return; }
   if (el.dataset.mkFoto) {
     const f = el.files?.[0]; if (!f) return;
-    fotoKucult(f).then(v => { montajYaz(m => { m.foto.push({ v, gun: bugunu() }); }); kagitYenidenKur(); bildir('Fotoğraf eklendi.'); }, () => bildir('Fotoğraf okunamadı.'));
+    fotoKucult(f).then(v => { if (!depoYeri(v.length)) { bildir(DEPO_DOLU, 9000); return; } montajYaz(m => { m.foto.push({ v, gun: bugunu() }); }); kagitYenidenKur(); bildir('Fotoğraf eklendi.'); }, () => bildir('Fotoğraf okunamadı.'));
     return;
   }
   if (el.dataset.gelirAy) { gelirAy = el.value; kagitYenidenKur(); return; }
@@ -3020,6 +3081,9 @@ function kagitDegisti(e) {
     kagitYenidenKur(); return;
   }
   if (el.dataset.uretim) { degistir(() => { P.ayar.uretim = { ...(P.ayar.uretim || {}), [el.dataset.uretim]: el.value }; }); kagitYenidenKur(); return; }
+  if (el.dataset.lkAc) { lkListeYaz(l => { l[Number(el.dataset.lkAc)].acik = el.checked; }); return; }
+  if (el.dataset.lkYeni) return;
+  if (el.dataset.lkGrup) { const o = el.value.split('x').map(Number), x = { ...(planAyari(P).olculer || {}) }; if (el.value) x[el.dataset.lkGrup] = { boy: o[0], en: o[1] }; else delete x[el.dataset.lkGrup]; lkUygula({ olculer: x }); return; }
   if (el.dataset.planduz) { // düz renk işaretlenen kapak levhasında parçalar döndürülebilir
     const a = el.dataset.planduz;
     degistir(() => { P.ayar = P.ayar || {}; const l = (P.ayar.kesim?.duz || []).filter(x => x !== a); P.ayar.kesim = { ...(P.ayar.kesim || {}), duz: el.checked ? [...l, a] : l }; });
@@ -4400,7 +4464,7 @@ function paletKomutlari() {
     dugme('kapakAtolyeAc', 'Kapak atölyesi', 'kendi kapak modelin, kemerli, camlı, kayıtlı, göbekli'), dugme('kapakListeAc', 'Ölçüden kapak', 'kapak listesi, ölçü yapıştır, yalnız kapak kesimi, kapak yenileme, kapak değişimi'),
     dugme('ergoAc', 'Ergonomi ve depolama', 'boya göre tezgah yüksekliği, kaç litre, raf, çekmece, nereye ne konur, dolap içi yerleşim'), dugme('hazirAc', 'Kesime hazır mı', 'son kontrol, delik çakışması, kesmeden önce, üretime hazır'),
     dugme('asmaAc', 'Asma planı', 'üst dolap askı rayı, dübel yeri, duvara asma, delik, alçıpan, tuğla, montaj'), dugme('profilAc', 'Profil ve boru kesimi', 'gola, sürgü rayı, askı borusu, led profili, askı rayı, taç, boy, kaç boy, fire'), dugme('gardiropAc', 'Gardırop önerisi', 'giysi, elbise, askı, ayakkabı, kaç kişi, yatak odası, giyinme odası, dolap içi'), dugme('bantAc', 'Bantlama listesi', 'kenar bandı, pvc, rulo, metre, bant eni, kenar bantlama makinesi'),
-    dugme('cihazYeriAc', 'Cihaz yerleri', 'ankastre, niş ölçüsü, fırın, bulaşık makinesi, buzdolabı, havalandırma, menfez'), dugme('zeminAc', 'Zemin eğimi', 'yer kaçık, lazer, kot, ayak ayarı, baza alıştırma, terazi'), dugme('bakimAc', 'Bakım kılavuzu', 'müşteri, temizlik, kullanım, menteşe ayarı, teslim'), dugme('gonyeAc', 'Duvar gönyesi', 'eğri duvar, köşe açısı, 90 derece değil, şakul, terazi, kapama payı'), dugme('takimAc', 'Takım ve bakım', 'V bıçağı, freze, matkap, takım tablosu, bileme, takım ömrü, makine bakımı'), dugme('teknikAc', 'Teknik çizim', 'plan, görünüş, liste'), dugme('tezgahPlanAc', 'Tezgah planı', 'tezgahçı, mermer, plaka, evye yeri'), dugme('oneriAc', 'Mutfak önerisi', 'odaya göre üç hazır yerleşim, otomatik, plan öner'), dugme('fayansAc', 'Fayans ve zemin hesabı', 'seramik, karo, derz, kaç kutu, döşeme'), dugme('programAc', 'CNC programları', 'pcni, makine dosyası, denetim, simülasyon, benzetim, makineye gönder, kabul levhası, usb'), dugme('camAc', 'Cam ve ayna siparişi', 'camcı, cam raf, ayna, tezgah arası cam, temperli'), dugme('ledAc', 'LED ışık planı', 'dolap altı, raf, baza ışığı, trafo'), dugme('yenidenAc', 'Bozulan parçayı yeniden kes', 'hasarlı, eksik parça'), dugme('topluAc', 'Toplu konut', 'daireler, site, çok daire'), dugme('cevapAc', 'Müşteri cevabı', 'bağlantıdan onay, değişiklik isteği'), dugme('arAcDugme', 'Odada gerçek boy (telefon)', 'kamera, artırılmış gerçeklik'), dugme('sesAc', 'Sesle komut', 'mikrofon, konuşarak çiz'), { tur: 'Komut', ad: 'Modül tasarım tahtası', ek: 'yeni modül tasarla, bölme, teknik resim', calistir: () => { const m = seciliModul(); if (cevrilirMi(m)) tahtaAc(m); else tahtaAc('alt'); } }, dugme('dosyaAc', 'Sunum PDF', 'müşteri dosyası'), dugme('gorsel', 'Görsel al', 'resim kaydet'),
+    dugme('fotoNotAc', 'Ölçü fotoğrafları', 'fotoğrafın üstüne ölçü yaz, ok, not, keşif, yerinde ölçü'), dugme('cihazYeriAc', 'Cihaz yerleri', 'ankastre, niş ölçüsü, fırın, bulaşık makinesi, buzdolabı, havalandırma, menfez'), dugme('zeminAc', 'Zemin eğimi', 'yer kaçık, lazer, kot, ayak ayarı, baza alıştırma, terazi'), dugme('bakimAc', 'Bakım kılavuzu', 'müşteri, temizlik, kullanım, menteşe ayarı, teslim'), dugme('gonyeAc', 'Duvar gönyesi', 'eğri duvar, köşe açısı, 90 derece değil, şakul, terazi, kapama payı'), dugme('takimAc', 'Takım ve bakım', 'V bıçağı, freze, matkap, takım tablosu, bileme, takım ömrü, makine bakımı'), dugme('teknikAc', 'Teknik çizim', 'plan, görünüş, liste'), dugme('tezgahPlanAc', 'Tezgah planı', 'tezgahçı, mermer, plaka, evye yeri'), dugme('oneriAc', 'Mutfak önerisi', 'odaya göre üç hazır yerleşim, otomatik, plan öner'), dugme('fayansAc', 'Fayans ve zemin hesabı', 'seramik, karo, derz, kaç kutu, döşeme'), dugme('programAc', 'CNC programları', 'pcni, makine dosyası, denetim, simülasyon, benzetim, makineye gönder, kabul levhası, usb'), dugme('camAc', 'Cam ve ayna siparişi', 'camcı, cam raf, ayna, tezgah arası cam, temperli'), dugme('ledAc', 'LED ışık planı', 'dolap altı, raf, baza ışığı, trafo'), dugme('yenidenAc', 'Bozulan parçayı yeniden kes', 'hasarlı, eksik parça'), dugme('topluAc', 'Toplu konut', 'daireler, site, çok daire'), dugme('cevapAc', 'Müşteri cevabı', 'bağlantıdan onay, değişiklik isteği'), dugme('arAcDugme', 'Odada gerçek boy (telefon)', 'kamera, artırılmış gerçeklik'), dugme('sesAc', 'Sesle komut', 'mikrofon, konuşarak çiz'), { tur: 'Komut', ad: 'Modül tasarım tahtası', ek: 'yeni modül tasarla, bölme, teknik resim', calistir: () => { const m = seciliModul(); if (cevrilirMi(m)) tahtaAc(m); else tahtaAc('alt'); } }, dugme('dosyaAc', 'Sunum PDF', 'müşteri dosyası'), dugme('gorsel', 'Görsel al', 'resim kaydet'),
     dugme('aktarAc', 'Dışa aktar', 'DXF, AutoCAD, SketchUp'), dugme('geziAc', '360° oda gezisi', 'panorama, sanal tur, 360 derece fotoğraf, facebook'), dugme('sunumAc', 'Sunum modu', 'tam ekran, döner'), dugme('yuruAc', 'Odada yürüyerek gez', 'göz hizası, içinde dolaş, kapak aç, yürü'), dugme('vitrinAc', 'Müşteri gösterimi', 'çizim kilitli; renk, kapak, akşam, fotoğraf'),
     dugme('indir', 'Dosyaya kaydet', 'proje dosyası indir'), dugme('ac', 'Dosyadan aç', 'proje dosyası yükle'), dugme('paylas', 'Paylaş', 'proje dosyasını WhatsApp ya da e-postayla gönder'), dugme('ornek', 'Örnek mutfak'),
     dugme('standartAc', 'Atölye standartları ve firma bilgisi', 'levha, baza, logo'), dugme('temaDegis', 'Arayüz teması ve düzeni', 'grafit, gece, kum, lacivert, klasik mavi; masaüstü, sade ya da klasik düzen'), dugme('kilavuzAc', 'Kullanım kılavuzu', 'yardım, nasıl yapılır, adım adım'), dugme('yardimAc', 'Tanıtım turu ve kısayollar', 'yardım'),
@@ -4584,7 +4648,7 @@ function duvarCiz(uy) {
   // Duvar doluluk çubukları (alt sıra)
   $('#doluluk').innerHTML = DUVAR_LISTE.map(d => {
     const boy = duvarBoyu(d, P.oda);
-    const dolu = P.moduller.filter(m => m.duvar === d && m.y === 0).reduce((t, m) => t + m.w, 0);
+    const dolu = P.moduller.filter(m => m.duvar === d && siradaMi(m)).reduce((t, m) => t + m.w, 0);
     if (!dolu) return '';
     const tasan = dolu > boy;
     return `<div class="dol${tasan ? ' tasan' : ''}"><span>${DUVARLAR[d]}</span>
@@ -4762,8 +4826,13 @@ function ozellikCiz(uy) {
     ic += secim('yatakYon', 'Kurulum', m.yatakYon || '', { '': 'Dikey (uzun kenarı ayakta)', yatay: 'Yatay (uzun kenarı yerde)' }) + sayi('yatakKal', 'Yatak kalınlığı', m.yatakKal || 200, { min: 80 })
       + `<p class="ipucu kisa">Yatak öne ${Math.round(O.erim - m.d)} mm iner. Açıkken yatağın üstü yerden yaklaşık ${Math.round(O.yuzu)} mm. Açık hâlini görmek için üstteki “Açık” kutusunu işaretleyin.</p>`;
   }
-  if (a.lambri) ic += secim('lamTip', 'Yüzey', m.lamTip || '', { '': 'Dikey çıtalı', duz: 'Düz levha', kaset: 'Çerçeveli' }) + (m.lamTip ? '' : sayi('citaEn', 'Çıta eni', m.citaEn || 40, { min: 15 }) + sayi('citaAra', 'Çıta arası (yaklaşık)', m.citaAra || 20, { min: 5 }))
+  if (a.mangal) ic += secim('mangalTip', 'Mangal', m.mangalTip || 'gaz', { gaz: 'Gazlı (düğmeli)', komur: 'Kömürlü (kül çekmeceli)' });
+  if (DIS_OLUR.has(m.tip) && !['alt_mangal', 'alt_buzalti'].includes(m.tip)) ic += secim('disMekan', 'Kullanım yeri', m.disMekan ? 1 : 0, { 0: 'Ev içi', 1: 'Bahçe, teras (dış mekân)' });
+  if (a.kitapMer) { const O = kitapMerOlcu(m); ic += sayi('merYer', 'Merdivenin raydaki yeri (soldan %)', m.merYer ?? 25, { min: 0 }) + `<p class="ipucu kisa">Yerle ${Math.round(O.aci)}° açı, ${O.n} basamak, arası ${Math.round(O.s)} mm. Ray yerden ${Math.round(m.y + O.ry)} mm. Derinliği artırınca merdiven yatar.</p><button type="button" class="tam" data-is="merdivenOturt" title="Rayı arkasındaki kitaplığın boyuna ve sabit rafına getirir">Kitaplığa oturt</button>`; }
+  if (a.lambri) ic += secim('lamTip', 'Yüzey', m.lamTip || '', { '': 'Dikey çıtalı', duz: 'Düz levha', kaset: 'Çerçeveli', doseme: 'Döşemeli (kumaş, deri)' }) + (m.lamTip === 'doseme' ? sayi('dosEn', 'Döşeme dilimi eni', m.dosEn || 300, { min: 100 }) + secim('dosSira', 'Üst üste dilim', m.dosSira || 1, { 1: '1 (boydan)', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6' }) + secim('dosRenk', 'Döşeme rengi', m.dosRenk || DOSEME_RENK.bej[1], Object.fromEntries(Object.values(DOSEME_RENK).map(([ad, r]) => [r, ad]))) : m.lamTip ? '' : sayi('citaEn', 'Çıta eni', m.citaEn || 40, { min: 15 }) + sayi('citaAra', 'Çıta arası (yaklaşık)', m.citaAra || 20, { min: 5 }))
     + secim('supurge', 'Süpürgelik', m.supurge === 0 ? 0 : 1, { 1: 'Var (80 mm)', 0: 'Yok' }) + secim('pervaz', 'Üst pervaz', m.pervaz ? 1 : 0, { 1: 'Var', 0: 'Yok' })
+    + secim('arkaIsik', 'Üstünde ışık', m.arkaIsik ? 1 : 0, { 0: 'Yok', 1: 'LED şerit' })
+    + (m.tip === 'gen_baslik' ? '<button type="button" class="tam" data-is="baslikOturt" title="Paneli yatağın ve komodinlerin arkasına getirir">Yatağa ortala</button><button type="button" class="tam" data-is="basucuPriz" title="Komodinlerin üstüne, panelin yüzüne iki priz koyar">Başucu prizlerini koy</button>' : '')
     + secim('panelBol', 'Yan yana levha', m.panelBol || 0, { 0: 'Otomatik (en çok 1250 mm)', 1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6' })
     + (m.duvar !== 'ada' ? '<button type="button" class="tam" data-is="lambriDuvar" title="Kapı, pencere, kolon ya da duvarın ucuna kadar uzatır">Duvar boyunca uzat</button><button type="button" class="tam" data-is="lambriHepsi" title="Kapı ve pencerenin yanları, pencerenin altı, kapı ve pencerenin üstü ayrı panel olarak kaplanır">Bütün duvarı kapla</button>' : '');
   if (a.bazaTip) {
@@ -5101,11 +5170,12 @@ function alanDegisti(el) {
   if (a === 'odayaTasi') { if (v !== '') odayaTasi(Number(v)); return; }
   const m = seciliModul();
   if (!m) return;
-  if (['kapak', 'cekmece', 'raf', 'rot', 'bolme', 'acik', 'basamak', 'egikKes', 'denizlik', 'kalkar', 'ayakli', 'icLed', 'camRaf', 'panelBol', 'kablo', 'aynali', 'arkaIsik', 'musteri', 'perde', 'citaEn', 'citaAra', 'supurge', 'pervaz', 'yatakKal'].includes(a)) v = Number(v);
+  if (['kapak', 'cekmece', 'raf', 'rot', 'bolme', 'acik', 'basamak', 'egikKes', 'denizlik', 'kalkar', 'ayakli', 'icLed', 'camRaf', 'panelBol', 'kablo', 'aynali', 'arkaIsik', 'musteri', 'perde', 'citaEn', 'citaAra', 'supurge', 'pervaz', 'yatakKal', 'merYer', 'dosEn', 'dosSira'].includes(a)) v = Number(v);
   if ((a === 'yatakYon' || a === 'yatakKal') && duvarYatakMi(m)) { // yatağın ölçüsü aynı kalır, dolap ona uyar
     degistir(() => { const o = yatakOlcusu(m); if (a === 'yatakKal') m.yatakKal = Math.max(80, Math.min(400, v || 200)); else if (v !== (m.yatakYon || '')) { m.yatakYon = v; yatakOlcuVer(m, yatakSecenekleri(m).includes(o) ? o : '90x200'); } m.d = Math.max(m.d, Math.ceil(duvarYatakDerin(m) / 10) * 10); });
     $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return;
   }
+  if (a === 'disMekan') { degistir(() => disYap(m, v === '1')); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return; }
   if (a === 'lamTip') { degistir(() => { const pay = Math.max(0, m.d - lambriDerin(m)); m.lamTip = v; m.d = lambriDerin(m) + pay; }); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return; }
   if (a === 'sirtlik') { degistir(() => { const kot = oturmaKotu(m); m.sirtlik = Number(v); m.h = m.sirtlik ? kot + 420 : kot; m.kot = kot; }); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return; }
   if (a === 'camRaf') return degistir(() => { m.camRaf = v; for (const o of AGACLI.has(m.tip) ? ozelYerlesim(m).hucreler : []) delete bolmeDugumu(m, o.yol)?.camRaf; }); // bütün bölmelere
@@ -5270,6 +5340,9 @@ function olaylar() {
       });
       $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return bildir(`Duvar ${l.length} parça lambriyle kaplandı.`);
     }
+    if (is === 'baslikOturt') { const m = seciliModul(); let oldu = false; degistir(() => { oldu = baslikYeri(P, m, m.duvar); }); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return bildir(oldu ? 'Panel yatağın arkasına ortalandı.' : 'Duvarlarda yatak yok; önce yatağı koyun.'); }
+    if (is === 'basucuPriz') { const l = basucuPrizleri(P, seciliModul()); if (!l.length) return bildir('Yeni priz konmadı: başucunda priz var, yatak yok ya da panel komodinin üstüne yetişmiyor.'); degistir(() => { P.moduller.push(...l); }); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return bildir(`${l.length} priz kondu; kesim listesinde yerleri yazar.`); }
+    if (is === 'merdivenOturt') { const m = seciliModul(); let oldu = false; degistir(() => { const p = { ...P, moduller: P.moduller.filter(o => o.id !== m.id) }; oldu = merdivenYeri(p, m, m.duvar); }); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return bildir(oldu ? 'Ray kitaplığın sabit rafına oturdu.' : 'Duvarda en az 600 mm uzunluğunda kitaplık bulunamadı.'); }
     if (is === 'lambriDuvar') { const m = seciliModul(), [x0, x1] = lambriAralik(m, P); if (x1 - x0 < 100) return bildir('Bu aralıkta lambriye yer yok.'); degistir(() => { m.x = Math.round(x0); m.w = Math.round(x1 - x0); }); $('#ozellik').dataset.id = ''; ozellikCiz(uyarilar(P)); return bildir(`Lambri ${Math.round(x1 - x0)} mm oldu.`); }
     if (is === 'kaydet') modulKaydet();
     if (is === 'aksOynat') aksOynatAyarla(!gorunum.aksOynat);
@@ -5484,6 +5557,7 @@ function olaylar() {
   $('#takvimAc').onclick = takvimAc;
   $('#gelirAc').onclick = gelirAc; $('#panoAc').onclick = () => kagitAc('pano');
   $('#kapiListeAc').onclick = () => kagitAc('kapilar');
+  $('#fotoNotAc').onclick = () => kagitAc('fotolar'); fotoNotBagla($('#fotoNot'));
   $('#montajKartAc').onclick = () => kagitAc('montajkart');
   $('#ustaLinkAc').onclick = ustaLinkAc;
   for (const k of ['ulMusteri', 'ulNot']) $('#' + k).onchange = ustaLinkCiz;
@@ -5522,6 +5596,7 @@ function olaylar() {
     yoAdim++; yoYaz(); yoCiz(); $('#yoIcerik').scrollIntoView?.({ block: 'start' });
   };
   $('#yoIcerik').addEventListener('change', e => {
+    if (e.target.dataset.yoFotoek) { const i = e.target, f = i.files?.[0], yer = i.dataset.yoFotoek; i.value = ''; if (f) fotoOku(f).then(x => { x.yer = yer; fotoNotAc(x, { kaydet: y => { yoTaslak.fotolar = [...yoTaslak.fotolar, y].slice(0, FOTO_SINIR); yoYaz(); yoCiz(); }, sil: () => {} }); }, h => bildir(h.message || 'Fotoğraf okunamadı.', 8000)); return; }
     const el = e.target, ad = el.dataset.yo;
     if (!ad) return;
     if (['musteri', 'adres', 'tel', 'not'].includes(ad)) yoTaslak[ad] = el.value.trim();
@@ -5538,6 +5613,8 @@ function olaylar() {
     if (ek && duvar) { const g = ogeVarsayilan(ek.dataset.yoEkle); g.x = null; yoTaslak.ogeler[duvar].push(g); yoYaz(); yoCiz(); const l = $('#yoIcerik').querySelectorAll('[data-yo$=".x"]'); l[l.length - 1]?.focus(); return; }
     const s = e.target.closest('[data-yo-sil]');
     if (s && duvar) { yoTaslak.ogeler[duvar].splice(Number(s.dataset.yoSil), 1); yoYaz(); yoCiz(); return; }
+    const yf = e.target.closest('[data-yo-foto]');
+    if (yf) { const f = yoTaslak.fotolar.find(x => x.id === yf.dataset.yoFoto); if (f) fotoNotAc(f, { kaydet: y => { yoTaslak.fotolar = yoTaslak.fotolar.map(x => x.id === y.id ? y : x); yoYaz(); yoCiz(); }, sil: () => { yoTaslak.fotolar = yoTaslak.fotolar.filter(x => x.id !== f.id); yoYaz(); yoCiz(); } }); return; }
     if (e.target.closest('[data-yo-temizle]') && confirm('Bu ölçü silinsin mi? Girilen bütün duvar ölçüleri kaybolur.')) { yoTaslak = taslakTemizle({}); yoAdim = 0; yoYaz(); yoCiz(); }
   });
   $('#cumleKur').onclick = cumleKur; $('#cumleYaz').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cumleKur(); } };
@@ -5717,6 +5794,9 @@ function olaylar() {
     const eg = e.target.closest('[data-eg-tezgah]'); if (eg) { degistir(() => tezgahYukseltAlcalt(P, Number(eg.dataset.egTezgah))); kagitYenidenKur(); return; }
     const hz = e.target.closest('[data-hz-ac]'); if (hz) { if (hz.dataset.hzAc === 'denetim') { $('#teknikKapat').click(); if (!denetimAcik) $('#denetimAc').click(); } else $('#' + hz.dataset.hzAc).click(); return; }
     if (e.target.closest('[data-bmis=kopya]')) { const t = bmMetni(P, baglantiListesi(P), tedarikOku().baglanti); projeAyarla(P.ayar); navigator.clipboard?.writeText(t).then(() => bildir('Liste kopyalandı; mesaja yapıştırıp gönderin.'), () => bildir('Kopyalanamadı: tarayıcı izin vermedi.')); return; }
+    const fnA = e.target.closest('[data-fn-ac]'); if (fnA) { fotoDuzenle(fnA.dataset.fnAc); return; }
+    const fnI = e.target.closest('[data-fn-indir]'); if (fnI) { fotoIndir(fnI.dataset.fnIndir); return; }
+    const lk = e.target.closest('button[data-lk],[data-lk-sil]'); if (lk) { levhaTik(lk.dataset); return; }
     const ts = e.target.closest('[data-ts]'); if (ts) { tasarrufTik(ts.dataset.ts); return; }
     const pg = e.target.closest('[data-pg],[data-pg-ac],[data-pg-kes]'); if (pg) { pgTik(pg); return; }
     const tk = e.target.closest('[data-tk-is],[data-tk-sil],[data-tk-yenilendi],[data-tk-yapildi],[data-tk-bsil]'); if (tk) { tkTik(tk); return; }
@@ -6171,7 +6251,7 @@ function olaylar() {
 let renkOnce = null;
 function renkCanli(el) {
   const a = el.dataset.a;
-  if (!renkOnce) { renkOnce = JSON.stringify(P); el.addEventListener('change', () => { gecmis.push(renkOnce); ileri.length = 0; renkOnce = null; $('#ozellik').dataset.id = ''; guncelle(); }, { once: true }); }
+  if (!renkOnce) { renkOnce = JSON.stringify(P, hafiflet); el.addEventListener('change', () => { gecmis.push(renkOnce); ileri.length = 0; renkOnce = null; $('#ozellik').dataset.id = ''; guncelle(); }, { once: true }); }
   if (a.startsWith('renk.')) { P.renk[a.slice(5)] = el.value; if (a === 'renk.tezgah') delete P.ayar.tezgahSec; }
   else if (a.startsWith('toplu.')) { for (const m of seciliModuller()) m[a.slice(6)] = el.value; }
   else { const m = seciliModul(); if (m) m[a] = el.value; }
@@ -6219,7 +6299,7 @@ const cizimIs = {
     guncelle();
     return m.x;
   },
-  tasiBasla() { tasimaOnce = JSON.stringify(P); kilitSoylendi = false; },
+  tasiBasla() { tasimaOnce = JSON.stringify(P, hafiflet); kilitSoylendi = false; },
   tasi(id, istenen) {
     const m = P.moduller.find(o => o.id === id);
     if (!m) return;
@@ -6231,7 +6311,7 @@ const cizimIs = {
     guncelle(); hizaGoster(m);
   },
   tasiBitti() {
-    if (tasimaOnce && tasimaOnce !== JSON.stringify(P)) { gecmis.push(tasimaOnce); ileri.length = 0; }
+    if (tasimaOnce && tasimaOnce !== JSON.stringify(P, hafiflet)) { gecmis.push(tasimaOnce); ileri.length = 0; }
     tasimaOnce = null; hizaGoster(null);
     const h = tasimaHedef;
     tasimaHedef = null;

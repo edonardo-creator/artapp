@@ -2,7 +2,7 @@
 // etiket ve CNC makine dosyası yalnızca bu parçalar için çıkar. Parçanın kimliği etiketin numarası değil kendisidir (ölçü, malzeme, dolap):
 // çizim sonradan değişse de doğru parça bulunur, bulunamazsa söylenir.
 import { projeAyarla } from './moduller.js';
-import { planAyari, yerlestir, levhaSvg, levhaAnahtari, parcaYonu, programAdi, CNC_PAY } from './kesimplan.js';
+import { planAyari, grupAyari, yerlestir, levhaSvg, levhaAnahtari, parcaYonu, programAdi, CNC_PAY } from './kesimplan.js';
 import { parcaEtiketleri, etiketSvg } from './etiket.js';
 import { cncParcalari } from './islemefoy.js';
 import { islemOzeti } from './isleme.js';
@@ -40,7 +40,7 @@ export function yenidenPlani(p, cozulen, stok = []) {
   for (const x of cozulen) { const s = x.etiket; if (!s) continue; const k = levhaAnahtari(s); (m.get(k) || m.set(k, []).get(k)).push(s); }
   let sira = 0;
   const gruplar = [...m.entries()].map(([k, l]) => {
-    const g = { malzeme: l[0].malzeme, tur: l[0].tur || '', renk: l[0].renk, kalinlik: l[0].kalinlik, ad: l[0].malzeme, anahtar: k };
+    const g = { malzeme: l[0].malzeme, tur: l[0].tur || '', renk: l[0].renk, kalinlik: l[0].kalinlik, ad: l[0].malzeme, anahtar: k, olcu: (({ boy, en }) => ({ boy, en }))(grupAyari(ayar, k)) };
     const yon = parcaYonu(ayar, g), don = yon === 'serbest' || (yon === 'kapak' && g.malzeme !== 'Kapak');
     let kalan = l.map(s => ({ ad: String(s.no), boy: s.boy, en: s.en, adet: 1, don }));
     const uygun = stok.filter(a => levhaAnahtari(a) === k && (!a.proje || a.proje === p.id)).sort((x, y) => x.boy * x.en - y.boy * y.en), stokLevha = [];
@@ -48,7 +48,7 @@ export function yenidenPlani(p, cozulen, stok = []) {
     const tam = uygun.map(a => [a, dene(a)]).find(([, y]) => y.levhalar.length === 1 && !y.sigmayan.length);
     if (tam) koy(tam[0], tam[1].levhalar[0]);
     else for (const a of [...uygun].reverse()) { if (!kalan.length) break; const y = dene(a); if (y.levhalar.length) koy(a, y.levhalar.reduce((e, x) => x.dolu > e.dolu ? x : e)); }
-    const y = kalan.length ? yerlestir(kalan, ayar) : { levhalar: [], sigmayan: [] };
+    const y = kalan.length ? yerlestir(kalan, grupAyari(ayar, k)) : { levhalar: [], sigmayan: [] };
     for (const lv of [...y.levhalar, ...stokLevha]) { lv.program = programAdi(p, g, ++sira).replace(/-L(\d+)/, '-Y$1'); for (const c of lv.konan) { const s = l.find(q => String(q.no) === c.ad); c.no = s.no; c.ad = s.ad; } }
     return { ...g, levhalar: y.levhalar, stokLevha, sigmayan: y.sigmayan.map(q => ({ ...q, ad: l.find(s => String(s.no) === q.ad)?.ad || q.ad })) };
   });
@@ -85,7 +85,7 @@ export function yenidenSayfa(p, firma = {}, { stok = [], son = null, kamera = fa
   if (biten.length) h += `<h2 class="araBaslik">Yeniden kesilmiş parçalar</h2><table class="maliyetTablo tzTablo"><tbody>${biten.map(k => `<tr><td>${kac(k.ad)} ${k.boy} × ${k.en}</td><td>${kac(modulAdi(k))}</td><td>${kac(NEDEN_ADI[k.neden] || '')}</td><td>${gun(k.bitti)}</td></tr>`).join('')}</tbody></table>`;
   h += `<p class="aciklama yazdirma">Listeye eklenen parçanın üretim takibindeki işaretleri silinir; “Hepsi kesildi” deyince kesildi olarak işaretlenir, kullanılan artık stoktan düşer, kalan parçası stoğa girer. Artık stoğu “Kesim planı” sayfasındadır.</p></section>`;
   for (const g of plan.gruplar) for (const [l, stokta] of [[g.stokLevha, true], [g.levhalar, false]]) l.forEach((lv, i) => {
-    h += `<section class="sayfa levhaSayfa">${baslik(`${kac(camMalzemeAdi(g))} — ${stokta ? 'stoktaki artık' : 'yeni levha'} ${i + 1} / ${l.length}`)}${levhaSvg(lv, { ...plan.ayar, ...(lv.olcu || {}) })}<p class="aciklama">${lv.konan.length} parça${lv.artik ? ` · kalan ${lv.artik.w} × ${lv.artik.h} mm` : ''} · CNC programı <b>${kac(lv.program)}</b></p></section>`;
+    h += `<section class="sayfa levhaSayfa">${baslik(`${kac(camMalzemeAdi(g))} — ${stokta ? 'stoktaki artık' : 'yeni levha'} ${i + 1} / ${l.length}`)}${levhaSvg(lv, { ...plan.ayar, ...(lv.olcu || g.olcu || {}) })}<p class="aciklama">${lv.konan.length} parça${lv.artik ? ` · kalan ${lv.artik.w} × ${lv.artik.h} mm` : ''} · CNC programı <b>${kac(lv.program)}</b></p></section>`;
   });
   const bilgi = { firma: firma.ad || '', logo: firma.logo || '', proje: p.ad || '', musteri: p.bilgi?.musteri || '' }, l = [...M.etiket.values()];
   if (l.length) h += `<div class="etkIzgara">${l.map((e, i) => `<figure class="etk">${etiketSvg(e, bilgi, bilgi.logo ? (i ? 'kullan' : 'tanim') : '')}</figure>`).join('')}</div>`;

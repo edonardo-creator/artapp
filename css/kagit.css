@@ -95,6 +95,7 @@
 .sayfa svg .kiris { fill: none; stroke-dasharray: 60 30; }
 .sayfa svg .g-dolap { fill: #fff; stroke: #1b2530; stroke-width: 9; }
 .g-dolap.pet_yol { fill-opacity: 0; stroke-dasharray: 5 5; }
+.g-dolap.sal_kitapmer { fill-opacity: 0; stroke-opacity: 0; }
 .sayfa svg .g-dolap.pet_yol { stroke-width: 3; stroke-dasharray: 30 24; }
 .sayfa svg .buzdolabi, .sayfa svg .davlumbaz { fill: #dfe3e7; }
 .sayfa svg .egim { stroke: #c0392b; stroke-width: 7; stroke-dasharray: 60 36; fill: none; }
@@ -760,3 +761,16 @@ dialog.utKamera button { min-height: 42px; padding: 0 20px; }
 .kapiListe .kpIki { display: grid; grid-template-columns: minmax(150px, 210px) 1fr; gap: 16px; align-items: start; }
 .kapiListe .kpCizim { width: 100%; height: auto; font-family: inherit; }
 @media (max-width: 640px) { .kapiListe .kpIki { grid-template-columns: 1fr; } .kapiListe .kpCizim { max-width: 220px; margin: 0 auto; } }
+/* Levha ölçüsü karşılaştırma (levhakarsi.js) */
+.lkBolum .lkOlcu { display: inline-flex; align-items: center; gap: 4px; }
+.lkBolum .lkOlcu input[type=number] { width: 76px; }
+.lkBolum .lkTablo { overflow-x: auto; margin: 8px 0; }
+.lkBolum tr.lkEn td { background: #ecf6ef; }
+.lkTablo .kesimOzet th:nth-child(-n+5):not(:first-child), .lkTablo .kesimOzet td:nth-child(-n+5):not(:first-child) { text-align: right; }
+/* Ölçü fotoğrafları (fotonot.js) */
+.fnIzgara { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.fnKart { margin: 0; break-inside: avoid; } .fnKart .fnAc { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; } .fnKart svg { display: block; width: 100%; height: auto; border-radius: 6px; }
+.fnKart figcaption { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0 2px; } .fnKart .aciklama { margin: 0 0 6px; } .fnKart .fnIs { display: flex; flex-wrap: wrap; gap: 8px; }
+.fnEkle { display: flex; flex-wrap: wrap; gap: 8px; } .fnEkle .dugme, .yoFoto .dugme { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; cursor: pointer; border: 1px solid #c9d0d8; border-radius: 8px; font-weight: 600; background: #fff; color: #17202a; }
+.fnEkle .dugme.ana { background: var(--vurgu); border-color: var(--vurgu); color: #fff; }
+@media print { .fnIzgara { grid-template-columns: 1fr; } .fnIzgara:has(.fnKart:nth-of-type(2)) { grid-template-columns: 1fr 1fr; } .fnKart svg { max-height: 135mm; width: auto; max-width: 100%; margin: 0 auto; } }

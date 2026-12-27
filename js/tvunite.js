@@ -1,6 +1,7 @@
 // TV ünitesi kuralları: ekran ölçüleri, oturarak izleme yüksekliği, arka panelin önündeki modüllerin öne gelme payı ve denetim uyarıları.
 // 3B kütüphaneye bağlı değildir.
-import { lambriMi, TANIM, KAPAK_K, AGACLI, ozelYerlesim } from './moduller.js';
+import { rafArkasi } from './kitaplik.js';
+import { kitapMerMi, lambriMi, TANIM, KAPAK_K, AGACLI, ozelYerlesim } from './moduller.js';
 import { kutu, yon, panelCifti, kaplamaMi } from './yerlesim.js';
 
 // Ekran boyu (inç): [genişlik, yükseklik (mm), yaklaşık ağırlık (kg), arka vida aralığı]. Yaygın modellerin yaklaşık ölçüsüdür; askı ve niş için cihazın kendi ölçüsü esastır.
@@ -26,6 +27,7 @@ export function panelOtur(p) {
   const paneller = p.moduller.filter(m => kaplamaMi(m) && m.duvar !== 'ada');
   for (const m of p.moduller) {
     const one = Math.max(0, ...paneller.filter(q => (panelCifti(m, q) || (lambriMi(q) && q.duvar === m.duvar && (m.tip === 'priz' || m.tip === 'anahtar'))) && ayniYer(m, q)).map(q => q.d));
+    if (kitapMerMi(m)) { const d = Math.max(0, ...rafArkasi(p, m).map(o => o.d + (o.one || 0))); if (d) m.one = d; else delete m.one; continue; } // merdiven önündeki dolapların önünde durur
     if (one) m.one = one; else if ('one' in m) delete m.one;
   }
 }

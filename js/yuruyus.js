@@ -4,7 +4,7 @@ import { kutu, tesisatMi } from './yerlesim.js';
 
 export const GOVDE = 200;  // gezen kişinin yarıçapı: dolaba bundan fazla yaklaşılmaz
 export const HIZ = 1400;   // mm/sn
-const GECILIR = new Set(['kapi', 'pencere', 'nis', 'kiris', 'spot', 'plafonyer', 'sarkit', 'davlumbaz', 'davlumbaz_ada']);
+const GECILIR = new Set(['sal_kitapmer', 'kapi', 'pencere', 'nis', 'kiris', 'spot', 'plafonyer', 'sarkit', 'davlumbaz', 'davlumbaz_ada']);
 
 // Yürüyüşü kesen kutular: göz hizasının altında ve yerden 100 mm yukarıda gövdesi olan her şey
 export function engeller(p, goz) {

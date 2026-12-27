@@ -332,7 +332,7 @@ export function makineProgramlari(p, o = {}) {
   let eslesmeyen = 0;
   for (const g of plan.gruplar) [...g.levhalar, ...(g.stokLevha || [])].forEach((l, j) => {
     const stokta = j >= g.levhalar.length, i = stokta ? j - g.levhalar.length : j; // stoktaki artık: kendi ölçüsünde, A1 / A2
-    const lx = stokta ? l.olcu.boy : a.boy, ly = stokta ? l.olcu.en : a.en, sira = stokta ? 'A' + (i + 1) : i + 1, sayi = stokta ? 'A' + g.stokLevha.length : g.levhalar.length;
+    const lx = stokta ? l.olcu.boy : g.olcu?.boy || a.boy, ly = stokta ? l.olcu.en : g.olcu?.en || a.en, sira = stokta ? 'A' + (i + 1) : i + 1, sayi = stokta ? 'A' + g.stokLevha.length : g.levhalar.length;
     const parcalar = l.konan.map(c => {
       const e = Y ? Y.parca.get(c.no) : kimAl(havuz.get(anahtar(g.malzeme, g.tur, g.renk, g.kalinlik, c.ad, c.boy, c.en)), c.kim, a.damar);
       if (!e) eslesmeyen++;
@@ -432,7 +432,7 @@ export async function makinePaketi(p, o = {}) {
       ...onYuz.map(x => `    ${x.ad.padEnd(30)} ${x.parcalar[0].P.boy} × ${x.parcalar[0].P.en} mm, ${x.adet} kapak (parça no ${x.nolar.join(', ')}), takım ${x.takim.kod}`)] : []),
     '',
     'MAKİNE AYARLARI',
-    `  Levha ${is.ayar.boy} × ${is.ayar.en} mm (kalınlık levha türüne göre). Parçalar sol üst köşeden dizilir; kenardan ${is.ayar.kenar} mm, aralarında ${MAKINE.freze.cap} mm.`,
+    `  Levha ${is.ayar.boy} × ${is.ayar.en} mm${is.ayar.olculer ? ', malzemeye özel ölçüler: ' + is.plan.gruplar.filter(g => is.ayar.olculer[g.anahtar]).map(g => `${camMalzemeAdi(g)} ${g.olcu.boy} × ${g.olcu.en}`).join(', ') : ''} (kalınlık levha türüne göre). Parçalar sol üst köşeden dizilir; kenardan ${is.ayar.kenar} mm, aralarında ${MAKINE.freze.cap} mm.`,
     `  Delik: 3 mm matkap T=5; devir ${MAKINE.delikDevir}. Boydan boya deliğin derinliği levha kalınlığıdır.`,
     ...takimlar.matkap.map(m => `  ${tr(m.cap)} mm matkap T=${m.t}; devir ${m.devir} (takım tablosundan).`),
     '  Raf pimi (32 mm aralıklı üç 5 mm delik) örnekteki gibi tek vuruşta: T=7,8,9 (üçü levhanın eni yönünde) ya da T=1,9,10 (üçü levhanın boyu yönünde).',

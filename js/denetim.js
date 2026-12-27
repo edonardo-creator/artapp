@@ -1,6 +1,9 @@
 // Ergonomi denetimi: çizimi yaygın mutfak tasarım ölçülerine göre kontrol eder.
 // Sonuçlar öneridir; çizimi engellemez. Eşikler genel kabul gören değerlerdir, atölye tercihine göre değişebilir.
-import { basamakOlcu, gecitOlcu, cepliMi, cepOlcu, kosOturma, lambriMi, lambriPrizleri, lambriDerin, duvarYatakMi, duvarYatakOlcu, duvarYatakDerin, yatakOlcusu, sandikliMi, oturmaKotu, TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene, tezgahUstuMu, masaKesonlari, yatakMi, yuksekYatakMi, yuksekOlcu, besikOlcu, ALTDEG_KENAR, camMakineOlcu, utuOlcu, masaMi, bankoMasaMi, metalMasaMi, calismaKotu, bazaYanlari, YATAK_KOT } from './moduller.js';
+import { bahceDenetimi } from './bahce.js';
+import { baslikDenetimi } from './yatakbasi.js';
+import { merdivenDenetimi } from './kitaplik.js';
+import { kitapMerMi, basamakOlcu, gecitOlcu, cepliMi, cepOlcu, kosOturma, lambriMi, lambriPrizleri, lambriDerin, duvarYatakMi, duvarYatakOlcu, duvarYatakDerin, yatakOlcusu, sandikliMi, oturmaKotu, TANIM, TEZGAH_K, KAPAK_K, parcalar, AGACLI, ozelYerlesim, IC_CEKMELI, LAVABOLAR, surguluMu, surguAcikliklari, SURGU_OLCU, MOBILYA, aksDene, tezgahUstuMu, masaKesonlari, yatakMi, yuksekYatakMi, yuksekOlcu, besikOlcu, ALTDEG_KENAR, camMakineOlcu, utuOlcu, masaMi, bankoMasaMi, metalMasaMi, calismaKotu, bazaYanlari, YATAK_KOT } from './moduller.js';
 import { aksSira, aksAdi, aksSecenek } from './dolapaksesuar.js';
 import { tvMaddeleri } from './tvunite.js';
 import { aksesuarMenteseCakismasi, islemeKurali } from './isleme.js';
@@ -48,7 +51,7 @@ function onBosluk(m, p) {
   const a = kutu(m, p.oda), y = yon(m), xli = y % 2 === 0;
   let b = y === 0 ? p.oda.d - a.z1 : y === 1 ? p.oda.w - a.x1 : y === 2 ? a.z0 : a.x0;
   for (const o of p.moduller) {
-    if (o === m || !['alt', 'boy', 'yapi'].includes(TANIM[o.tip].sinif) || ['kapi', 'pencere', 'nis', 'kiris'].includes(o.tip)) continue;
+    if (o === m || kitapMerMi(o) || !['alt', 'boy', 'yapi'].includes(TANIM[o.tip].sinif) || ['kapi', 'pencere', 'nis', 'kiris'].includes(o.tip)) continue;
     const c = kutu(o, p.oda);
     if (xli ? c.x0 >= a.x1 - 5 || c.x1 <= a.x0 + 5 : c.z0 >= a.z1 - 5 || c.z1 <= a.z0 + 5) continue;
     const u = y === 0 ? c.z0 - a.z1 : y === 1 ? c.x0 - a.x1 : y === 2 ? a.z0 - c.z1 : a.x0 - c.x1;
@@ -62,7 +65,7 @@ function yanBoslugu(m, p, taraf) {
   if (Number(m.cekmece) === 1) { if (y === 0) a.z0 += L; else if (y === 1) a.x0 += L; else if (y === 2) a.z1 -= L; else a.x1 -= L; }
   let b = d[0] > 0 ? p.oda.w - a.x1 : d[0] < 0 ? a.x0 : d[1] > 0 ? p.oda.d - a.z1 : a.z0;
   for (const o of p.moduller) {
-    if (o === m || !['alt', 'boy', 'yapi'].includes(TANIM[o.tip].sinif) || ['kapi', 'pencere', 'nis', 'kiris'].includes(o.tip)) continue;
+    if (o === m || kitapMerMi(o) || !['alt', 'boy', 'yapi'].includes(TANIM[o.tip].sinif) || ['kapi', 'pencere', 'nis', 'kiris'].includes(o.tip)) continue;
     const c = kutu(o, p.oda);
     if (d[0] ? c.z0 >= a.z1 - 5 || c.z1 <= a.z0 + 5 : c.x0 >= a.x1 - 5 || c.x1 <= a.x0 + 5) continue;
     const u = d[0] > 0 ? c.x0 - a.x1 : d[0] < 0 ? a.x0 - c.x1 : d[1] > 0 ? c.z0 - a.z1 : a.z0 - c.z1;
@@ -109,6 +112,9 @@ export function mobilyaMaddeleri(p) {
       if (Y[0] < 700 || Y[1] < 700) uyar(`yatak yeri ${Math.round(Y[0])} × ${Math.round(Y[1])} mm kalıyor; dolabın ölçüsünü yatağın ölçüsünden seçin.`);
       else if (!yatakOlcusu(m)) M.push({ tur: 'bilgi', id: m.id, mesaj: `${TANIM[m.tip].ad}: yatak yeri ${Math.round(Y[0])} × ${Math.round(Y[1])} mm, hazır yatak ölçülerinden biri değil.` });
     }
+    for (const [mesaj, tur] of bahceDenetimi(p, m)) M.push({ tur, id: m.id, mesaj: `${TANIM[m.tip].ad}: ${mesaj}` });
+    if (kitapMerMi(m)) for (const [mesaj, tur] of merdivenDenetimi(p, m, onBosluk(m, p))) M.push({ tur, id: m.id, mesaj: `${TANIM[m.tip].ad}: ${mesaj}` });
+    if (m.tip === 'gen_baslik' && m.duvar !== 'ada') for (const [mesaj, tur] of baslikDenetimi(p, m)) M.push({ tur, id: m.id, mesaj: `${TANIM[m.tip].ad}: ${mesaj}` });
     if (lambriMi(m)) {
       if (m.duvar === 'ada') uyar('duvarda durmuyor; bir duvara yerleştirin.');
       if (m.d < lambriDerin(m)) uyar(`kalınlık ${m.d} mm; arkasındaki altlık çıtasıyla en az ${lambriDerin(m)} mm olur, altlık çizilemedi.`);

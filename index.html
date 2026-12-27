@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ARTAPP">
-  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '27.12.2026 00:09';</script>
+  <script>window.ARTAPP_SUNUCUSUZ = true; window.ARTAPP_SURUM = '27.12.2026 13:12';</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="simge.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="simge-180.png">
@@ -163,6 +163,7 @@
           <button id="ayirmaAc" role="menuitem" title="Levhadan çıkan parçaların hangi dolaba ayrılacağı ve dolap dolap parça denetimi"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Ayırma listesi</button>
           <button id="uretimAc" role="menuitem" title="Parçaları aşama aşama işaretleyin: kesildi, bantlandı, delindi, paketlendi. Telefonla etiketteki karekodu okutun ya da numarasını yazın"><svg class="ik" aria-hidden="true"><use href="#i-levha"/></svg>Üretim takibi</button>
           <button id="islemeAc" role="menuitem" title="Her parçanın delikleri, menteşe yuvaları, kulp delikleri ve gola kertmeleri: çizim ve koordinatlarıyla"><svg class="ik" aria-hidden="true"><use href="#i-cetvel"/></svg>İşleme föyü</button>
+          <button id="fotoNotAc" role="menuitem" title="Müşterinin evinde çekilen fotoğrafların üstüne parmakla ölçü, ok ve not yazın; projeyle saklanır"><svg class="ik" aria-hidden="true"><use href="#i-kamera"/></svg>Ölçü fotoğrafları</button>
           <button id="kapiListeAc" role="menuitem" title="İç kapılar: kasa, pervaz ve kanat ölçüleri, menteşe ve kol yeri, alınacak hırdavat"><svg class="ik" aria-hidden="true"><use href="#i-cizim"/></svg>Kapı listesi</button>
           <button id="montajAc" role="menuitem" title="Her dolap için tek sayfa: patlatılmış görünüş, iç düzen, bitmiş hali, parça ve hırdavat listesi"><svg class="ik" aria-hidden="true"><use href="#i-cizim"/></svg>Montaj şablonu</button>
           <button id="montajKartAc" role="menuitem" title="Montaj ekibi için telefonda tek sayfa: müşteri, adres ve telefon, dolap dolap takıldı işareti, kontrol listesi, eksik notu ve fotoğraflar"><svg class="ik" aria-hidden="true"><use href="#i-cizim"/></svg>Montaj günü kartı</button>
@@ -791,6 +792,16 @@
     </form>
   </dialog>
 
+  <dialog id="fotoNot">
+    <form method="dialog" onsubmit="return false">
+      <h2>Fotoğrafın üstüne yaz</h2>
+      <div class="fnUst"><div id="fnAraclar" role="group" aria-label="Araç"></div><div id="fnRenkler" role="group" aria-label="Renk"></div></div>
+      <div id="fnYaziSatir"></div>
+      <div id="fnAlan"></div>
+      <div class="form ikili fnBilgi"><label class="alan genis"><span>Neresi</span><select id="fnYer"></select></label><label class="alan genis"><span>Başlık</span><input id="fnAd" maxlength="80" placeholder="ör. Pencere yanı priz"></label></div>
+      <div class="dugmeler"><button type="button" id="fnSil" class="tehlike">Fotoğrafı sil</button><button type="button" id="fnGeri">Geri al</button><button type="button" id="fnKapat">Vazgeç</button><button type="button" id="fnKaydet" class="ana">Kaydet</button></div>
+    </form>
+  </dialog>
   <dialog id="planUstu">
     <form method="dialog">
       <h2>Planın üstünden çiz</h2>
@@ -819,7 +830,7 @@
       <p class="ipucu">Yerleşimi ve ölçüyü seçin ya da cümleyle anlatın. Mevcut çizimin yerine geçer (geri alınabilir).</p>
       <div class="sihCumle"><label class="alan"><input type="text" id="cumleYaz" aria-label="Cümleyle anlatın" maxlength="400" autocomplete="off" placeholder="Cümleyle anlatın: Düz mutfak, duvar 3 metre. Evye solda, yanında bulaşık, fırın ocağın altında"></label><button type="button" id="cumleKur">Cümleden kur</button></div>
       <p class="ipucu kisa" id="cumleDurum" role="status" hidden></p>
-      <p class="ipucu kisa" id="sihYerinde"><button type="button" class="baglanti" data-tikla="oneriAc">Odama göre üç mutfak önerisi çıkar ›</button><br><button type="button" class="baglanti" data-tikla="gardiropAc">Eşyaya göre üç gardırop önerisi çıkar ›</button><br><button type="button" class="baglanti" data-tikla="yerOneriAc">Boş duvara banyo, vestiyer ya da TV ünitesi öner ›</button><br><button type="button" class="baglanti" data-tikla="odaOneriAc">Yatak, genç ya da çocuk odası için üç düzen öner ›</button><br><button type="button" class="baglanti" data-tikla="yerindeAc">Müşterinin evindeyim: odayı duvar duvar ölçerek gir ›</button><br><button type="button" class="baglanti" data-tikla="planUstuAc">Elimde mimarın planı ya da kroki var: üstünden çiz ›</button></p>
+      <p class="ipucu kisa" id="sihYerinde"><button type="button" class="baglanti" data-tikla="oneriAc">Odama göre üç mutfak önerisi çıkar ›</button><br><button type="button" class="baglanti" data-tikla="gardiropAc">Eşyaya göre üç gardırop önerisi çıkar ›</button><br><button type="button" class="baglanti" data-tikla="yerOneriAc">Boş duvara banyo, vestiyer, kütüphane ya da TV ünitesi öner ›</button><br><button type="button" class="baglanti" data-tikla="odaOneriAc">Yatak, genç ya da çocuk odası için üç düzen öner ›</button><br><button type="button" class="baglanti" data-tikla="yerindeAc">Müşterinin evindeyim: odayı duvar duvar ölçerek gir ›</button><br><button type="button" class="baglanti" data-tikla="planUstuAc">Elimde mimarın planı ya da kroki var: üstünden çiz ›</button></p>
       <div class="secenekler">
         <label><input type="radio" name="tip" value="duz"><span><i class="yer y-duz"></i>Düz</span></label>
         <label><input type="radio" name="tip" value="l" checked><span><i class="yer y-l"></i>L</span></label>
@@ -830,6 +841,8 @@
         <label><input type="radio" name="tip" value="vestiyer"><span><i class="yer y-vestiyer"></i>Vestiyer</span></label>
         <label><input type="radio" name="tip" value="banyo"><span><i class="yer y-banyo"></i>Banyo</span></label>
         <label><input type="radio" name="tip" value="tvunite"><span><i class="yer y-tv"></i>TV ünitesi</span></label>
+        <label><input type="radio" name="tip" value="kitaplik"><span><i class="yer y-kitap"></i>Kütüphane</span></label>
+        <label><input type="radio" name="tip" value="bahce"><span><i class="yer y-bahce"></i>Bahçe mutfağı</span></label>
         <label><input type="radio" name="tip" value="calisma"><span><i class="yer y-calisma"></i>Çalışma odası</span></label>
         <label><input type="radio" name="tip" value="genc"><span><i class="yer y-genc"></i>Genç odası</span></label>
         <label><input type="radio" name="tip" value="yatakodasi"><span><i class="yer y-yatak"></i>Yatak odası</span></label>

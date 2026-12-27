@@ -668,6 +668,8 @@ dialog.yanda #rkFotoAlan { grid-template-columns: 1fr; }
 .y-dukkan { border-top: 5px solid var(--soluk); background: linear-gradient(var(--soluk), var(--soluk)) center 5px / 16px 4px no-repeat, linear-gradient(var(--soluk), var(--soluk)) right bottom / 14px 4px no-repeat; }
 .y-genc { background: linear-gradient(var(--soluk), var(--soluk)) 2px 0 / 10px 19px no-repeat, linear-gradient(var(--soluk), var(--soluk)) right top / 14px 6px no-repeat; }
 .y-vestiyer { background: linear-gradient(var(--soluk), var(--soluk)) left / 10px 100% no-repeat, radial-gradient(circle, var(--soluk) 1.6px, transparent 2px) 14px 4px / 6px 6px repeat-x, linear-gradient(var(--soluk), var(--soluk)) right bottom / 18px 5px no-repeat; }
+.y-bahce { border-top: 7px solid var(--soluk); background: linear-gradient(var(--vurgu, var(--yazi)), var(--vurgu, var(--yazi))) right 3px top / 9px 3px no-repeat; }
+.y-kitap { border-top: 5px solid var(--soluk); background: repeating-linear-gradient(90deg, var(--soluk) 0 1px, transparent 1px 5px) top / 100% 5px no-repeat, linear-gradient(var(--yazi), var(--yazi)) 6px 5px / 5px 8px no-repeat; }
 .y-camasir { background: radial-gradient(circle at 5px 6px, var(--panel) 2px, var(--soluk) 2.5px 5px, transparent 5.5px) 2px 1px no-repeat, radial-gradient(circle at 5px 6px, var(--panel) 2px, var(--soluk) 2.5px 5px, transparent 5.5px) 13px 1px no-repeat; }
 .y-banyo { background: linear-gradient(var(--soluk), var(--soluk)) center 3px / 16px 8px no-repeat; }
 details.acilir { margin: 8px 0; border: 1px solid var(--cizgi); border-radius: var(--r); padding: 8px 12px; background: var(--panel-2); }
@@ -1197,3 +1199,19 @@ body.yuru #bildirim { bottom: auto; top: calc(14px + env(safe-area-inset-top)); 
 .tkEski { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin: 6px 0; }
 .tkEski > div, .tkEski > p { flex: 1 1 260px; margin: 0; }
 .tkEski > button { flex: none; }
+
+/* Fotoğrafın üstüne ölçü yazma (fotonotekran.js) */
+#fotoNot { width: min(96vw, 900px); }
+#fotoNot .fnUst { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+#fnAraclar, #fnRenkler { display: flex; flex-wrap: wrap; gap: 6px; }
+#fnAraclar button { min-height: 40px; } #fnAraclar button[aria-pressed=true] { background: var(--vurgu); border-color: var(--vurgu); color: #fff; }
+#fnRenkler .fnRenk { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; } #fnRenkler .fnRenk span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #0005; display: block; } #fnRenkler [aria-pressed=true] { outline: 3px solid var(--vurgu); outline-offset: 1px; }
+#fnYaziSatir { min-height: 52px; display: flex; align-items: center; gap: 8px; margin: 6px 0; } #fnYaziSatir .alan { flex: 1; margin: 0; } #fnYaziSatir .ipucu { margin: 0; flex: 1; }
+#fnAlan { display: flex; justify-content: center; background: #10161d; border-radius: var(--r-k); overflow: hidden; touch-action: none; user-select: none; }
+#fnAlan svg { display: block; max-width: 100%; max-height: 58vh; width: auto; height: auto; flex: 0 1 auto; cursor: crosshair; } #fnAlan .fnTut { cursor: move; }
+#fotoNot .fnBilgi { margin-top: 10px; }
+#fotoNot .dugmeler { position: sticky; bottom: -22px; background: var(--panel); padding: 10px 0; margin-bottom: -10px; z-index: 2; }
+.yoFotolar { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-bottom: 8px; } .yoFotolar button { padding: 0; border-radius: 6px; overflow: hidden; } .yoFotolar svg { display: block; width: 100%; }
+@media (max-width: 600px) { #fnAlan svg { max-height: 46vh; } #fnAraclar button { padding: 0 10px; } }
+#fotoNot .alan { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 8px; } #fotoNot .alan > :nth-child(2):last-child { grid-column: 2 / -1; } #fotoNot .alan input, #fotoNot .alan select { width: 100%; min-width: 0; }
+@media (max-width: 600px) { #fotoNot .dugmeler { display: grid; grid-template-columns: 1fr 1fr; } #fotoNot .fnBilgi { grid-template-columns: 1fr; } }

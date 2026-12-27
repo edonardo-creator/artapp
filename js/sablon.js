@@ -2,12 +2,15 @@
 // Kullanıcı sonucu başlangıç olarak alır, sonra istediği gibi değiştirir.
 import { KAPAK_K, yeniModul, surguUyarla, UST_HAT, ALT_DERIN } from './moduller.js';
 import { TV_INC, IZLEME, tvKotu, ustKotu, panelOtur } from './tvunite.js';
+import { bahceKur } from './bahce.js';
+import { baslikYeri, basucuPrizleri } from './yatakbasi.js';
+import { RAY_KOT, MERDIVEN_PAY, kitaplikBoyu, rayKotu, merdivenYeri } from './kitaplik.js';
 import { acikDuzen } from './gardirop.js';
 import { yukseklikHizala, hizalamayiUygula } from './yerlesim.js';
 
 export const YERLESIMLER = {
   duz: 'Düz (tek duvar)', l: 'L mutfak', u: 'U mutfak', paralel: 'Paralel (karşılıklı)',
-  gardirop: 'Gardırop', giyinme: 'Giyinme odası', vestiyer: 'Vestiyer', banyo: 'Banyo', tvunite: 'TV ünitesi', calisma: 'Çalışma odası', genc: 'Genç odası', yatakodasi: 'Yatak odası', camasir: 'Çamaşır odası', dukkan: 'Dükkan ve ofis', bos: 'Boş oda',
+  gardirop: 'Gardırop', giyinme: 'Giyinme odası', vestiyer: 'Vestiyer', banyo: 'Banyo', tvunite: 'TV ünitesi', kitaplik: 'Kütüphane', bahce: 'Bahçe mutfağı', calisma: 'Çalışma odası', genc: 'Genç odası', yatakodasi: 'Yatak odası', camasir: 'Çamaşır odası', dukkan: 'Dükkan ve ofis', bos: 'Boş oda',
 };
 // Mutfak dışındaki yerleşimlerin düzen seçenekleri (ilki varsayılan)
 export const DUZENLER = {
@@ -17,9 +20,11 @@ export const DUZENLER = {
   banyo: { etajer: 'Etajerli lavabo', canak: 'Tezgah üstü çanak lavabo', cift: 'Çift lavabo', makine: 'Lavabo ve çamaşır makinesi dolabı' },
   calisma: { masa: 'Masa, kitaplık ve yazıcı dolabı', duvar: 'Boydan masa, iki yanda kitaplık' },
   genc: { tek: 'Yatak, masa ve gardırop', iki: 'İki yataklı (kardeş odası)' },
-  yatakodasi: { sifonyer: 'Baza, komodinler, aynalı şifonyer ve gardırop', makyaj: 'Baza, komodinler, makyaj masası ve gardırop' },
+  yatakodasi: { sifonyer: 'Baza, komodinler, aynalı şifonyer ve gardırop', makyaj: 'Baza, komodinler, makyaj masası ve gardırop', panel: 'Duvar panelli baza, komodinler, şifonyer ve gardırop' },
   camasir: { iki: 'Çamaşır ve kurutma makinesi yan yana', tek: 'Tek makine' },
   dukkan: { magaza: 'Mağaza: raf reyonları, orta reyon ve banko', giyim: 'Giyim mağazası: askılı reyonlar, teşhir ve banko', resepsiyon: 'Resepsiyon bankosu ve dosya dolapları', ofis: 'Yönetici odası: masa ve dosya dolapları', toplanti: 'Toplantı odası' },
+  bahce: { tam: 'Mangal, evye ve buzdolabı', kucuk: 'Mangal ve servis tezgahı' },
+  kitaplik: { merdiven: 'Raylı merdivenli, altı kapaklı', kapakli: 'Altı kapaklı, üstü raflı', acik: 'Boydan açık raflı' },
   tvunite: { asma: 'Asma dolap ve çıtalı panel', yerde: 'Yere oturan dolap ve raflar', duvar: 'Duvar ünitesi (boy dolaplar ve üst dolap)', somine: 'Şömineli, düz panelli' },
 };
 const MUTFAK = new Set(['duz', 'l', 'u', 'paralel']);
@@ -276,6 +281,22 @@ export function mutfakOlustur(sec, p) {
       if (duzen === 'yerde' && x >= 600) for (const rx of [x - 560, x + w + 20]) for (const y of [1150, 1550]) e('tv_raf', 'arka', rx, { w: 540, y });
       break;
     }
+    case 'bahce': notlar.push(...bahceKur(W, sec.duzen || 'tam', (tip, x, ek) => e(tip, 'arka', x, ek))); break;
+    case 'kitaplik': { // duvardan duvara, tavana kadar eşit dolaplar; en üst gözün altındaki sabit raf merdiven rayının hizasındadır
+      const d = 320, h = kitaplikBoyu(p.oda.h, d), n = Math.max(1, Math.ceil(W / 840)), g = Math.floor(W / n), duzen = sec.duzen || 'merdiven';
+      if (W < 400 || h < 1500) { notlar.push('Kütüphane için yer dar.'); break; }
+      const ust = h - RAY_KOT - 9 >= 250 ? h - RAY_KOT - 9 : h > 2000 ? 300 : 0, dolaplar = [];
+      for (let i = 0; i < n; i++) {
+        const w = i === n - 1 ? W - g * (n - 1) : g, raf = Math.max(1, Math.round((h - ust - (duzen === 'acik' ? 0 : 700)) / 340) - 1);
+        dolaplar.push(e('sal_kitap', 'arka', i * g, { w, h, d, satirlar: [...(duzen === 'acik' ? [] : [{ tur: 'kapak2', raf: 1, h: 700 }]), { tur: 'acik', raf }, ...(ust ? [{ tur: 'acik', h: ust, ...(ust > 520 ? { raf: 1 } : {}) }] : [])] }));
+      }
+      if (p.oda.h - h > 20) notlar.push(`Dolaplar yerde kurulup kaldırılabilsin diye ${h} mm yüksek; tavanla arasına ${p.oda.h - h} mm kapama konur.`);
+      if (duzen !== 'merdiven') break;
+      const rk = rayKotu(dolaplar);
+      if (!rk || rk + MERDIVEN_PAY + 20 > p.oda.h || W < 1200 || D < d + 650 + 600) { notlar.push('Merdiven için yer dar (en az 1200 mm duvar, 1570 mm derinlik ve 2250 mm tavan gerekir); merdivensiz kuruldu.'); break; }
+      const m = e('sal_kitapmer', 'arka', 0); merdivenYeri(p, m, 'arka');
+      break;
+    }
     case 'calisma': { // arka duvar: masa ve üstünde kitaplık; yer varsa yanlarında boy kitaplık ve yazıcı dolabı
       const H = Math.min(2100, p.oda.h - 50), on10 = v => Math.round(v / 10) * 10, raf = (x, w) => e('gen_ust', 'arka', x, { w, h: H - 750 < 900 ? H - 750 : 900 });
       let duvar = sec.duzen === 'duvar';
@@ -368,6 +389,10 @@ export function mutfakOlustur(sec, p) {
       e('gen_komodin', 'arka', x0 + grup - K);
       if (en < 1600) notlar.push('Duvar 160 cm baza ve iki komodin için dar (en az 2500 mm); 140 cm baza kuruldu.');
       if (!cift) notlar.push('İkinci komodin için yer kalmadı.');
+      if (sec.duzen === 'panel') { // döşemeli duvar paneli; yatağın kendi başlığı alçak kalır, komodinlerin üstünde priz
+        if (D < 2720) notlar.push('Duvar paneli yatağı 84 mm öne alır; bu odada yer dar, panelsiz kuruldu.');
+        else { p.moduller.find(m => m.tip === 'gen_cift').h = 560; const b = e('gen_baslik', 'arka', x0, { w: grup }); baslikYeri(p, b, 'arka'); p.moduller.push(...basucuPrizleri(p, b)); }
+      }
       if (yanda) {
         const L = Math.min(2400, D - (parcaArka ? 600 : 0));
         dolaplar('sol', D - L, L);

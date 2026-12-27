@@ -8,7 +8,7 @@
 //   - panellerin kenarları sürüklenerek genişletilir; ölçüler bu cihazda saklanır (kurgu.masaustu.v1)
 // Dar ekranda, telefonda ve "Sade düzen" ile "Klasik düzen"de bunların hiçbiri görünmez. Modül yüklenirken belgeye dokunmaz: sınamalar Node'da çalışır.
 import { TANIM } from './moduller.js';
-import { DUVARLAR, DUVAR_LISTE, duvarBoyu, xEksenli } from './yerlesim.js';
+import { siradaMi, DUVARLAR, DUVAR_LISTE, duvarBoyu, xEksenli } from './yerlesim.js';
 import { olc, birimMetin } from './birim.js';
 import { canliCizim, modulNumaralari, adaYonleri } from './teknik.js';
 
@@ -24,7 +24,7 @@ export const genisMi = () => typeof document !== 'undefined' && document.documen
 // ---- Menü çubuğu ----
 // Öğe: düğme kimliği (adı ve simgesi o düğmeden alınır), '-' (çizgi) ya da { ad, ikon, tikla: seçici } / { ad, pano } (aç–kapa işaretli)
 export const MENULER = [
-  ['Proje', ['yeni', 'oneriAc', 'gardiropAc', 'yerOneriAc', 'odaOneriAc', 'yerindeAc', 'planUstuAc', 'merdivenAc', 'projelerAc', 'bugunAc', 'panoAc', 'takvimAc', 'iscilikAc', 'gelirAc', 'yedekAc', '-', 'indir', 'ac', 'paylas', 'ornek', '-', 'standartKisayol', 'temaDegis', '-', 'baslangicAc', 'kilavuzAc', 'yardimAc']],
+  ['Proje', ['yeni', 'oneriAc', 'gardiropAc', 'yerOneriAc', 'odaOneriAc', 'yerindeAc', 'fotoNotAc', 'planUstuAc', 'merdivenAc', 'projelerAc', 'bugunAc', 'panoAc', 'takvimAc', 'iscilikAc', 'gelirAc', 'yedekAc', '-', 'indir', 'ac', 'paylas', 'ornek', '-', 'standartKisayol', 'temaDegis', '-', 'baslangicAc', 'kilavuzAc', 'yardimAc']],
   ['Müşteri', ['musteriAc', 'formAc', 'hizliAc', 'teslimGunAc', '-', 'teklifAc', 'secenekAc', 'ergoAc', 'dosyaAc', 'sozlesmeAc', 'tutanakAc', 'bakimAc', '-', 'vitrinAc', 'odasindaAc', 'arAcDugme', 'baglantiAc', 'cevapAc', 'sunumAc']],
   ['Üretim', ['teknikAc', 'tesisatAc', 'ledAc', 'tezgahPlanAc', 'gonyeAc', 'zeminAc', 'cihazYeriAc', 'asmaAc', 'fayansAc', '-', 'kesimAc', 'planAc', 'hazirAc', 'etiketAc', 'bantAc', 'profilAc', 'ayirmaAc', 'uretimAc', 'yenidenAc', 'topluAc', 'islemeAc', 'programAc', 'takimAc', 'kapakAtolyeAc', 'kapakListeAc', 'serbestAc', 'kapiListeAc', 'montajAc', 'montajKartAc', 'ustaLinkAc', '-', 'hesapAc', 'denemeAc', 'denemeKur', '-', 'maliyetAc', 'bagMalzemeAc', 'receteAc', 'fiyatListeAc', 'dovizAc', 'siparisAc', 'kapakSipAc', 'camAc', 'aktarAc']],
   ['Katalog', [{ ad: 'Renk ve malzeme', ikon: 'renk', katalog: 'renk' }, 'tezgahAc', { ad: 'Kapak modelleri', ikon: 'modul', katalog: 'kapak' }, { ad: 'Kulplar', ikon: 'ayar', katalog: 'kulp' }, 'aksAc', { ad: 'Taç modelleri', ikon: 'katman', katalog: 'tac' }, '-', 'dekorAc']],
@@ -38,7 +38,7 @@ export function duvarGruplari(p) {
   const { no } = modulNumaralari(p);
   return [...DUVAR_LISTE, 'ada'].map(d => {
     const boy = d === 'ada' ? 0 : duvarBoyu(d, p.oda), hepsi = p.moduller.filter(m => m.duvar === d);
-    return { duvar: d, ad: d === 'ada' ? 'Ada ve serbest' : DUVARLAR[d], boy, dolu: d === 'ada' ? 0 : hepsi.filter(m => m.y === 0).reduce((t, m) => t + m.w, 0),
+    return { duvar: d, ad: d === 'ada' ? 'Ada ve serbest' : DUVARLAR[d], boy, dolu: d === 'ada' ? 0 : hepsi.filter(siradaMi).reduce((t, m) => t + m.w, 0),
       moduller: hepsi.sort((a, b) => (no[a.id] || 1e6) - (no[b.id] || 1e6) || a.y - b.y || a.x - b.x).map(m => ({ id: m.id, no: no[m.id] || 0, ad: TANIM[m.tip].ad, w: m.w, h: m.h, d: m.d })) };
   }).filter(g => g.moduller.length);
 }

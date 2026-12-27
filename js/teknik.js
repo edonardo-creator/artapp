@@ -1,7 +1,7 @@
 // Teknik çizim: 3B modelden ölçülü plan, duvar görünüşleri ve modül listesi üretir (SVG, yazdırılabilir).
-import { parcalar, kavisTezgahi, TANIM, TABANSIZ, TEZGAH_K, BAZA, KAPAK_K, projeAyarla, donanimAdi, ozelYerlesim, ozelOnCizgileri, kurulumCizgileri, ISARETLER, KALKAR_OLUR, AGACLI } from './moduller.js';
+import { kitapMerMi, kitapMerOlcu, parcalar, kavisTezgahi, TANIM, TABANSIZ, TEZGAH_K, BAZA, KAPAK_K, projeAyarla, donanimAdi, ozelYerlesim, ozelOnCizgileri, kurulumCizgileri, ISARETLER, KALKAR_OLUR, AGACLI } from './moduller.js';
 import { kulpSecimAdi } from './kulpsuz.js';
-import { kutu, yerelKutu, yerelNokta, duvarBoyu, DUVARLAR, DUVAR_LISTE, xEksenli, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
+import { kaplamaMi, kutu, yerelKutu, yerelNokta, duvarBoyu, DUVARLAR, DUVAR_LISTE, xEksenli, egikDuzlem, EGIK_OLUR } from './yerlesim.js';
 import { tezgahlar, adaEkleri, egimCizgisi, egimGorunus, BAR_KOTU } from './ortak.js';
 import { taclar, tacCizgileri } from './tac.js';
 import { kertmeOlculeri } from './kertme.js';
@@ -246,7 +246,7 @@ function gorunus(p, duvar, no) {
   }
 
   // dolaplar önce, kolon/kiriş/kapı/pencere sonra çizilir: kertme yapılan yerde engel üstte görünür
-  const sira = m => ({ yapi: 1, tesisat: 2 }[TANIM[m.tip].sinif] || 0); // tesisat en üstte görünsün
+  const sira = m => kitapMerMi(m) ? 0.5 : kaplamaMi(m) ? -1 : ({ yapi: 1, tesisat: 2 }[TANIM[m.tip].sinif] || 0); // tesisat en üstte görünsün
   const liste = p.moduller.filter(m => m.duvar === duvar).sort((a, b) => sira(a) - sira(b) || a.x - b.x);
   for (const m of liste) {
     const t = TANIM[m.tip], x = X(m.x, m.w), y = Y(m.y + m.h);
@@ -287,7 +287,8 @@ function gorunus(p, duvar, no) {
     if (!dolapMi(m)) continue;
     s += icDuzen(m, x, Y);
     if (t.tezgah || m.tip === 'alt_lkose' || m.tip === 'alt_kavis' || kavisTezgahi(m)) { s += `<rect x="${x}" y="${Y(m.h + TEZGAH_K)}" width="${m.w}" height="${TEZGAH_K}" class="tezgah"/>`; yK.push(m.h + TEZGAH_K); }
-    s += numara(x + m.w / 2, y + m.h / 2, no[m.id]);
+    if (kitapMerMi(m)) { const O = kitapMerOlcu(m); s += numara(x + O.x + O.gen / 2, Y(m.y + O.s * 1.5), no[m.id]); } // numara merdivenin üstünde
+    else s += numara(x + m.w / 2, y + m.h / 2, no[m.id]);
     (m.y === 0 ? altK : ustK).push(x, x + m.w);
   }
   { // taç: bu duvardaki koşular, seçilen modelin profil çizgileriyle
@@ -323,7 +324,7 @@ export function modulNumaralari(p) {
   const no = {}, sirali = [];
   let n = 0;
   for (const d of [...DUVAR_LISTE, 'ada']) {
-    for (const m of p.moduller.filter(o => o.duvar === d && dolapMi(o)).sort((a, b) => a.y - b.y || a.x - b.x)) { no[m.id] = ++n; sirali.push(m); }
+    for (const m of p.moduller.filter(o => o.duvar === d && dolapMi(o)).sort((a, b) => kitapMerMi(a) - kitapMerMi(b) || a.y - b.y || a.x - b.x)) { no[m.id] = ++n; sirali.push(m); }
   }
   return { no, sirali };
 }

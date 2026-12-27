@@ -89,12 +89,16 @@ export function kesisir(a, b) {
 
 // Kertme: sade dolaplar kolon ve kirişle üst üste gelebilir, gövdeleri kertilir (kertme.js).
 // Cihazlı modüller (fırın, bulaşık makinesi, buzdolabı, davlumbaz) kertilemez.
-const KERTILMEZ = new Set(['alt_firin', 'alt_bulasik', 'alt_ocak', 'alt_evye', 'boy_firin', 'boy_firmik', 'boy_firtek', 'boy_firtepsi', 'boy_mikro', 'buzdolabi', 'boy_ankastre', 'davlumbaz', 'davlumbaz_ada', 'ust_mikro', 'alt_camasir', 'alt_sarap', 'alt_solo', 'boy_camasir']);
+const KERTILMEZ = new Set(['alt_mangal', 'alt_buzalti', 'alt_firin', 'alt_bulasik', 'alt_ocak', 'alt_evye', 'boy_firin', 'boy_firmik', 'boy_firtek', 'boy_firtepsi', 'boy_mikro', 'buzdolabi', 'boy_ankastre', 'davlumbaz', 'davlumbaz_ada', 'ust_mikro', 'alt_camasir', 'alt_sarap', 'alt_solo', 'boy_camasir']);
+// Duvardaki alt sırada yer tutar mı: duvar kaplaması ve kütüphane merdiveni dolapla aynı yerdedir, sayılmaz
+export const siradaMi = m => m.y === 0 && m.tip !== 'sal_kitapmer' && !kaplamaMi(m);
 export const engelMi = m => m.tip === 'kolon' || m.tip === 'kiris';
 export const kertilirMi = m => /^(alt|ust(?!_tz)|boy)_|^panel_yatay$/.test(m.tip) && !KERTILMEZ.has(m.tip) && !m.kertmeYok; // kertmeYok: kullanıcı bu dolapta kertik istemiyor
 // TV arka paneli ve duvar lambrisi duvar kaplaması gibidir: aynı duvardaki dolap, raf ve televizyon onun önünde durabilir (çakışma sayılmaz)
+// Kütüphane merdiveni önündeki dolapla aynı duvarda durur
+const merdivenCifti = (a, b) => a.duvar === b.duvar && a.duvar !== 'ada' && (a.tip === 'sal_kitapmer') !== (b.tip === 'sal_kitapmer') && [a, b].every(m => ['alt', 'ust', 'boy'].includes(TANIM[m.tip].sinif)) && (a.one || b.one) > 0;
 export const kaplamaMi = m => m.tip === 'tv_panel' || lambriMi(m);
-export const panelCifti = (a, b) => a.duvar === b.duvar && a.duvar !== 'ada' && kaplamaMi(a) !== kaplamaMi(b) && [a, b].every(m => ['alt', 'ust', 'boy', 'dekor'].includes(TANIM[m.tip].sinif));
+export const panelCifti = (a, b) => merdivenCifti(a, b) ||  a.duvar === b.duvar && a.duvar !== 'ada' && kaplamaMi(a) !== kaplamaMi(b) && [a, b].every(m => ['alt', 'ust', 'boy', 'dekor'].includes(TANIM[m.tip].sinif));
 const kertmeCifti = (a, b) => (engelMi(a) && kertilirMi(b)) || (engelMi(b) && kertilirMi(a));
 
 // Lambrinin duvarda uzanabileceği aralık: kendi yüksekliğindeki kapı, pencere, niş, kolon ve öbür kaplamaların arası [a, b]

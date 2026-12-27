@@ -305,9 +305,10 @@ export function sketchupBetigi(proje) {
       if (par.sekil === 'sil') {
         const [x, z] = yerelNokta(m, oda, par.x, par.z);
         g.s.push([X(x), Y(z), yuv(m.y + par.y), yuv(par.r), yuv(par.h), ri(renk)]);
-      } else if (par.sekil === 'egik') { // sekiz köşe: önce alt dört, sonra üst dört
+      } else if (par.sekil === 'egik' || par.sekil === 'yatik') { // sekiz köşe: önce alt dört, sonra üst dört
         const e = par.e, kose = [[0, 0], [1, 0], [1, 1], [0, 1]];
         const nokta = (kx, kz, ust) => {
+          if (par.yt) { const [x, z] = yerelNokta(m, oda, par.x + kx * par.sx, par.z + (ust ? par.yt.ust : par.yt.alt) + kz * par.yt.en); return [X(x), Y(z), yuv(m.y + par.y + (ust ? par.sy : 0))]; }
           const [x, z] = yerelNokta(m, oda, par.x + kx * par.sx, par.z + kz * par.sz), t = e.eksen === 'x' ? kx : kz;
           return [X(x), Y(z), yuv(m.y + par.y + (ust ? e.u0 + (e.u1 - e.u0) * t : e.a0 + (e.a1 - e.a0) * t))];
         };

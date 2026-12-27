@@ -1,6 +1,7 @@
 // Yerinde ölçü: müşterinin evinde odayı duvar duvar ölçüp girmek. Girilen ölçülerden oda ve oda öğeleri
 // (pencere, kapı, kolon, kiriş, tesisat noktaları) kurulur. Bu dosya ekrana ve 3B kütüphaneye bağlı değildir.
 import { yeniModul } from './moduller.js';
+import { fotolarTemiz } from './fotonot.js';
 
 // Duvarlar ve ölçünün başladığı köşe (uygulamanın x ekseniyle aynı: arka ve ön duvarda sol duvar tarafından,
 // yan duvarlarda arka duvar tarafından)
@@ -42,7 +43,7 @@ export function taslakTemizle(t) {
   return {
     musteri: String(t?.musteri || '').slice(0, 80), adres: String(t?.adres || '').slice(0, 120), tel: String(t?.tel || '').slice(0, 30), not: String(t?.not || '').slice(0, 1000),
     oda: { arka: sayi(oda.arka), sol: sayi(oda.sol), sag: sayi(oda.sag), on: sayi(oda.on), h: sayi(oda.h) },
-    ogeler, adim: Math.max(0, Math.min(OLCU_DUVARLARI.length + 1, Number(t?.adim) || 0)),
+    ogeler, fotolar: fotolarTemiz(t?.fotolar), adim: Math.max(0, Math.min(OLCU_DUVARLARI.length + 1, Number(t?.adim) || 0)),
   };
 }
 

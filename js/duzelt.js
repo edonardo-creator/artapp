@@ -15,7 +15,7 @@ const DUVARA_BAGLI = /_lkose$|_kose$|kavis|_uc$/;
 const YER_MOBILYASI = new Set(['tabure', 'masa', 'sandalye']);
 // Vazgeçilmez cihazlar: kendi duvarında yer yoksa başka duvara taşınır. Sade dolaplar başka duvara atılmaz;
 // kendi duvarında yer yoksa kaldırılır (tek başına, yersiz bir dolap kalmasın).
-const CIHAZ = new Set(['buzdolabi', 'boy_firin', 'boy_firmik', 'boy_firtek', 'boy_firtepsi', 'boy_mikro', 'boy_ankastre', 'boy_camasir', 'alt_evye', 'alt_ocak', 'alt_firin', 'alt_bulasik', 'alt_camasir', 'alt_solo']);
+const CIHAZ = new Set(['alt_mangal', 'alt_buzalti', 'buzdolabi', 'boy_firin', 'boy_firmik', 'boy_firtek', 'boy_firtepsi', 'boy_mikro', 'boy_ankastre', 'boy_camasir', 'alt_evye', 'alt_ocak', 'alt_firin', 'alt_bulasik', 'alt_camasir', 'alt_solo']);
 const EN_DAR = 200;
 
 const dolapMi = m => ['alt', 'ust', 'boy'].includes(TANIM[m.tip].sinif);

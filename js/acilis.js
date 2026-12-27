@@ -11,7 +11,7 @@ export const cekmeBoyu = d => Math.min(500, Math.max(200, Math.floor((d - 50) / 
 // Bir modülün öbürlerine engel olan kutuları (oda koordinatı)
 function engelKutulari(m, oda) {
   if (engelMi(m)) return [{ ...kutu(m, oda), ne: TANIM[m.tip].ad.toLocaleLowerCase('tr'), id: m.id }];
-  if (!['alt', 'ust', 'boy'].includes(TANIM[m.tip]?.sinif)) return [];
+  if (!['alt', 'ust', 'boy'].includes(TANIM[m.tip]?.sinif) || m.tip === 'sal_kitapmer') return []; // rayda kayan merdiven kenara çekilir
   const ad = TANIM[m.tip].ad, L = [], P = parcalar(m).filter(q => !q.sekil && q.sx > 0), koy = (q, ne) => L.push({ ...yerelKutu(m, oda, q.x, q.x + q.sx, q.z, q.z + q.sz), y0: m.y + q.y, y1: m.y + q.y + q.sy, ne, id: m.id });
   if (m.tip.endsWith('_lkose')) for (const q of P) koy(q, q.tur === 'kulp' ? `“${ad}” kulpuna` : `“${ad}” dolabına`); // köşe dolabının önü boştur: kare kutu sayılmaz
   else {
@@ -39,7 +39,7 @@ export function acilanOnler(m) {
 // Duvar yatağı inerken ve açıkken nereye değiyor: { erim: dolabın önünden yatağın ucuna (mm), bos: ayak ucunda kalan boşluk, ne: çarptığı şey ya da null }
 export function yatakInis(m, p) {
   const O = duvarYatakOlcu(m), R = O.ustu - O.py, son = O.pz + R, { oda } = p; let ne = null, kim = null, bos = Infinity;
-  const E = p.moduller.filter(o => o.id !== m.id && (engelMi(o) || ['alt', 'ust', 'boy', 'yapi'].includes(TANIM[o.tip]?.sinif) || o.tip === 'sarkit') && !['kapi', 'pencere', 'nis', 'girinti'].includes(o.tip)).map(o => ({ o, k: kutu(o, oda) }));
+  const E = p.moduller.filter(o => o.id !== m.id && o.tip !== 'sal_kitapmer' && (engelMi(o) || ['alt', 'ust', 'boy', 'yapi'].includes(TANIM[o.tip]?.sinif) || o.tip === 'sarkit') && !['kapi', 'pencere', 'nis', 'girinti'].includes(o.tip)).map(o => ({ o, k: kutu(o, oda) }));
   const serit = (z0, z1) => yerelKutu(m, oda, 2, m.w - 2, z0, z1), kes = (a, k) => a.x0 < k.x1 - 2 && a.x1 > k.x0 + 2 && a.z0 < k.z1 - 2 && a.z1 > k.z0 + 2, disi = a => a.x0 < -1 || a.z0 < -1 || a.x1 > oda.w + 1 || a.z1 > oda.d + 1;
   for (let z = m.d + 30; z < son + 1500; z += 25) {
     const a = serit(z, z + 25), acik = z < son, ust = acik ? O.py + Math.sqrt(Math.max(0, R * R - (z - O.pz) ** 2)) : 1800;

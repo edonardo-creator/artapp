@@ -38,6 +38,7 @@ export function aynaModul(m, ortak = null) {
   const k = kopya(m);
   for (const a of ['mentese', 'korYon', 'keson', 'bazaTip']) if (k[a]) k[a] = ters(k[a]);
   if (Array.isArray(k.bolmeIc)) { const n = (k.bolme || 0) + 1; k.bolmeIc = Array.from({ length: n }, (_, i) => m.bolmeIc[n - 1 - i] ?? null); }
+  if (k.tip === 'sal_kitapmer') k.merYer = 100 - (Number(k.merYer) || 0);
   if (Array.isArray(k.satirlar)) for (const s of k.satirlar) aynaAgac(s);
   kulpTekTasi(m, k, true);
   // yana bakan kapakta (L köşenin kolu, baza çekmecesi) önden arkaya sıra değişmez: kulp eski yerinde kalır

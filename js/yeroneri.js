@@ -1,7 +1,7 @@
 // Banyo, vestiyer ve TV ünitesi önerisi: odadaki boş duvar parçasına sihirbazın o ürün için bildiği düzenler (sablon.js) tek tek kurulur,
 // denetimden geçirilir, fiyatlarıyla yan yana gösterilir. Girişler projede (ayar.yerOneri) durur; çizim ancak "Bunu aç" ile değişir.
 import { TANIM, yeniModul, projeAyarla } from './moduller.js';
-import { mutfakOlustur, DUZENLER } from './sablon.js';
+import { mutfakOlustur, DUZENLER, DONATILIR } from './sablon.js';
 import { bosAraliklar, uyarilar, duvarBoyu, acikliklar, xEksenli, DUVARLAR, DUVAR_LISTE } from './yerlesim.js';
 import { kapisiz } from './gardirop.js';
 import { sabitMi } from './oneri.js';
@@ -16,6 +16,7 @@ const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 export const YER_ONERI = {
   banyo: { ad: 'Banyo dolabı', az: 800, cok: 3000, h: 2000, sonda: 'ban_boy', kendi: /^ban_|^ust_ayna$/ },
   vestiyer: { ad: 'Vestiyer', az: 900, cok: 4000, h: 2200, sonda: 'ves_mont', kendi: /^ves_/ },
+  kitaplik: { ad: 'Kütüphane', az: 600, cok: 12000, h: 2100, sonda: 'sal_kitap', kendi: /^sal_kitap/ },
   tvunite: { ad: 'TV ünitesi', az: 1500, cok: 5000, h: 2100, sonda: 'tv_vitrin', kendi: /^tv/ },
 };
 const sinir = (v, az, cok, yok) => { const n = Number(v); return v !== '' && v != null && Number.isFinite(n) ? Math.round(Math.min(cok, Math.max(az, n))) : yok; };
@@ -41,10 +42,12 @@ export function yerOnerileri(p) {
   const kalan = p.moduller.filter(m => sabitMi(m) || m.duvar !== A.duvar || (!B.kendi.test(m.tip) && !['alt', 'ust', 'boy'].includes(TANIM[m.tip].sinif)) || m.x >= A.bas + A.en - 1 || m.x + m.w <= A.bas + 1);
   for (const [duzen, ad] of Object.entries(DUZENLER[A.tur])) {
     const tek = { ...p, odalar: undefined, bakislar: [], ayar: { ...p.ayar, egim: null, asmaTavan: 0 }, oda: { ...p.oda, w: A.en, d: xEksenli(A.duvar) ? p.oda.d : p.oda.w, h: p.oda.h - (Number(p.ayar?.asmaTavan) || 0) }, moduller: [] };
-    const n = mutfakOlustur({ tip: A.tur, duzen, aksesuar: A.aksesuar && A.tur !== 'tvunite' }, tek), iz = tek.moduller.map(m => m.tip + m.x + '/' + m.w).join();
+    const n = mutfakOlustur({ tip: A.tur, duzen, aksesuar: A.aksesuar && DONATILIR.has(A.tur) }, tek), iz = tek.moduller.map(m => m.tip + m.x + '/' + m.w + (m.tip === 'sal_kitap' ? m.satirlar.map(s => s.tur) : '')).join();
     if (gorulen.has(iz)) { notlar.push(...n.map(x => x.replace(/;.*$/, '; bu düzen önerilmedi.'))); continue; } // dar yerde aynı düzene düşenler bir kez gösterilir
     gorulen.add(iz);
     const moduller = tek.moduller.map(m => ({ ...m, duvar: A.duvar, x: m.x + A.bas }));
+    // merdiven dolapların önünde yürür: kapının ya da pencerenin önünü kapatıyorsa o düzen önerilmez
+    const mer = moduller.find(m => m.tip === 'sal_kitapmer'); if (mer && uyarilar({ ...p, moduller: [...kalan, ...moduller] }).some(u => u.id === mer.id)) { notlar.push('Merdiven bu duvarda kapının ya da pencerenin önünü kapatıyor; merdivenli düzen önerilmedi.'); continue; }
     const x0 = Math.min(...tek.moduller.map(m => m.x)), x1 = Math.max(...tek.moduller.map(m => m.x + m.w)); // resimde yalnız mobilyanın durduğu duvar parçası
     tek.oda.w = x1 - x0; tek.moduller = tek.moduller.map(m => ({ ...m, x: m.x - x0 }));
     liste.push({ duzen, ad, tek, moduller, p: { ...p, moduller: [...kalan, ...moduller].map(m => ({ ...m })) } });
@@ -64,7 +67,7 @@ export function yerOneriSayfa(p, R, fiyat = {}, firma = {}) {
   const A = R.ayar, B = YER_ONERI[A.tur], b = p.bilgi || {}, sec = (l, v) => l.map(([k, y]) => `<option value="${k}"${k === v ? ' selected' : ''}>${y}</option>`).join('');
   const giris = `<section class="sayfa maliyet yazdirma siparisGiris"><header><h1>Ne yapılacak, nereye konacak<small>Bu bölüm baskıya çıkmaz.</small></h1></header>
     <div class="kagitAyar"><label class="alan"><span>Ürün</span><select data-yo="tur">${sec(Object.entries(YER_ONERI).map(([k, v]) => [k, v.ad]), A.tur)}</select></label><label class="alan"><span>Duvar</span><select data-yo="duvar">${sec(DUVAR_LISTE.map(d => [d, DUVARLAR[d]]), A.duvar)}</select></label>
-    ${[['bas', 'Duvarın başından'], ['en', 'Genişlik']].map(([k, ad]) => `<label class="alan"><span>${ad}</span><input type="number" min="0" step="10" inputmode="numeric" data-yo="${k}" value="${A[k]}"><small>mm</small></label>`).join('')}${A.tur === 'tvunite' ? '' : `<label class="alan"><input type="checkbox" data-yo="aksesuar"${A.aksesuar ? ' checked' : ''}><span>İç aksesuarlı</span></label>`}</div>
+    ${[['bas', 'Duvarın başından'], ['en', 'Genişlik']].map(([k, ad]) => `<label class="alan"><span>${ad}</span><input type="number" min="0" step="10" inputmode="numeric" data-yo="${k}" value="${A[k]}"><small>mm</small></label>`).join('')}${!DONATILIR.has(A.tur) ? '' : `<label class="alan"><input type="checkbox" data-yo="aksesuar"${A.aksesuar ? ' checked' : ''}><span>İç aksesuarlı</span></label>`}</div>
     <p class="aciklama">Yer, pencere ve kapının açıldığı yer dışında kalan en uygun boş duvardır${A.tur === 'banyo' ? '; su girişi çizildiyse onun önü seçilir' : ''}. Değiştirince öneriler yenilenir; birini açana kadar çiziminiz değişmez.</p></section>`;
   const eski = new Set(p.moduller.map(m => m.id)), kart = (o, i) => {
     const T = teklifVerisi({ ...o.p, moduller: o.moduller, odalar: undefined }, fiyat), uy = [...uyarilar(o.p).filter(u => !eski.has(u.id)).map(u => `Bir dolap ${u.mesaj}.`), ...denetle({ ...o.p, odalar: undefined }).maddeler.filter(m => m.tur === 'uyari' && o.moduller.some(x => m.id === x.id)).map(m => m.mesaj)], z = yerOzeti(o.moduller);

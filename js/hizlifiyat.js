@@ -20,10 +20,10 @@ const kac = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 export const HF_TUR = {
   duz: ['Düz mutfak', 'mutfak', ['Duvar'], [360]], l: ['L mutfak', 'mutfak', ['Uzun duvar', 'Kısa duvar'], [360, 240]], u: ['U mutfak', 'mutfak', ['Orta duvar', 'Yan duvarlar (her biri)'], [320, 260]],
   paralel: ['Karşılıklı mutfak', 'mutfak', ['Duvar (karşılıklı iki sıra)'], [320]], gardirop: ['Gardırop', 'gardirop', ['Dolap genişliği'], [240]], vestiyer: ['Vestiyer', 'vestiyer', ['Duvar'], [180]],
-  banyo: ['Banyo dolabı', 'banyo', ['Duvar'], [120]], tvunite: ['TV ünitesi', 'tv', ['Duvar'], [300]],
+  banyo: ['Banyo dolabı', 'banyo', ['Duvar'], [120]], tvunite: ['TV ünitesi', 'tv', ['Duvar'], [300]], kitaplik: ['Kütüphane', 'salon', ['Duvar'], [360]],
 };
 export const mutfakMi = t => HF_TUR[t]?.[1] === 'mutfak';
-const EN_AZ = { duz: 150, l: 180, u: 240, paralel: 180, gardirop: 80, vestiyer: 90, banyo: 80, tvunite: 150 };
+const EN_AZ = { duz: 150, l: 180, u: 240, paralel: 180, gardirop: 80, vestiyer: 90, banyo: 80, tvunite: 150, kitaplik: 80 };
 const sinir = (v, az, cok, yok) => { const n = Number(String(v ?? '').replace(',', '.')); return v !== '' && v != null && Number.isFinite(n) ? Math.min(cok, Math.max(az, n)) : yok; };
 
 // Girişler (ölçüler cm). Dışarıdan ya da eski kayıttan gelen bozuk değerler başlangıç değerine döner.
